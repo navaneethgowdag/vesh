@@ -175,6 +175,26 @@ class Settings(BaseSettings):
     # Administrator credentials (securely provisioned from environment)
     ADMIN_USERNAME: str = "admin"
     ADMIN_PASSWORD: str = ""
+
+    # LLM & RAG Configuration (Provider-Agnostic)
+    LLM_PROVIDER: str = "groq"  # "groq" | "xai" | "openai" | "fallback"
+    GROQ_API_KEY: Optional[str] = None
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
+    XAI_API_KEY: Optional[str] = None
+    XAI_MODEL: str = "grok-2-latest"
+    OPENAI_API_KEY: Optional[str] = None
+    OPENAI_MODEL: str = "gpt-4o-mini"
+    
+    # Embedding & Knowledge Retrieval Configuration
+    EMBEDDING_PROVIDER: str = "auto"  # "auto" | "openai" | "deterministic"
+    OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
+    RAG_TOP_K: int = 4
+    RAG_SIMILARITY_THRESHOLD: float = 0.25
+
+    # Shopping Discovery Provider Configuration
+    SHOPPING_PROVIDER: str = "blocked"  # "blocked" | "serpapi" | "configured"
+    SHOPPING_API_KEY: Optional[str] = None
+    SHOPPING_API_ENDPOINT: Optional[str] = None
     
     _cached_resolved_url: Optional[str] = None
 

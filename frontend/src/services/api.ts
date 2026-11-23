@@ -2927,6 +2927,34 @@ export const api = {
       const q = category ? `?category=${encodeURIComponent(category)}` : '';
       return request<any>(`/wardrobe/shopping-products/${productId}/already-own${q}`, { method: 'POST' });
     },
+
+    async askTailorBird(query: string): Promise<{
+      answer: string;
+      citations: string[];
+      suggested_pairings: string[];
+      related_gaps: string[];
+      suggested_followups: string[];
+      provider: string;
+      model: string;
+    }> {
+      return request('/wardrobe/gap-analysis/ask', {
+        method: 'POST',
+        body: JSON.stringify({ query }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+    },
+
+    async getKnowledgeSources(): Promise<{
+      sources: Array<{
+        title: string;
+        category?: string;
+        source?: string;
+        summary?: string;
+        chunk_count: number;
+      }>;
+    }> {
+      return request('/wardrobe/knowledge/sources');
+    },
   },
 
   // --- OCCASION VAULT ---

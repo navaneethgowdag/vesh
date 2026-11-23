@@ -4,9 +4,16 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_current_user
 from app.models.user import User
-from app.schemas.wardrobe_gap import WardrobeGapResponse
+from app.schemas.wardrobe_gap import (
+    WardrobeGapResponse,
+    AskTailorBirdRequest,
+    AskTailorBirdResponse,
+    KnowledgeSourcesResponse,
+)
 from app.services.wardrobe_gap_service import WardrobeGapService
 from app.services.shopping.shopping_service import ShoppingRecommendationService
+from app.services.ai.rag_orchestrator import RAGOrchestrator
+from app.services.ai.vector_repository import VectorRepository
 
 router = APIRouter(prefix="/wardrobe", tags=["wardrobe-gap"])
 
@@ -120,4 +127,41 @@ def mark_product_already_owned(
     service = ShoppingRecommendationService(db)
     success = service.mark_already_owned(user_id=current_user.id, product_id=product_id, gap_category=category)
     return {"success": success, "product_id": product_id, "message": "Marked as already owned."}
+
+
+@router.post(
+    "/gap-analysis/ask",
+    response_model=AskTailorBirdResponse,
+    status_code=status.HTTP_200_OK,
+)
+def ask_tailorbird(
+    request: AskTailorBirdRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    RAG-powered conversational assistant for personalized styling, gap analysis explanation,
+    and wardrobe pairing recommendations grounded in user's actual wardrobe and editorial styling knowledge.
+    """
+    orchestrator = RAGOrchestrator(db=db)
+    return orchestrator.answer_wardrobe_query(user_id=current_user.id, query=request.query)
+
+
+@router.get(
+    "/knowledge/sources",
+    response_model=KnowledgeSourcesResponse,
+    status_code=status.HTTP_200_OK,
+)
+def get_knowledge_sources(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Returns curated fashion knowledge corpus sources, capsule guidelines,
+    and styling standards used for RAG grounding.
+    """
+    repo = VectorRepository(db=db)
+    sources = repo.list_knowledge_sources()
+    return {"sources": sources}
+
 

@@ -28,6 +28,7 @@ from app.models.community import Community, CommunityMember, CommunityPost
 from app.models.conversation import Conversation, ConversationParticipant, Message, UserBlock
 from app.models.weekly_plan import WeeklyPlan, WeeklyPlanDay
 from app.models.model_version import ModelVersion
+from app.models.fashion_knowledge import FashionKnowledgeDocument, FashionKnowledgeChunk
 
 __all__ = [
     "Base",
@@ -69,4 +70,6 @@ __all__ = [
     "CalendarEvent",
     "BackgroundJob",
     "ModelVersion",
+    "FashionKnowledgeDocument",
+    "FashionKnowledgeChunk",
 ]

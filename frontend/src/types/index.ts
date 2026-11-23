@@ -873,14 +873,40 @@ export interface WeeklyPlan {
 // Wardrobe Gap Analysis Types
 // ---------------------------------------------------------------------------
 export interface WardrobeGapItem {
+  gap_id?: string;
   category: string;
   title: string;
-  priority: 'High' | 'Medium' | 'Low';
+  priority: 'High' | 'Medium' | 'Low' | string;
   reason: string;
   evidence: string;
   occasions: string[];
   suggested_garments: string[];
+  suggested_item_type?: string;
+  existing_coverage?: string;
+  potential_combinations?: string[];
+  recommended_colors?: string[];
+  recommended_styles?: string[];
+  budget_suitability?: string;
+  citations?: string[];
   confidence: number;
+}
+
+export interface AskTailorBirdResponse {
+  answer: string;
+  citations: string[];
+  suggested_pairings: string[];
+  related_gaps: string[];
+  suggested_followups: string[];
+  provider: string;
+  model: string;
+}
+
+export interface KnowledgeSourceItem {
+  title: string;
+  category?: string;
+  source?: string;
+  summary?: string;
+  chunk_count: number;
 }
 
 export interface WardrobeGapAnalysis {
