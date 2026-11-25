@@ -10,6 +10,7 @@ import {
   ArrowRight,
   ArrowLeftRight,
   Layers,
+  RotateCcw,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Recommendation, Weather } from '../../types';
@@ -26,6 +27,7 @@ interface DailyEditRecommendationProps {
   wardrobeCount: number;
   onRegenerate: () => Promise<void>;
   onWear: () => Promise<void>;
+  onUndoWear?: () => Promise<void>;
   showToast: (message: string, type: 'success' | 'error' | 'info') => void;
 }
 
@@ -37,6 +39,7 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
   wardrobeCount,
   onRegenerate,
   onWear,
+  onUndoWear,
   showToast,
 }) => {
   const navigate = useNavigate();
@@ -57,6 +60,19 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
       confetti({ particleCount: 75, spread: 65, origin: { y: 0.6 } });
     } catch {
       showToast('Could not record wear.', 'info');
+    } finally {
+      setIsRecordingWear(false);
+    }
+  };
+
+  // Handle Undo Wear Action
+  const handleUndoWear = async () => {
+    if (!dailyFit || !onUndoWear || isRecordingWear || !isWorn) return;
+    setIsRecordingWear(true);
+    try {
+      await onUndoWear();
+    } catch {
+      showToast('Could not undo wear log.', 'info');
     } finally {
       setIsRecordingWear(false);
     }
@@ -300,7 +316,7 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
                     View Outfit
                   </Button>
 
-                  {/* Secondary Action: Wear This Outfit */}
+                  {/* Secondary Action: Wear This Outfit / Undo Wore */}
                   <Button
                     variant="secondary"
                     size="md"
@@ -311,6 +327,19 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
                   >
                     {isWorn ? '✓ Worn Today' : 'Wear This Outfit'}
                   </Button>
+
+                  {isWorn && onUndoWear && (
+                    <Button
+                      variant="outline"
+                      size="md"
+                      onClick={handleUndoWear}
+                      disabled={isRecordingWear}
+                      className="font-sans uppercase tracking-[0.12em] text-xs border-[#743C49]/50 text-[#743C49] dark:text-[#D5A6A0] hover:bg-[#743C49]/10"
+                      icon={<RotateCcw className="w-3.5 h-3.5" />}
+                    >
+                      Undo Wore
+                    </Button>
+                  )}
 
                   {/* Secondary Action: Regenerate */}
                   <Button

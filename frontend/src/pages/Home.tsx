@@ -25,6 +25,7 @@ export const Home: React.FC = () => {
     loadActiveDailyFit,
     regenerateDailyFit,
     wearDailyFit,
+    undoWearDailyFit,
     isGeneratingDailyFit,
     showToast,
     unreadNotifsCount,
@@ -252,6 +253,7 @@ export const Home: React.FC = () => {
             wardrobeCount={wardrobe.length}
             onRegenerate={handleRegenerate}
             onWear={wearDailyFit}
+            onUndoWear={undoWearDailyFit}
             showToast={showToast}
           />
 

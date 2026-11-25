@@ -204,7 +204,7 @@ export const ClothingDetail: React.FC = () => {
     setIsReanalyzing(true);
     try {
       await api.clothing.reanalyze(id);
-      showToast?.('Re-analyzed garment with EfficientNet model.', 'success');
+      showToast?.('AI re-analysis complete. Please review and approve the updated attributes.', 'info');
       await loadItemDetails(id);
       if (refreshData) await refreshData(true);
       setEditedFields({});
@@ -570,6 +570,48 @@ export const ClothingDetail: React.FC = () => {
             )}
           </div>
         </div>
+
+        {/* Approval Banner when garment is awaiting review (initial upload or post re-analysis) */}
+        {!isFinalized && (
+          <div className="p-4 rounded-[4px] bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 text-amber-700 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div>
+                <p className="text-xs font-semibold text-[#29202B] dark:text-[#F3EEE8]">
+                  {attributesData?.reanalysis_pending_approval || attributesData?.processing_stage === 'analysis_completed'
+                    ? 'AI Re-Analysis Ready for Your Approval'
+                    : 'Garment Review Pending Approval'}
+                </p>
+                <p className="text-[11px] text-[#6D7068] dark:text-[#A89E9B] mt-0.5">
+                  Verify the detected category, colors, and occasions below, then click Approve & Confirm to save to your active wardrobe.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {!isEditing && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsEditing(true)}
+                  className="font-mono text-xs border-[#DCD4CC]"
+                >
+                  Edit First
+                </Button>
+              )}
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={isEditing ? handleSaveAttributes : handleFinalize}
+                isLoading={isSaving}
+                loadingText="Approving..."
+                icon={<Check className="w-3.5 h-3.5" />}
+                className="font-mono text-xs bg-[#743C49] hover:bg-[#5E303B] text-white"
+              >
+                Approve & Confirm
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Two-Column Editorial Atelier Layout */}
         <div className="bg-[#FFFFFF] dark:bg-[#241D27] rounded-[4px] border border-[#DCD4CC] dark:border-[#392F3E] p-6 sm:p-8 shadow-xs">

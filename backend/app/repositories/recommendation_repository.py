@@ -148,13 +148,16 @@ class RecommendationRepository:
         """
         try:
             today_date = date.today()
+            day_start = datetime(today_date.year, today_date.month, today_date.day, tzinfo=timezone.utc)
+            day_end = day_start + timedelta(days=1)
             # Idempotency check: duplicate wear on same day
             existing_today = (
                 self.db.query(WearHistory)
                 .filter(
                     WearHistory.user_id == user_id,
                     WearHistory.outfit_id == outfit_id,
-                    cast(WearHistory.worn_at, Date) == today_date,
+                    WearHistory.worn_at >= day_start,
+                    WearHistory.worn_at < day_end,
                 )
                 .first()
             )
@@ -201,18 +204,32 @@ class RecommendationRepository:
         """Removes a WearHistory record for the given outfit and calendar date if present."""
         try:
             target_day = worn_on or date.today()
-            existing = (
+            day_start = datetime(target_day.year, target_day.month, target_day.day, tzinfo=timezone.utc)
+            day_end = day_start + timedelta(days=1)
+            entries = (
                 self.db.query(WearHistory)
                 .filter(
                     WearHistory.user_id == user_id,
                     WearHistory.outfit_id == outfit_id,
-                    cast(WearHistory.worn_at, Date) == target_day,
+                    WearHistory.worn_at >= day_start,
+                    WearHistory.worn_at < day_end,
                 )
-                .first()
+                .all()
             )
-            if not existing:
+            if not entries:
+                # Also match latest local-date record on today/target_day across timezone offsets
+                candidates = (
+                    self.db.query(WearHistory)
+                    .filter(WearHistory.user_id == user_id, WearHistory.outfit_id == outfit_id)
+                    .order_by(WearHistory.worn_at.desc())
+                    .limit(10)
+                    .all()
+                )
+                entries = [c for c in candidates if c.worn_at and c.worn_at.date() == target_day]
+            if not entries:
                 return False
-            self.db.delete(existing)
+            for existing in entries:
+                self.db.delete(existing)
             self.db.commit()
             return True
         except Exception:

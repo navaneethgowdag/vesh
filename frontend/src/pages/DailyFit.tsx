@@ -28,6 +28,7 @@ import {
   Crown,
   ChevronDown,
   CloudSun,
+  RotateCcw,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { AppShell } from '../components/layout/AppShell';
@@ -72,6 +73,7 @@ export const DailyFit: React.FC = () => {
     setDailyFit,
     weather,
     wearDailyFit,
+    undoWearDailyFit,
     showToast,
     wardrobe,
     activeOccasion,
@@ -252,6 +254,21 @@ export const DailyFit: React.FC = () => {
       showToast("Look recorded! Marked as today's worn outfit.", 'success');
     } catch (err: any) {
       showToast(err.message || 'Failed to record wear', 'info');
+    } finally {
+      isRecordingWearRef.current = false;
+      setIsRecordingWear(false);
+    }
+  };
+
+  // Action: Undo wearing this outfit
+  const handleUndoWearToday = async () => {
+    if (!dailyFit || isRecordingWearRef.current || !isWorn) return;
+    isRecordingWearRef.current = true;
+    setIsRecordingWear(true);
+    try {
+      await undoWearDailyFit();
+    } catch (err: any) {
+      showToast(err.message || 'Failed to undo wear log', 'info');
     } finally {
       isRecordingWearRef.current = false;
       setIsRecordingWear(false);
@@ -800,6 +817,19 @@ export const DailyFit: React.FC = () => {
                             ? 'Partial Outfit'
                             : 'Wear This Outfit'}
                         </Button>
+
+                        {isWorn && (
+                          <Button
+                            variant="outline"
+                            size="lg"
+                            onClick={handleUndoWearToday}
+                            disabled={isRecordingWear}
+                            className="rounded-[2px] border-[#743C49]/50 text-[#743C49] dark:text-[#D5A6A0] hover:bg-[#743C49]/10 uppercase tracking-[0.12em] text-xs px-5 py-3"
+                            icon={<RotateCcw className="w-3.5 h-3.5" />}
+                          >
+                            Undo Wore
+                          </Button>
+                        )}
 
                         {/* 2. Regenerate */}
                         <Button

@@ -21,6 +21,7 @@ import {
   ArrowRight,
   CheckCircle2,
   Trash2,
+  RotateCcw,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { Button } from '../components/ui/Button';
@@ -190,6 +191,8 @@ export const WeeklyPlanner: React.FC = () => {
         showToast('Ensemble logged as worn. Wear tracking updated.', 'success');
       } else if (newStatus === 'accepted') {
         showToast('Ensemble confirmed for this day.', 'success');
+      } else if (newStatus === 'planned') {
+        showToast('Wear log undone. Day reset to planned.', 'info');
       }
     } catch (err: any) {
       showToast(err?.message || 'Could not update status', 'error');
@@ -562,10 +565,21 @@ export const WeeklyPlanner: React.FC = () => {
                     )}
 
                     {selectedDayObj.status === 'worn' && (
-                      <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold uppercase tracking-[0.12em]">
-                        <CheckCircle2 className="w-4 h-4" />
-                        <span>Ensemble Worn</span>
-                      </span>
+                      <div className="inline-flex items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-mono font-bold uppercase tracking-[0.12em]">
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>Ensemble Worn</span>
+                        </span>
+                        <button
+                          onClick={() => handleUpdateStatus(selectedDayObj.id, 'planned')}
+                          disabled={actionDayId === selectedDayObj.id}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49] text-xs font-sans font-semibold uppercase tracking-[0.12em] text-[#743C49] dark:text-[#D5A6A0] transition-colors cursor-pointer"
+                          title="Undo Worn"
+                        >
+                          <RotateCcw className="w-3.5 h-3.5" />
+                          <span>Undo Wore</span>
+                        </button>
+                      </div>
                     )}
 
                     {/* Change / Customize Outfit */}
