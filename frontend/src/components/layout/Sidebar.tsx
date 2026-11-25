@@ -34,7 +34,6 @@ export const Sidebar: React.FC = () => {
     { name: 'Daily Fit', path: '/daily-fit', icon: Sparkles, badge: 'AI' },
     { name: 'My Wardrobe', path: '/wardrobe', icon: Shirt, count: wardrobe.length },
     { name: 'Occasion Vault', path: '/vault', icon: Crown, badge: 'Vault' },
-    { name: '24h Moments', path: '/moments', icon: Sparkles, badge: 'Swipe' },
     { name: 'Calendar', path: '/calendar', icon: CalendarIcon },
     { name: 'Weekly Planner', path: '/planner', icon: CalendarDays },
     { name: 'Discover People', path: '/discover', icon: Search },
@@ -73,10 +72,10 @@ export const Sidebar: React.FC = () => {
             T
           </div>
           <div>
-            <span className="text-xl font-bold tracking-tight text-[#29202B] dark:text-[#F3EEE8] font-serif transition-colors">
+            <span className="text-xl font-semibold tracking-tight text-[#29202B] dark:text-[#F3EEE8] font-serif transition-colors">
               TailorBird
             </span>
-            <p className="text-[10px] text-[#743C49] dark:text-[#D5A6A0] font-mono tracking-widest uppercase">
+            <p className="type-label text-[#743C49] dark:text-[#D5A6A0]">
               Atelier & Stylist
             </p>
           </div>
@@ -84,7 +83,7 @@ export const Sidebar: React.FC = () => {
 
         {/* Main Navigation Section */}
         <div className="mb-7">
-          <p className="px-3 mb-2 text-[10px] font-mono font-bold text-[#6D7068] dark:text-[#A89E9B] uppercase tracking-wider">
+          <p className="px-3 mb-2 type-label text-[#59554E] dark:text-[#C8BFB3]">
             Stylist & Wardrobe
           </p>
           <nav className="space-y-1">
@@ -122,7 +121,7 @@ export const Sidebar: React.FC = () => {
                         {item.badge && (
                           <span
                             className={cn(
-                              'text-[10px] px-1.5 py-0.2 rounded-[2px] font-mono font-bold uppercase tracking-wider',
+                              'text-[10px] px-1.5 py-0.5 rounded-[2px] font-sans font-bold uppercase tracking-[0.06em]',
                               isActive
                                 ? 'bg-white/20 text-white dark:bg-black/20 dark:text-[#29202B]'
                                 : 'bg-[#F3EEE8] dark:bg-[#241D27] text-[#743C49] dark:text-[#D5A6A0] border border-[#DCD4CC] dark:border-[#392F3E]'
@@ -135,10 +134,10 @@ export const Sidebar: React.FC = () => {
                         {typeof item.count === 'number' && item.count > 0 && (
                           <span
                             className={cn(
-                              'text-xs px-2 py-0.5 rounded-[2px] font-mono font-semibold',
+                              'type-metric px-2 py-0.5 rounded-[2px] font-semibold',
                               isActive
                                 ? 'bg-white/20 text-white dark:bg-black/20 dark:text-[#29202B]'
-                                : 'bg-[#F3EEE8] dark:bg-[#241D27] text-[#6D7068] dark:text-[#A89E9B]'
+                                : 'bg-[#F3EEE8] dark:bg-[#241D27] text-[#59554E] dark:text-[#C8BFB3]'
                             )}
                           >
                             {item.count}
@@ -155,7 +154,7 @@ export const Sidebar: React.FC = () => {
 
         {/* Account Navigation Section */}
         <div>
-          <p className="px-3 mb-2 text-[10px] font-mono font-bold text-[#6D7068] dark:text-[#A89E9B] uppercase tracking-wider">
+          <p className="px-3 mb-2 type-label text-[#59554E] dark:text-[#C8BFB3]">
             Account
           </p>
           <nav className="space-y-1">

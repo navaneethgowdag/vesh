@@ -69,6 +69,11 @@ def run_worker():
             logger.info("[Worker Startup] Garment segmentation model ready on CPU.")
         else:
             logger.info("[Worker Startup] Garment segmentation model using OpenCV fallback.")
+
+        from app.ai.model_manager import model_manager
+        logger.info("[Worker Startup] Preloading TailorBird recommendation ranker models (Outfit/Complement/Product)...")
+        model_manager.load_recommendation_model()
+        logger.info(f"[Worker Startup] Recommendation models ready: {model_manager.get_status().get('status')}")
     except Exception as me:
         logger.warning(f"[Worker Startup] Model preload notice: {me}")
 

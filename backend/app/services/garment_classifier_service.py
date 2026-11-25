@@ -157,25 +157,34 @@ class GarmentClassifierService:
 
         has_zari = (cat_specific.get("border_style") == "zari") or (cat_specific.get("embroidery") == "zari")
 
-        # 5. Infer Style and Occasion based on Category and Aesthetics
+        # 5. Infer Style and Grounded Occasion Suitability from garment structure & aesthetics
+        from app.services.occasion_suitability_service import occasion_suitability_service
+
         if top_group == "indian":
             predicted_style = "ethnic"
-            if top_category in ["saree", "lehenga", "sherwani"]:
-                predicted_occasion = "wedding" if has_zari else "festive"
-            else:
-                predicted_occasion = "festive" if has_zari else "casual"
+            usage_hint = "Ethnic"
         elif top_category in ["trousers", "blazer"]:
             predicted_style = "formal"
-            predicted_occasion = "work"
+            usage_hint = "Formal"
         elif top_category in ["jeans", "shorts", "t_shirt"]:
             predicted_style = "casual"
-            predicted_occasion = "casual"
+            usage_hint = "Casual"
         elif top_category in ["western_dress"]:
             predicted_style = "editorial"
-            predicted_occasion = "party" if color_res["primary_color"] in ["Black", "Red"] else "dinner"
+            usage_hint = "Party"
         else:
             predicted_style = "casual"
-            predicted_occasion = "everyday"
+            usage_hint = "Casual"
+
+        suitability = occasion_suitability_service.assess_garment(
+            article_type=top_subcategory or top_category,
+            sub_category=top_subcategory or top_category,
+            master_category="Apparel" if top_group in ("western", "indian") else top_group.title(),
+            usage=usage_hint,
+            pattern=predicted_pattern,
+            classification_source="cv_fallback",
+        )
+        predicted_occasion = suitability.primary_occasion or "Unclassified"
 
         # Season inference based on sleeve length and colors
         if sleeve_type == "sleeveless":
@@ -187,13 +196,17 @@ class GarmentClassifierService:
         else:
             predicted_season = "all_season"
 
-        # Formality calculation
-        formality_score = self.calculate_formality(
-            category=top_category,
-            predicted_style=predicted_style,
-            predicted_occasion=predicted_occasion,
-            predicted_pattern=predicted_pattern,
-            has_zari=has_zari,
+        # Formality calculation: prefer calibrated suitability formality grounded in structure
+        formality_score = (
+            suitability.formality
+            if suitability.formality is not None
+            else self.calculate_formality(
+                category=top_category,
+                predicted_style=predicted_style,
+                predicted_occasion=predicted_occasion,
+                predicted_pattern=predicted_pattern,
+                has_zari=has_zari,
+            )
         )
 
         # 6. Structured Attributes Payload with Evidence Metadata
@@ -213,8 +226,15 @@ class GarmentClassifierService:
             "sleeve_type": sleeve_type,
             "neckline": neckline,
             "style": predicted_style,
+            "usage": usage_hint,
             "season": predicted_season,
             "occasion": predicted_occasion,
+            "suitable_occasions": suitability.suitable_occasions,
+            "possibly_suitable_occasions": suitability.possibly_suitable_occasions,
+            "suitability_status": suitability.suitability_status,
+            "suitability_score": suitability.suitability_score,
+            "wear_tier": suitability.wear_tier,
+            "wardrobe_groups": suitability.wardrobe_groups,
             "formality": formality_score,
             # Per prompt requirement: do NOT claim exact fabric composition from visual appearance
             "fabric": "unknown",

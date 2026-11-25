@@ -240,6 +240,10 @@ export const Onboarding: React.FC = () => {
 
       await api.users.completeOnboarding(payload);
 
+      try {
+        sessionStorage.removeItem('tailorbird_onboarding_session');
+      } catch {}
+
       confetti({
         particleCount: 100,
         spread: 70,

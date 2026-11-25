@@ -1,0 +1,14 @@
+{
+  "version": "1.0.0",
+  "tables": {
+    "users.csv.gz": {"grain": "one row per synthetic user", "id": "synthetic_user_id", "profile_fields": "all 24 profile fields from supplied synthetic_users.csv"},
+    "products.csv.gz": {"grain": "one row per synthetic catalogue SKU", "id": "product_id", "article_type_vocab": "exact 142 labels from source class_mappings.json"},
+    "outfit_interactions.csv.gz": {"grain": "one candidate outfit per user recommendation session", "session": "recommendation_session_id", "target": "synthetic_preference_score", "legacy_schema_columns": 55},
+    "product_interactions.csv.gz": {"grain": "one candidate product per user recommendation session", "session": "recommendation_session_id", "target": "synthetic_preference_score", "article_type_coverage": 142},
+    "complement_interactions.csv.gz": {"grain": "one candidate complement for one selected outfit per user recommendation session", "session": "recommendation_session_id", "target": "synthetic_compatibility_score", "candidate_roles": ["accessory_complement", "personal_care"]}
+  },
+  "interaction_allocation": {"outfit": 200000, "product": 150000, "complement": 150000, "total": 500000},
+  "split": {"train_users": 16000, "validation_users": 2000, "test_users": 2000, "policy": "same user-level assignment across all interaction datasets"},
+  "session_design": {"candidates_per_session": 5, "grouping_key": "recommendation_session_id"},
+  "label_provenance": "Synthetic heuristics plus controlled noise; not real user feedback"
+}

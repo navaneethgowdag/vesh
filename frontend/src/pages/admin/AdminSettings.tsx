@@ -101,16 +101,16 @@ export const AdminSettings: React.FC = () => {
             </div>
 
             <div className="p-3 rounded-[2px] bg-[#241D27] border border-[#392F3E]">
-              <div className="text-[10px] text-[#777078] uppercase tracking-[0.12em]">Recommendation Model Active Manifest</div>
+              <div className="text-[10px] text-[#777078] uppercase tracking-[0.12em]">Recommendation Rankers Registry</div>
               <div className="text-[#F3EEE8] mt-1 select-all break-all">
-                artifacts/recommendation/current_production_model.json
+                recommendation_engine/models/tailorbird_outfit_ranker.json
               </div>
             </div>
 
             <div className="p-3 rounded-[2px] bg-[#241D27] border border-[#392F3E]">
-              <div className="text-[10px] text-[#777078] uppercase tracking-[0.12em]">Baseline Joblib Weights</div>
+              <div className="text-[10px] text-[#777078] uppercase tracking-[0.12em]">Active Ranker Bundles (3)</div>
               <div className="text-[#D5A6A0] mt-1 select-all break-all">
-                artifacts/recommendation/versions/v1.0.0/tailorbird_preference_model.joblib
+                recommendation_engine/models/tailorbird_&#123;outfit,complement,product&#125;_ranker.joblib
               </div>
             </div>
           </div>

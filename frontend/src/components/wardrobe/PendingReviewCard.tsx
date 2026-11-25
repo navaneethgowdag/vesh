@@ -12,6 +12,7 @@ import {
 import { ClothingItem } from '../../types';
 import { Button } from '../ui/Button';
 import { resolveImageUrl, FALLBACK_POST_IMAGE } from '../../utils/imageUrl';
+import { getOccasionDisplayName } from '../../constants/occasions';
 import { api } from '../../services/api';
 import { useApp } from '../../context/AppContext';
 import { useAsyncLock } from '../../hooks/useAsyncLock';
@@ -75,7 +76,7 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
       try {
         await api.clothing.reanalyze(item.id);
         showToast('Re-analyzed garment. Updating attributes...', 'success');
-        await refreshData();
+        await refreshData(true);
       } catch (err: any) {
         showToast(err.message || 'Retry failed.', 'info');
       }
@@ -176,26 +177,48 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
             )}
           </div>
 
-          <h3 className="font-serif text-base font-normal text-[#29202B] dark:text-[#F3EEE8] truncate group-hover:text-[#743C49] dark:group-hover:text-[#D5A6A0] transition-colors" title={item.name}>
+          <h3 className="type-card-title font-serif text-[#29202B] dark:text-[#F3EEE8] truncate group-hover:text-[#743C49] dark:group-hover:text-[#D5A6A0] transition-colors" title={item.name}>
             {item.name}
           </h3>
 
-          {/* Predicted Attribute Badges */}
+          {/* Predicted Attribute & Canonical Occasion Badges */}
           <div className="flex flex-wrap items-center gap-1.5 mt-2">
             {item.pattern && (
-              <span className="text-[9px] px-2 py-0.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] text-[#29202B] dark:text-[#F3EEE8] font-mono uppercase tracking-[0.05em]">
+              <span className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] text-[#29202B] dark:text-[#F3EEE8] font-sans font-medium">
                 {item.pattern}
               </span>
             )}
             {item.season && (
-              <span className="text-[9px] px-2 py-0.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] text-[#777078] dark:text-[#B49B82] uppercase tracking-[0.08em]">
+              <span className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] text-[#59554E] dark:text-[#C8BFB3] font-sans">
                 {item.season}
               </span>
             )}
-            {item.style && (
-              <span className="text-[9px] px-2 py-0.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] text-[#777078] dark:text-[#B49B82] uppercase tracking-[0.08em]">
-                {item.style}
+            {(item.suitableOccasions && item.suitableOccasions.length > 0) ? (
+              <>
+                {item.suitableOccasions.slice(0, 2).map((occ) => (
+                  <span
+                    key={occ}
+                    className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#743C49]/10 border border-[#743C49]/25 text-[#743C49] dark:text-[#D5A6A0] font-sans font-medium"
+                  >
+                    {getOccasionDisplayName(occ)}
+                  </span>
+                ))}
+                {item.suitableOccasions.length > 2 && (
+                  <span className="text-[11px] px-1.5 py-0.5 text-[#59554E] dark:text-[#C8BFB3] font-sans">
+                    +{item.suitableOccasions.length - 2}
+                  </span>
+                )}
+              </>
+            ) : item.suitabilityStatus === 'unknown' ? (
+              <span className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#EAE3D8] dark:bg-[#2C2723] text-[#59554E] dark:text-[#C8BFB3] font-sans">
+                Occasion Unclassified
               </span>
+            ) : (
+              item.style && String(item.style) !== 'Unclassified' && (
+                <span className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] text-[#59554E] dark:text-[#C8BFB3] font-sans">
+                  {getOccasionDisplayName(String(item.style))}
+                </span>
+              )
             )}
           </div>
         </div>

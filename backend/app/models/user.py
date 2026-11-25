@@ -1,7 +1,7 @@
 import uuid
 from typing import Optional
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Boolean, DateTime, Text, Index, func
+from sqlalchemy import Column, String, Boolean, DateTime, Text, Index, ForeignKey, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.core.database import Base
@@ -18,6 +18,12 @@ class User(Base):
     last_name = Column(String(100), nullable=True)
     bio = Column(Text, nullable=True)
     avatar_url = Column(Text, nullable=True)
+    avatar_media_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("media_assets.id", ondelete="SET NULL", use_alter=True, name="fk_users_avatar_media_id"),
+        nullable=True,
+        index=True,
+    )
     is_active = Column(Boolean, default=True, nullable=False)
     is_verified = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
@@ -111,6 +117,7 @@ class User(Base):
 
     # Relationships
     preference = relationship("UserPreference", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    avatar_media = relationship("MediaAsset", foreign_keys=[avatar_media_id])
     learned_preference = relationship("LearnedPreference", back_populates="user", uselist=False, cascade="all, delete-orphan")
     clothing_items = relationship("Clothing", back_populates="user", cascade="all, delete-orphan")
     outfits = relationship("Outfit", back_populates="user", cascade="all, delete-orphan")

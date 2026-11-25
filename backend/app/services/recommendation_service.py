@@ -15,6 +15,7 @@ from app.repositories.wardrobe_repository import WardrobeRepository
 from app.repositories.outfit_repository import OutfitRepository
 from app.repositories.recommendation_repository import RecommendationRepository
 from app.repositories.calendar_repository import CalendarRepository
+from app.repositories.suggestion_cache_repository import SuggestionCacheRepository, compute_wardrobe_fingerprint
 from app.services.weather_service import weather_service
 from app.services.personalization_service import PersonalizationService
 from app.services.color_coordination_service import ColorCoordinationService
@@ -109,8 +110,18 @@ def classify_garment(item: Clothing) -> str:
     if any(k in cat or k in sub or k in name for k in ["shoes", "sneakers", "sandals", "heels", "flats", "formal_shoes", "boots", "loafers", "mojaris", "juttis", "footwear"]):
         return "footwear"
 
-    # 7. Accessories
-    if any(k in cat or k in sub or k in name for k in ["accessories", "bags", "handbag", "backpack", "belt", "watch", "scarf", "jewelry", "sunglasses"]):
+    # 7. Accessories & Personal Care (never mandatory outfit components)
+    if any(
+        k in cat or k in sub or k in name
+        for k in [
+            "accessories", "accessory", "bags", "handbag", "backpack", "tote", "clutch",
+            "belt", "watch", "scarf", "scarves", "stole", "jewelry", "jewellery",
+            "earring", "necklace", "bracelet", "bangle", "ring", "pendant",
+            "sunglasses", "eyewear", "umbrella", "perfume", "fragrance", "cologne",
+            "body mist", "deodorant", "sunscreen", "wallet", "tie", "cufflink",
+            "cap", "hat", "glove", "muffler", "socks",
+        ]
+    ):
         return "accessory"
 
     # Fallbacks based on category_group or standard category
@@ -120,7 +131,7 @@ def classify_garment(item: Clothing) -> str:
         return "indian_kurta"
     elif grp == "footwear":
         return "footwear"
-    elif grp == "accessories":
+    elif grp in ("accessories", "personal care", "personal_care"):
         return "accessory"
 
     return "western_top"
@@ -190,8 +201,13 @@ def get_garment_formality(item: Clothing) -> float:
 def is_garment_eligible_for_occasion(item: Clothing, occasion: str) -> Tuple[bool, str]:
     """
     Enforces HARD occasion eligibility constraints BEFORE candidate combination and ML ranking.
-    Prevents casual/unsuitable garments from polluting gym, wedding, office, or formal curations.
+    Uses canonical occasion normalization (`taxonomy.normalize_occasion`) and prevents
+    casual, unsuitable, or genuinely unanalyzed items from polluting strict occasions.
     """
+    from app.core.taxonomy import normalize_occasion
+
+    occ_def = normalize_occasion(occasion)
+    canon_occ = occ_def.id if occ_def else (occasion or "").lower().strip()
     occ = (occasion or "").lower().strip()
     c_type = classify_garment(item)
     cat = (item.category or "").lower().strip()
@@ -199,8 +215,27 @@ def is_garment_eligible_for_occasion(item: Clothing, occasion: str) -> Tuple[boo
     name = (item.name or "").lower().strip()
     style = (getattr(item, "style", "") or getattr(item, "occasion", "") or "").lower().strip()
     f = get_garment_formality(item)
-    suit_occs = [s.lower().strip() for s in getattr(item, "suitable_occasions", []) or []]
-    all_text = f"{cat} {sub} {name} {style} {' '.join(suit_occs)}"
+    raw_suit_occs = getattr(item, "suitable_occasions", []) or []
+    canon_suit_occs = []
+    for raw_s in raw_suit_occs:
+        s_def = normalize_occasion(raw_s)
+        canon_suit_occs.append(s_def.id if s_def else str(raw_s).lower().strip())
+    all_text = f"{cat} {sub} {name} {style} {' '.join(canon_suit_occs)}"
+
+    # Protect strict occasions from unanalyzed / unknown-suitability garments
+    strict_occasions = {
+        "gym", "running", "sports", "wedding", "wedding_reception", "engagement",
+        "gala", "formal_event", "interview", "business_meeting", "presentation", "office",
+    }
+    suit_status = getattr(item, "suitability_status", None)
+    if suit_status == "unknown" and not canon_suit_occs and canon_occ in strict_occasions:
+        return False, "Garment occasion suitability is unknown and requires review for strict occasions"
+
+    # When canonical suitable_occasions whitelist is explicitly populated on garment, respect it cleanly
+    if canon_suit_occs and occ_def and canon_occ not in ("custom",):
+        if canon_occ not in canon_suit_occs:
+            # Allow festival <-> cultural_event and office <-> casual_outing flexibility if score rules allow, otherwise reject
+            return False, f"Garment suitable_occasions {canon_suit_occs} excludes '{canon_occ}'"
 
     # 1. Gym / Sports / Workout / Fitness / Athletic
     if any(k in occ for k in ["gym", "workout", "sport", "fitness", "athletic", "training"]):
@@ -463,23 +498,30 @@ class RecommendationService:
             except Exception:
                 day_events = []
 
-        # Multi-event resolution & Event classification (14 categories, 5 tones, 5 dress codes)
+        # Multi-event resolution & RAG Calendar Sentiment Analysis
+        from app.services.calendar_sentiment_service import CalendarSentimentService
+
         day_event_context = EventClassifierService.resolve_day_events(day_events)
-        target_event_category = day_event_context["category"]
-        target_event_tone = day_event_context["tone"]
-        target_event_dress_code = dress_code or day_event_context["dress_code"]
-        target_event_formality = formality if formality is not None else day_event_context["formality"]
-        event_rationale = day_event_context["rationale"]
+        cal_sentiment = CalendarSentimentService(self.db).analyze_day_events(day_events)
+        if cal_sentiment.get("has_calendar_plan"):
+            target_event_category = day_event_context["category"]
+            target_event_tone = cal_sentiment.get("sentiment") or day_event_context["tone"]
+            target_event_dress_code = dress_code or cal_sentiment.get("dress_code") or day_event_context["dress_code"]
+            target_event_formality = formality if formality is not None else cal_sentiment.get("formality", day_event_context["formality"])
+            event_rationale = cal_sentiment.get("rationale") or day_event_context["rationale"]
+        else:
+            target_event_category = day_event_context["category"]
+            target_event_tone = day_event_context["tone"]
+            target_event_dress_code = dress_code or day_event_context["dress_code"]
+            target_event_formality = formality if formality is not None else day_event_context["formality"]
+            event_rationale = day_event_context["rationale"]
 
         # -----------------------------------------------------------------
         # CONTEXT PRIORITY RESOLUTION:
-        # 1. Calendar event for today
-        # 2. Selected occasion (explicit user override)
+        # 1. Explicit non-default user occasion override
+        # 2. RAG Calendar Sentiment occasional match (when day has calendar plan)
         # 3. User styling preferences & Weekly routine
-        # 4. Lifestyle & occupation fallback
-        # 5. Weather conditions
-        # 6. Wardrobe availability
-        # 7. Wear history
+        # 4. Lifestyle & occupation / Default "Everyday"
         # -----------------------------------------------------------------
         user_pref = self.user_repo.get_preferences(user_id)
         weekday_name = target_date.strftime("%A") if target_date else datetime.now().strftime("%A")
@@ -494,15 +536,19 @@ class RecommendationService:
         lifestyle = user_pref.lifestyle_occupation if user_pref else {}
         occupation = (lifestyle.get("occupation") or "").lower() if isinstance(lifestyle, dict) else ""
 
-        has_explicit_occasion = bool(occasion and str(occasion).strip() and str(occasion).strip().lower() != "general")
+        occ_clean = str(occasion or "").strip()
+        is_default_or_empty_occ = occ_clean.lower() in ("", "general", "everyday", "casual daily")
+        has_explicit_occasion = bool(occ_clean and not is_default_or_empty_occ)
 
         from app.core.taxonomy import normalize_occasion
 
-        if has_explicit_occasion:
-            if occasion in ("Custom occasion", "Custom") or custom_occasion:
+        if cal_sentiment.get("has_calendar_plan") and (recommendation_mode == "calendar" or is_default_or_empty_occ) and cal_sentiment.get("occasion"):
+            target_occasion = cal_sentiment["occasion"]
+        elif has_explicit_occasion:
+            if occ_clean in ("Custom occasion", "Custom") or custom_occasion:
                 target_occasion = custom_occasion or "Custom occasion"
             else:
-                canon_def = normalize_occasion(occasion)
+                canon_def = normalize_occasion(occ_clean)
                 if not canon_def:
                     raise HTTPException(
                         status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
@@ -600,36 +646,44 @@ class RecommendationService:
         laundry_settings = laundry_service.get_settings(user_id)
         occasion_prof = get_occasion_profile(target_occasion)
 
-        # Check for unexpired recommendation for this exact user, date, and occasion
-        if not force_regenerate and limit == 1 and not preferred_item_ids and not excluded_item_ids and not specific_clothing_id:
+        # Check for unexpired cached daily suggestion matching current wardrobe fingerprint
+        wardrobe_fp = compute_wardrobe_fingerprint(self.db, user_id)
+        if not force_regenerate and limit == 1 and not preferred_item_ids and not excluded_item_ids and not specific_clothing_id and not include_luxury and not wardrobe_group:
             active_rec = self.get_active_recommendation(
                 user_id=user_id,
                 occasion=target_occasion,
                 target_date=target_date,
                 calendar_event_id=calendar_event_id,
+                wardrobe_fingerprint=wardrobe_fp,
             )
             if active_rec:
                 return [active_rec]
 
         # 2. WEATHER CALIBRATION (Step 1)
+        weather_available = False
+        weather_status: Dict[str, Any] = {"available": False, "city": city, "status": "unavailable"}
+
         if weather_preference == "ignore":
             temp = 22.0
             feels_like = 22.0
             humidity = 50
             rain_prob = 0
             wind_speed = 5.0
-            condition = "Pleasant (Ignored)"
+            condition = "Ignored"
             target_season = "All-Season"
+            weather_available = False
             weather = {
+                "available": False,
                 "city": city,
-                "temp": temp,
-                "feels_like": feels_like,
-                "humidity": humidity,
-                "rain_probability": rain_prob,
-                "wind_speed": wind_speed,
-                "condition": condition,
+                "temp": None,
+                "feels_like": None,
+                "humidity": None,
+                "rain_probability": None,
+                "wind_speed": None,
+                "condition": None,
                 "weather_ignored": True,
             }
+            weather_status = {"available": False, "city": city, "status": "ignored"}
         else:
             try:
                 weather = await weather_service.get_current_weather(
@@ -642,32 +696,61 @@ class RecommendationService:
                 humidity = int(weather.get("humidity", 50))
                 rain_prob = int(weather.get("rain_probability", 0))
                 wind_speed = float(weather.get("wind_speed", 0.0))
-                condition = weather.get("condition", "Pleasant")
-            except Exception:
-                temp = 22.0
-                feels_like = 22.0
-                humidity = 50
-                rain_prob = 10
-                wind_speed = 5.0
-                condition = "Pleasant"
-                weather = {
-                    "city": city,
+                condition = weather.get("condition", "Clear")
+                weather["available"] = True
+                weather_available = True
+                weather_status = {
+                    "available": True,
+                    "city": weather.get("city", city),
                     "temp": temp,
                     "feels_like": feels_like,
                     "humidity": humidity,
+                    "condition": condition,
+                    "icon": weather.get("icon"),
+                    "uv_index": weather.get("uv_index"),
+                    "high_temp": weather.get("high_temp"),
+                    "low_temp": weather.get("low_temp"),
                     "rain_probability": rain_prob,
                     "wind_speed": wind_speed,
-                    "condition": condition,
+                    "is_rainy": bool(weather.get("is_rainy", False)),
+                    "is_cloudy": bool(weather.get("is_cloudy", False)),
+                    "is_sunny": bool(weather.get("is_sunny", False)),
+                    "status": "live",
+                }
+            except Exception as w_err:
+                logger.warning(f"[RecommendationService] Live weather unavailable for {city}: {w_err}")
+                # Do NOT fabricate weather data or show fake weather suggestions;
+                # use neutral season/scoring defaults internally so outfit generation is never blocked.
+                temp = 22.0
+                feels_like = 22.0
+                humidity = 50
+                rain_prob = 0
+                wind_speed = 0.0
+                condition = ""
+                weather_available = False
+                weather = {
+                    "available": False,
+                    "city": city,
+                    "status": "unavailable",
+                }
+                weather_status = {
+                    "available": False,
+                    "city": city,
+                    "status": "unavailable",
+                    "message": "Live weather data is currently unavailable; outfit generated without weather additions.",
                 }
 
-            if temp >= 25.0:
-                target_season = "Summer"
-            elif temp <= 12.0:
-                target_season = "Winter"
-            elif temp <= 18.0:
-                target_season = "Autumn"
+            if weather_available:
+                if temp >= 25.0:
+                    target_season = "Summer"
+                elif temp <= 12.0:
+                    target_season = "Winter"
+                elif temp <= 18.0:
+                    target_season = "Autumn"
+                else:
+                    target_season = "Spring"
             else:
-                target_season = "Spring"
+                target_season = "All-Season"
 
         # Query wear history in the past 14 days for repetition avoidance
         cutoff_date = datetime.now(timezone.utc) - timedelta(days=14)
@@ -728,7 +811,13 @@ class RecommendationService:
                 continue
 
             # 2. Not accepted or failed
-            if getattr(item, "processing_status", "") == "failed" or getattr(item, "is_finalized", True) is False:
+            if getattr(item, "processing_status", "completed") in (
+                "queued",
+                "processing",
+                "ready_for_review",
+                "manual_review_required",
+                "failed",
+            ):
                 filter_counts["not_accepted"] += 1
                 continue
 
@@ -776,9 +865,17 @@ class RecommendationService:
                     filter_counts["category_mismatch"] += 1
                     continue
 
-            suit_occs = [s.lower() for s in getattr(item, "suitable_occasions", [])]
+            from app.core.taxonomy import normalize_occasion as _norm_occ
+            target_occ_def = _norm_occ(target_occasion)
+            canon_target_occ = target_occ_def.id if target_occ_def else target_occasion.lower().strip()
+            suit_occs = []
+            for raw_s in getattr(item, "suitable_occasions", []) or []:
+                s_def = _norm_occ(raw_s)
+                suit_occs.append(s_def.id if s_def else str(raw_s).lower().strip())
             if suit_occs and not include_luxury:
-                if not any(k in target_occasion.lower() or target_occasion.lower() in k for k in suit_occs):
+                if canon_target_occ not in suit_occs and not any(
+                    k in target_occasion.lower() or target_occasion.lower() in k for k in suit_occs
+                ):
                     filter_counts["category_mismatch"] += 1
                     continue
 
@@ -861,10 +958,21 @@ class RecommendationService:
             can_indian_sherwani,
         ])
 
-        # RULE 4.4a: NO ITEMS FOUND / EMPTY STATE
+        # RULE 4.4a: NO ITEMS FOUND / LAYER 4 HONEST EMPTY STATE
+        from app.services.daily_suggestions_service import DailySuggestionsService
+        daily_sug_service = DailySuggestionsService(self.db)
+
         if not eligible_wardrobe or not any_archetype_possible:
             earliest_dt = filter_counts["earliest_laundry_return"]
             earliest_str = earliest_dt.strftime("%a") if isinstance(earliest_dt, date) else ""
+
+            has_any_top = bool(buckets["western_top"] or buckets["indian_kurta"] or buckets["indian_kurti"])
+            has_any_bottom = bool(buckets["western_bottom"] or buckets["indian_bottom"])
+            missing_clothing_slots = []
+            if not has_any_top and not can_western_dress and not can_indian_saree and not can_indian_lehenga:
+                missing_clothing_slots.append("top")
+            if has_any_top and not has_any_bottom:
+                missing_clothing_slots.append("bottom")
 
             if filter_counts["in_laundry"] > 0 and (not eligible_wardrobe or filter_counts["in_laundry"] >= len(eligible_wardrobe)):
                 msg = f"All your {target_occasion} clothes are in laundry or unavailable."
@@ -877,25 +985,32 @@ class RecommendationService:
             elif filter_counts["weather_rule"] > 0 and not eligible_wardrobe:
                 msg = f"No clothes found for {target_occasion} suitable for current weather conditions."
                 action_type = "weather"
+            elif missing_clothing_slots == ["bottom"]:
+                msg = "We couldn't create a complete outfit because your wardrobe does not contain an eligible bottom."
+                action_type = "gap_analysis"
+            elif missing_clothing_slots == ["top"]:
+                msg = "We couldn't create a complete outfit because your wardrobe does not contain an eligible top or dress."
+                action_type = "gap_analysis"
             else:
-                msg = f"Your wardrobe has no {target_occasion}-suitable clothes yet."
+                msg = f"Your wardrobe has no {target_occasion}-suitable clothing combinations yet."
                 action_type = "gap_analysis"
 
             empty_rec = Recommendation(
                 id=uuid.uuid4(),
                 user_id=user_id,
                 outfit_id=None,
-                temperature=temp,
-                feels_like_temperature=feels_like,
-                humidity=float(humidity),
-                weather_condition=condition,
-                rain_probability=float(rain_prob),
+                temperature=temp if weather_available else None,
+                feels_like_temperature=feels_like if weather_available else None,
+                humidity=float(humidity) if weather_available else None,
+                weather_condition=condition if weather_available else None,
+                rain_probability=float(rain_prob) if weather_available else None,
                 occasion=target_occasion,
                 season=target_season,
                 recommendation_score=0.0,
             )
             empty_rec.status = "no_items"
             empty_rec.can_wear = False
+            empty_rec.missing_slots = missing_clothing_slots or None
             filter_counts_serializable = {
                 k: (v.isoformat() if isinstance(v, date) else v)
                 for k, v in filter_counts.items()
@@ -904,6 +1019,7 @@ class RecommendationService:
                 "message": msg,
                 "action": action_type,
                 "earliest_return": earliest_str,
+                "missing_slots": missing_clothing_slots,
                 "filter_counts": filter_counts_serializable,
             }
             empty_rec.filter_counts = filter_counts_serializable
@@ -913,11 +1029,31 @@ class RecommendationService:
                 "reasons": [msg],
                 "status": "no_items",
                 "empty_reason": empty_rec.empty_reason,
+                "weather_available": weather_available,
             }
             empty_rec._custom_reasoning = {
                 "compatibility": 0.0,
                 "occasion": target_occasion,
+                "ml_active": False,
+                "ml_model_version": "unavailable",
             }
+
+            # Even when a complete outfit cannot be formed, keep weather & gap alerts separate!
+            empty_rec.weather_suggestions = daily_sug_service.generate_weather_essentials(
+                weather=weather if weather_available else None,
+                user_wardrobe=eligible_wardrobe or (raw_wardrobe or []),
+                outfit_items=[],
+            )
+            gap_prod = daily_sug_service.get_contextual_gaps_and_products(
+                user_id=user_id,
+                target_occasion=target_occasion,
+                gap_warning=msg,
+            )
+            empty_rec.wardrobe_gaps = gap_prod["wardrobe_gaps"]
+            empty_rec.discover_products = gap_prod["discover_products"]
+            empty_rec.product_discovery_status = gap_prod["product_discovery_status"]
+            empty_rec.weather_status = weather_status
+            empty_rec.model_diagnostics = recommendation_ml_service.get_all_models_status()
 
             # Persist empty state cache
             laundry_service.repo.save_daily_recommendation(
@@ -1182,13 +1318,26 @@ class RecommendationService:
                 )
                 return [empty_rec]
 
-        # 6. DETERMINISTIC SCORING & EVENT-AWARE PERSONALIZED RANKING
+        # 6. DETERMINISTIC SCORING & EVENT-AWARE PERSONALIZED RANKING (LAYER 1 ML + LAYER 2 FALLBACK)
         personalization_enabled = getattr(user_pref, "personalization_enabled", True) if user_pref else True
+        try:
+            user = self.user_repo.get_by_id(user_id)
+        except Exception:
+            user = None
+
         scored_candidates: List[Tuple[List[Clothing], Dict[str, Any]]] = []
 
         for items in filtered_candidates:
-            # 1. Compatibility score (0.35 weight): Category balance, Color harmony, Style consistency, Formality delta
-            # 1. Garment Compatibility score (0.30 weight): Category balance, Style consistency, Formality delta
+            # Layer 0 validation before scoring: reject duplicates, cross-user items, accessory-only sets
+            is_valid_outfit, _invalid_reason = self._validate_complete_outfit(
+                items=items,
+                user_id=user_id,
+                occasion=target_occasion,
+            )
+            if not is_valid_outfit:
+                continue
+
+            # 1. Garment Compatibility score
             score_category = self._compute_category_balance_score(items)
             score_color, color_explanation = self._compute_color_harmony_score(items)
             score_style = self._compute_style_compatibility_score(items)
@@ -1200,7 +1349,7 @@ class RecommendationService:
                 3,
             )
 
-            # 2. Event Suitability score (0.25 weight): Target event category & dress code alignment
+            # 2. Event Suitability score
             score_event = EventClassifierService.compute_event_suitability(
                 items=items,
                 target_category=target_event_category,
@@ -1208,20 +1357,22 @@ class RecommendationService:
                 target_formality=target_event_formality,
             )
 
-            # 3. Weather Suitability score (0.20 weight): Target season & climate conditions
-            # 3. Weather Suitability score (0.15 weight): Target season & climate conditions
-            score_weather = self._compute_season_score(
-                items=items,
-                target_season=target_season,
-                temp=temp,
-                feels_like=feels_like,
-                humidity=humidity,
-                wind_speed=wind_speed,
-                rain_prob=rain_prob,
-                condition=condition,
-            )
+            # 3. Weather Suitability score (neutral 0.75 if live weather unavailable)
+            if weather_available:
+                score_weather = self._compute_season_score(
+                    items=items,
+                    target_season=target_season,
+                    temp=temp,
+                    feels_like=feels_like,
+                    humidity=humidity,
+                    wind_speed=wind_speed,
+                    rain_prob=rain_prob,
+                    condition=condition,
+                )
+            else:
+                score_weather = 0.75
 
-            # 4. Personalization (0.15 weight) & 5. Diversity (0.05 weight)
+            # 4. Personalization & Diversity
             if personalization_enabled:
                 s_pref, s_div, p_breakdown, p_rationales = self.personalization_service.score_candidate_personalization(
                     items=items,
@@ -1233,16 +1384,13 @@ class RecommendationService:
             else:
                 s_pref, s_div, p_breakdown, p_rationales = 0.50, 0.50, {}, []
 
-            # 5. Genuine Occasion Suitability (Weight: 35% / 0.35)
+            # 5. Occasion Suitability & Color Harmony
             score_occasion = self._compute_occasion_score(items, target_occasion, custom_occasion)
-
-            # 6. Colour Coordination (Weight: 10% / 0.10): Perceptual CIELAB/HSV harmony & balance
             color_analysis = ColorCoordinationService.analyze_palette(items)
             score_color = color_analysis["score"]
             color_explanation = color_analysis["explanation"]
 
-            # 6-Factor Balanced Aggregation Formula (sum = 1.00):
-            # 0.35 * occasion_suitability + 0.25 * garment_compatibility + 0.15 * weather_suitability + 0.10 * color_coordination + 0.10 * personalization + 0.05 * diversity
+            # Layer 2 Deterministic Score
             base_score = round(
                 0.35 * score_occasion +
                 0.25 * compat_score +
@@ -1253,29 +1401,27 @@ class RecommendationService:
                 3,
             )
 
-            # 7. Machine Learning Preference Prediction (Random Forest Regressor, 42 features)
+            # Layer 1: New Outfit Ranker (`tailorbird_outfit_ranker.joblib`, 43 features)
             ml_preference_score = None
-            try:
-                ml_features = recommendation_ml_service.construct_42_features(
-                    items=items,
-                    user=user,
-                    user_pref=user_pref,
-                    target_occasion=target_occasion,
-                    occasion_prof=occasion_prof,
-                    temp=temp,
-                    condition=condition,
-                    color_analysis=color_analysis,
-                    compat_score=compat_score,
-                    score_occasion=score_occasion,
-                    hard_eligible=True,
-                )
-                ml_preference_score = recommendation_ml_service.predict_preference_score(ml_features)
-            except Exception as ml_err:
-                logger.debug(f"[RecommendationService] ML scoring fallback: {ml_err}")
+            outfit_slot = recommendation_ml_service.rankers["outfit"]
+            if outfit_slot.is_loaded:
+                try:
+                    ml_features = recommendation_ml_service.construct_outfit_features(
+                        items=items,
+                        user=user,
+                        user_pref=user_pref,
+                        target_occasion=target_occasion,
+                        occasion_prof=occasion_prof,
+                        color_analysis=color_analysis,
+                        score_occasion=score_occasion,
+                    )
+                    ml_preference_score = recommendation_ml_service.predict_outfit_score(ml_features)
+                except Exception as ml_err:
+                    logger.warning(f"[RecommendationService] Outfit ranker inference fallback: {ml_err}")
 
-            if ml_preference_score is not None:
-                # Hybrid Architecture: 50% ML predicted preference + 50% multi-factor deterministic score
-                blended_score = round(0.50 * base_score + 0.50 * ml_preference_score, 3)
+            ml_active = ml_preference_score is not None
+            if ml_active:
+                blended_score = round(0.55 * ml_preference_score + 0.45 * base_score, 3)
             else:
                 blended_score = base_score
 
@@ -1283,7 +1429,7 @@ class RecommendationService:
             if preferred_set and any(i.id in preferred_set for i in items):
                 blended_score = min(0.99, round(blended_score + 0.10, 3))
 
-            # Repetition Avoidance & Recency Penalty (Feature 4)
+            # Repetition Avoidance & Recency Penalty
             recency_penalty = 0.0
             items_worn_yesterday_count = sum(1 for i in items if i.id in item_ids_worn_yesterday)
             if items_worn_yesterday_count > 0:
@@ -1299,7 +1445,7 @@ class RecommendationService:
                 items=items,
                 target_occasion=target_occasion,
                 temp=temp,
-                condition=condition,
+                condition=condition if weather_available else "Neutral",
                 delta_formality=delta_formality,
                 color_explanation=color_explanation,
                 score_occasion=score_occasion,
@@ -1315,8 +1461,9 @@ class RecommendationService:
                 reasons_list.append("Fresh look not worn in recent days.")
 
             context_data = {
-                "weather": condition,
-                "temperature": temp,
+                "weather": condition if weather_available else None,
+                "temperature": temp if weather_available else None,
+                "weather_available": weather_available,
                 "occasion": target_occasion,
                 "season": target_season,
                 "event_category": target_event_category,
@@ -1326,6 +1473,7 @@ class RecommendationService:
                 "color_explanation": color_explanation,
                 "color_swatches": color_analysis["swatches"],
                 "contrast_balance": color_analysis.get("contrast_balance"),
+                "calendar_sentiment": cal_sentiment,
                 "reasons": reasons_list[:4],
             }
 
@@ -1346,7 +1494,8 @@ class RecommendationService:
                     "event_dress_code": target_event_dress_code,
                     "event_tone": target_event_tone,
                     "is_personalized": personalization_enabled,
-                    "ml_model_version": recommendation_ml_service.active_version if recommendation_ml_service.is_loaded else "deterministic_fallback",
+                    "ml_active": ml_active,
+                    "ml_model_version": f"outfit-ranker-{outfit_slot.model_version}" if ml_active else "deterministic_fallback",
                     "ml_score": ml_preference_score,
                 },
                 "score_breakdown": {
@@ -1439,8 +1588,8 @@ class RecommendationService:
                 can_wear = True
                 empty_reason_data = None
 
-            # Cold weather outerwear check (Part 8)
-            if temp < 15.0:
+            # Cold weather outerwear check (only when real weather is available)
+            if weather_available and temp < 15.0:
                 has_outerwear = any(classify_garment(i) == "outerwear" for i in selected_items)
                 if not has_outerwear:
                     missing_components.append({
@@ -1470,14 +1619,14 @@ class RecommendationService:
                 user_id=user_id,
                 outfit_id=outfit.id,
                 recommendation_score=s_data["total_score"],
-                temperature=temp,
-                feels_like_temperature=feels_like,
-                humidity=float(humidity),
-                weather_condition=condition,
-                rain_probability=float(rain_prob),
+                temperature=temp if weather_available else None,
+                feels_like_temperature=feels_like if weather_available else None,
+                humidity=float(humidity) if weather_available else None,
+                weather_condition=condition if weather_available else None,
+                rain_probability=float(rain_prob) if weather_available else None,
                 occasion=target_occasion,
                 season=target_season,
-                model_version="personalized-v1-phase4" if personalization_enabled else "deterministic-v2-phase3",
+                model_version=s_data["reasoning"].get("ml_model_version", "deterministic_fallback"),
             )
 
             # Attach transient deterministic explanations for API serialization
@@ -1492,7 +1641,53 @@ class RecommendationService:
             rec.outfit = outfit
             rec.outfit.clothing_items = selected_items
 
-            # Persist active recommendation in daily_recommendations table / fallback
+            # Expand Daily Suggestions Sections (Complements + Weather + Gaps + Discover Products)
+            # Failures in optional enrichments NEVER block or invalidate the primary clothing outfit.
+            try:
+                comp_res = daily_sug_service.recommend_complements(
+                    outfit_items=selected_items,
+                    user_wardrobe=eligible_wardrobe,
+                    user=user,
+                    user_pref=user_pref,
+                    target_occasion=target_occasion,
+                    weather=weather if weather_available else None,
+                )
+                rec.complements = comp_res.get("items", [])
+                s_data["reasoning"]["complement_ml_active"] = comp_res.get("ml_active", False)
+                s_data["reasoning"]["complement_model_version"] = comp_res.get("model_version", "deterministic_fallback")
+            except Exception as comp_err:
+                logger.warning(f"[DailySuggestions] Complement ranking fallback: {comp_err}")
+                rec.complements = []
+
+            try:
+                rec.weather_suggestions = daily_sug_service.generate_weather_essentials(
+                    weather=weather if weather_available else None,
+                    user_wardrobe=eligible_wardrobe,
+                    outfit_items=selected_items,
+                )
+            except Exception as weath_err:
+                logger.warning(f"[DailySuggestions] Weather suggestions error: {weath_err}")
+                rec.weather_suggestions = []
+
+            try:
+                gap_prod = daily_sug_service.get_contextual_gaps_and_products(
+                    user_id=user_id,
+                    target_occasion=target_occasion,
+                    gap_warning=gap_warning,
+                    suggested_gap_category=suggested_gap_cat,
+                )
+                rec.wardrobe_gaps = gap_prod["wardrobe_gaps"]
+                rec.discover_products = gap_prod["discover_products"]
+                rec.product_discovery_status = gap_prod["product_discovery_status"]
+            except Exception as gp_err:
+                logger.warning(f"[DailySuggestions] Gaps/products notice: {gp_err}")
+                rec.wardrobe_gaps = []
+                rec.discover_products = []
+
+            rec.weather_status = weather_status
+            rec.model_diagnostics = recommendation_ml_service.get_all_models_status()
+
+            # Persist active recommendation in daily_recommendations & dedicated daily_cloth_suggestions cache
             laundry_service.repo.save_daily_recommendation(
                 user_id=user_id,
                 rec_date=target_date,
@@ -1503,13 +1698,77 @@ class RecommendationService:
                 outfit_hash=str(outfit.id),
                 regenerate_counter=1 if force_regenerate else 0,
             )
+            if idx == 0 and not include_luxury and not wardrobe_group:
+                try:
+                    SuggestionCacheRepository(self.db).save_daily_suggestion(
+                        user_id=user_id,
+                        suggestion_date=target_date,
+                        occasion=target_occasion,
+                        wardrobe_fingerprint=wardrobe_fp,
+                        recommendation_obj=rec,
+                        outfit_items=selected_items,
+                        weather_city=weather_status.get("city") or city,
+                        calendar_event_id=calendar_event_id,
+                    )
+                except Exception as cache_err:
+                    logger.debug(f"[SuggestionCache] Save skipped: {cache_err}")
 
             created_recommendations.append(rec)
 
         return created_recommendations
 
     # ---------------------------------------------------------------------
-    # Archetype Combination Generators (Footwear & Blouse Resilient)
+    # Hard Outfit Combination Validation
+    # ---------------------------------------------------------------------
+    def _validate_complete_outfit(
+        self,
+        items: List[Clothing],
+        user_id: UUID,
+        occasion: str,
+    ) -> Tuple[bool, str]:
+        """
+        Verifies mandatory outfit invariants before returning any combination:
+        - Every item belongs to authenticated user_id
+        - No duplicate items
+        - At least one primary clothing archetype (NEVER accessory-only!)
+        - Valid clothing combination (e.g., Top+Bottom, Dress, Saree, Kurta+Bottom, etc.)
+        - Passes occasion hard filter & Saree western-bottom prohibition
+        """
+        if not items:
+            return False, "Outfit contains no items."
+
+        seen_ids = set()
+        archetypes = []
+        for it in items:
+            if getattr(it, "user_id", None) and it.user_id != user_id:
+                return False, "Cross-user item rejected."
+            if it.id in seen_ids:
+                return False, "Duplicate item in outfit."
+            seen_ids.add(it.id)
+            archetypes.append(classify_garment(it))
+
+        # Reject accessory-only or footwear-only sets
+        non_acc_arch = [a for a in archetypes if a not in ("accessory", "footwear")]
+        if not non_acc_arch:
+            return False, "Cannot construct an outfit purely from accessories or footwear."
+
+        has_top = any(a in ("western_top", "indian_kurta", "indian_kurti", "outerwear") for a in archetypes)
+        has_bottom = any(a in ("western_bottom", "indian_bottom") for a in archetypes)
+        has_full = any(a in ("western_dress", "indian_saree", "indian_lehenga", "indian_sherwani") for a in archetypes)
+
+        if not has_full and not (has_top and has_bottom):
+            return False, "Incomplete clothing silhouette (missing paired top or bottom)."
+
+        if "indian_saree" in archetypes and any(a in ("western_bottom", "western_top") for a in archetypes):
+            return False, "Incompatible western garments paired with Saree."
+
+        if not self._passes_occasion_hard_filter(items, occasion):
+            return False, f"Failed occasion hard filter for {occasion}."
+
+        return True, "valid"
+
+    # ---------------------------------------------------------------------
+    # Archetype Combination Generators (Clothing + Footwear Only; Complements Separate)
     # ---------------------------------------------------------------------
     def _generate_archetype_candidates(
         self,
@@ -1536,7 +1795,7 @@ class RecommendationService:
 
         shoes = buckets["footwear"][:4] if buckets["footwear"] else [None]
 
-        # 1. Western Two-Piece Archetype: Top + Bottom (+ Footwear + Optional Outerwear / Accessory)
+        # 1. Western Two-Piece Archetype: Top + Bottom (+ Footwear + Optional Outerwear)
         if outfit_preference in ("any", "western"):
             for top in buckets["western_top"][:8]:
                 for btm in buckets["western_bottom"][:8]:
@@ -1544,8 +1803,6 @@ class RecommendationService:
                         base_combo = [top, btm]
                         if shoe is not None:
                             base_combo.append(shoe)
-                        if buckets["accessory"]:
-                            base_combo.append(buckets["accessory"][0])
                         candidates.append(base_combo)
 
                         if buckets["outerwear"]:
@@ -1554,19 +1811,15 @@ class RecommendationService:
                                 if shoe is not None:
                                     layered_combo.append(shoe)
                                 layered_combo.append(out)
-                                if buckets["accessory"]:
-                                    layered_combo.append(buckets["accessory"][0])
                                 candidates.append(layered_combo)
 
-        # 2. Western Dress Archetype: Dress (+ Footwear + Optional Outerwear / Accessory)
+        # 2. Western Dress Archetype: Dress (+ Footwear + Optional Outerwear)
         if outfit_preference in ("any", "western"):
             for dress in buckets["western_dress"][:5]:
                 for shoe in shoes:
                     base_combo = [dress]
                     if shoe is not None:
                         base_combo.append(shoe)
-                    if buckets["accessory"]:
-                        base_combo.append(buckets["accessory"][0])
                     candidates.append(base_combo)
 
                     if buckets["outerwear"]:
@@ -1575,8 +1828,6 @@ class RecommendationService:
                             if shoe is not None:
                                 layered_combo.append(shoe)
                             layered_combo.append(out)
-                            if buckets["accessory"]:
-                                layered_combo.append(buckets["accessory"][0])
                             candidates.append(layered_combo)
 
         # 3. Western Formal Suit Archetype: Blazer + Top + Trousers (+ Footwear)
@@ -1599,9 +1850,7 @@ class RecommendationService:
                                     c.append(shoe)
                                 candidates.append(c)
 
-        # 4. Indian Saree Archetype: Saree (+ Blouse + Footwear + Accessory)
-        # STRICT RULE: Saree must pair ONLY with Blouse and elegant Footwear (Sandals/Heels/Flats).
-        # STRICTLY NO western bottoms or jeans!
+        # 4. Indian Saree Archetype: Saree (+ Blouse + Footwear)
         if outfit_preference in ("any", "indian"):
             blouses = buckets["indian_blouse"][:3] or [None]
             saree_shoes = [
@@ -1618,8 +1867,6 @@ class RecommendationService:
                             combo.append(blouse)
                         if shoe is not None:
                             combo.append(shoe)
-                        if buckets["accessory"]:
-                            combo.append(buckets["accessory"][0])
                         candidates.append(combo)
 
         # 5. Indian Kurta Archetype: Kurta + Bottom (Indian or Western) (+ Footwear + Dupatta)
@@ -2301,8 +2548,10 @@ class RecommendationService:
         else:
             formality_desc = f"Smart formality balance (variance: {delta_formality:.2f}) aligning top and bottom silhouettes."
 
-        # Climate description
-        if temp < 14.0:
+        # Climate description (only reference live climate when weather was actually fetched)
+        if not condition or condition in ("Neutral", "Ignored"):
+            climate_desc = "Versatile all-season composition suitable for indoor and transitional settings."
+        elif temp < 14.0:
             climate_desc = f"Layered thermal protection calibrated for cool {temp:.1f}°C {condition}."
         elif temp > 24.0:
             climate_desc = f"Lightweight breathability calibrated for warm {temp:.1f}°C {condition}."
@@ -2616,6 +2865,10 @@ class RecommendationService:
             target_date=date.today(),
             source="daily_fit",
         )
+        try:
+            SuggestionCacheRepository(self.db).mark_daily_worn(user_id, date.today(), outfit_id=outfit.id)
+        except Exception:
+            pass
 
         item_ids = [item.id for item in (outfit.clothing_items or [])]
         return {
@@ -2632,21 +2885,184 @@ class RecommendationService:
     def get_feedback_history(self, user_id: UUID, limit: int = 50) -> List[Any]:
         return self.rec_repo.get_feedback_for_user(user_id=user_id, limit=limit)
 
+    def _enrich_cached_recommendation(
+        self,
+        rec: Recommendation,
+        user_id: UUID,
+        occasion: str,
+        outfit_items: List[Clothing],
+    ) -> Recommendation:
+        """Attach complements, weather essentials (when real weather recorded), gaps, and diagnostics."""
+        try:
+            from app.services.daily_suggestions_service import DailySuggestionsService
+
+            daily_sug = DailySuggestionsService(self.db)
+            user_wardrobe = self.wardrobe_repo.list_for_user(user_id, limit=250) or []
+            user_pref = self.user_repo.get_preferences(user_id)
+            try:
+                user = self.user_repo.get_by_id(user_id)
+            except Exception:
+                user = None
+
+            weather_dict: Optional[Dict[str, Any]] = None
+            if rec.temperature is not None and rec.weather_condition:
+                weather_dict = {
+                    "available": True,
+                    "temp": rec.temperature,
+                    "feels_like": rec.feels_like_temperature or rec.temperature,
+                    "rain_probability": rec.rain_probability or 0,
+                    "condition": rec.weather_condition,
+                }
+                rec.weather_suggestions = daily_sug.generate_weather_essentials(
+                    weather=weather_dict,
+                    user_wardrobe=user_wardrobe,
+                    outfit_items=outfit_items,
+                )
+                rec.weather_status = {"available": True, "temp": rec.temperature, "condition": rec.weather_condition, "status": "live"}
+            else:
+                rec.weather_suggestions = []
+                rec.weather_status = {"available": False, "status": "unavailable"}
+
+            if outfit_items:
+                comp_res = daily_sug.recommend_complements(
+                    outfit_items=outfit_items,
+                    user_wardrobe=user_wardrobe,
+                    user=user,
+                    user_pref=user_pref,
+                    target_occasion=occasion,
+                    weather=weather_dict,
+                )
+                rec.complements = comp_res.get("items", [])
+
+            gp = daily_sug.get_contextual_gaps_and_products(user_id=user_id, target_occasion=occasion)
+            rec.wardrobe_gaps = gp["wardrobe_gaps"]
+            rec.discover_products = gp["discover_products"]
+            rec.product_discovery_status = gp["product_discovery_status"]
+            rec.model_diagnostics = recommendation_ml_service.get_all_models_status()
+        except Exception as exc:
+            logger.debug(f"[RecommendationService] Cached enrichment notice: {exc}")
+        return rec
+
+    def _hydrate_from_cached_entry(
+        self,
+        cached_entry: Dict[str, Any],
+        user_id: UUID,
+        occasion: str,
+    ) -> Optional[Recommendation]:
+        """Hydrate full Recommendation payload straight from DB without re-running ML or gap analysis."""
+        fp = cached_entry.get("full_payload") or {}
+        if not fp:
+            return None
+
+        status_val = fp.get("status") or cached_entry.get("status") or "active"
+        item_ids_raw = fp.get("item_ids") or cached_entry.get("item_ids") or []
+        items: List[Clothing] = []
+        if item_ids_raw:
+            try:
+                uuids = [UUID(str(i)) for i in item_ids_raw]
+                fetched = (
+                    self.db.query(Clothing)
+                    .filter(Clothing.user_id == user_id, Clothing.id.in_(uuids))
+                    .all()
+                )
+                by_id = {c.id: c for c in fetched}
+                items = [by_id[u] for u in uuids if u in by_id]
+                if len(items) != len(uuids):
+                    return None  # Item was deleted; force clean rebuild
+            except Exception:
+                return None
+
+        rec_id_raw = fp.get("recommendation_id") or cached_entry.get("id")
+        try:
+            rec_uuid = UUID(str(rec_id_raw)) if rec_id_raw else uuid.uuid4()
+        except Exception:
+            rec_uuid = uuid.uuid4()
+
+        outfit = None
+        if status_val != "no_items" and items:
+            oid_raw = fp.get("outfit_id")
+            try:
+                oid = UUID(str(oid_raw)) if oid_raw else uuid.uuid4()
+            except Exception:
+                oid = uuid.uuid4()
+            outfit = Outfit(
+                id=oid,
+                user_id=user_id,
+                name=fp.get("outfit_name") or f"{occasion} Look",
+                description=fp.get("outfit_description"),
+                occasion=fp.get("outfit_occasion") or occasion,
+                season=fp.get("outfit_season") or "All-Season",
+            )
+            outfit.clothing_items = items
+
+        rec = Recommendation(
+            id=rec_uuid,
+            user_id=user_id,
+            outfit_id=outfit.id if outfit else None,
+            occasion=occasion,
+            recommendation_score=fp.get("score", 0.9),
+            temperature=fp.get("temperature"),
+            feels_like_temperature=fp.get("feels_like_temperature"),
+            humidity=fp.get("humidity"),
+            weather_condition=fp.get("weather_condition"),
+            rain_probability=fp.get("rain_probability"),
+            season=fp.get("outfit_season") or "All-Season",
+        )
+        rec.outfit = outfit
+        rec.status = status_val
+        rec.can_wear = bool(fp.get("can_wear", status_val == "active"))
+        rec.worn_status = fp.get("worn_status", "suggested")
+        rec._custom_reasoning = fp.get("reasoning") or {}
+        rec._custom_context = fp.get("context") or {"occasion": occasion, "reasons": fp.get("reasons") or []}
+        rec._custom_reasons = fp.get("reasons") or []
+        rec.empty_reason = fp.get("empty_reason")
+        rec.missing_slots = fp.get("missing_slots")
+        rec.missing_components = fp.get("missing_components") or []
+        rec.filter_counts = fp.get("filter_counts")
+        rec.complements = fp.get("complements") or []
+        rec.weather_suggestions = fp.get("weather_suggestions") or []
+        rec.wardrobe_gaps = fp.get("wardrobe_gaps") or []
+        rec.discover_products = fp.get("discover_products") or []
+        rec.product_discovery_status = fp.get("product_discovery_status")
+        rec.weather_status = fp.get("weather_status")
+        rec.model_diagnostics = recommendation_ml_service.get_all_models_status()
+        return rec
+
     def get_active_recommendation(
         self,
         user_id: UUID,
         occasion: str = "Everyday",
         target_date: Optional[date] = None,
         calendar_event_id: Optional[UUID] = None,
+        wardrobe_fingerprint: Optional[str] = None,
     ) -> Optional[Recommendation]:
         """
         Retrieves the active persisted recommendation for this user, date, and occasion.
-        Ensures stability across page navigation, occasion switching, and remounts.
+        Ensures stability across page navigation, occasion switching, and remounts
+        without re-analyzing unchanged wardrobes.
         """
         import uuid
         target_date = target_date or date.today()
         laundry_service = LaundryService(self.db)
         laundry_service.apply_lazy_returns(user_id, target_date)
+
+        # 0. Dedicated Daily Cloth Suggestion fast-path cache (returns full payload straight from DB)
+        expected_fp = wardrobe_fingerprint or compute_wardrobe_fingerprint(self.db, user_id)
+        try:
+            cache_repo = SuggestionCacheRepository(self.db)
+            cached_entry = cache_repo.get_daily_suggestion(
+                user_id=user_id,
+                suggestion_date=target_date,
+                occasion=occasion,
+                expected_fingerprint=expected_fp,
+                calendar_event_id=calendar_event_id,
+            )
+            if cached_entry:
+                hydrated = self._hydrate_from_cached_entry(cached_entry, user_id, occasion)
+                if hydrated is not None:
+                    return hydrated
+        except Exception as cache_err:
+            logger.debug(f"[SuggestionCache] Fast read notice: {cache_err}")
 
         # 1. Check daily_recommendations persistent storage (Rule 4.3)
         stored = laundry_service.repo.get_daily_recommendation(user_id, target_date, occasion)
@@ -2671,7 +3087,7 @@ class RecommendationService:
                     "empty_reason": stored.empty_reason,
                 }
                 empty_rec.filter_counts = (stored.empty_reason or {}).get("filter_counts")
-                return empty_rec
+                return self._enrich_cached_recommendation(empty_rec, user_id, occasion, [])
             elif stored.status in ("active", "partial_outfit", "stale"):
                 if stored.item_ids:
                     items = (
@@ -2724,7 +3140,7 @@ class RecommendationService:
                             "status": rec.status,
                             "can_wear": rec.can_wear,
                         }
-                        return rec
+                        return self._enrich_cached_recommendation(rec, user_id, occasion, items)
 
         # 2. Fallback to querying recent recommendation records
         cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
@@ -2747,9 +3163,9 @@ class RecommendationService:
         if rec and rec.outfit and rec.outfit.clothing_items:
             items = rec.outfit.clothing_items
             if all(
-                getattr(i, "processing_status", "") != "failed"
+                getattr(i, "processing_status", "completed")
+                not in ("queued", "processing", "ready_for_review", "manual_review_required", "failed")
                 and not getattr(i, "review_required", False)
-                and getattr(i, "is_finalized", True) is not False
                 for i in items
             ):
                 rec._custom_reasoning = getattr(rec, "_custom_reasoning", {}) or {
@@ -2761,5 +3177,5 @@ class RecommendationService:
                     "reasons": [f"Active curated look for {occasion}."],
                 }
                 rec._custom_reasons = getattr(rec, "_custom_reasons", []) or [f"Active curated look for {occasion}."]
-                return rec
+                return self._enrich_cached_recommendation(rec, user_id, occasion, items)
         return None

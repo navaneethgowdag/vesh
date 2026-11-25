@@ -9,9 +9,10 @@ from sqlalchemy.orm import Session
 from rq import Queue, Retry, Worker
 
 from app.core.config import settings
-from app.core.redis import get_rq_redis_client
+from app.core.redis import get_rq_redis_client, get_redis_client
 from app.models.background_job import BackgroundJob
 from app.jobs.clothing_jobs import process_clothing_analysis_job, process_garment_image_job
+from app.repositories.suggestion_cache_repository import get_known_tables
 
 logger = logging.getLogger(__name__)
 
@@ -28,9 +29,7 @@ class JobService:
 
     def _check_table_exists(self) -> bool:
         try:
-            from sqlalchemy import inspect
-            insp = inspect(self.db.bind)
-            return "background_jobs" in insp.get_table_names()
+            return "background_jobs" in get_known_tables(self.db)
         except Exception:
             return False
 
@@ -530,3 +529,195 @@ class JobService:
 
     def get_job_by_id(self, job_id: Any) -> Optional[BackgroundJob]:
         return self.get_job(job_id)
+
+    # -------------------------------------------------------------------------
+    # Asynchronous Recommendation & Weekly Planner RQ Jobs
+    # -------------------------------------------------------------------------
+    def enqueue_recommendation_job(
+        self,
+        user_id: UUID,
+        request_params: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """Enqueue a daily cloth recommendation task onto Redis RQ (or daemon thread fallback)."""
+        from app.jobs.recommendation_jobs import (
+            process_daily_recommendation_job,
+            set_async_job_state,
+        )
+
+        job_id = str(uuid.uuid4())
+        user_id_str = str(user_id)
+        queue_backend = "background_thread"
+
+        if self._has_table:
+            try:
+                db_job = BackgroundJob(
+                    id=UUID(job_id),
+                    user_id=user_id,
+                    job_type="daily_recommendation",
+                    status="queued",
+                    payload_ref=dict(request_params or {}),
+                    retry_count=0,
+                )
+                self.db.add(db_job)
+                self.db.commit()
+            except Exception as exc:
+                logger.debug(f"[JobService] DB recommendation job record notice: {exc}")
+                self.db.rollback()
+
+        redis_client = get_rq_redis_client() if settings.REDIS_ENABLED else None
+        enqueued_rq = False
+        if redis_client is not None:
+            try:
+                if self._has_active_workers(redis_client, DEFAULT_QUEUE_NAME):
+                    q = Queue(DEFAULT_QUEUE_NAME, connection=redis_client)
+                    q.enqueue(
+                        process_daily_recommendation_job,
+                        job_id,
+                        user_id_str,
+                        dict(request_params or {}),
+                        job_id=job_id,
+                        retry=Retry(max=2, interval=[3, 10]),
+                        job_timeout=180,
+                    )
+                    enqueued_rq = True
+                    queue_backend = "redis_rq"
+                    logger.info(f"[JobService:EnqueuedRec] job_id={job_id} on Redis RQ queue='{DEFAULT_QUEUE_NAME}'")
+            except Exception as rq_err:
+                logger.warning(f"[JobService] Redis RQ enqueue failed for rec {job_id}: {rq_err}")
+
+        initial_state = {
+            "job_id": job_id,
+            "user_id": user_id_str,
+            "job_type": "daily_recommendation",
+            "status": "queued",
+            "queue_backend": queue_backend,
+            "result": None,
+            "error_message": None,
+        }
+        set_async_job_state(job_id, initial_state)
+
+        if not enqueued_rq:
+            def _run_bg():
+                try:
+                    process_daily_recommendation_job(
+                        job_id=job_id,
+                        user_id=user_id_str,
+                        request_params=dict(request_params or {}),
+                    )
+                except Exception as exc:
+                    logger.error(f"[JobService] Fallback rec thread failed for {job_id}: {exc}")
+
+            t = threading.Thread(target=_run_bg, name=f"rec-job-{job_id[:8]}", daemon=True)
+            t.start()
+
+        return initial_state
+
+    def enqueue_weekly_plan_job(
+        self,
+        user_id: UUID,
+        week_start_date: Optional[str] = None,
+        force_regenerate: bool = False,
+    ) -> Dict[str, Any]:
+        """Enqueue a 7-day weekly cloth plan task onto Redis RQ (or daemon thread fallback)."""
+        from app.jobs.recommendation_jobs import (
+            process_weekly_plan_job,
+            set_async_job_state,
+        )
+
+        job_id = str(uuid.uuid4())
+        user_id_str = str(user_id)
+        queue_backend = "background_thread"
+
+        if self._has_table:
+            try:
+                db_job = BackgroundJob(
+                    id=UUID(job_id),
+                    user_id=user_id,
+                    job_type="weekly_plan",
+                    status="queued",
+                    payload_ref={"week_start_date": week_start_date, "force_regenerate": force_regenerate},
+                    retry_count=0,
+                )
+                self.db.add(db_job)
+                self.db.commit()
+            except Exception:
+                self.db.rollback()
+
+        redis_client = get_rq_redis_client() if settings.REDIS_ENABLED else None
+        enqueued_rq = False
+        if redis_client is not None:
+            try:
+                if self._has_active_workers(redis_client, DEFAULT_QUEUE_NAME):
+                    q = Queue(DEFAULT_QUEUE_NAME, connection=redis_client)
+                    q.enqueue(
+                        process_weekly_plan_job,
+                        job_id,
+                        user_id_str,
+                        week_start_date,
+                        force_regenerate,
+                        job_id=job_id,
+                        retry=Retry(max=2, interval=[5, 15]),
+                        job_timeout=300,
+                    )
+                    enqueued_rq = True
+                    queue_backend = "redis_rq"
+                    logger.info(f"[JobService:EnqueuedWeekly] job_id={job_id} on Redis RQ queue='{DEFAULT_QUEUE_NAME}'")
+            except Exception as rq_err:
+                logger.warning(f"[JobService] Redis RQ enqueue failed for weekly plan {job_id}: {rq_err}")
+
+        initial_state = {
+            "job_id": job_id,
+            "user_id": user_id_str,
+            "job_type": "weekly_plan",
+            "status": "queued",
+            "queue_backend": queue_backend,
+            "result": None,
+            "error_message": None,
+        }
+        set_async_job_state(job_id, initial_state)
+
+        if not enqueued_rq:
+            def _run_bg():
+                try:
+                    process_weekly_plan_job(
+                        job_id=job_id,
+                        user_id=user_id_str,
+                        week_start_date=week_start_date,
+                        force_regenerate=force_regenerate,
+                    )
+                except Exception as exc:
+                    logger.error(f"[JobService] Fallback weekly thread failed for {job_id}: {exc}")
+
+            t = threading.Thread(target=_run_bg, name=f"weekly-job-{job_id[:8]}", daemon=True)
+            t.start()
+
+        return initial_state
+
+    def get_async_recommendation_job(self, job_id: str, user_id: UUID) -> Dict[str, Any]:
+        """Retrieve status/result of an async recommendation or weekly plan job safely for user."""
+        from app.jobs.recommendation_jobs import get_async_job_state
+
+        state = get_async_job_state(job_id)
+        if state:
+            if str(state.get("user_id")) != str(user_id):
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this job")
+            return state
+
+        try:
+            db_job = self.get_job_status(UUID(job_id), user_id)
+            if db_job:
+                return {
+                    "job_id": str(db_job.id),
+                    "user_id": str(db_job.user_id),
+                    "job_type": db_job.job_type,
+                    "status": db_job.status,
+                    "queue_backend": "database",
+                    "result": db_job.result,
+                    "error_message": db_job.error_message,
+                }
+        except HTTPException:
+            raise
+        except Exception:
+            pass
+
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Recommendation job not found")

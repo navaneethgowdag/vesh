@@ -28,12 +28,23 @@ export const OAuthCallback: React.FC = () => {
       try {
         setStatusMessage('Exchanging secure authentication credentials...');
         const res = await api.auth.exchangeGoogleTicket(ticket);
-        
+
+        const isNewAccount = Boolean(res.is_new_user);
+        try {
+          if (isNewAccount) {
+            sessionStorage.setItem('tailorbird_onboarding_session', 'true');
+          } else {
+            sessionStorage.removeItem('tailorbird_onboarding_session');
+          }
+        } catch {}
+
         setStatusMessage('Loading your capsule wardrobe...');
         await refreshData();
 
         showToast('Welcome to TailorBird! Signed in with Google.', 'success');
-        const target = res.destination || destination || '/home';
+        const target = isNewAccount
+          ? '/onboarding'
+          : (res.destination && res.destination !== '/onboarding' ? res.destination : (destination !== '/onboarding' ? destination : '/home'));
         navigate(target, { replace: true });
       } catch (err: any) {
         const errorMsg = encodeURIComponent(

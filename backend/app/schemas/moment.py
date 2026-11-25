@@ -18,6 +18,9 @@ class MomentResponse(BaseModel):
     id: UUID
     user: UserSummary
     image_url: str
+    media_asset_id: Optional[UUID] = None
+    signed_image_url: Optional[str] = None
+    signed_url_expires_at: Optional[datetime] = None
     caption: str
     occasion: Optional[str] = "Casual Daily"
     tags: List[str] = Field(default_factory=list)

@@ -13,7 +13,7 @@ export const RightSidebar: React.FC = () => {
     <aside className="hidden xl:flex flex-col w-80 2xl:w-96 h-screen sticky top-0 p-6 overflow-y-auto space-y-6 select-none border-l border-[#DCD4CC] dark:border-[#392F3E] bg-[#FFFFFF] dark:bg-[#1A151C] transition-colors">
       {/* Weather Widget */}
       <div>
-        <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#6D7068] dark:text-[#A89E9B] mb-2.5 font-mono">
+        <h4 className="type-label text-[#59554E] dark:text-[#C8BFB3] mb-2.5">
           Atmospheric Context
         </h4>
         <WeatherCard />
@@ -27,19 +27,19 @@ export const RightSidebar: React.FC = () => {
               <span className="p-1 rounded-[2px] bg-[#743C49]/15 text-[#743C49] dark:text-[#D5A6A0]">
                 <Sparkles className="w-3.5 h-3.5" />
               </span>
-              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#29202B] dark:text-[#F3EEE8] font-mono">
+              <span className="type-label text-[#29202B] dark:text-[#F3EEE8]">
                 Daily Curation
               </span>
             </div>
-            <span className="text-xs font-mono font-bold text-[#743C49] dark:text-[#D5A6A0] bg-white dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] px-2 py-0.5 rounded-[2px]">
+            <span className="type-metric font-bold text-[#743C49] dark:text-[#D5A6A0] bg-white dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] px-2 py-0.5 rounded-[2px]">
               {dailyFit.score}% Match
             </span>
           </div>
 
-          <p className="text-sm font-serif font-bold text-[#29202B] dark:text-[#F3EEE8] line-clamp-1 mb-1">
+          <p className="type-card-title font-serif text-[#29202B] dark:text-[#F3EEE8] line-clamp-1 mb-1">
             {dailyFit.outfit?.title || 'Calibrated Editorial Fit'}
           </p>
-          <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] line-clamp-2 mb-3 font-sans">
+          <p className="type-caption text-[#59554E] dark:text-[#C8BFB3] line-clamp-2 mb-3">
             {dailyFit.explanation?.weatherMatch || dailyFit.explanation?.styleMatch || dailyFit.outfit?.description || 'Composed specifically for today’s temperature and occasion profile.'}
           </p>
 
@@ -47,7 +47,7 @@ export const RightSidebar: React.FC = () => {
             size="sm"
             variant="outline"
             onClick={() => navigate('/daily-fit')}
-            className="w-full text-xs min-h-[38px] uppercase tracking-[0.12em]"
+            className="w-full text-xs min-h-[38px] uppercase tracking-[0.08em]"
           >
             Inspect Ensemble →
           </Button>
@@ -59,7 +59,7 @@ export const RightSidebar: React.FC = () => {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
             <Compass className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
-            <h4 className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#6D7068] dark:text-[#A89E9B] font-mono">
+            <h4 className="type-label text-[#59554E] dark:text-[#C8BFB3]">
               Search Tastemakers
             </h4>
           </div>

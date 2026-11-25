@@ -14,6 +14,8 @@ import {
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { SearchableCombobox } from './SearchableCombobox';
+import { CanonicalOccasionSelector } from './CanonicalOccasionSelector';
+import { getOccasionDisplayName, toCanonicalOccasionId } from '../../constants/occasions';
 import { api } from '../../services/api';
 import { ClothingItem } from '../../types';
 import { useApp } from '../../context/AppContext';
@@ -48,24 +50,28 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
   const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [attributesData, setAttributesData] = useState<any>(null);
 
-  // Essential & Classification Form State
+  // Essential & Classification Form State (never fabricate defaults before attributes load)
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
-  const [articleType, setArticleType] = useState('Shirts');
-  const [masterCategory, setMasterCategory] = useState('Apparel');
-  const [subCategory, setSubCategory] = useState('Topwear');
-  const [baseColour, setBaseColour] = useState('Black');
+  const [articleType, setArticleType] = useState('');
+  const [masterCategory, setMasterCategory] = useState('');
+  const [subCategory, setSubCategory] = useState('');
+  const [baseColour, setBaseColour] = useState('');
   const [secondaryColor, setSecondaryColor] = useState('');
-  const [pattern, setPattern] = useState('Solid');
-  const [gender, setGender] = useState('Unisex');
-  const [season, setSeason] = useState('Summer');
-  const [usage, setUsage] = useState('Casual');
-  const [ageGroup, setAgeGroup] = useState('Adults-Unisex');
+  const [pattern, setPattern] = useState('');
+  const [gender, setGender] = useState('');
+  const [season, setSeason] = useState('');
+  const [usage, setUsage] = useState('');
+  const [ageGroup, setAgeGroup] = useState('');
+  const [suitableOccasions, setSuitableOccasions] = useState<string[]>([]);
+  const [possiblySuitableOccasions, setPossiblySuitableOccasions] = useState<string[]>([]);
+  const [suitabilityStatus, setSuitabilityStatus] = useState<string>('unknown');
+  const [reviewReasons, setReviewReasons] = useState<string[]>([]);
 
   // Additional Details State
-  const [fit, setFit] = useState('Regular');
-  const [material, setMaterial] = useState('Cotton');
-  const [size, setSize] = useState('M');
+  const [fit, setFit] = useState('');
+  const [material, setMaterial] = useState('');
+  const [size, setSize] = useState('');
   const [showAdditional, setShowAdditional] = useState(false);
 
   // Occasion Vault & Wardrobe Protection Attributes
@@ -124,24 +130,41 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
         setAttributesData(attrs);
         const cur = attrs.current_attributes || {};
         const pred = attrs.original_prediction?.predicted_attributes || {};
+        const occSuit = attrs.occasion_suitability || attrs.original_prediction?.occasion_suitability || {};
 
         setName(cur.name || currentItem.name || '');
         setBrand(cur.brand || currentItem.brand || '');
-        setArticleType(cur.article_type || pred.article_type || currentItem.category || 'Shirts');
-        setMasterCategory(cur.master_category || pred.master_category || 'Apparel');
-        setSubCategory(cur.sub_category || pred.sub_category || 'Topwear');
-        setBaseColour(cur.base_colour || cur.primary_color || currentItem.color || 'Black');
+        setArticleType(cur.article_type || pred.article_type || currentItem.category || '');
+        setMasterCategory(cur.master_category || pred.master_category || '');
+        setSubCategory(cur.sub_category || pred.sub_category || '');
+        setBaseColour(cur.base_colour || cur.primary_color || currentItem.color || '');
         setSecondaryColor(cur.secondary_color || currentItem.secondaryColor || currentItem.secondary_color || '');
-        setPattern(cur.pattern || currentItem.pattern || 'Solid');
-        setGender(cur.gender || pred.gender || 'Unisex');
-        setSeason(cur.season || currentItem.season || 'Summer');
-        setUsage(cur.usage || cur.occasion || (currentItem as any)?.occasion || 'Casual');
-        setAgeGroup(cur.age_group || pred.age_group || 'Adults-Unisex');
+        setPattern(cur.pattern || currentItem.pattern || '');
+        setGender(cur.gender || pred.gender || '');
+        setSeason(cur.season || currentItem.season || '');
+        setUsage(cur.usage || pred.usage || '');
+        setAgeGroup(cur.age_group || pred.age_group || '');
 
-        // Additional attributes
-        setFit(cur.fit || currentItem.fit || 'Regular');
-        setMaterial(cur.material || currentItem.material || 'Cotton');
-        setSize(cur.size || currentItem.size || 'M');
+        const suitList: string[] = Array.isArray(cur.suitable_occasions)
+          ? cur.suitable_occasions
+          : Array.isArray(occSuit.suitable_occasions)
+            ? occSuit.suitable_occasions
+            : currentItem.suitableOccasions || [];
+        setSuitableOccasions(Array.from(new Set(suitList.map(toCanonicalOccasionId).filter(Boolean))));
+        setPossiblySuitableOccasions(
+          Array.isArray(cur.possibly_suitable_occasions)
+            ? cur.possibly_suitable_occasions
+            : Array.isArray(occSuit.possibly_suitable_occasions)
+              ? occSuit.possibly_suitable_occasions
+              : []
+        );
+        setSuitabilityStatus(cur.suitability_status || occSuit.suitability_status || currentItem.suitabilityStatus || 'unknown');
+        setReviewReasons(Array.isArray(occSuit.review_reasons) ? occSuit.review_reasons : []);
+
+        // Additional attributes (leave empty when genuinely unknown)
+        setFit(cur.fit || currentItem.fit || '');
+        setMaterial(cur.fabric && cur.fabric !== 'unknown' ? cur.fabric : currentItem.material || '');
+        setSize(cur.size || currentItem.size || '');
 
         // Vault fields
         setWearTier(cur.wear_tier || currentItem.wearTier || currentItem.wear_tier || 'daily');
@@ -150,21 +173,23 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
         setPurchasePrice(cur.purchase_price ? String(cur.purchase_price) : currentItem.purchasePrice ? String(currentItem.purchasePrice) : '');
         setPurchaseDate(cur.purchase_date || currentItem.purchaseDate || currentItem.purchase_date || '');
         setWardrobeGroups(cur.wardrobe_groups || currentItem.wardrobeGroups || currentItem.wardrobe_groups || ['daily_work']);
-        setFormalityScore(cur.formality ?? currentItem.formality ?? 0.4);
+        setFormalityScore(cur.formality ?? occSuit.formality ?? currentItem.formality ?? 0.45);
       })
       .catch((err) => {
         if (!isSubscribed) return;
         console.warn('Failed to load item attributes:', err);
         setName(currentItem.name || '');
         setBrand(currentItem.brand || '');
-        setArticleType(currentItem.category || 'Shirts');
-        setBaseColour(currentItem.color || 'Black');
-        setPattern(currentItem.pattern || 'Solid');
-        setSeason(currentItem.season || 'Summer');
-        setUsage((currentItem as any)?.occasion || 'Casual');
-        setFit(currentItem.fit || 'Regular');
-        setMaterial(currentItem.material || 'Cotton');
-        setSize(currentItem.size || 'M');
+        setArticleType(currentItem.category || '');
+        setBaseColour(currentItem.color || '');
+        setPattern(currentItem.pattern || '');
+        setSeason(currentItem.season || '');
+        setUsage((currentItem as any)?.occasion && (currentItem as any)?.occasion !== 'Unclassified' ? (currentItem as any)?.occasion : '');
+        setSuitableOccasions(currentItem.suitableOccasions || []);
+        setSuitabilityStatus(currentItem.suitabilityStatus || 'unknown');
+        setFit(currentItem.fit || '');
+        setMaterial(currentItem.material || '');
+        setSize(currentItem.size || '');
         setWearTier(currentItem.wearTier || currentItem.wear_tier || 'daily');
         setIsLuxury(Boolean(currentItem.isLuxury ?? currentItem.is_luxury ?? false));
         setCareType(currentItem.careType || currentItem.care_type || 'machine_wash');
@@ -209,16 +234,35 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
       setAttributesData(freshAttrs);
       const cur = freshAttrs.current_attributes || {};
       const pred = freshAttrs.original_prediction?.predicted_attributes || {};
-      setArticleType(cur.article_type || pred.article_type || 'Shirts');
-      setMasterCategory(cur.master_category || pred.master_category || 'Apparel');
-      setSubCategory(cur.sub_category || pred.sub_category || 'Topwear');
-      setBaseColour(cur.base_colour || cur.primary_color || 'Black');
-      setPattern(cur.pattern || 'Solid');
-      setGender(cur.gender || pred.gender || 'Unisex');
-      setSeason(cur.season || 'Summer');
-      setUsage(cur.usage || cur.occasion || 'Casual');
-      setAgeGroup(cur.age_group || pred.age_group || 'Adults-Unisex');
+      const occSuit = freshAttrs.occasion_suitability || freshAttrs.original_prediction?.occasion_suitability || {};
+      setArticleType(cur.article_type || pred.article_type || '');
+      setMasterCategory(cur.master_category || pred.master_category || '');
+      setSubCategory(cur.sub_category || pred.sub_category || '');
+      setBaseColour(cur.base_colour || cur.primary_color || '');
+      setPattern(cur.pattern || '');
+      setGender(cur.gender || pred.gender || '');
+      setSeason(cur.season || '');
+      setUsage(cur.usage || pred.usage || '');
+      setAgeGroup(cur.age_group || pred.age_group || '');
+      setSuitableOccasions(
+        Array.isArray(cur.suitable_occasions)
+          ? cur.suitable_occasions
+          : Array.isArray(occSuit.suitable_occasions)
+            ? occSuit.suitable_occasions
+            : []
+      );
+      setPossiblySuitableOccasions(
+        Array.isArray(cur.possibly_suitable_occasions)
+          ? cur.possibly_suitable_occasions
+          : Array.isArray(occSuit.possibly_suitable_occasions)
+            ? occSuit.possibly_suitable_occasions
+            : []
+      );
+      setSuitabilityStatus(cur.suitability_status || occSuit.suitability_status || 'unknown');
+      setReviewReasons(Array.isArray(occSuit.review_reasons) ? occSuit.review_reasons : []);
+      if (typeof cur.formality === 'number') setFormalityScore(cur.formality);
       setEditedFields({});
+      await refreshData(true);
     } catch (err: any) {
       showToast(err.message || 'Reanalysis failed.', 'info');
     } finally {
@@ -253,24 +297,33 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
     try {
       const garmentName = name.trim() || articleType;
 
+      const canonSuitable = Array.from(
+        new Set(suitableOccasions.map(toCanonicalOccasionId).filter(Boolean))
+      );
+      const primaryOccasionLabel =
+        canonSuitable.length > 0
+          ? getOccasionDisplayName(canonSuitable[0])
+          : usage || 'Unclassified';
+
       const verifiedAttributes: Record<string, any> = {
         name: garmentName,
         brand: brand.trim() || undefined,
-        fit: fit,
-        material: material,
-        size: size,
+        fit: fit || undefined,
+        material: material || undefined,
+        size: size || undefined,
         secondary_color: secondaryColor.trim() || undefined,
         // Classification heads
-        article_type: articleType,
-        master_category: masterCategory,
-        sub_category: subCategory,
-        gender: gender,
-        base_colour: baseColour,
-        season: season,
-        usage: usage,
-        age_group: ageGroup,
-        pattern: pattern,
-        // Occasion Vault & Garment Protection
+        article_type: articleType || undefined,
+        master_category: masterCategory || undefined,
+        sub_category: subCategory || undefined,
+        gender: gender || undefined,
+        base_colour: baseColour || undefined,
+        season: season || undefined,
+        usage: usage || undefined,
+        age_group: ageGroup || undefined,
+        pattern: pattern || undefined,
+        // Canonical Occasion Suitability & Vault Protection
+        suitable_occasions: canonSuitable,
         wear_tier: wearTier,
         is_luxury: isLuxury,
         care_type: careType,
@@ -279,9 +332,9 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
         wardrobe_groups: wardrobeGroups,
         formality: formalityScore,
         // Legacy column sync
-        category: articleType,
-        primary_color: baseColour,
-        occasion: usage,
+        category: articleType || undefined,
+        primary_color: baseColour || undefined,
+        occasion: primaryOccasionLabel,
       };
 
       // Submit explicit decisions to System A review service
@@ -307,6 +360,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
             wear_tier: wearTier,
             is_luxury: isLuxury,
             care_type: careType,
+            suitable_occasions: canonSuitable,
             purchase_price: verifiedAttributes.purchase_price,
             purchase_date: verifiedAttributes.purchase_date,
             wardrobe_groups: wardrobeGroups,
@@ -666,6 +720,19 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                       placeholder="Select age group..."
                     />
                   </div>
+
+                  {/* Canonical Multi-Occasion Suitability Picker */}
+                  <CanonicalOccasionSelector
+                    selectedOccasions={suitableOccasions}
+                    possiblySuitableOccasions={possiblySuitableOccasions}
+                    suitabilityStatus={suitabilityStatus}
+                    reviewReasons={reviewReasons}
+                    onChange={(nextOccs) => {
+                      setSuitableOccasions(nextOccs);
+                      setSuitabilityStatus(nextOccs.length > 0 ? 'suitable' : 'unknown');
+                      markFieldEdited('suitable_occasions');
+                    }}
+                  />
                 </div>
 
                 {/* GROUP 3: Additional Specifications (Collapsible / Toggleable) */}
@@ -699,6 +766,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                             }}
                             className="w-full bg-[#FFFFFF] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[3px] px-2.5 py-2 text-xs text-[#29202B] dark:text-[#F3EEE8] focus:outline-none focus:border-[#743C49]"
                           >
+                            <option value="">Not specified</option>
                             {FIT_OPTIONS.map((f) => (
                               <option key={f} value={f}>{f}</option>
                             ))}
@@ -706,7 +774,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#6D7068] dark:text-[#A89E9B] mb-1">
+                          <label className="block type-label text-[#59554E] dark:text-[#C8BFB3] mb-1">
                             Material / Fabric
                           </label>
                           <select
@@ -717,6 +785,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                             }}
                             className="w-full bg-[#FFFFFF] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[3px] px-2.5 py-2 text-xs text-[#29202B] dark:text-[#F3EEE8] focus:outline-none focus:border-[#743C49]"
                           >
+                            <option value="">Not specified</option>
                             {MATERIAL_OPTIONS.map((m) => (
                               <option key={m} value={m}>{m}</option>
                             ))}
@@ -724,7 +793,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#6D7068] dark:text-[#A89E9B] mb-1">
+                          <label className="block type-label text-[#59554E] dark:text-[#C8BFB3] mb-1">
                             Garment Size
                           </label>
                           <select
@@ -735,6 +804,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                             }}
                             className="w-full bg-[#FFFFFF] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[3px] px-2.5 py-2 text-xs text-[#29202B] dark:text-[#F3EEE8] focus:outline-none focus:border-[#743C49]"
                           >
+                            <option value="">Not specified</option>
                             {SIZE_OPTIONS.map((s) => (
                               <option key={s} value={s}>{s}</option>
                             ))}

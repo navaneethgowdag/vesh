@@ -14,7 +14,7 @@ class WardrobeRepository:
     def get_by_id(self, item_id: UUID) -> Optional[Clothing]:
         return (
             self.db.query(Clothing)
-            .options(joinedload(Clothing.analysis))
+            .options(joinedload(Clothing.analysis), joinedload(Clothing.media_asset))
             .filter(Clothing.id == item_id)
             .first()
         )
@@ -40,7 +40,7 @@ class WardrobeRepository:
     ) -> List[Clothing]:
         query = (
             self.db.query(Clothing)
-            .options(joinedload(Clothing.analysis))
+            .options(joinedload(Clothing.analysis), joinedload(Clothing.media_asset))
             .filter(Clothing.user_id == user_id)
         )
 

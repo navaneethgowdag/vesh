@@ -3,8 +3,19 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { LuxuryPageLoader } from '../ui/LuxuryPageLoader';
 
+export const ONBOARDING_SESSION_KEY = 'tailorbird_onboarding_session';
+
 interface ProtectedRouteProps {
   children?: React.ReactNode;
+}
+
+function isNewAccountOnboardingActive(onboardingCompleted?: boolean): boolean {
+  if (onboardingCompleted === true) return false;
+  try {
+    return sessionStorage.getItem(ONBOARDING_SESSION_KEY) === 'true';
+  } catch {
+    return false;
+  }
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
@@ -19,9 +30,15 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  // First-time onboarding redirect check
-  if (currentUser && currentUser.onboarding_completed === false && location.pathname !== '/onboarding') {
+  const onboardingActive = isNewAccountOnboardingActive(currentUser?.onboarding_completed);
+
+  // Onboarding is strictly scoped to newly created accounts only.
+  if (onboardingActive && location.pathname !== '/onboarding') {
     return <Navigate to="/onboarding" replace />;
+  }
+
+  if (!onboardingActive && location.pathname === '/onboarding') {
+    return <Navigate to="/home" replace />;
   }
 
   return children ? <>{children}</> : <Outlet />;
@@ -35,7 +52,9 @@ export const PublicOnlyRoute: React.FC<ProtectedRouteProps> = ({ children }) => 
   }
 
   if (isAuthenticated) {
-    const dest = currentUser?.onboarding_completed === false ? '/onboarding' : '/home';
+    const dest = isNewAccountOnboardingActive(currentUser?.onboarding_completed)
+      ? '/onboarding'
+      : '/home';
     return <Navigate to={dest} replace />;
   }
 

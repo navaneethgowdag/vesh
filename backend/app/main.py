@@ -207,6 +207,7 @@ def readiness_check(response: Response):
         "redis": redis_health.get("status", "unknown"),
         "ai_model": ai_status,
         "ai_model_details": model_readiness,
+        "recommendation_models": model_manager.get_status(),
         "background_jobs": bg_status,
     }
 

@@ -57,28 +57,70 @@ class ClothingPredictionService:
         clothing: Clothing,
         prediction_result: Dict[str, Any],
         user_id: uuid.UUID,
+        force_refresh: bool = False,
     ) -> Dict[str, Any]:
         """
         Persist AI prediction result.
         Stores in ClothingPrediction table if present; always mirrors into ClothingAnalysis.
+        When `force_refresh=True` (explicit user re-analysis), refreshes AI-derived attributes
+        and canonical occasion suitability even if previously finalized.
         """
         analysis = self.get_or_create_analysis(db, clothing)
+        if clothing.analysis is None:
+            clothing.analysis = analysis
         fv = dict(analysis.feature_vector or {})
 
-        predicted_attrs = prediction_result.get("predicted_attributes", {})
+        predicted_attrs = dict(prediction_result.get("predicted_attributes", {}))
         prediction_scores = prediction_result.get("prediction_scores", {})
         color_palette = prediction_result.get("color_palette", [])
+
+        # Compute or reuse canonical occasion suitability layer
+        from app.services.occasion_suitability_service import occasion_suitability_service
+
+        suit_dict = prediction_result.get("occasion_suitability")
+        if not isinstance(suit_dict, dict) or "suitable_occasions" not in suit_dict:
+            suit_res = occasion_suitability_service.assess_garment(
+                article_type=predicted_attrs.get("article_type") or predicted_attrs.get("subcategory"),
+                sub_category=predicted_attrs.get("sub_category"),
+                master_category=predicted_attrs.get("master_category") or prediction_result.get("category_group"),
+                usage=predicted_attrs.get("usage") or predicted_attrs.get("occasion"),
+                pattern=predicted_attrs.get("pattern"),
+                season=predicted_attrs.get("season"),
+                style=predicted_attrs.get("style"),
+                name=clothing.name,
+                prediction_scores=prediction_scores,
+                overall_confidence=prediction_result.get("category_score"),
+                classification_source=(
+                    "efficientnet_b0"
+                    if "efficientnet" in str(prediction_result.get("model_name", "")).lower()
+                    else "cv_fallback"
+                ),
+            )
+            suit_dict = suit_res.to_dict()
+
+        suitable_occasions = list(suit_dict.get("suitable_occasions") or [])
+        if suit_dict.get("primary_occasion"):
+            predicted_attrs["occasion"] = suit_dict["primary_occasion"]
+        predicted_attrs["suitable_occasions"] = suitable_occasions
+        predicted_attrs["possibly_suitable_occasions"] = list(suit_dict.get("possibly_suitable_occasions") or [])
+        predicted_attrs["suitability_status"] = suit_dict.get("suitability_status", "unknown")
+        if suit_dict.get("formality") is not None:
+            predicted_attrs["formality"] = suit_dict["formality"]
 
         # Mirror into ClothingAnalysis standard columns
         analysis.detected_category = predicted_attrs.get("category") or prediction_result.get("predicted_category")
         analysis.detected_subcategory = predicted_attrs.get("article_type") or predicted_attrs.get("subcategory")
-        analysis.detected_colors = color_palette or [{"name": predicted_attrs.get("base_colour", "Black"), "hex": "#000000", "percentage": 85.0}]
+        analysis.detected_colors = color_palette or [{"name": predicted_attrs.get("base_colour", "Black"), "hex": "#8A8D8F", "percentage": 85.0}]
         analysis.detected_pattern = predicted_attrs.get("pattern")
-        analysis.detected_material = predicted_attrs.get("fabric")
+        mat_val = predicted_attrs.get("fabric")
+        analysis.detected_material = mat_val if mat_val and str(mat_val).lower() != "unknown" else None
         analysis.confidence = float(prediction_result.get("category_score", 0.5))
-        analysis.style_tags = [predicted_attrs.get("style")] if predicted_attrs.get("style") else [predicted_attrs.get("usage", "Casual")]
-        analysis.season_tags = [predicted_attrs.get("season")] if predicted_attrs.get("season") else [predicted_attrs.get("season", "All-Season")]
-        analysis.occasion_tags = [predicted_attrs.get("occasion")] if predicted_attrs.get("occasion") else [predicted_attrs.get("usage", "Casual")]
+        analysis.style_tags = [predicted_attrs.get("style")] if predicted_attrs.get("style") else (
+            [predicted_attrs["usage"]] if predicted_attrs.get("usage") else []
+        )
+        analysis.season_tags = [predicted_attrs.get("season")] if predicted_attrs.get("season") else []
+        # Canonical occasion tags (empty when suitability unknown)
+        analysis.occasion_tags = suitable_occasions
 
         pred_payload = {
             "id": str(uuid.uuid4()),
@@ -94,15 +136,31 @@ class ClothingPredictionService:
             "predicted_attributes": predicted_attrs,
             "prediction_scores": prediction_scores,
             "color_palette": color_palette,
+            "occasion_suitability": suit_dict,
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
 
         # Save to dual-persistence slot
         fv["ai_predictions"] = pred_payload
-        # Initialize verified attributes from predictions if not yet verified
+        # Initialize verified attributes from predictions if not yet verified,
+        # or refresh AI-extracted fields when explicitly re-analyzed (force_refresh=True).
         if "verified_attributes" not in fv:
             fv["verified_attributes"] = dict(predicted_attrs)
             fv["is_finalized"] = False
+        elif force_refresh:
+            existing_va = dict(fv.get("verified_attributes") or {})
+            ai_refresh_keys = (
+                "category", "category_display", "subcategory", "article_type",
+                "master_category", "sub_category", "gender", "base_colour",
+                "primary_color", "color", "season", "occasion", "usage",
+                "suitable_occasions", "possibly_suitable_occasions",
+                "suitability_status", "suitability_score", "formality",
+                "wear_tier", "wardrobe_groups", "pattern", "age_group", "style",
+            )
+            for rk in ai_refresh_keys:
+                if rk in predicted_attrs:
+                    existing_va[rk] = predicted_attrs[rk]
+            fv["verified_attributes"] = existing_va
 
         analysis.feature_vector = fv
 
@@ -125,9 +183,9 @@ class ClothingPredictionService:
             except Exception:
                 db.rollback()
 
-        # Update clothing default values with predictions if user hasn't already confirmed attributes
+        # Update clothing values with predictions if user hasn't confirmed yet OR force_refresh=True
         is_user_confirmed = fv.get("is_finalized", False) or fv.get("user_confirmed", False) or ("user_corrections" in fv and len(fv["user_corrections"]) > 0)
-        if not is_user_confirmed:
+        if not is_user_confirmed or force_refresh:
             # Map category from article_type and master_category
             art_type = predicted_attrs.get("article_type") or predicted_attrs.get("subcategory") or ""
             m_cat = predicted_attrs.get("master_category", "")
@@ -147,12 +205,31 @@ class ClothingPredictionService:
                 clothing.secondary_color = predicted_attrs.get("secondary_color")
             if predicted_attrs.get("pattern"):
                 clothing.pattern = predicted_attrs.get("pattern")
-            if predicted_attrs.get("fabric") and predicted_attrs.get("fabric") != "unknown":
+            if predicted_attrs.get("fabric") and str(predicted_attrs.get("fabric")).lower() != "unknown":
                 clothing.material = predicted_attrs.get("fabric")
             if predicted_attrs.get("season"):
                 clothing.season = predicted_attrs.get("season")
-            if predicted_attrs.get("occasion") or predicted_attrs.get("usage"):
-                clothing.occasion = predicted_attrs.get("occasion") or predicted_attrs.get("usage")
+
+            # Persist calibrated canonical occasion & suitability (preserving explicit user provenance unless force_refresh)
+            prov = clothing.provenance
+            if force_refresh or prov.get("suitable_occasions") not in ("user_confirmed", "manually_entered"):
+                clothing.suitable_occasions = suitable_occasions
+                clothing.set_provenance("suitable_occasions", "ai_predicted")
+            clothing._update_vault_data("occasion_suitability", suit_dict)
+            clothing._update_vault_data("occasion_suitability_status", suit_dict.get("suitability_status", "unknown"))
+
+            if force_refresh or prov.get("occasion") not in ("user_confirmed", "manually_entered"):
+                clothing.occasion = suit_dict.get("primary_occasion") or predicted_attrs.get("occasion") or "Unclassified"
+                clothing.set_provenance("occasion", "ai_predicted")
+
+            if suit_dict.get("formality") is not None and (force_refresh or prov.get("formality") not in ("user_confirmed", "manually_entered")):
+                clothing.formality = float(suit_dict["formality"])
+                clothing.set_provenance("formality", "system_derived")
+
+            if suit_dict.get("wear_tier") and (force_refresh or prov.get("wear_tier") not in ("user_confirmed", "manually_entered")):
+                clothing.wear_tier = suit_dict["wear_tier"]
+            if suit_dict.get("wardrobe_groups") and (force_refresh or prov.get("wardrobe_groups") not in ("user_confirmed", "manually_entered")):
+                clothing.wardrobe_groups = suit_dict["wardrobe_groups"]
 
             # If name is generic or unformatted filename, give it an informative default
             raw_name = (clothing.name or "").strip()
@@ -284,20 +361,49 @@ class ClothingPredictionService:
         fv = analysis.feature_vector if (analysis and isinstance(analysis.feature_vector, dict)) else {}
         verified = fv.get("verified_attributes", {})
 
-        # Compute current active values (verified > clothing column > predicted)
+        # Compute current active values (verified > clothing column > predicted); never fabricate fake defaults
         pred_attrs = prediction.get("predicted_attributes", {}) if prediction else {}
+        vault_suit = clothing.occasion_suitability or (prediction.get("occasion_suitability") if prediction else {}) or {}
+
+        # Backfill derived canonical suitability in memory if missing on legacy analyzed items (without DB mutation)
+        if not vault_suit and (pred_attrs or clothing.category or clothing.subcategory):
+            from app.services.occasion_suitability_service import occasion_suitability_service
+            suit_res = occasion_suitability_service.assess_garment(
+                article_type=verified.get("article_type") or pred_attrs.get("article_type") or clothing.subcategory,
+                sub_category=verified.get("sub_category") or pred_attrs.get("sub_category") or clothing.subcategory,
+                master_category=verified.get("master_category") or pred_attrs.get("master_category"),
+                usage=verified.get("usage") or pred_attrs.get("usage") or clothing.occasion,
+                pattern=verified.get("pattern") or clothing.pattern or pred_attrs.get("pattern"),
+                season=verified.get("season") or clothing.season or pred_attrs.get("season"),
+                name=clothing.name,
+                explicit_formality=clothing.formality,
+                preserve_explicit_formality=clothing.formality is not None,
+                classification_source="efficientnet_b0" if prediction else "unknown",
+                existing_suitable_occasions=clothing.suitable_occasions,
+                preserve_user_occasions=bool(clothing.suitable_occasions),
+            )
+            vault_suit = suit_res.to_dict()
+
+        active_suitable = (
+            clothing.suitable_occasions
+            or verified.get("suitable_occasions")
+            or vault_suit.get("suitable_occasions")
+            or []
+        )
 
         current_attributes = {
             "name": clothing.name,
-            "article_type": verified.get("article_type") or pred_attrs.get("article_type") or clothing.subcategory or clothing.category or "Shirts",
-            "master_category": verified.get("master_category") or pred_attrs.get("master_category") or verified.get("category_group") or "Apparel",
-            "sub_category": verified.get("sub_category") or pred_attrs.get("sub_category") or "Topwear",
-            "gender": verified.get("gender") or pred_attrs.get("gender") or "Unisex",
-            "base_colour": verified.get("base_colour") or verified.get("primary_color") or clothing.color or pred_attrs.get("base_colour") or "Black",
-            "season": verified.get("season") or clothing.season or pred_attrs.get("season") or "Summer",
-            "usage": verified.get("usage") or verified.get("occasion") or clothing.occasion or pred_attrs.get("usage") or "Casual",
-            "pattern": verified.get("pattern") or clothing.pattern or pred_attrs.get("pattern") or "Solid",
-            "age_group": verified.get("age_group") or pred_attrs.get("age_group") or "Adults",
+            "article_type": verified.get("article_type") or pred_attrs.get("article_type") or clothing.subcategory,
+            "master_category": verified.get("master_category") or pred_attrs.get("master_category") or verified.get("category_group"),
+            "sub_category": verified.get("sub_category") or pred_attrs.get("sub_category"),
+            "gender": verified.get("gender") or pred_attrs.get("gender"),
+            "base_colour": verified.get("base_colour") or verified.get("primary_color") or clothing.color or pred_attrs.get("base_colour"),
+            "season": verified.get("season") or clothing.season or pred_attrs.get("season"),
+            "usage": verified.get("usage") or pred_attrs.get("usage") or (
+                clothing.occasion if clothing.occasion and clothing.occasion != "Unclassified" else None
+            ),
+            "pattern": verified.get("pattern") or clothing.pattern or pred_attrs.get("pattern"),
+            "age_group": verified.get("age_group") or pred_attrs.get("age_group"),
             "category": verified.get("category") or clothing.category or pred_attrs.get("category"),
             "category_group": verified.get("category_group") or pred_attrs.get("category_group") or verified.get("master_category"),
             "category_display": verified.get("category_display") or verified.get("article_type") or pred_attrs.get("category_display"),
@@ -305,12 +411,26 @@ class ClothingPredictionService:
             "primary_hex": verified.get("primary_hex") or pred_attrs.get("primary_hex"),
             "secondary_color": verified.get("secondary_color") or clothing.secondary_color or pred_attrs.get("secondary_color"),
             "secondary_hex": verified.get("secondary_hex") or pred_attrs.get("secondary_hex"),
-            "style": verified.get("style") or verified.get("usage") or pred_attrs.get("style"),
-            "occasion": verified.get("occasion") or verified.get("usage") or clothing.occasion or pred_attrs.get("occasion"),
-            "formality": verified.get("formality") if "formality" in verified else pred_attrs.get("formality", 0.5),
-            "fabric": verified.get("fabric") or clothing.material or pred_attrs.get("fabric"),
+            "style": verified.get("style") or pred_attrs.get("style"),
+            "occasion": verified.get("occasion") or clothing.occasion or vault_suit.get("primary_occasion") or pred_attrs.get("occasion"),
+            "suitable_occasions": active_suitable,
+            "possibly_suitable_occasions": vault_suit.get("possibly_suitable_occasions") or [],
+            "suitability_status": vault_suit.get("suitability_status") or clothing.suitability_status,
+            "suitability_score": vault_suit.get("suitability_score"),
+            "formality": verified.get("formality") if "formality" in verified else (
+                clothing.formality if clothing.formality is not None else vault_suit.get("formality")
+            ),
+            "fabric": verified.get("fabric") or clothing.material or (
+                pred_attrs.get("fabric") if str(pred_attrs.get("fabric") or "").lower() != "unknown" else None
+            ),
             "brand": verified.get("brand") or clothing.brand,
             "category_specific": verified.get("category_specific") or pred_attrs.get("category_specific", {}),
+            "wear_tier": clothing.wear_tier,
+            "is_luxury": clothing.is_luxury,
+            "wardrobe_groups": clothing.wardrobe_groups,
+            "care_type": clothing.care_type,
+            "purchase_price": clothing.purchase_price,
+            "purchase_date": clothing.purchase_date,
         }
 
         return {
@@ -318,6 +438,7 @@ class ClothingPredictionService:
             "is_finalized": bool(fv.get("is_finalized", False)),
             "current_attributes": current_attributes,
             "original_prediction": prediction,
+            "occasion_suitability": vault_suit,
             "corrections_count": len(corrections),
             "corrections": corrections,
         }
@@ -411,9 +532,16 @@ class ClothingPredictionService:
             elif attr == "season":
                 clothing.season = str(new_val)
             elif attr in ("occasion", "usage"):
-                verified_attrs["occasion"] = str(new_val)
-                verified_attrs["usage"] = str(new_val)
-                clothing.occasion = str(new_val)
+                if attr == "usage":
+                    verified_attrs["usage"] = str(new_val)
+                    # Only update occasion display when not overriding explicit canonical occasion
+                    if "occasion" not in attribute_updates:
+                        from app.core.taxonomy import normalize_occasion
+                        occ_def = normalize_occasion(str(new_val))
+                        clothing.occasion = occ_def.display_name if occ_def else str(new_val)
+                else:
+                    verified_attrs["occasion"] = str(new_val)
+                    clothing.occasion = str(new_val)
             elif attr == "gender":
                 pass
             elif attr == "age_group":
@@ -427,7 +555,16 @@ class ClothingPredictionService:
             elif attr == "wardrobe_groups":
                 clothing.wardrobe_groups = new_val
             elif attr == "suitable_occasions":
-                clothing.suitable_occasions = new_val
+                from app.services.occasion_suitability_service import occasion_suitability_service
+                canon = occasion_suitability_service.canonicalize_occasion_list(new_val if isinstance(new_val, list) else [])
+                verified_attrs["suitable_occasions"] = canon
+                clothing.suitable_occasions = canon
+                analysis.occasion_tags = canon
+                clothing._update_vault_data("occasion_suitability_status", "suitable" if canon else "unknown")
+                if canon and "occasion" not in attribute_updates:
+                    from app.core.taxonomy import OCCASION_DEFINITIONS
+                    if canon[0] in OCCASION_DEFINITIONS:
+                        clothing.occasion = OCCASION_DEFINITIONS[canon[0]].display_name
             elif attr == "formality":
                 clothing.formality = float(new_val)
             elif attr == "purchase_price":
@@ -450,9 +587,49 @@ class ClothingPredictionService:
             # Track provenance as user_confirmed
             clothing.set_provenance(attr, "user_confirmed")
 
+        fv = dict(analysis.feature_vector or fv)
         fv["user_corrections"] = user_corrections
         fv["verified_attributes"] = verified_attrs
         analysis.feature_vector = fv
+
+        # Re-evaluate canonical suitability cleanly whenever attributes change
+        if any(
+            k in attribute_updates
+            for k in ("article_type", "sub_category", "master_category", "usage", "pattern", "suitable_occasions")
+        ):
+            from app.services.occasion_suitability_service import occasion_suitability_service
+            user_specified_occs = "suitable_occasions" in attribute_updates
+            preserve_existing = (
+                user_specified_occs
+                or clothing.provenance.get("suitable_occasions") in ("user_confirmed", "manually_entered")
+            )
+            suit_res = occasion_suitability_service.assess_garment(
+                article_type=verified_attrs.get("article_type") or clothing.subcategory,
+                sub_category=verified_attrs.get("sub_category") or clothing.subcategory,
+                master_category=verified_attrs.get("master_category"),
+                usage=verified_attrs.get("usage") or clothing.occasion,
+                pattern=verified_attrs.get("pattern") or clothing.pattern,
+                season=verified_attrs.get("season") or clothing.season,
+                name=clothing.name,
+                explicit_formality=verified_attrs.get("formality") if "formality" in attribute_updates else None,
+                preserve_explicit_formality="formality" in attribute_updates,
+                classification_source="manual",
+                existing_suitable_occasions=clothing.suitable_occasions,
+                preserve_user_occasions=preserve_existing,
+            )
+            suit_dict = suit_res.to_dict()
+            if not preserve_existing:
+                clothing.suitable_occasions = suit_res.suitable_occasions
+                analysis.occasion_tags = suit_res.suitable_occasions
+                verified_attrs["suitable_occasions"] = suit_res.suitable_occasions
+                if suit_res.primary_occasion and "occasion" not in attribute_updates:
+                    clothing.occasion = suit_res.primary_occasion
+                    verified_attrs["occasion"] = suit_res.primary_occasion
+            clothing._update_vault_data("occasion_suitability", suit_dict)
+            clothing._update_vault_data("occasion_suitability_status", suit_res.suitability_status)
+            fv = dict(analysis.feature_vector or {})
+            fv["verified_attributes"] = verified_attrs
+            analysis.feature_vector = fv
 
         db.commit()
         return self.get_attributes(db, clothing, user_id)

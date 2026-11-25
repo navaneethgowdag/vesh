@@ -22,9 +22,9 @@ from app.models.user import User
 from app.models.clothing import Clothing
 from app.services.recommendation_ml_service import (
     recommendation_ml_service,
-    ALL_42_FEATURES,
-    CATEGORICAL_FEATURES,
-    NUMERICAL_FEATURES,
+    OUTFIT_FEATURES,
+    COMPLEMENT_FEATURES,
+    PRODUCT_FEATURES,
 )
 
 
@@ -129,26 +129,28 @@ def test_admin_me_endpoint(client, admin_token):
 
 
 # =========================================================================
-# 2. Recommendation ML 42-Feature Schema & Inference Tests
+# 2. Recommendation ML 3-Ranker Schema & Inference Tests
 # =========================================================================
 
 def test_recommendation_ml_model_loading():
-    """Trained Random Forest model bundle must load cleanly in memory."""
+    """All three new HistGradientBoosting ranker bundles must load cleanly in memory."""
     assert recommendation_ml_service.is_loaded is True
     assert recommendation_ml_service.pipeline is not None
     assert recommendation_ml_service.active_version != "none"
+    assert recommendation_ml_service.rankers["outfit"].is_loaded is True
+    assert recommendation_ml_service.rankers["complement"].is_loaded is True
+    assert recommendation_ml_service.rankers["product"].is_loaded is True
 
 
 def test_42_features_schema_completeness():
-    """Features schema must match the exact 42 features from tailorbird_preference_model.json."""
-    assert len(ALL_42_FEATURES) == 42
-    assert len(CATEGORICAL_FEATURES) == 27
-    assert len(NUMERICAL_FEATURES) == 15
+    """Features schema must match the new 43-feature outfit, 36-feature complement, and 35-feature product schemas."""
+    assert len(OUTFIT_FEATURES) == 43
+    assert len(COMPLEMENT_FEATURES) == 36
+    assert len(PRODUCT_FEATURES) == 35
 
 
 def test_feature_extraction_and_prediction():
-    """Extract features from sample garments and verify RF regressor prediction."""
-    # Create mock clothing items
+    """Extract features from sample garments and verify Outfit Ranker prediction."""
     top = Clothing(
         id=uuid4(),
         name="White Oxford Shirt",
@@ -184,27 +186,20 @@ def test_feature_extraction_and_prediction():
     occasion_prof = {"target_formality": 0.70, "min_formality": 0.55, "max_formality": 0.85}
     color_analysis = {"score": 0.92, "harmony_type": "Neutral Classic", "chromatic_count": 1}
 
-    # Construct features
-    features = recommendation_ml_service.construct_42_features(
+    features = recommendation_ml_service.construct_outfit_features(
         items=items,
         user=None,
         user_pref=None,
         target_occasion="office",
         occasion_prof=occasion_prof,
-        temp=22.0,
-        condition="clear",
         color_analysis=color_analysis,
-        compat_score=0.88,
         score_occasion=0.85,
-        hard_eligible=True,
     )
 
-    # Verify all 42 keys exist in output dictionary
-    for feat in ALL_42_FEATURES:
+    for feat in OUTFIT_FEATURES:
         assert feat in features, f"Missing required feature: {feat}"
 
-    # Verify model prediction
-    score = recommendation_ml_service.predict_preference_score(features)
+    score = recommendation_ml_service.predict_outfit_score(features)
     assert score is not None
     assert isinstance(score, float)
     assert 0.0 <= score <= 1.0
@@ -226,8 +221,8 @@ def test_admin_dashboard_overview(client, admin_token):
     assert data["clothing_model"]["supported_heads_count"] == 9
 
     assert "recommendation_model" in data
-    assert data["recommendation_model"]["algorithm"] == "RandomForestRegressor"
-    assert data["recommendation_model"]["feature_count"] == 42
+    assert data["recommendation_model"]["algorithm"] == "HistGradientBoostingRegressor"
+    assert data["recommendation_model"]["feature_count"] == 43
     assert "metrics" in data["recommendation_model"]
 
     assert "feedback_statistics" in data
@@ -236,20 +231,20 @@ def test_admin_dashboard_overview(client, admin_token):
 
 
 def test_recommendation_model_endpoints(client, admin_token):
-    """Recommendation model fine-tuning console endpoints."""
+    """Recommendation model console endpoints."""
     headers = {"Authorization": f"Bearer {admin_token}"}
 
     # 1. Model details
     res = client.get("/api/v1/admin/models/recommendation", headers=headers)
     assert res.status_code == 200
-    assert res.json()["feature_count"] == 42
+    assert res.json()["feature_count"] == 43
 
     # 2. Dataset preview
     res = client.post("/api/v1/admin/models/recommendation/dataset/preview", headers=headers)
     assert res.status_code == 200
     data = res.json()
     assert "validation_checks" in data
-    assert data["validation_checks"]["all_42_features_defined"] is True
+    assert data["validation_checks"]["outfit_43_features_defined"] is True
 
     # 3. Metrics
     res = client.get("/api/v1/admin/models/recommendation/metrics", headers=headers)

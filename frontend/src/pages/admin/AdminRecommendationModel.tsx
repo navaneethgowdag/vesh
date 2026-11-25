@@ -236,14 +236,20 @@ export const AdminRecommendationModel: React.FC = () => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-[#1F1922] border border-[#392F3E] rounded-[3px] p-4">
           <div className="text-[9px] font-mono uppercase tracking-[0.14em] text-[#777078]">Algorithm</div>
-          <div className="text-base font-serif text-[#F3EEE8] mt-1">RandomForest</div>
-          <div className="text-[10px] text-[#777078] font-mono mt-0.5">Scikit-Learn 1.9.1</div>
+          <div className="text-base font-serif text-[#F3EEE8] mt-1 truncate">
+            {modelInfo?.algorithm || 'HistGradientBoosting'}
+          </div>
+          <div className="text-[10px] text-[#777078] font-mono mt-0.5">
+            Scikit-Learn {modelInfo?.sklearn_version || '1.8.0'}
+          </div>
         </div>
 
         <div className="bg-[#1F1922] border border-[#392F3E] rounded-[3px] p-4">
           <div className="text-[9px] font-mono uppercase tracking-[0.14em] text-[#777078]">Feature Count</div>
-          <div className="text-base font-serif text-emerald-400 mt-1">42 Features</div>
-          <div className="text-[10px] text-[#777078] font-mono mt-0.5">Domain Schema</div>
+          <div className="text-base font-serif text-emerald-400 mt-1">
+            {modelInfo?.feature_count || 43} Features
+          </div>
+          <div className="text-[10px] text-[#777078] font-mono mt-0.5">3-Ranker Suite</div>
         </div>
 
         <div className="bg-[#1F1922] border border-[#392F3E] rounded-[3px] p-4">
@@ -313,13 +319,13 @@ export const AdminRecommendationModel: React.FC = () => {
           <div className="bg-[#0D121F] border border-slate-800 rounded-2xl overflow-hidden">
             <div className="p-4 sm:p-5 border-b border-slate-800 bg-slate-900/40 flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-semibold text-white">42 Input Features Schema</h3>
+                <h3 className="text-sm font-semibold text-white">43 Input Features Schema</h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Extracted and aligned identically with recommendation_engine/tailorbird_preference_model.json.
+                  Extracted and aligned identically with recommendation_engine/models/tailorbird_outfit_ranker.json.
                 </p>
               </div>
               <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-800 text-emerald-400 border border-slate-700">
-                Exact 42 Features
+                Exact 43 Features
               </span>
             </div>
 
@@ -637,7 +643,7 @@ export const AdminRecommendationModel: React.FC = () => {
         <div className="bg-[#1F1922] border border-[#392F3E] rounded-[3px] p-6">
           <h3 className="text-base font-serif text-[#F3EEE8] mb-2">Recommendation Model Registry</h3>
           <p className="text-xs text-[#777078] mb-6">
-            Persistent checkpoint directory under artifacts/recommendation/versions/ with automatic manifest rotation.
+            Trained HistGradientBoostingRegressor ranker bundles in recommendation_engine/models/.
           </p>
 
           <div className="space-y-4 font-mono text-xs">

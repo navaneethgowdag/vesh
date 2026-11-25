@@ -52,7 +52,7 @@ const DRESS_CODES = [
 ];
 
 export const Calendar: React.FC = () => {
-  const { showToast } = useApp();
+  const { showToast, googleCalendarStatus, refreshGoogleCalendarStatus } = useApp();
   const navigate = useNavigate();
 
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
@@ -65,8 +65,8 @@ export const Calendar: React.FC = () => {
   // Filter state: 'all' | 'google' | 'tailorbird'
   const [sourceFilter, setSourceFilter] = useState<'all' | 'google' | 'tailorbird'>('all');
 
-  // Google Calendar Integration State
-  const [calStatus, setCalStatus] = useState<GoogleCalendarStatus | null>(null);
+  // Google Calendar Integration State (hydrated from AppContext so state persists across navigation)
+  const [calStatus, setCalStatus] = useState<GoogleCalendarStatus | null>(googleCalendarStatus);
   const [isLoadingStatus, setIsLoadingStatus] = useState<boolean>(false);
   const [isSyncingGoogle, setIsSyncingGoogle] = useState<boolean>(false);
   const [isConnectingGoogle, setIsConnectingGoogle] = useState<boolean>(false);
@@ -112,18 +112,27 @@ export const Calendar: React.FC = () => {
   const startDayIndex = firstDayOfMonth.getDay(); // 0 is Sunday
   const totalDays = lastDayOfMonth.getDate();
 
+  // Keep local calStatus synced with session-wide AppContext state
+  useEffect(() => {
+    if (googleCalendarStatus) {
+      setCalStatus(googleCalendarStatus);
+    }
+  }, [googleCalendarStatus]);
+
   // Load Google Calendar connection status
   const loadCalendarStatus = useCallback(async () => {
     setIsLoadingStatus(true);
     try {
-      const status = await api.calendar.getGoogleCalendarStatus();
-      setCalStatus(status);
+      const status = await refreshGoogleCalendarStatus();
+      if (status) {
+        setCalStatus(status);
+      }
     } catch {
-      // Non-critical; status remains null
+      // Non-critical; status remains preserved
     } finally {
       setIsLoadingStatus(false);
     }
-  }, []);
+  }, [refreshGoogleCalendarStatus]);
 
   // Load Day Agenda for selected date
   const loadDayAgenda = useCallback(async (dateStr: string) => {

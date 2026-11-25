@@ -10,8 +10,10 @@ from app.models.like import Like
 from app.models.follow import Follow
 from app.models.user import User
 from app.models.notification import Notification
+from app.models.media_asset import MediaAsset
 from app.repositories.social_repository import SocialRepository
 from app.services.image_service import image_service
+from app.services.media_service import MediaService
 from app.services.cache_service import cache_service
 from app.core.redis import get_redis_client
 from app.models.poll import Poll
@@ -84,6 +86,22 @@ class MomentService:
         poll_obj = poll_service.repo.get_poll_by_post_id(post.id)
         formatted_poll = poll_service.format_poll(poll_obj, viewer_id=current_user_id) if poll_obj else None
 
+        # Dynamically sign moment media and creator avatar (never stored in DB)
+        media_svc = MediaService(self.db)
+        moment_signed = None
+        avatar_signed = None
+        ids_to_sign: List[UUID] = []
+        if getattr(post, "media_asset_id", None):
+            ids_to_sign.append(post.media_asset_id)
+        if user and getattr(user, "avatar_media_id", None):
+            ids_to_sign.append(user.avatar_media_id)
+        if ids_to_sign:
+            signed_map = media_svc.sign_many(list(set(ids_to_sign)), viewer_id=current_user_id)
+            if getattr(post, "media_asset_id", None):
+                moment_signed = signed_map.get(str(post.media_asset_id))
+            if user and getattr(user, "avatar_media_id", None):
+                avatar_signed = signed_map.get(str(user.avatar_media_id))
+
         return {
             "id": post.id,
             "user": {
@@ -91,10 +109,15 @@ class MomentService:
                 "username": user.username if user else "unknown",
                 "name": (user.display_name or user.username) if user else "Unknown",
                 "avatar": user.profile_image_url if user else None,
+                "avatar_media_id": getattr(user, "avatar_media_id", None) if user else None,
+                "avatar_signed_url": avatar_signed["signed_url"] if avatar_signed else None,
                 "is_verified": user.is_verified if user else False,
                 "is_following": False,
             },
             "image_url": post.image_url,
+            "media_asset_id": getattr(post, "media_asset_id", None),
+            "signed_image_url": moment_signed["signed_url"] if moment_signed else None,
+            "signed_url_expires_at": moment_signed["expires_at"] if moment_signed else None,
             "caption": clean_caption,
             "occasion": occasion,
             "tags": [f"#{occasion.replace(' ', '')}"] if occasion else [],
@@ -114,18 +137,30 @@ class MomentService:
         occasion: Optional[str] = "Casual Daily",
         tags: Optional[List[str]] = None,
         poll: Optional[Any] = None,
+        media_asset_id: Optional[UUID] = None,
     ) -> Dict[str, Any]:
-        safe_image_url = image_service.save_from_base64_if_needed(image_url)
+        from app.services.feed_service import _extract_media_id_from_url
+        extracted_id = media_asset_id or _extract_media_id_from_url(image_url)
+        safe_image_url = f"/api/v1/media/{extracted_id}" if extracted_id else image_service.save_from_base64_if_needed(image_url)
         encoded_caption = self.encode_moment_caption(caption, occasion)
 
         post = Post(
             user_id=user_id,
             image_url=safe_image_url,
+            media_asset_id=extracted_id,
             caption=encoded_caption,
         )
         self.db.add(post)
         self.db.commit()
         self.db.refresh(post)
+
+        if extracted_id:
+            asset = self.db.query(MediaAsset).filter(MediaAsset.id == extracted_id, MediaAsset.user_id == user_id).first()
+            if asset:
+                asset.asset_type = "moment"
+                asset.entity_id = post.id
+                self.db.commit()
+                self.db.refresh(post)
 
         # Optional attached poll (expires with moment)
         if poll:
@@ -380,5 +415,10 @@ class MomentService:
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="You do not have permission to delete this moment",
             )
+        if getattr(post, "media_asset_id", None):
+            try:
+                MediaService(self.db).delete_media_asset(post.media_asset_id, user_id)
+            except Exception:
+                pass
         self.social_repo.delete_post(post)
         cache_service.invalidate_moments()

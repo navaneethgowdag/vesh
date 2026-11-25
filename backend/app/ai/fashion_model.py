@@ -138,6 +138,56 @@ class MultiTaskEfficientNetB0(nn.Module):
         return {task: head(feat) for task, head in self.heads.items()}
 
 
+_BASE_COLOUR_HEX: Dict[str, str] = {
+    "beige": "#D8C8B8",
+    "black": "#1C1B1A",
+    "blue": "#2D5DA1",
+    "bronze": "#8C6239",
+    "brown": "#6F4E37",
+    "burgundy": "#6E2634",
+    "charcoal": "#36454F",
+    "coffee brown": "#4B3621",
+    "copper": "#B87333",
+    "cream": "#F5EFE6",
+    "fluorescent green": "#39FF14",
+    "gold": "#C5A059",
+    "green": "#3B6E4C",
+    "grey": "#8A8D8F",
+    "grey melange": "#9A9D9F",
+    "khaki": "#C3B091",
+    "lavender": "#B5A6C9",
+    "lime green": "#84BD00",
+    "magenta": "#B8336A",
+    "maroon": "#6C222D",
+    "mauve": "#9C7A8C",
+    "metallic": "#A5A9B0",
+    "multi": "#8A7968",
+    "mushroom brown": "#9E8D7C",
+    "mustard": "#C9972C",
+    "navy blue": "#1E2D4A",
+    "nude": "#D9B99B",
+    "off white": "#F4F0E8",
+    "olive": "#556B2F",
+    "orange": "#D97236",
+    "peach": "#EBB59F",
+    "pink": "#DFA1AC",
+    "purple": "#6B4C7B",
+    "red": "#A63434",
+    "rose": "#C26A77",
+    "rust": "#9E472A",
+    "sea green": "#4E8D7C",
+    "silver": "#C0C4C8",
+    "skin": "#DFC0A5",
+    "steel": "#6D7A86",
+    "tan": "#B9916B",
+    "taupe": "#8B7D73",
+    "teal": "#2C6E75",
+    "turquoise blue": "#3E9CA8",
+    "white": "#F7F5F0",
+    "yellow": "#DFB848",
+}
+
+
 class FashionModelService:
     """
     Production-grade singleton service for fashion garment attribute prediction.
@@ -603,21 +653,42 @@ class FashionModelService:
         """
         Format prediction result into standard schema payload for ClothingPrediction
         and ClothingPredictionService.save_prediction.
+        Integrates OccasionSuitabilityService to derive grounded canonical occasion tags
+        instead of passing raw `usage` directly as `occasion`.
         """
-        article_type = prediction_res.get("article_type", {}).get("prediction", "Clothing")
-        article_conf = prediction_res.get("article_type", {}).get("confidence", 0.5)
+        from app.services.occasion_suitability_service import occasion_suitability_service
+
+        def _clean_head(val: Any, fallback: str = "") -> str:
+            s = str(val or "").strip()
+            return fallback if s.lower() in ("", "nan", "none", "null") else s
+
+        article_type = _clean_head(prediction_res.get("article_type", {}).get("prediction"), "Clothing")
+        article_conf = float(prediction_res.get("article_type", {}).get("confidence", 0.5) or 0.5)
         raw_alts = prediction_res.get("article_type", {}).get("alternatives", [])
 
-        master_cat = prediction_res.get("master_category", {}).get("prediction", "Apparel")
-        sub_cat = prediction_res.get("sub_category", {}).get("prediction", "Topwear")
-        gender = prediction_res.get("gender", {}).get("prediction", "Unisex")
-        base_colour = prediction_res.get("base_colour", {}).get("prediction", "Black")
-        season = prediction_res.get("season", {}).get("prediction", "All-Season")
-        usage = prediction_res.get("usage", {}).get("prediction", "Casual")
-        pattern = prediction_res.get("pattern", {}).get("prediction", "Solid")
-        age_group = prediction_res.get("age_group", {}).get("prediction", "Adults")
+        master_cat = _clean_head(prediction_res.get("master_category", {}).get("prediction"), "Apparel")
+        sub_cat = _clean_head(prediction_res.get("sub_category", {}).get("prediction"), "Topwear")
+        gender = _clean_head(prediction_res.get("gender", {}).get("prediction"), "Unisex")
+        base_colour = _clean_head(prediction_res.get("base_colour", {}).get("prediction"), "Black")
+        season = _clean_head(prediction_res.get("season", {}).get("prediction"), "All-Season")
+        usage = _clean_head(prediction_res.get("usage", {}).get("prediction"), "")
+        pattern = _clean_head(prediction_res.get("pattern", {}).get("prediction"), "Solid")
+        age_group = _clean_head(prediction_res.get("age_group", {}).get("prediction"), "Adults")
+        overall_conf = prediction_res.get("overall_confidence")
 
         mapped_category = self.map_wardrobe_category(article_type, sub_cat, master_cat)
+
+        suitability = occasion_suitability_service.assess_garment(
+            article_type=article_type if article_type != "Clothing" else None,
+            sub_category=sub_cat,
+            master_category=master_cat,
+            usage=usage,
+            pattern=pattern,
+            season=season,
+            prediction_scores=prediction_res,
+            overall_confidence=float(overall_conf) if overall_conf is not None else article_conf,
+            classification_source="efficientnet_b0",
+        )
 
         category_alternatives = []
         for alt in raw_alts:
@@ -641,19 +712,33 @@ class FashionModelService:
             "primary_color": base_colour,
             "color": base_colour,
             "season": season,
-            "occasion": usage,
-            "usage": usage,
+            "occasion": suitability.primary_occasion or "Unclassified",
+            "usage": usage or "Casual",
+            "suitable_occasions": suitability.suitable_occasions,
+            "possibly_suitable_occasions": suitability.possibly_suitable_occasions,
+            "suitability_status": suitability.suitability_status,
+            "suitability_score": suitability.suitability_score,
+            "formality": suitability.formality,
+            "wear_tier": suitability.wear_tier,
+            "wardrobe_groups": suitability.wardrobe_groups,
             "pattern": pattern,
             "age_group": age_group,
-            "style": usage,
-            "fit": "Regular",
-            "fabric": "unknown",
+            "style": usage or "Casual",
+            "fit": None,
+            "fabric": None,
             "fabric_uncertain": True,
         }
 
-        color_palette = [
-            {"name": base_colour, "hex": "#000000" if base_colour == "Black" else "#FFFFFF", "percentage": 85.0}
-        ]
+        colour_hex = _BASE_COLOUR_HEX.get(base_colour.lower())
+        color_palette = (
+            [{"name": base_colour, "hex": colour_hex, "percentage": 85.0}]
+            if colour_hex
+            else [{"name": base_colour, "hex": "#8A8D8F", "percentage": 85.0}]
+        )
+
+        needs_review = bool(prediction_res.get("review_required", False)) or (
+            suitability.suitability_status in ("requires_review", "unknown")
+        )
 
         return {
             "model_name": self.model_name,
@@ -666,7 +751,8 @@ class FashionModelService:
             "predicted_attributes": predicted_attributes,
             "prediction_scores": prediction_res,
             "color_palette": color_palette,
-            "review_required": prediction_res.get("review_required", False),
+            "occasion_suitability": suitability.to_dict(),
+            "review_required": needs_review,
         }
 
     def get_attribute_options(self) -> Dict[str, List[str]]:

@@ -24,11 +24,11 @@ export const EditorialPageHeader: React.FC<EditorialPageHeaderProps> = ({
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
         <div className="max-w-2xl">
           {eyebrow && (
-            <span className="block text-[11px] font-sans font-semibold uppercase tracking-[0.2em] text-[#743C49] dark:text-[#D5A6A0] mb-2 select-none">
+            <span className="block type-label tracking-[0.12em] text-[#743C49] dark:text-[#D5A6A0] mb-2 select-none">
               {eyebrow}
             </span>
           )}
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-serif text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-[1.08]">
+          <h1 className="type-page-title font-serif text-[#29202B] dark:text-[#F3EEE8]">
             <span>{title}</span>
             {italicTitle && (
               <span className="italic font-normal font-serif text-[#743C49] dark:text-[#D5A6A0] ml-2">
@@ -37,7 +37,7 @@ export const EditorialPageHeader: React.FC<EditorialPageHeaderProps> = ({
             )}
           </h1>
           {description && (
-            <p className="mt-2 text-sm sm:text-base text-[#6D7068] dark:text-[#A89E9B] font-sans leading-relaxed">
+            <p className="mt-2 type-body-secondary text-[#59554E] dark:text-[#C8BFB3]">
               {description}
             </p>
           )}

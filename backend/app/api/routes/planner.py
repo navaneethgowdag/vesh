@@ -14,6 +14,7 @@ from app.schemas.weekly_plan import (
     WeeklyPlanUpdateStatusRequest,
 )
 from app.services.weekly_planner_service import WeeklyPlannerService
+from app.services.job_service import JobService
 
 router = APIRouter(prefix="/planner", tags=["planner"])
 
@@ -23,14 +24,81 @@ router = APIRouter(prefix="/planner", tags=["planner"])
     response_model=Optional[WeeklyPlanResponse],
     status_code=status.HTTP_200_OK,
 )
-def get_weekly_plan(
+async def get_weekly_plan(
     week_start_date: Optional[date] = Query(None, description="Optional Monday week start date"),
+    auto_generate: bool = Query(True, description="Automatically generate and save plan if missing in DB"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Retrieves active weekly plan for authenticated user."""
+    """
+    Database-first Weekly Suggestion:
+    If weekly cloth plan is available in the database weekly table, fetches and returns it directly.
+    Otherwise recommends for all 7 days (using calendar RAG sentiment where plans exist) and saves in DB.
+    """
     service = WeeklyPlannerService(db)
+    if auto_generate:
+        return await service.get_or_generate_plan(user_id=current_user.id, week_start_date=week_start_date)
     return service.get_plan(user_id=current_user.id, week_start_date=week_start_date)
+
+
+@router.post(
+    "/weekly/generate-async",
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def generate_weekly_plan_async(
+    req: WeeklyPlanGenerateRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Asynchronous Weekly Cloth Planner dispatcher via Redis RQ.
+    If weekly data already exists in database and force_regenerate is False,
+    returns immediately with status='completed'. Otherwise enqueues onto Redis RQ.
+    """
+    service = WeeklyPlannerService(db)
+    start, _ = service.get_week_boundaries(req.week_start_date)
+    if not req.force_regenerate:
+        existing = service.repo.get_by_week(current_user.id, start)
+        if existing and getattr(existing, "days", None):
+            return {
+                "job_id": "cached",
+                "status": "completed",
+                "queue_backend": "database_cache",
+                "plan": WeeklyPlanResponse.model_validate(existing),
+            }
+
+    job_info = JobService(db).enqueue_weekly_plan_job(
+        user_id=current_user.id,
+        week_start_date=start.isoformat(),
+        force_regenerate=req.force_regenerate,
+    )
+    return {
+        **job_info,
+        "poll_url": f"/api/v1/planner/jobs/{job_info['job_id']}",
+    }
+
+
+@router.get("/jobs/{job_id}")
+def get_weekly_planner_job_status(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Poll status/result of an asynchronous Redis RQ weekly plan job."""
+    state = JobService(db).get_async_recommendation_job(job_id=job_id, user_id=current_user.id)
+    plan_payload = None
+    if state.get("status") == "completed":
+        res_meta = state.get("result") or {}
+        raw_start = res_meta.get("week_start_date")
+        parsed_start = date.fromisoformat(raw_start) if isinstance(raw_start, str) else None
+        service = WeeklyPlannerService(db)
+        plan = service.get_plan(user_id=current_user.id, week_start_date=parsed_start)
+        if plan is not None:
+            plan_payload = WeeklyPlanResponse.model_validate(plan)
+    return {
+        **state,
+        "plan": plan_payload,
+    }
 
 
 @router.post(

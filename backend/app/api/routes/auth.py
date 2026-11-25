@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from fastapi.responses import RedirectResponse
 from jose import jwt
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import SQLAlchemyError, OperationalError
 
 from app.api.deps import get_db, get_current_user, get_current_user_optional
 from app.core.config import settings
@@ -80,23 +81,30 @@ def _clear_session_cookie(response: Response) -> None:
     dependencies=[Depends(RateLimit(requests=10, window=3600, scope="register"))],
 )
 def register(request: RegisterRequest, response: Response, db: Session = Depends(get_db)):
-    service = AuthService(db)
-    user, token = service.register(
-        username=request.username,
-        email=request.email,
-        password=request.password,
-        display_name=request.display_name,
-        bio=request.bio,
-        profile_image_url=request.profile_image_url,
-        location=request.location,
-    )
-    _set_session_cookie(response, token)
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "user_id": str(user.id),
-        "username": user.username,
-    }
+    try:
+        service = AuthService(db)
+        user, token = service.register(
+            username=request.username,
+            email=request.email,
+            password=request.password,
+            display_name=request.display_name,
+            bio=request.bio,
+            profile_image_url=request.profile_image_url,
+            location=request.location,
+        )
+        _set_session_cookie(response, token)
+        return {
+            "access_token": token,
+            "token_type": "bearer",
+            "user_id": str(user.id),
+            "username": user.username,
+        }
+    except (OperationalError, SQLAlchemyError) as oe:
+        logger.error(f"[Auth] Database connection or quota error during registration: {oe}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database service temporarily unavailable or quota limit reached. Please check database limits or retry momentarily.",
+        )
 
 
 @router.post(
@@ -105,18 +113,25 @@ def register(request: RegisterRequest, response: Response, db: Session = Depends
     dependencies=[Depends(RateLimit(requests=10, window=60, scope="login"))],
 )
 def login(request: LoginRequest, response: Response, db: Session = Depends(get_db)):
-    service = AuthService(db)
-    user, token = service.authenticate_user(
-        username_or_email=request.username_or_email,
-        password=request.password,
-    )
-    _set_session_cookie(response, token)
-    return {
-        "access_token": token,
-        "token_type": "bearer",
-        "user_id": str(user.id),
-        "username": user.username,
-    }
+    try:
+        service = AuthService(db)
+        user, token = service.authenticate_user(
+            username_or_email=request.username_or_email,
+            password=request.password,
+        )
+        _set_session_cookie(response, token)
+        return {
+            "access_token": token,
+            "token_type": "bearer",
+            "user_id": str(user.id),
+            "username": user.username,
+        }
+    except (OperationalError, SQLAlchemyError) as oe:
+        logger.error(f"[Auth] Database connection or quota error during login: {oe}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database service temporarily unavailable or quota limit reached. Please check database limits or retry momentarily.",
+        )
 
 
 @router.get("/me", response_model=UserResponse)
@@ -126,7 +141,22 @@ def get_me(current_user: User = Depends(get_current_user), db: Session = Depends
 
 
 @router.post("/logout")
-def logout(response: Response, current_user: User = Depends(get_current_user)):
+async def logout(
+    response: Response,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Logs out the authenticated user, clearing the session cookie and disconnecting
+    the active Google Calendar link bound to this login session.
+    """
+    try:
+        from app.services.google_calendar_service import GoogleCalendarService
+        cal_service = GoogleCalendarService(db)
+        await cal_service.disconnect(user_id=current_user.id)
+    except Exception as exc:
+        logger.warning(f"[Logout] Non-fatal Google Calendar disconnect notice for user {current_user.id}: {exc}")
+
     _clear_session_cookie(response)
     return {"message": "Successfully logged out"}
 
@@ -346,6 +376,13 @@ async def google_oauth_callback(
                 url=f"{frontend_base}/settings?error=link_failed&message={err_msg}",
                 status_code=status.HTTP_302_FOUND,
             )
+        except (SQLAlchemyError, OperationalError, Exception) as dbe:
+            logger.error(f"[GoogleOAuth] Database error during linking: {dbe}")
+            err_msg = quote("Database service is currently unavailable or quota limit reached.")
+            return RedirectResponse(
+                url=f"{frontend_base}/settings?error=database_unavailable&message={err_msg}",
+                status_code=status.HTTP_302_FOUND,
+            )
 
     # 6. Authenticate existing or register new user
     try:
@@ -365,13 +402,23 @@ async def google_oauth_callback(
             url=f"{frontend_base}/login?error=auth_failed&message={err_msg}",
             status_code=status.HTTP_302_FOUND,
         )
+    except (SQLAlchemyError, OperationalError, Exception) as dbe:
+        logger.error(f"[GoogleOAuth] Database connection/quota error during auth: {dbe}")
+        err_msg = quote("Database service temporarily unavailable or plan quota exceeded. Please upgrade Neon plan or try again later.")
+        return RedirectResponse(
+            url=f"{frontend_base}/login?error=database_unavailable&message={err_msg}",
+            status_code=status.HTTP_302_FOUND,
+        )
 
     # 7. Generate single-use exchange ticket (60s TTL)
-    target_dest = "/onboarding" if (is_new or not getattr(user, "onboarding_completed", True)) else destination
+    # Onboarding occurs ONLY when creating a brand-new account (is_new == True).
+    existing_dest = "/home" if destination == "/onboarding" else (destination or "/home")
+    target_dest = "/onboarding" if is_new else existing_dest
     ticket = store_exchange_ticket(
         user_id=str(user.id),
         username=user.username,
         destination=target_dest,
+        is_new_user=is_new,
     )
 
     # 8. Set session cookie and redirect to frontend callback receiver
@@ -403,6 +450,12 @@ def exchange_google_ticket(
     user_repo = UserRepository(db)
     try:
         user = user_repo.get_by_id(UUID(user_id_str))
+    except (OperationalError, SQLAlchemyError) as oe:
+        logger.error(f"[GoogleOAuth] Database operational error during ticket exchange: {oe}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Database service temporarily unavailable or quota limit reached. Please retry momentarily.",
+        )
     except Exception:
         user = None
 
@@ -421,6 +474,7 @@ def exchange_google_ticket(
         "user_id": str(user.id),
         "username": user.username,
         "destination": ticket_data.get("destination", "/home"),
+        "is_new_user": bool(ticket_data.get("is_new_user", False)),
     }
 
 

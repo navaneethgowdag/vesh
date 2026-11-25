@@ -17,6 +17,7 @@ from app.schemas.calendar import ScheduleRecommendationRequest, CalendarEventRes
 from app.services.recommendation_service import RecommendationService
 from app.services.feedback_service import FeedbackService
 from app.services.calendar_service import CalendarService
+from app.services.job_service import JobService
 from app.models.user import User
 
 router = APIRouter(prefix="/recommendations", tags=["recommendations"])
@@ -77,6 +78,118 @@ async def generate_recommendations(
         attendee_role=getattr(req, "attendee_role", "guest") or "guest",
         wardrobe_group=getattr(req, "wardrobe_group", None),
     )
+
+
+@router.post(
+    "/generate-async",
+    status_code=status.HTTP_202_ACCEPTED,
+)
+async def generate_recommendations_async(
+    req: RecommendationGenerateRequest,
+    city: str = Query("New York"),
+    latitude: Optional[float] = Query(None),
+    longitude: Optional[float] = Query(None),
+    limit: int = Query(1, ge=1, le=10),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Asynchronous Cloth Recommendation Dispatcher using Redis RQ.
+    1. If a valid un-stale daily cloth suggestion already exists in DB (when force_regenerate=False),
+       returns it immediately as 'completed' without re-analyzing.
+    2. Otherwise enqueues recommendation generation onto Redis RQ worker queue and returns HTTP 202 + job_id.
+    """
+    resolved_limit = req.limit if req.limit is not None else limit
+    effective_city = city
+    if city == "New York" and getattr(current_user, "location", None) and str(current_user.location).strip():
+        effective_city = str(current_user.location).strip()
+
+    if (
+        not req.force_regenerate
+        and resolved_limit == 1
+        and not req.preferred_item_ids
+        and not req.excluded_item_ids
+        and not req.specific_clothing_id
+        and not getattr(req, "include_luxury", False)
+        and not getattr(req, "wardrobe_group", None)
+    ):
+        svc = RecommendationService(db)
+        occ_lookup = req.occasion or "Everyday"
+        cached_rec = svc.get_active_recommendation(
+            user_id=current_user.id,
+            occasion=occ_lookup,
+            target_date=req.target_date,
+            calendar_event_id=req.calendar_event_id,
+        )
+        if cached_rec is not None:
+            return {
+                "job_id": "cached",
+                "status": "completed",
+                "queue_backend": "database_cache",
+                "recommendation": RecommendationResponse.model_validate(cached_rec),
+            }
+
+    params = {
+        "calendar_event_id": str(req.calendar_event_id) if req.calendar_event_id else None,
+        "recommendation_mode": req.recommendation_mode or ("calendar" if req.calendar_event_id else "general"),
+        "occasion": req.occasion,
+        "custom_occasion": req.custom_occasion,
+        "target_date": req.target_date.isoformat() if req.target_date else None,
+        "target_time": req.target_time,
+        "location_context": req.location_context,
+        "dress_code": req.dress_code,
+        "weather_preference": req.weather_preference or "automatic",
+        "additional_context": req.additional_context,
+        "excluded_item_ids": [str(x) for x in (req.excluded_item_ids or [])],
+        "preferred_item_ids": [str(x) for x in (req.preferred_item_ids or [])],
+        "outfit_preference": req.outfit_preference,
+        "formality": req.formality,
+        "preferred_colors": req.preferred_colors,
+        "avoided_colors": req.avoided_colors,
+        "specific_clothing_id": str(req.specific_clothing_id) if req.specific_clothing_id else None,
+        "limit": resolved_limit,
+        "city": effective_city,
+        "latitude": latitude,
+        "longitude": longitude,
+        "force_regenerate": bool(req.force_regenerate or False),
+        "include_luxury": bool(getattr(req, "include_luxury", False) or False),
+        "attendee_role": getattr(req, "attendee_role", "guest") or "guest",
+        "wardrobe_group": getattr(req, "wardrobe_group", None),
+    }
+    job_info = JobService(db).enqueue_recommendation_job(user_id=current_user.id, request_params=params)
+    return {
+        **job_info,
+        "poll_url": f"/api/v1/recommendations/jobs/{job_info['job_id']}",
+    }
+
+
+@router.get("/jobs/{job_id}")
+def get_recommendation_job_status(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Poll status/result of an asynchronous Redis RQ cloth recommendation job."""
+    state = JobService(db).get_async_recommendation_job(job_id=job_id, user_id=current_user.id)
+    rec_payload = None
+    if state.get("status") == "completed":
+        res_meta = state.get("result") or {}
+        occ = res_meta.get("occasion") or "Everyday"
+        raw_dt = res_meta.get("target_date")
+        parsed_dt = date.fromisoformat(raw_dt) if isinstance(raw_dt, str) else None
+        svc = RecommendationService(db)
+        rec = svc.get_active_recommendation(user_id=current_user.id, occasion=occ, target_date=parsed_dt)
+        if not rec and res_meta.get("recommendation_id"):
+            try:
+                rec = svc.get_recommendation(recommendation_id=UUID(res_meta["recommendation_id"]), user_id=current_user.id)
+            except Exception:
+                rec = None
+        if rec is not None:
+            rec_payload = RecommendationResponse.model_validate(rec)
+    return {
+        **state,
+        "recommendation": rec_payload,
+    }
 
 
 @router.get("/taxonomy")

@@ -4,6 +4,7 @@ import { Button } from '../ui/Button';
 import { api } from '../../services/api';
 import { getDefaultAvatar } from '../../utils/avatarHelper';
 import { useApp, useCurrentUser } from '../../context/AppContext';
+import { generateUploadId } from '../../utils/prepareImageForUpload';
 
 export interface ProfilePhotoUploaderProps {
   currentAvatarUrl?: string;
@@ -27,6 +28,7 @@ export const ProfilePhotoUploader: React.FC<ProfilePhotoUploaderProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadId, setUploadId] = useState<string>(() => generateUploadId());
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -61,6 +63,7 @@ export const ProfilePhotoUploader: React.FC<ProfilePhotoUploaderProps> = ({
     }
 
     setSelectedFile(file);
+    setUploadId(generateUploadId());
     const objectUrl = URL.createObjectURL(file);
     setPreviewUrl(objectUrl);
   };
@@ -77,11 +80,11 @@ export const ProfilePhotoUploader: React.FC<ProfilePhotoUploaderProps> = ({
   };
 
   const handleApplyUpload = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile || isUploading) return;
 
     setIsUploading(true);
     try {
-      const res = await api.users.uploadAvatar(selectedFile);
+      const res = await api.users.uploadAvatar(selectedFile, uploadId);
       showToast('Profile photo updated successfully', 'success');
       if (onAvatarUpdated) {
         onAvatarUpdated(res.avatar_url);

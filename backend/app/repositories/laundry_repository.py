@@ -9,6 +9,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.models.laundry import UserLaundrySettings, WearLog, DailyRecommendation
 from app.models.learned_preference import LearnedPreference
 from app.models.clothing import Clothing
+from app.repositories.suggestion_cache_repository import get_known_tables
 
 
 class LaundryRepository:
@@ -27,8 +28,7 @@ class LaundryRepository:
     def _check_tables(self) -> bool:
         if not self._tables_checked:
             try:
-                insp = inspect(self.db.bind)
-                table_names = insp.get_table_names()
+                table_names = get_known_tables(self.db)
                 self._has_laundry_tables = (
                     "user_laundry_settings" in table_names
                     and "wear_log" in table_names

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { OutfitMoment } from '../../types';
-import { resolveImageUrl, FALLBACK_POST_IMAGE } from '../../utils/imageUrl';
+import { FALLBACK_POST_IMAGE } from '../../utils/imageUrl';
+import { useSignedMediaUrl } from '../../utils/mediaDelivery';
 import { PollWidget } from '../social/PollWidget';
 
 interface MomentImageProps {
@@ -25,12 +26,16 @@ export const MomentImage: React.FC<MomentImageProps> = ({
   className = '',
   onImageError,
 }) => {
-  const [hasError, setHasError] = useState(false);
-  const rawUrl = resolveImageUrl(moment.imageUrl) || FALLBACK_POST_IMAGE;
+  const { src: rawUrl, handleImageError } = useSignedMediaUrl(
+    moment.imageUrl,
+    FALLBACK_POST_IMAGE,
+    moment.mediaAssetId,
+    moment.signedImageUrl
+  );
   const isVideo = isVideoMedia(rawUrl);
 
   const handleError = () => {
-    setHasError(true);
+    handleImageError();
     if (onImageError) onImageError();
   };
 
@@ -47,10 +52,10 @@ export const MomentImage: React.FC<MomentImageProps> = ({
         />
       ) : (
         <img
-          src={hasError ? FALLBACK_POST_IMAGE : rawUrl}
+          src={rawUrl}
           alt={moment.caption || 'Outfit look'}
           onError={handleError}
-          loading="eager"
+          loading="lazy"
           decoding="async"
           className="w-full h-full object-cover select-none pointer-events-none"
           draggable={false}

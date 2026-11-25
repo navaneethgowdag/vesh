@@ -10,6 +10,7 @@ import {
   UserSettings,
   Weather,
   CreatePollPayload,
+  GoogleCalendarStatus,
 } from '../types';
 import { api, ApiError, tokenStorage, apiCache } from '../services/api';
 import { recommendationCache } from '../utils/recommendationCache';
@@ -37,6 +38,8 @@ interface AppContextType {
   register: (data: { name: string; username: string; email: string; password: string }) => Promise<void>;
   logout: () => Promise<void>;
   setCurrentUser: (u: User | null) => void;
+  googleCalendarStatus: GoogleCalendarStatus | null;
+  refreshGoogleCalendarStatus: () => Promise<GoogleCalendarStatus | null>;
   wardrobe: ClothingItem[];
   posts: Post[];
   collections: Collection[];
@@ -207,7 +210,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [dailyFit, setDailyFit] = useState<Recommendation | null>(null);
   const [activeOccasion, setActiveOccasionState] = useState<string>('Everyday');
   const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
+  const [googleCalendarStatus, setGoogleCalendarStatus] = useState<GoogleCalendarStatus | null>(null);
   const refreshDataPromiseRef = React.useRef<Promise<void> | null>(null);
+
+  const refreshGoogleCalendarStatus = useCallback(async (): Promise<GoogleCalendarStatus | null> => {
+    try {
+      const status = await api.calendar.getGoogleCalendarStatus();
+      setGoogleCalendarStatus(status);
+      return status;
+    } catch {
+      return null;
+    }
+  }, []);
 
   // Theme state: support 'light' | 'dark' | 'system'
   const [theme, setThemeState] = useState<'light' | 'dark' | 'system'>(() => {
@@ -263,6 +277,37 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const activeWeatherPromiseRef = React.useRef<Promise<Weather | null> | null>(null);
   const weatherCacheRef = React.useRef<{ weather: Weather; key: string; timestamp: number } | null>(null);
+  const activeDailyFitPromiseRef = React.useRef<{ key: string; promise: Promise<Recommendation | null> } | null>(null);
+  const weatherAutoFetchedRef = React.useRef<string | null>(null);
+
+  const selectedCityRef = React.useRef<string>(selectedCity);
+  selectedCityRef.current = selectedCity;
+  const activeOccasionRef = React.useRef<string>(activeOccasion);
+  activeOccasionRef.current = activeOccasion;
+  const isLiveLocationRef = React.useRef<boolean>(isLiveLocation);
+  isLiveLocationRef.current = isLiveLocation;
+  const liveCoordinatesRef = React.useRef<{ latitude: number; longitude: number } | null>(liveCoordinates);
+  liveCoordinatesRef.current = liveCoordinates;
+
+  const syncWeatherFromRecommendation = useCallback((rec: Recommendation | null) => {
+    const ws = rec?.weatherStatus;
+    if (!ws || ws.available !== true) return;
+    setWeather((prev) => ({
+      ...prev,
+      city: ws.city || prev.city,
+      temp: ws.temp ?? prev.temp,
+      feelsLike: ws.feels_like ?? prev.feelsLike,
+      humidity: ws.humidity ?? prev.humidity,
+      condition: (ws.condition as Weather['condition']) || prev.condition,
+      icon: (ws.icon as Weather['icon']) || prev.icon,
+      uvIndex: ws.uv_index ?? prev.uvIndex,
+      windSpeed: ws.wind_speed ?? prev.windSpeed,
+      highTemp: ws.high_temp ?? prev.highTemp,
+      lowTemp: ws.low_temp ?? prev.lowTemp,
+    }));
+    setWeatherStatus('available');
+    setWeatherError(null);
+  }, []);
 
   // User-controlled on-demand weather request with caching and deduplication
   const requestWeather = useCallback(
@@ -538,18 +583,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         syncSettingsFromUser(user);
         setAuthError(null);
 
-        const [items, feedPosts, cols, notifs, followingUsers] = await Promise.all([
+        const [items, feedPosts, cols, notifs, followingUsers, gcalStatus] = await Promise.all([
           api.wardrobe.list(undefined, { bypassCache }).catch(() => []),
           api.posts.listFeed().catch(() => []),
           api.saved.listCollections().catch(() => []),
           api.notifications.list().catch(() => []),
           api.social.getFollowing(user.id).catch(() => []),
+          api.calendar.getGoogleCalendarStatus().catch(() => null),
         ]);
         setWardrobe(items);
         setPosts(feedPosts);
         setCollections(cols);
         setNotifications(notifs);
         setFollowingIds(followingUsers.map((u) => u.id));
+        if (gcalStatus) {
+          setGoogleCalendarStatus(gcalStatus);
+        }
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
           setCurrentUserState(null);
@@ -580,6 +629,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   useEffect(() => {
     refreshData();
   }, [refreshData]);
+
+  // Auto-fetch live weather ONCE per authenticated user session when location is configured
+  useEffect(() => {
+    if (!currentUser?.id) {
+      weatherAutoFetchedRef.current = null;
+      return;
+    }
+    if (weatherAutoFetchedRef.current === currentUser.id) return;
+    const hasCity = Boolean(selectedCityRef.current.trim() || currentUser.location?.trim());
+    if (!hasCity && !isLiveLocationRef.current) return;
+    weatherAutoFetchedRef.current = currentUser.id;
+    requestWeather();
+  }, [currentUser?.id, currentUser?.location, requestWeather]);
 
   // Messages feature is deprecated; retain no-op stub for AppContext type compatibility
   const refreshUnreadMessagesCount = useCallback(async () => {
@@ -656,61 +718,86 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setDailyFit(null);
         return null;
       }
-      const occ = targetOccasion || activeOccasion || 'Everyday';
+      const occ = targetOccasion || activeOccasionRef.current || 'Everyday';
       const todayStr = new Date().toISOString().split('T')[0];
+      const hasCustomOpts = Boolean(options?.includeLuxury || options?.wardrobeGroup);
+      const flightKey = `${currentUser.id}_${todayStr}_${occ}_${options?.includeLuxury ? 'lux' : 'std'}_${options?.wardrobeGroup || ''}`;
 
       // 1. Instant Cache check (only if default options)
-      if (!options?.includeLuxury && !options?.wardrobeGroup) {
+      if (!hasCustomOpts) {
         const cached = recommendationCache.get(currentUser.id, todayStr, occ);
         if (cached) {
           setDailyFit(cached);
           setActiveOccasionState(occ);
+          syncWeatherFromRecommendation(cached);
           return cached;
         }
       }
 
+      // 2. Deduplicate simultaneous in-flight requests
+      if (activeDailyFitPromiseRef.current?.key === flightKey) {
+        return activeDailyFitPromiseRef.current.promise;
+      }
+
       setIsGeneratingDailyFit(true);
       setDailyFitError(null);
-      try {
-        // 2. Check Backend Active Recommendation (if no custom options)
-        if (!options?.includeLuxury && !options?.wardrobeGroup) {
-          const active = await api.recommendations.getActive(occ, todayStr);
-          if (active) {
-            recommendationCache.set(currentUser.id, todayStr, occ, active);
-            setDailyFit(active);
-            setActiveOccasionState(occ);
-            return active;
-          }
-        }
 
-        // 3. Otherwise generate fresh recommendation
-        const recs = await api.recommendations.generate({
-          limit: 1,
-          recommendationMode: 'occasion',
-          occasion: occ,
-          targetDate: todayStr,
-          city: selectedCity.trim() || currentUser?.location?.trim() || undefined,
-          includeLuxury: options?.includeLuxury,
-          wardrobeGroup: options?.wardrobeGroup,
-        });
-        if (recs && recs.length > 0) {
-          if (!options?.includeLuxury && !options?.wardrobeGroup) {
-            recommendationCache.set(currentUser.id, todayStr, occ, recs[0]);
+      const cityVal = selectedCityRef.current.trim() || currentUser?.location?.trim() || undefined;
+      const lat = isLiveLocationRef.current && liveCoordinatesRef.current ? liveCoordinatesRef.current.latitude : undefined;
+      const lon = isLiveLocationRef.current && liveCoordinatesRef.current ? liveCoordinatesRef.current.longitude : undefined;
+
+      const execPromise = (async (): Promise<Recommendation | null> => {
+        try {
+          // 3. Check Backend DB Active Recommendation first (no re-analysis if wardrobe unchanged)
+          if (!hasCustomOpts) {
+            const active = await api.recommendations.getActive(occ, todayStr);
+            if (active) {
+              recommendationCache.set(currentUser.id, todayStr, occ, active);
+              setDailyFit(active);
+              setActiveOccasionState(occ);
+              syncWeatherFromRecommendation(active);
+              return active;
+            }
           }
-          setDailyFit(recs[0]);
-          setActiveOccasionState(occ);
-          return recs[0];
+
+          // 4. Generate once asynchronously via Redis RQ and persist to DB cache
+          const recs = await api.recommendations.generateAsync({
+            limit: 1,
+            recommendationMode: 'occasion',
+            occasion: occ,
+            targetDate: todayStr,
+            city: cityVal,
+            latitude: lat,
+            longitude: lon,
+            includeLuxury: options?.includeLuxury,
+            wardrobeGroup: options?.wardrobeGroup,
+          });
+          if (recs && recs.length > 0) {
+            if (!hasCustomOpts) {
+              recommendationCache.set(currentUser.id, todayStr, occ, recs[0]);
+            }
+            setDailyFit(recs[0]);
+            setActiveOccasionState(occ);
+            syncWeatherFromRecommendation(recs[0]);
+            return recs[0];
+          }
+          return null;
+        } catch (err: any) {
+          const msg = err instanceof Error ? err.message : 'Could not curate outfit';
+          setDailyFitError(msg);
+          return null;
+        } finally {
+          setIsGeneratingDailyFit(false);
+          if (activeDailyFitPromiseRef.current?.key === flightKey) {
+            activeDailyFitPromiseRef.current = null;
+          }
         }
-        return null;
-      } catch (err: any) {
-        const msg = err instanceof Error ? err.message : 'Could not curate outfit';
-        setDailyFitError(msg);
-        return null;
-      } finally {
-        setIsGeneratingDailyFit(false);
-      }
+      })();
+
+      activeDailyFitPromiseRef.current = { key: flightKey, promise: execPromise };
+      return execPromise;
     },
-    [currentUser, wardrobe.length, activeOccasion, selectedCity]
+    [currentUser?.id, wardrobe.length, syncWeatherFromRecommendation]
   );
 
   const setActiveOccasion = useCallback(
@@ -728,20 +815,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       options?: { includeLuxury?: boolean; wardrobeGroup?: string }
     ): Promise<Recommendation | null> => {
       if (!currentUser || wardrobe.length === 0) return null;
-      const occ = targetOccasion || activeOccasion || 'Everyday';
+      const occ = targetOccasion || activeOccasionRef.current || 'Everyday';
       const todayStr = new Date().toISOString().split('T')[0];
+
+      const cityVal = selectedCityRef.current.trim() || currentUser?.location?.trim() || undefined;
+      const lat = isLiveLocationRef.current && liveCoordinatesRef.current ? liveCoordinatesRef.current.latitude : undefined;
+      const lon = isLiveLocationRef.current && liveCoordinatesRef.current ? liveCoordinatesRef.current.longitude : undefined;
 
       setIsGeneratingDailyFit(true);
       setDailyFitError(null);
       try {
-        const recs = await api.recommendations.generate({
+        const recs = await api.recommendations.generateAsync({
           limit: 1,
           recommendationMode: 'occasion',
           occasion: occ,
           targetDate: todayStr,
           forceRegenerate: true,
           excludedItemIds: excludedItemIds || [],
-          city: selectedCity.trim() || currentUser?.location?.trim() || undefined,
+          city: cityVal,
+          latitude: lat,
+          longitude: lon,
           includeLuxury: options?.includeLuxury,
           wardrobeGroup: options?.wardrobeGroup,
         });
@@ -751,6 +844,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           }
           setDailyFit(recs[0]);
           setActiveOccasionState(occ);
+          syncWeatherFromRecommendation(recs[0]);
           showToast(`Fresh outfit curated for ${occ}!`, 'success');
           return recs[0];
         }
@@ -764,12 +858,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setIsGeneratingDailyFit(false);
       }
     },
-    [currentUser, wardrobe.length, activeOccasion, selectedCity, showToast]
+    [currentUser?.id, wardrobe.length, showToast, syncWeatherFromRecommendation]
   );
 
   // --- Auth ---------------------------------------------------------------
   const login = async (emailOrUsername: string, password: string) => {
     setAuthError(null);
+    try {
+      sessionStorage.removeItem('tailorbird_onboarding_session');
+    } catch {}
     try {
       await api.auth.login({ username_or_email: emailOrUsername.trim(), password });
       const user = await api.auth.getMe();
@@ -799,6 +896,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         password: data.password,
         display_name: data.name.trim(),
       });
+      try {
+        sessionStorage.setItem('tailorbird_onboarding_session', 'true');
+      } catch {}
       const user = await api.auth.getMe();
       setCurrentUserState(user);
       syncSettingsFromUser(user);
@@ -823,9 +923,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     } catch {
       // quiet fallback
     }
+    try {
+      sessionStorage.removeItem('tailorbird_onboarding_session');
+    } catch {}
     tokenStorage.clear();
+    apiCache.clear();
     recommendationCache.clearAll();
     setCurrentUserState(null);
+    setGoogleCalendarStatus(null);
     setWardrobe([]);
     setPosts([]);
     setCollections([]);
@@ -1117,11 +1222,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       updated,
       ...prev.filter((h) => h.id !== dailyFit.id),
     ]);
-    // Re-fetch wardrobe so server-side wear_count increments are reflected.
-    try {
-      setWardrobe(await api.wardrobe.list());
-    } catch {
-      // Non-fatal: the counts refresh on next load.
+    // Update local wardrobe wear counts immediately without forcing an extra full-wardrobe refetch
+    const wornIds = new Set((dailyFit.outfit?.pieces || []).map((p) => p.id));
+    if (wornIds.size > 0) {
+      setWardrobe((prev) =>
+        prev.map((item) =>
+          wornIds.has(item.id)
+            ? {
+                ...item,
+                timesWorn: (item.timesWorn || 0) + 1,
+                wearCountSinceWash: (item.wearCountSinceWash ?? 0) + 1,
+              }
+            : item
+        )
+      );
+      apiCache.invalidate('wardrobe');
     }
     showToast('Logged today’s fit! Wear count updated.', 'success');
   };
@@ -1210,6 +1325,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         login,
         register,
         logout,
+        googleCalendarStatus,
+        refreshGoogleCalendarStatus,
         wardrobe,
         posts,
         collections,

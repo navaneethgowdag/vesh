@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 from app.models.clothing import Clothing
 from app.repositories.wardrobe_repository import WardrobeRepository
+from app.repositories.suggestion_cache_repository import SuggestionCacheRepository
 
 
 class WardrobeService:
@@ -58,15 +59,23 @@ class WardrobeService:
         return item
 
     def add_item(self, user_id: UUID, **data) -> Clothing:
-        return self.repo.create(user_id=user_id, **data)
+        created = self.repo.create(user_id=user_id, **data)
+        SuggestionCacheRepository(self.db).invalidate_user_caches(user_id)
+        return created
 
     def update_item(self, item_id: UUID, user_id: UUID, **data) -> Clothing:
         item = self.get_item(item_id, user_id)
-        return self.repo.update(item, **data)
+        updated = self.repo.update(item, **data)
+        SuggestionCacheRepository(self.db).invalidate_user_caches(user_id)
+        return updated
 
     def delete_item(self, item_id: UUID, user_id: UUID) -> None:
         item = self.get_item(item_id, user_id)
+        if item.media_asset_id:
+            from app.services.clothing_image_service import ClothingImageService
+            ClothingImageService(self.db).delete_images_for_clothing(item_id, user_id)
         self.repo.delete(item)
+        SuggestionCacheRepository(self.db).invalidate_user_caches(user_id)
 
     def search_items(self, user_id: UUID, query: str) -> List[Clothing]:
         return self.repo.search(user_id=user_id, query=query)

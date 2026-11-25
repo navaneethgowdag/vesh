@@ -37,7 +37,12 @@ def _cleanup_expired_tickets() -> None:
         _TICKET_STORE.pop(k, None)
 
 
-def store_exchange_ticket(user_id: str, username: str, destination: str = "/home") -> str:
+def store_exchange_ticket(
+    user_id: str,
+    username: str,
+    destination: str = "/home",
+    is_new_user: bool = False,
+) -> str:
     """Create a single-use exchange ticket valid for 60 seconds."""
     _cleanup_expired_tickets()
     ticket = secrets.token_urlsafe(32)
@@ -45,6 +50,7 @@ def store_exchange_ticket(user_id: str, username: str, destination: str = "/home
         "user_id": user_id,
         "username": username,
         "destination": destination,
+        "is_new_user": bool(is_new_user),
         "exp": time.time() + 60,
     }
     return ticket

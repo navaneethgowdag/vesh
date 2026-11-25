@@ -58,17 +58,17 @@ export const TopBar: React.FC = () => {
           {isWeatherLoading ? (
             <>
               <Loader2 className="w-3.5 h-3.5 animate-spin text-[#6D7068] dark:text-[#A89E9B]" />
-              <span className="text-[11px] font-mono">Syncing...</span>
+              <span className="text-xs font-sans">Syncing...</span>
             </>
           ) : weather.city && weatherStatus === 'available' ? (
             <>
               {renderWeatherIcon(weather.icon)}
-              <span className="font-mono font-semibold text-xs">{weather.temp}°C</span>
+              <span className="type-metric font-semibold">{weather.temp}°C</span>
             </>
           ) : (
             <>
               <CloudSun className="w-3.5 h-3.5 text-[#727D69]" />
-              <span className="text-[11px] font-mono">Weather</span>
+              <span className="text-xs font-sans">Weather</span>
             </>
           )}
         </button>

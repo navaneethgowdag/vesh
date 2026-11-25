@@ -18,8 +18,10 @@ from app.models.weekly_plan import WeeklyPlan, WeeklyPlanDay
 from app.models.outfit import Outfit
 from app.models.clothing import Clothing
 from app.models.calendar_event import CalendarEvent
+from app.models.user import User
 from app.repositories.weekly_plan_repository import WeeklyPlanRepository
 from app.repositories.calendar_repository import CalendarRepository
+from app.repositories.suggestion_cache_repository import compute_wardrobe_fingerprint
 from app.services.recommendation_service import RecommendationService
 from app.services.event_classifier_service import EventClassifierService
 from app.services.weather_service import weather_service
@@ -46,14 +48,11 @@ class WeeklyPlannerService:
         return start, end
 
     def get_plan(self, user_id: UUID, week_start_date: Optional[date] = None) -> Optional[WeeklyPlan]:
-        """Retrieves active weekly plan for user."""
-        if week_start_date:
-            plan = self.repo.get_by_week(user_id, week_start_date)
-        else:
-            start, _ = self.get_week_boundaries()
-            plan = self.repo.get_by_week(user_id, start)
-            if not plan:
-                plan = self.repo.get_active_or_latest(user_id)
+        """Retrieves weekly plan from database for user."""
+        start, _ = self.get_week_boundaries(week_start_date)
+        plan = self.repo.get_by_week(user_id, start)
+        if not plan and not week_start_date:
+            plan = self.repo.get_active_or_latest(user_id)
         if plan and getattr(plan, "days", None):
             for day in plan.days:
                 if getattr(day, "outfit", None):
@@ -62,6 +61,36 @@ class WeeklyPlannerService:
                     if not getattr(day.outfit, "occasion", None):
                         day.outfit.occasion = "Casual Daily"
         return plan
+
+    async def get_or_generate_plan(
+        self,
+        user_id: UUID,
+        week_start_date: Optional[date] = None,
+        force_regenerate: bool = False,
+    ) -> WeeklyPlan:
+        """
+        Database-first Weekly Cloth Planner:
+        1. If the week's plan is available in the database weekly table -> fetch & return it directly.
+        2. Else -> generate 7-day plan (using RAG Calendar Sentiment per day, or default when no plan),
+           save into the database, and return it.
+        """
+        start, _ = self.get_week_boundaries(week_start_date)
+        if not force_regenerate:
+            existing = self.repo.get_by_week(user_id, start)
+            if existing and getattr(existing, "days", None):
+                for day in existing.days:
+                    if getattr(day, "outfit", None):
+                        if not getattr(day.outfit, "season", None):
+                            day.outfit.season = "All-Season"
+                        if not getattr(day.outfit, "occasion", None):
+                            day.outfit.occasion = "Casual Daily"
+                return existing
+
+        return await self.generate_weekly_plan(
+            user_id=user_id,
+            week_start_date=start,
+            force_regenerate=force_regenerate,
+        )
 
     async def generate_weekly_plan(
         self,
@@ -78,18 +107,27 @@ class WeeklyPlannerService:
         - Gracefully handles insufficient wardrobe items without failing the entire week.
         """
         start, end = self.get_week_boundaries(week_start_date)
+        wardrobe_fp = compute_wardrobe_fingerprint(self.db, user_id)
 
         # 1. Check for existing plan for this week
         existing_plan = self.repo.get_by_week(user_id, start)
         if existing_plan and not force_regenerate:
-            return existing_plan
+            stored_fp = getattr(existing_plan, "wardrobe_fingerprint", None)
+            if not stored_fp or stored_fp == wardrobe_fp:
+                return existing_plan
 
-        # Map of existing accepted days to preserve
+        # Map of existing accepted/worn days to preserve
         preserved_days: Dict[date, WeeklyPlanDay] = {}
         if existing_plan:
             for day in (existing_plan.days or []):
-                if day.status == "accepted" and day.outfit_id:
+                if day.status in ("accepted", "worn") and day.outfit_id:
                     preserved_days[day.plan_date] = day
+
+        # Resolve user's weather city once for the week
+        user_obj = self.db.query(User).filter(User.id == user_id).first()
+        user_city = (user_obj.location or "").strip() if user_obj and getattr(user_obj, "location", None) else "New York"
+        if not user_city:
+            user_city = "New York"
 
         # 2. Check wardrobe sufficiency & setup laundry wear simulation
         user_items_count = (
@@ -116,6 +154,8 @@ class WeeklyPlannerService:
             week_end_date=end,
             status="active",
         )
+        plan.wardrobe_fingerprint = wardrobe_fp
+        plan.weather_city = user_city
         plan.updated_at = datetime.now(timezone.utc)
 
         new_days: List[WeeklyPlanDay] = []
@@ -172,18 +212,28 @@ class WeeklyPlannerService:
                 new_days.append(day_entry)
                 continue
 
-            # Check calendar events for cur_date
+            # Check calendar events for cur_date & apply RAG calendar sentiment
             events = self.calendar_repo.list_by_user_and_date_range(user_id, cur_date, cur_date)
-            primary_event: Optional[CalendarEvent] = None
-            if events:
-                primary_event = events[0]
+            primary_event: Optional[CalendarEvent] = events[0] if events else None
+            from app.services.calendar_sentiment_service import CalendarSentimentService
+            day_sentiment = CalendarSentimentService(self.db).analyze_day_events(events)
+            resolved_day_occasion = (
+                day_sentiment.get("occasion")
+                if day_sentiment.get("has_calendar_plan") and day_sentiment.get("occasion")
+                else "Everyday"
+            )
 
             # Try generating recommendation for this day
             try:
                 recs = await self.rec_service.generate_recommendations(
                     user_id=user_id,
                     calendar_event_id=primary_event.id if primary_event else None,
+                    recommendation_mode="calendar" if primary_event else "general",
+                    occasion=resolved_day_occasion,
+                    dress_code=day_sentiment.get("dress_code") if day_sentiment.get("has_calendar_plan") else None,
+                    formality=day_sentiment.get("formality") if day_sentiment.get("has_calendar_plan") else None,
                     target_date=cur_date,
+                    city=user_city,
                     limit=1,
                     item_ids_worn_yesterday=garments_assigned_yesterday,
                     excluded_item_ids=list(simulated_excluded),
@@ -198,6 +248,7 @@ class WeeklyPlannerService:
                         "score": round(rec.score, 2),
                         "reasoning": rec.reasoning,
                         "context": rec.context,
+                        "calendar_sentiment": day_sentiment,
                     }
 
                     day_entry = WeeklyPlanDay(
@@ -299,11 +350,18 @@ class WeeklyPlannerService:
         events = self.calendar_repo.list_by_user_and_date_range(user_id, target_day.plan_date, target_day.plan_date)
         primary_event = events[0] if events else None
 
+        user_obj = self.db.query(User).filter(User.id == user_id).first()
+        user_city = (user_obj.location or "").strip() if user_obj and getattr(user_obj, "location", None) else "New York"
+        if not user_city:
+            user_city = "New York"
+
         recs = await self.rec_service.generate_recommendations(
             user_id=user_id,
             calendar_event_id=primary_event.id if primary_event else None,
             target_date=target_day.plan_date,
+            city=user_city,
             limit=1,
+            force_regenerate=True,
             item_ids_worn_yesterday=adjacent_garments,
         )
 
@@ -383,6 +441,7 @@ class WeeklyPlannerService:
             "reasons": ["Custom outfit chosen from personal wardrobe."],
             "manual": True,
         })
+        plan.wardrobe_fingerprint = compute_wardrobe_fingerprint(self.db, user_id)
 
         self.repo.save_plan(plan)
         return target_day
@@ -427,5 +486,6 @@ class WeeklyPlannerService:
             except Exception as e:
                 logger.warning(f"Could not record wear history: {e}")
 
+        plan.wardrobe_fingerprint = compute_wardrobe_fingerprint(self.db, user_id)
         self.repo.save_plan(plan)
         return target_day

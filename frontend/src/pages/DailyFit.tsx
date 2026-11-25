@@ -37,6 +37,7 @@ import { Modal } from '../components/ui/Modal';
 import { WhyThisOutfitModal } from '../components/recommendation/WhyThisOutfitModal';
 import { ShareModal } from '../components/social/ShareModal';
 import { ScheduleOutfitModal } from '../components/recommendation/ScheduleOutfitModal';
+import { DailySuggestionsSections } from '../components/recommendation/DailySuggestionsSections';
 import { PullToRefresh } from '../components/ui/PullToRefresh';
 import { useApp, useCurrentUser } from '../context/AppContext';
 import { CalendarEvent, Recommendation, ClothingItem } from '../types';
@@ -123,9 +124,15 @@ export const DailyFit: React.FC = () => {
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [todayEvent, setTodayEvent] = useState<CalendarEvent | null>(null);
 
-  // Load calendar events quietly in background
+  // Load calendar events & initial active recommendation ONCE in coordinated sequence (prevents duplicate calls)
+  const dailyFitBootstrapRef = useRef<boolean>(false);
   useEffect(() => {
-    const fetchCalendar = async () => {
+    if (!currentUser?.id) return;
+    if (dailyFitBootstrapRef.current) return;
+    dailyFitBootstrapRef.current = true;
+
+    const initDailyFit = async () => {
+      let resolvedOccasion = activeOccasion;
       try {
         const todayStr = new Date().toISOString().split('T')[0];
         const nextWeek = new Date();
@@ -135,16 +142,19 @@ export const DailyFit: React.FC = () => {
         const matchingToday = events.find((e) => e.eventDate === todayStr);
         if (matchingToday) {
           setTodayEvent(matchingToday);
-          if (matchingToday.occasion && matchingToday.occasion !== activeOccasion) {
-            setActiveOccasion(matchingToday.occasion);
+          if (matchingToday.occasion) {
+            resolvedOccasion = matchingToday.occasion;
           }
         }
       } catch {
         // Optional
       }
+      if (wardrobe.length > 0 && (!dailyFit || resolvedOccasion !== activeOccasion)) {
+        await loadActiveDailyFit(resolvedOccasion);
+      }
     };
-    fetchCalendar();
-  }, []);
+    initDailyFit();
+  }, [currentUser?.id, wardrobe.length]);
 
   // Format today's date in editorial style
   const formattedToday = new Intl.DateTimeFormat('en-US', {
@@ -154,12 +164,12 @@ export const DailyFit: React.FC = () => {
     year: 'numeric',
   }).format(new Date());
 
-  // Load initial active recommendation if none in context
+  // Fallback load if wardrobe arrives after initial mount and no dailyFit is loaded
   useEffect(() => {
-    if (!dailyFit && wardrobe.length > 0) {
+    if (!dailyFit && wardrobe.length > 0 && !isGeneratingDailyFit) {
       loadActiveDailyFit(activeOccasion);
     }
-  }, [dailyFit, wardrobe.length, loadActiveDailyFit, activeOccasion]);
+  }, [wardrobe.length]);
 
   // Open replace modal if URL requested action=replace
   useEffect(() => {
@@ -359,7 +369,11 @@ export const DailyFit: React.FC = () => {
                 <div className="flex items-center gap-2 bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] px-3.5 py-1.5 rounded-[2px] shadow-xs text-xs font-mono">
                   <CloudSun className="w-4 h-4 text-[#743C49] dark:text-[#D5A6A0]" />
                   <span className="font-medium text-[#29202B] dark:text-[#F3EEE8]">
-                    {weather?.city ? `${weather.city} · ${weather.temp}°C` : '22°C · Clear Sky'}
+                    {recommendation?.weatherStatus?.available === false
+                      ? 'Weather Unavailable'
+                      : weather?.city
+                      ? `${weather.city} · ${weather.temp}°C`
+                      : 'Live Weather'}
                   </span>
                 </div>
               </div>
@@ -855,6 +869,11 @@ export const DailyFit: React.FC = () => {
                   </div>
                 </div>
               ) : null}
+
+              {/* Expanded Daily Suggestions Sections (Complete the Look, Weather Essentials, Gaps, Discover Products) */}
+              {recommendation && !isGenerating && wardrobe.length > 0 && (
+                <DailySuggestionsSections recommendation={recommendation} />
+              )}
             </div>
           )}
 

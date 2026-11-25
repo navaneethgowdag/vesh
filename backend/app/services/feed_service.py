@@ -8,12 +8,33 @@ from app.models.post import Post
 from app.models.comment import Comment
 from app.models.user import User
 from app.models.clothing import Clothing
+from app.models.media_asset import MediaAsset
 from app.repositories.social_repository import SocialRepository
 from app.repositories.wardrobe_repository import WardrobeRepository
 from app.services.cache_service import cache_service
 from app.services.image_service import image_service
+from app.services.media_service import MediaService
 from app.models.poll import Poll
 from app.services.poll_service import PollService
+
+
+def _extract_media_id_from_url(image_url: Optional[str]) -> Optional[UUID]:
+    if not image_url or not isinstance(image_url, str):
+        return None
+    # Reject presigned B2/S3 URLs so temporary signatures are never stored in Neon
+    lower = image_url.lower()
+    if "x-amz-signature=" in lower or "x-amz-credential=" in lower:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Signed storage URLs cannot be stored permanently. Supply the stable media asset reference instead.",
+        )
+    m = re.search(r"/media/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})", image_url)
+    if m:
+        try:
+            return UUID(m.group(1))
+        except ValueError:
+            return None
+    return None
 
 
 class FeedService:
@@ -50,12 +71,23 @@ class FeedService:
         formatted_polls = poll_service.format_polls_batch(polls, viewer_id=current_user_id)
         polls_by_post_id = {fp["post_id"]: fp for fp in formatted_polls if fp.get("post_id")}
 
+        # Batch sign all post media assets and author avatar assets dynamically (never persisted)
+        media_ids: List[UUID] = []
+        for p in posts:
+            if getattr(p, "media_asset_id", None):
+                media_ids.append(p.media_asset_id)
+            if p.user and getattr(p.user, "avatar_media_id", None):
+                media_ids.append(p.user.avatar_media_id)
+        signed_map = MediaService(self.db).sign_many(list(set(media_ids)), viewer_id=current_user_id) if media_ids else {}
+
         formatted = []
         for p in posts:
             user = p.user
             is_liked = p.id in liked_post_ids
             is_saved = p.id in saved_post_ids
             is_following = user.id in following_author_ids if (user and current_user_id and user.id != current_user_id) else False
+            post_signed = signed_map.get(str(p.media_asset_id)) if getattr(p, "media_asset_id", None) else None
+            avatar_signed = signed_map.get(str(user.avatar_media_id)) if (user and getattr(user, "avatar_media_id", None)) else None
 
             raw_caption = p.caption or ""
             clean_caption = raw_caption
@@ -92,10 +124,15 @@ class FeedService:
                     "username": user.username if user else "unknown",
                     "name": (user.display_name or user.username) if user else "Unknown",
                     "avatar": user.profile_image_url if user else None,
+                    "avatar_media_id": getattr(user, "avatar_media_id", None) if user else None,
+                    "avatar_signed_url": avatar_signed["signed_url"] if avatar_signed else None,
                     "is_verified": user.is_verified if user else False,
                     "is_following": is_following,
                 },
                 "image_url": p.image_url,
+                "media_asset_id": getattr(p, "media_asset_id", None),
+                "signed_image_url": post_signed["signed_url"] if post_signed else None,
+                "signed_url_expires_at": post_signed["expires_at"] if post_signed else None,
                 "caption": clean_caption,
                 "location": None,
                 "occasion": "Casual Daily",
@@ -152,12 +189,21 @@ class FeedService:
         image_url: str,
         **extra,
     ) -> Dict[str, Any]:
-        safe_image_url = image_service.save_from_base64_if_needed(image_url)
+        media_id = _extract_media_id_from_url(image_url)
+        safe_image_url = f"/api/v1/media/{media_id}" if media_id else image_service.save_from_base64_if_needed(image_url)
         post = self.social_repo.create_post(
             user_id=user_id,
             caption=caption,
             image_url=safe_image_url,
         )
+        if media_id:
+            asset = self.db.query(MediaAsset).filter(MediaAsset.id == media_id, MediaAsset.user_id == user_id).first()
+            if asset:
+                post.media_asset_id = asset.id
+                asset.asset_type = "post"
+                asset.entity_id = post.id
+                self.db.commit()
+                self.db.refresh(post)
 
         # Optional attached poll
         poll_in = extra.get("poll")
@@ -195,6 +241,11 @@ class FeedService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
         if post.user_id != user_id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+        if getattr(post, "media_asset_id", None):
+            try:
+                MediaService(self.db).delete_media_asset(post.media_asset_id, user_id)
+            except Exception:
+                pass
         self.social_repo.delete_post(post)
         cache_service.invalidate_stories()
         cache_service.invalidate_feed()

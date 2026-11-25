@@ -614,6 +614,8 @@ OCCASION_ALIASES: Dict[str, str] = {
     "sleepwear": "home",
     "casual outing": "casual_outing",
     "casual_outing": "casual_outing",
+    "smart casual": "casual_outing",
+    "smart_casual": "casual_outing",
     "outing": "casual_outing",
     "weekend outing": "weekend_outing",
     "weekend_outing": "weekend_outing",
@@ -659,11 +661,15 @@ OCCASION_ALIASES: Dict[str, str] = {
     "fine dining": "dinner",
     "party": "party",
     "party & evening": "party",
+    "party & night out": "party",
+    "party_night_out": "party",
     "party_nightlife": "party",
     "night out": "party",
     "night_out": "party",
     "clubbing": "party",
     "birthday": "birthday",
+    "birthday & celebration": "birthday",
+    "birthday_celebration": "birthday",
     "celebration": "birthday",
 
     # Formal & Special
@@ -673,6 +679,8 @@ OCCASION_ALIASES: Dict[str, str] = {
     "black tie": "gala",
     "black_tie": "gala",
     "gala": "gala",
+    "gala & black tie": "gala",
+    "gala_black_tie": "gala",
     "wedding": "wedding",
     "ceremony": "wedding",
     "wedding reception": "wedding_reception",
@@ -685,6 +693,9 @@ OCCASION_ALIASES: Dict[str, str] = {
     # Traditional & Festive
     "festival": "festival",
     "festive": "festival",
+    "ethnic": "festival",
+    "festival & cultural": "festival",
+    "festival_cultural": "festival",
     "cultural_religious": "festival",
     "traditional celebration": "festival",
     "religious celebration": "festival",
@@ -695,6 +706,8 @@ OCCASION_ALIASES: Dict[str, str] = {
     "gym": "gym",
     "gym / sports": "gym",
     "gym & active": "gym",
+    "gym & workout": "gym",
+    "gym_workout": "gym",
     "sports_fitness": "gym",
     "fitness": "gym",
     "workout": "gym",
@@ -707,6 +720,7 @@ OCCASION_ALIASES: Dict[str, str] = {
     # Travel
     "travel": "travel",
     "travel & airport": "travel",
+    "travel_airport": "travel",
     "travel_trip": "travel",
     "airport": "travel",
     "vacation": "vacation",
@@ -715,10 +729,12 @@ OCCASION_ALIASES: Dict[str, str] = {
 
     # Other
     "solemn / memorial": "solemn_memorial",
+    "solemn & memorial": "solemn_memorial",
     "solemn_memorial": "solemn_memorial",
     "memorial": "solemn_memorial",
     "funeral": "solemn_memorial",
     "custom occasion": "custom",
+    "custom_occasion": "custom",
     "custom": "custom",
 }
 

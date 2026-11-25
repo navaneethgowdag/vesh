@@ -4,6 +4,7 @@ import { X, Upload, Camera, Film, Image as ImageIcon, Sparkles, Loader2, AlertCi
 import { api } from '../../services/api';
 import { OutfitMoment } from '../../types';
 import { backdropVariants } from '../../utils/animations';
+import { generateUploadId } from '../../utils/prepareImageForUpload';
 
 interface AddMomentModalProps {
   isOpen: boolean;
@@ -41,6 +42,7 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ isOpen, onClose,
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const isSubmittingRef = useRef(false);
+  const uploadIdRef = useRef<string>(generateUploadId());
 
   // Clean up preview object URL on unmount or file change
   useEffect(() => {
@@ -91,6 +93,7 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ isOpen, onClose,
     }
 
     const objUrl = URL.createObjectURL(selectedFile);
+    uploadIdRef.current = generateUploadId();
     setFile(selectedFile);
     setIsVideo(isVid);
     setPreviewUrl(objUrl);
@@ -134,6 +137,7 @@ export const AddMomentModal: React.FC<AddMomentModalProps> = ({ isOpen, onClose,
 
       const formData = new FormData();
       formData.append('file', file);
+      formData.append('upload_id', uploadIdRef.current);
       formData.append('caption', caption.trim());
       formData.append('occasion', occasion);
       if (tags.trim()) {

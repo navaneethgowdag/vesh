@@ -14,6 +14,7 @@ class Post(Base):
 
     caption = Column(Text, nullable=True)
     image_url = Column(Text, nullable=True)
+    media_asset_id = Column(UUID(as_uuid=True), ForeignKey("media_assets.id", ondelete="SET NULL"), nullable=True, index=True)
 
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
     updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
@@ -54,6 +55,7 @@ class Post(Base):
 
     # Relationships
     user = relationship("User", back_populates="posts")
+    media_asset = relationship("MediaAsset", foreign_keys=[media_asset_id])
     comments = relationship("Comment", back_populates="post", cascade="all, delete-orphan")
     likes = relationship("Like", back_populates="post", cascade="all, delete-orphan")
     saved_by = relationship("SavedItem", back_populates="post", cascade="all, delete-orphan")

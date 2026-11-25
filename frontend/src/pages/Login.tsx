@@ -22,6 +22,7 @@ export const Login: React.FC = () => {
   const oauthEmail = searchParams.get('email');
 
   useEffect(() => {
+    const customMsg = searchParams.get('message');
     if (oauthError === 'account_collision') {
       if (oauthEmail) {
         setUsernameOrEmail(oauthEmail);
@@ -32,10 +33,12 @@ export const Login: React.FC = () => {
       setGoogleError('Security validation failed (invalid state token). Please try again.');
     } else if (oauthError === 'invalid_ticket') {
       setGoogleError('Authentication exchange timed out. Please try signing in again.');
+    } else if (oauthError === 'database_unavailable') {
+      setGoogleError(customMsg || 'Database service is temporarily unavailable or plan quota exceeded. Please check database limits or try again later.');
     } else if (oauthError) {
-      setGoogleError('Google sign-in could not be completed. Please use your password or try again.');
+      setGoogleError(customMsg || 'Google sign-in could not be completed. Please use your password or try again.');
     }
-  }, [oauthError, oauthEmail]);
+  }, [oauthError, oauthEmail, searchParams]);
 
   const isSubmittingRef = React.useRef(false);
 

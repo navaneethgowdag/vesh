@@ -23,7 +23,10 @@ import { Button } from '../components/ui/Button';
 import { useApp } from '../context/AppContext';
 import { api } from '../services/api';
 import { SearchableCombobox } from '../components/wardrobe/SearchableCombobox';
+import { CanonicalOccasionSelector } from '../components/wardrobe/CanonicalOccasionSelector';
+import { getOccasionDisplayName, toCanonicalOccasionId } from '../constants/occasions';
 import { resolveImageUrl, FALLBACK_POST_IMAGE } from '../utils/imageUrl';
+import { useSignedMediaUrl } from '../utils/mediaDelivery';
 import defaultClassMappings from '../data/classMappings.json';
 
 const FIT_OPTIONS = ['Regular', 'Slim', 'Relaxed', 'Oversized', 'Tailored', 'Skinny', 'Loose'];
@@ -47,24 +50,28 @@ export const ClothingDetail: React.FC = () => {
   const [isReanalyzing, setIsReanalyzing] = useState(false);
   const [attributesData, setAttributesData] = useState<any>(null);
 
-  // Essential & Classification Form State
+  // Essential & Classification Form State (never fabricate missing values)
   const [name, setName] = useState('');
   const [brand, setBrand] = useState('');
-  const [articleType, setArticleType] = useState('Shirts');
-  const [masterCategory, setMasterCategory] = useState('Apparel');
-  const [subCategory, setSubCategory] = useState('Topwear');
-  const [baseColour, setBaseColour] = useState('Black');
+  const [articleType, setArticleType] = useState('');
+  const [masterCategory, setMasterCategory] = useState('');
+  const [subCategory, setSubCategory] = useState('');
+  const [baseColour, setBaseColour] = useState('');
   const [secondaryColor, setSecondaryColor] = useState('');
-  const [pattern, setPattern] = useState('Solid');
-  const [gender, setGender] = useState('Unisex');
-  const [season, setSeason] = useState('Summer');
-  const [usage, setUsage] = useState('Casual');
-  const [ageGroup, setAgeGroup] = useState('Adults-Unisex');
+  const [pattern, setPattern] = useState('');
+  const [gender, setGender] = useState('');
+  const [season, setSeason] = useState('');
+  const [usage, setUsage] = useState('');
+  const [ageGroup, setAgeGroup] = useState('');
+  const [suitableOccasions, setSuitableOccasions] = useState<string[]>([]);
+  const [possiblySuitableOccasions, setPossiblySuitableOccasions] = useState<string[]>([]);
+  const [suitabilityStatus, setSuitabilityStatus] = useState<string>('unknown');
+  const [reviewReasons, setReviewReasons] = useState<string[]>([]);
 
   // Additional Details State
-  const [fit, setFit] = useState('Regular');
-  const [material, setMaterial] = useState('Cotton');
-  const [size, setSize] = useState('M');
+  const [fit, setFit] = useState('');
+  const [material, setMaterial] = useState('');
+  const [size, setSize] = useState('');
   const [showAdditional, setShowAdditional] = useState(false);
 
   // Occasion Vault & Wardrobe Protection Attributes
@@ -112,24 +119,41 @@ export const ClothingDetail: React.FC = () => {
         setAttributesData(attrs);
         const cur = attrs.current_attributes || {};
         const pred = attrs.original_prediction?.predicted_attributes || {};
+        const occSuit = attrs.occasion_suitability || attrs.original_prediction?.occasion_suitability || {};
 
         setName(cur.name || item?.name || '');
         setBrand(cur.brand || item?.brand || '');
-        setArticleType(cur.article_type || pred.article_type || item?.category || 'Shirts');
-        setMasterCategory(cur.master_category || pred.master_category || 'Apparel');
-        setSubCategory(cur.sub_category || pred.sub_category || 'Topwear');
-        setBaseColour(cur.base_colour || cur.primary_color || item?.color || 'Black');
+        setArticleType(cur.article_type || pred.article_type || item?.category || '');
+        setMasterCategory(cur.master_category || pred.master_category || '');
+        setSubCategory(cur.sub_category || pred.sub_category || '');
+        setBaseColour(cur.base_colour || cur.primary_color || item?.color || '');
         setSecondaryColor(cur.secondary_color || item?.secondaryColor || (item as any)?.secondary_color || '');
-        setPattern(cur.pattern || item?.pattern || 'Solid');
-        setGender(cur.gender || pred.gender || 'Unisex');
-        setSeason(cur.season || item?.season || 'Summer');
-        setUsage(cur.usage || cur.occasion || (item as any)?.occasion || 'Casual');
-        setAgeGroup(cur.age_group || pred.age_group || 'Adults-Unisex');
+        setPattern(cur.pattern || item?.pattern || '');
+        setGender(cur.gender || pred.gender || '');
+        setSeason(cur.season || item?.season || '');
+        setUsage(cur.usage || pred.usage || '');
+        setAgeGroup(cur.age_group || pred.age_group || '');
+
+        const suitList: string[] = Array.isArray(cur.suitable_occasions)
+          ? cur.suitable_occasions
+          : Array.isArray(occSuit.suitable_occasions)
+            ? occSuit.suitable_occasions
+            : item?.suitableOccasions || [];
+        setSuitableOccasions(Array.from(new Set(suitList.map(toCanonicalOccasionId).filter(Boolean))));
+        setPossiblySuitableOccasions(
+          Array.isArray(cur.possibly_suitable_occasions)
+            ? cur.possibly_suitable_occasions
+            : Array.isArray(occSuit.possibly_suitable_occasions)
+              ? occSuit.possibly_suitable_occasions
+              : []
+        );
+        setSuitabilityStatus(cur.suitability_status || occSuit.suitability_status || item?.suitabilityStatus || 'unknown');
+        setReviewReasons(Array.isArray(occSuit.review_reasons) ? occSuit.review_reasons : []);
 
         // Additional attributes
-        setFit(cur.fit || item?.fit || 'Regular');
-        setMaterial(cur.material || item?.material || 'Cotton');
-        setSize(cur.size || item?.size || 'M');
+        setFit(cur.fit || item?.fit || '');
+        setMaterial(cur.fabric && cur.fabric !== 'unknown' ? cur.fabric : item?.material || '');
+        setSize(cur.size || item?.size || '');
 
         // Vault fields
         setWearTier(cur.wear_tier || item?.wearTier || (item as any)?.wear_tier || 'daily');
@@ -138,19 +162,21 @@ export const ClothingDetail: React.FC = () => {
         setPurchasePrice(cur.purchase_price ? String(cur.purchase_price) : item?.purchasePrice ? String(item.purchasePrice) : '');
         setPurchaseDate(cur.purchase_date || item?.purchaseDate || (item as any)?.purchase_date || '');
         setWardrobeGroups(cur.wardrobe_groups || item?.wardrobeGroups || (item as any)?.wardrobe_groups || ['daily_work']);
-        setFormalityScore(cur.formality ?? item?.formality ?? 0.4);
+        setFormalityScore(cur.formality ?? occSuit.formality ?? item?.formality ?? 0.45);
       } else if (item) {
         setName(item.name || '');
         setBrand(item.brand || '');
-        setArticleType(item.category || 'Shirts');
-        setBaseColour(item.color || 'Black');
+        setArticleType(item.category || '');
+        setBaseColour(item.color || '');
         setSecondaryColor(item.secondaryColor || (item as any)?.secondary_color || '');
-        setPattern(item.pattern || 'Solid');
-        setSeason(item.season || 'Summer');
-        setUsage((item as any)?.occasion || 'Casual');
-        setFit(item.fit || 'Regular');
-        setMaterial(item.material || 'Cotton');
-        setSize(item.size || 'M');
+        setPattern(item.pattern || '');
+        setSeason(item.season || '');
+        setUsage((item as any)?.occasion && (item as any)?.occasion !== 'Unclassified' ? (item as any)?.occasion : '');
+        setSuitableOccasions(item.suitableOccasions || []);
+        setSuitabilityStatus(item.suitabilityStatus || 'unknown');
+        setFit(item.fit || '');
+        setMaterial(item.material || '');
+        setSize(item.size || '');
         setWearTier(item.wearTier || (item as any)?.wear_tier || 'daily');
         setIsLuxury(Boolean(item.isLuxury ?? (item as any)?.is_luxury ?? false));
         setCareType(item.careType || (item as any)?.care_type || 'machine_wash');
@@ -180,7 +206,7 @@ export const ClothingDetail: React.FC = () => {
       await api.clothing.reanalyze(id);
       showToast?.('Re-analyzed garment with EfficientNet model.', 'success');
       await loadItemDetails(id);
-      if (refreshData) await refreshData();
+      if (refreshData) await refreshData(true);
       setEditedFields({});
     } catch (err: any) {
       showToast?.(err.message || 'Reanalysis failed.', 'info');
@@ -215,24 +241,33 @@ export const ClothingDetail: React.FC = () => {
       setIsSaving(true);
       const garmentName = name.trim() || articleType;
 
+      const canonSuitable = Array.from(
+        new Set(suitableOccasions.map(toCanonicalOccasionId).filter(Boolean))
+      );
+      const primaryOccasionLabel =
+        canonSuitable.length > 0
+          ? getOccasionDisplayName(canonSuitable[0])
+          : usage || 'Unclassified';
+
       const verifiedAttributes: Record<string, any> = {
         name: garmentName,
         brand: brand.trim() || undefined,
-        fit: fit,
-        material: material,
-        size: size,
+        fit: fit || undefined,
+        material: material || undefined,
+        size: size || undefined,
         secondary_color: secondaryColor.trim() || undefined,
         // Classification heads
-        article_type: articleType,
-        master_category: masterCategory,
-        sub_category: subCategory,
-        gender: gender,
-        base_colour: baseColour,
-        season: season,
-        usage: usage,
-        age_group: ageGroup,
-        pattern: pattern,
+        article_type: articleType || undefined,
+        master_category: masterCategory || undefined,
+        sub_category: subCategory || undefined,
+        gender: gender || undefined,
+        base_colour: baseColour || undefined,
+        season: season || undefined,
+        usage: usage || undefined,
+        age_group: ageGroup || undefined,
+        pattern: pattern || undefined,
         // Occasion Vault & Garment Protection
+        suitable_occasions: canonSuitable,
         wear_tier: wearTier,
         is_luxury: isLuxury,
         care_type: careType,
@@ -241,9 +276,9 @@ export const ClothingDetail: React.FC = () => {
         wardrobe_groups: wardrobeGroups,
         formality: formalityScore,
         // Legacy column sync
-        category: articleType,
-        primary_color: baseColour,
-        occasion: usage,
+        category: articleType || undefined,
+        primary_color: baseColour || undefined,
+        occasion: primaryOccasionLabel,
       };
 
       const decisions: Record<string, any> = {
@@ -268,6 +303,7 @@ export const ClothingDetail: React.FC = () => {
             wear_tier: wearTier,
             is_luxury: isLuxury,
             care_type: careType,
+            suitable_occasions: canonSuitable,
             purchase_price: verifiedAttributes.purchase_price,
             purchase_date: verifiedAttributes.purchase_date,
             wardrobe_groups: wardrobeGroups,
@@ -296,24 +332,33 @@ export const ClothingDetail: React.FC = () => {
       setIsSaving(true);
       const garmentName = name.trim() || articleType;
 
+      const canonSuitable = Array.from(
+        new Set(suitableOccasions.map(toCanonicalOccasionId).filter(Boolean))
+      );
+      const primaryOccasionLabel =
+        canonSuitable.length > 0
+          ? getOccasionDisplayName(canonSuitable[0])
+          : usage || 'Unclassified';
+
       const verifiedAttributes: Record<string, any> = {
         name: garmentName,
         brand: brand.trim() || undefined,
-        fit: fit,
-        material: material,
-        size: size,
+        fit: fit || undefined,
+        material: material || undefined,
+        size: size || undefined,
         secondary_color: secondaryColor.trim() || undefined,
         // Classification heads
-        article_type: articleType,
-        master_category: masterCategory,
-        sub_category: subCategory,
-        gender: gender,
-        base_colour: baseColour,
-        season: season,
-        usage: usage,
-        age_group: ageGroup,
-        pattern: pattern,
+        article_type: articleType || undefined,
+        master_category: masterCategory || undefined,
+        sub_category: subCategory || undefined,
+        gender: gender || undefined,
+        base_colour: baseColour || undefined,
+        season: season || undefined,
+        usage: usage || undefined,
+        age_group: ageGroup || undefined,
+        pattern: pattern || undefined,
         // Occasion Vault & Garment Protection
+        suitable_occasions: canonSuitable,
         wear_tier: wearTier,
         is_luxury: isLuxury,
         care_type: careType,
@@ -322,9 +367,9 @@ export const ClothingDetail: React.FC = () => {
         wardrobe_groups: wardrobeGroups,
         formality: formalityScore,
         // Legacy column sync
-        category: articleType,
-        primary_color: baseColour,
-        occasion: usage,
+        category: articleType || undefined,
+        primary_color: baseColour || undefined,
+        occasion: primaryOccasionLabel,
       };
 
       const decisions: Record<string, any> = {
@@ -349,6 +394,7 @@ export const ClothingDetail: React.FC = () => {
             wear_tier: wearTier,
             is_luxury: isLuxury,
             care_type: careType,
+            suitable_occasions: canonSuitable,
             purchase_price: verifiedAttributes.purchase_price,
             purchase_date: verifiedAttributes.purchase_date,
             wardrobe_groups: wardrobeGroups,
@@ -419,9 +465,12 @@ export const ClothingDetail: React.FC = () => {
     return [];
   };
 
-  const imgUrl = resolveImageUrl(
-    item.originalImageUrl || api.clothing.getOriginalImageUrl(item.id) || item.preferredImageUrl || item.image
-  ) || FALLBACK_POST_IMAGE;
+  const { src: imgUrl, handleImageError } = useSignedMediaUrl(
+    item.originalImageUrl || api.clothing.getOriginalImageUrl(item.id) || item.preferredImageUrl || item.image,
+    FALLBACK_POST_IMAGE,
+    item.mediaAssetId,
+    item.signedImageUrl
+  );
 
   return (
     <AppShell>
@@ -532,11 +581,7 @@ export const ClothingDetail: React.FC = () => {
                 <img
                   src={imgUrl}
                   alt={item.name}
-                  onError={(e) => {
-                    if (e.currentTarget.src !== FALLBACK_POST_IMAGE) {
-                      e.currentTarget.src = FALLBACK_POST_IMAGE;
-                    }
-                  }}
+                  onError={handleImageError}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-103"
                 />
                 <div className="absolute top-2 left-2">
@@ -787,6 +832,18 @@ export const ClothingDetail: React.FC = () => {
                         placeholder="Select age group..."
                       />
                     </div>
+
+                    <CanonicalOccasionSelector
+                      selectedOccasions={suitableOccasions}
+                      possiblySuitableOccasions={possiblySuitableOccasions}
+                      suitabilityStatus={suitabilityStatus}
+                      reviewReasons={reviewReasons}
+                      onChange={(nextOccs) => {
+                        setSuitableOccasions(nextOccs);
+                        setSuitabilityStatus(nextOccs.length > 0 ? 'suitable' : 'unknown');
+                        markFieldEdited('suitable_occasions');
+                      }}
+                    />
                   </div>
 
                   {/* GROUP 3: Additional Details & Fit (Collapsible) */}
@@ -1147,60 +1204,69 @@ export const ClothingDetail: React.FC = () => {
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                       <div className="p-3 rounded-[3px] bg-[#F3EEE8] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] space-y-1">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-mono uppercase text-[#6D7068] dark:text-[#A89E9B]">Occasion</span>
+                          <span className="type-label text-[#59554E] dark:text-[#C8BFB3]">Occasion Usage</span>
                           {getHeadConfidence('usage') !== undefined && (
-                            <span className="text-[10px] font-mono font-semibold px-1 py-0.2 rounded-[2px] bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400">
+                            <span className="type-metric font-semibold px-1 py-0.2 rounded-[2px] bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400">
                               {Math.round(getHeadConfidence('usage')! * 100)}%
                             </span>
                           )}
                         </div>
                         <span className="text-xs sm:text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8] block truncate">
-                          {usage}
+                          {usage || 'Unclassified'}
                         </span>
                       </div>
 
                       <div className="p-3 rounded-[3px] bg-[#F3EEE8] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] space-y-1">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-mono uppercase text-[#6D7068] dark:text-[#A89E9B]">Season</span>
+                          <span className="type-label text-[#59554E] dark:text-[#C8BFB3]">Season</span>
                           {getHeadConfidence('season') !== undefined && (
-                            <span className="text-[10px] font-mono font-semibold px-1 py-0.2 rounded-[2px] bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400">
+                            <span className="type-metric font-semibold px-1 py-0.2 rounded-[2px] bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400">
                               {Math.round(getHeadConfidence('season')! * 100)}%
                             </span>
                           )}
                         </div>
                         <span className="text-xs sm:text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8] block truncate">
-                          {season}
+                          {season || 'All-Season'}
                         </span>
                       </div>
 
                       <div className="p-3 rounded-[3px] bg-[#F3EEE8] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] space-y-1">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-mono uppercase text-[#6D7068] dark:text-[#A89E9B]">Gender Fit</span>
+                          <span className="type-label text-[#59554E] dark:text-[#C8BFB3]">Gender Fit</span>
                           {getHeadConfidence('gender') !== undefined && (
-                            <span className="text-[10px] font-mono font-semibold px-1 py-0.2 rounded-[2px] bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400">
+                            <span className="type-metric font-semibold px-1 py-0.2 rounded-[2px] bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400">
                               {Math.round(getHeadConfidence('gender')! * 100)}%
                             </span>
                           )}
                         </div>
                         <span className="text-xs sm:text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8] block truncate">
-                          {gender}
+                          {gender || 'Not specified'}
                         </span>
                       </div>
 
                       <div className="p-3 rounded-[3px] bg-[#F3EEE8] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] space-y-1">
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-mono uppercase text-[#6D7068] dark:text-[#A89E9B]">Age Group</span>
+                          <span className="type-label text-[#59554E] dark:text-[#C8BFB3]">Age Group</span>
                           {getHeadConfidence('age_group') !== undefined && (
-                            <span className="text-[10px] font-mono font-semibold px-1 py-0.2 rounded-[2px] bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400">
+                            <span className="type-metric font-semibold px-1 py-0.2 rounded-[2px] bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400">
                               {Math.round(getHeadConfidence('age_group')! * 100)}%
                             </span>
                           )}
                         </div>
                         <span className="text-xs sm:text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8] block truncate">
-                          {ageGroup}
+                          {ageGroup || 'Not specified'}
                         </span>
                       </div>
                     </div>
+
+                    <CanonicalOccasionSelector
+                      selectedOccasions={suitableOccasions}
+                      possiblySuitableOccasions={possiblySuitableOccasions}
+                      suitabilityStatus={suitabilityStatus}
+                      reviewReasons={reviewReasons}
+                      onChange={() => {}}
+                      readOnly
+                    />
                   </div>
 
                   {/* 3. Additional Details & Fit */}
@@ -1210,30 +1276,30 @@ export const ClothingDetail: React.FC = () => {
                         <Palette className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
                         3. Additional Details & Fit
                       </span>
-                      <span className="text-[10px] font-mono text-[#6D7068] dark:text-[#A89E9B]">
+                      <span className="type-caption text-[#59554E] dark:text-[#C8BFB3]">
                         Silhouette & Fabrication
                       </span>
                     </div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                       <div className="p-3 rounded-[3px] bg-[#F3EEE8] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E]">
-                        <span className="block text-[10px] font-mono uppercase text-[#6D7068] dark:text-[#A89E9B]">Fit Silhouette</span>
+                        <span className="block type-label text-[#59554E] dark:text-[#C8BFB3]">Fit Silhouette</span>
                         <span className="text-xs sm:text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8] mt-0.5 block truncate">
-                          {fit || 'Regular'}
+                          {fit || 'Not specified'}
                         </span>
                       </div>
 
                       <div className="p-3 rounded-[3px] bg-[#F3EEE8] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E]">
-                        <span className="block text-[10px] font-mono uppercase text-[#6D7068] dark:text-[#A89E9B]">Material</span>
+                        <span className="block type-label text-[#59554E] dark:text-[#C8BFB3]">Material</span>
                         <span className="text-xs sm:text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8] mt-0.5 block truncate">
-                          {material || 'Cotton'}
+                          {material || 'Not specified'}
                         </span>
                       </div>
 
                       <div className="p-3 rounded-[3px] bg-[#F3EEE8] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E]">
-                        <span className="block text-[10px] font-mono uppercase text-[#6D7068] dark:text-[#A89E9B]">Size</span>
+                        <span className="block type-label text-[#59554E] dark:text-[#C8BFB3]">Size</span>
                         <span className="text-xs sm:text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8] mt-0.5 block truncate">
-                          {size || 'M'}
+                          {size || 'Not specified'}
                         </span>
                       </div>
 

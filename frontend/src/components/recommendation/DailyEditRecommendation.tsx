@@ -16,6 +16,7 @@ import { Recommendation, Weather } from '../../types';
 import { Button } from '../ui/Button';
 import { resolveImageUrl, FALLBACK_POST_IMAGE } from '../../utils/imageUrl';
 import { api } from '../../services/api';
+import { DailySuggestionsSections } from './DailySuggestionsSections';
 
 interface DailyEditRecommendationProps {
   dailyFit: Recommendation | null;
@@ -103,11 +104,15 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
           </p>
         </div>
 
-        {/* Ambient Weather Chip */}
+        {/* Ambient Weather Chip (Honest availability check) */}
         <div className="flex items-center gap-2.5 bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EAE3D8] dark:border-[#36322D] px-3.5 py-1.5 rounded-[2px] shadow-xs text-xs font-sans self-start sm:self-auto">
           <CloudSun className="w-4 h-4 text-[#75624D] dark:text-[#C2AB95]" />
           <span className="font-semibold text-[#25231F] dark:text-[#F8F6F1] font-mono">
-            {weather?.city ? `${weather.city} · ${weather.temp}°C` : '22°C · Pleasant'}
+            {dailyFit?.weatherStatus?.available === false
+              ? 'Weather Unavailable'
+              : weather?.city
+              ? `${weather.city} · ${weather.temp}°C`
+              : 'Live Weather'}
           </span>
         </div>
       </div>
@@ -346,6 +351,9 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
           ) : null}
         </div>
       </div>
+
+      {/* Expanded Daily Suggestions Sections (Complete the Look, Weather Essentials, Gaps, Discover) */}
+      {dailyFit && <DailySuggestionsSections recommendation={dailyFit} compact={true} />}
     </section>
   );
 };

@@ -15,6 +15,7 @@ import { Avatar } from '../ui/Avatar';
 import { CommentModal } from '../social/CommentDrawer';
 import { ShareModal } from '../social/ShareModal';
 import { resolveImageUrl, FALLBACK_POST_IMAGE } from '../../utils/imageUrl';
+import { useSignedMediaUrl } from '../../utils/mediaDelivery';
 import { PollWidget } from '../social/PollWidget';
 import { useAsyncLock } from '../../hooks/useAsyncLock';
 
@@ -76,7 +77,12 @@ export const EditorialPostCard: React.FC<EditorialPostCardProps> = ({ post, onDe
     });
   };
 
-  const postImg = resolveImageUrl(post.image) || FALLBACK_POST_IMAGE;
+  const { src: postImg, handleImageError } = useSignedMediaUrl(
+    post.image,
+    FALLBACK_POST_IMAGE,
+    post.mediaAssetId,
+    post.signedImageUrl
+  );
   const isCaptionLong = (post.caption || '').length > 150;
 
   return (
@@ -155,6 +161,7 @@ export const EditorialPostCard: React.FC<EditorialPostCardProps> = ({ post, onDe
             <img
               src={postImg}
               alt={post.caption || 'Outfit inspiration'}
+              onError={handleImageError}
               className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.01]"
               loading="lazy"
             />

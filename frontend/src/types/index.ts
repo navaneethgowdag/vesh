@@ -137,6 +137,8 @@ export interface ClothingItem {
   processedImageUrl?: string;
   preferredImageUrl?: string;
   thumbnailUrl?: string;
+  mediaAssetId?: string;
+  signedImageUrl?: string;
   isFinalized?: boolean;
   formality?: number;
   verifiedAttributes?: Record<string, any>;
@@ -167,6 +169,8 @@ export interface ClothingItem {
   wardrobe_groups?: string[];
   suitableOccasions?: string[];
   suitable_occasions?: string[];
+  suitabilityStatus?: string;
+  occasionSuitability?: Record<string, any>;
   purchasePrice?: number;
   purchase_price?: number;
   purchaseDate?: string;
@@ -396,6 +400,8 @@ export interface Post {
   image: string;
   imageUrl?: string;
   image_url?: string;
+  mediaAssetId?: string;
+  signedImageUrl?: string;
   caption: string;
   tags: string[];
   taggedItems?: ClothingItem[];
@@ -468,6 +474,56 @@ export interface RecommendationExplanation {
   occasionMatch: string;
 }
 
+export interface ComplementSuggestion {
+  id: string;
+  clothing_id?: string | null;
+  name: string;
+  category: string;
+  article_type?: string;
+  role?: string;
+  color?: string;
+  image_url?: string | null;
+  is_owned: boolean;
+  is_optional?: boolean;
+  suggestion_type: 'owned_accessory' | 'missing_accessory' | 'contextual_product' | string;
+  score?: number;
+  reason: string;
+}
+
+export interface WeatherSuggestion {
+  id: string;
+  clothing_id?: string | null;
+  type: string;
+  title: string;
+  weather_trigger: string;
+  is_owned: boolean;
+  image_url?: string | null;
+  message: string;
+}
+
+export interface ContextualGapSuggestion {
+  gap_id?: string;
+  title: string;
+  category: string;
+  priority: string;
+  reason: string;
+  suggested_garments?: string[];
+}
+
+export interface DiscoverProductItem {
+  id: string;
+  title: string;
+  brand: string;
+  merchant: string;
+  price: number;
+  currency: string;
+  image_url: string;
+  product_url: string;
+  category: string;
+  color?: string;
+  match_reason?: string;
+}
+
 export interface Recommendation {
   id: string;
   outfit: Outfit;
@@ -502,6 +558,37 @@ export interface Recommendation {
   missing_components?: Array<{ slot: string; reason: string; suggested_type?: string }>;
   filterCounts?: Record<string, any>;
   filter_counts?: Record<string, any>;
+  reasoning?: Record<string, any>;
+  complements?: ComplementSuggestion[];
+  weatherSuggestions?: WeatherSuggestion[];
+  wardrobeGaps?: ContextualGapSuggestion[];
+  discoverProducts?: DiscoverProductItem[];
+  productDiscoveryStatus?: {
+    is_live_configured: boolean;
+    provider_name?: string;
+    status: string;
+    message: string;
+  } | null;
+  weatherStatus?: {
+    available: boolean;
+    city?: string;
+    temp?: number;
+    feels_like?: number;
+    humidity?: number;
+    condition?: string;
+    icon?: string;
+    uv_index?: number;
+    wind_speed?: number;
+    rain_probability?: number;
+    high_temp?: number;
+    low_temp?: number;
+    is_rainy?: boolean;
+    is_cloudy?: boolean;
+    is_sunny?: boolean;
+    status: string;
+    message?: string;
+  } | null;
+  modelDiagnostics?: Record<string, any> | null;
 }
 
 export interface Notification {
@@ -665,6 +752,8 @@ export interface OutfitMoment {
     isVerified?: boolean;
   };
   imageUrl: string;
+  mediaAssetId?: string;
+  signedImageUrl?: string;
   caption?: string;
   occasion?: string;
   location?: string;
@@ -891,8 +980,16 @@ export interface WardrobeGapItem {
   confidence: number;
 }
 
+export interface StructuredStylistReply {
+  summary: string;
+  recommendations: string[];
+  wardrobe_pairings: string[];
+}
+
 export interface AskTailorBirdResponse {
   answer: string;
+  structured_reply?: StructuredStylistReply | null;
+  security_blocked?: boolean;
   citations: string[];
   suggested_pairings: string[];
   related_gaps: string[];

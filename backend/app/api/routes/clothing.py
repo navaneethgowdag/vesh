@@ -18,6 +18,7 @@ from fastapi import (
     Response,
     status,
 )
+from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import settings
@@ -72,24 +73,25 @@ async def upload_clothing_image(
     brand: Optional[str] = Form(None),
     size: Optional[str] = Form(None),
     season: Optional[str] = Form("All-Season"),
-    occasion: Optional[str] = Form("Casual Daily"),
+    occasion: Optional[str] = Form(None),
     description: Optional[str] = Form(None),
+    upload_id: Optional[str] = Form(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
-    Accepts garment photograph (gallery, camera, selfie, worn or flat-lay),
-    validates file, stores original binary in Neon PostgreSQL BYTEA,
-    creates Clothing item, and dispatches background segmentation & catalog preparation.
+    Accepts garment photograph, validates and optimizes it strictly below 500 KB
+    before a single Backblaze B2 upload, persists metadata in Neon PostgreSQL,
+    and executes EfficientNet-B0 attribute extraction directly from the optimized asset.
+    Idempotent across retries when `upload_id` is supplied.
     """
-    # 1. Validate file format and size
     if not file.content_type or not (
         file.content_type.startswith("image/")
-        or file.filename.lower().endswith((".jpg", ".jpeg", ".png", ".webp", ".heic", ".avif"))
+        or (file.filename and file.filename.lower().endswith((".jpg", ".jpeg", ".png", ".webp", ".heic", ".avif")))
     ):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid image format. Supported formats: JPEG, PNG, WebP, HEIC.",
+            detail="Invalid image format. Supported formats: JPEG, PNG, WebP.",
         )
 
     image_bytes = await file.read()
@@ -98,21 +100,49 @@ async def upload_clothing_image(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Uploaded file is empty.",
         )
-    if len(image_bytes) > MAX_IMAGE_BYTES:
-        raise HTTPException(
-            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-            detail=f"Image size exceeds 10MB limit (size: {round(len(image_bytes)/(1024*1024), 2)}MB).",
-        )
 
-    # Validate image payload can be decoded by PIL
-    try:
-        with Image.open(io.BytesIO(image_bytes)) as pil_img:
-            pil_img.verify()
-    except Exception as img_err:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Corrupt or unreadable image data: {img_err}",
+    # Idempotency check: if upload_id already completed for an owned Clothing item, return it without re-uploading
+    if upload_id:
+        from app.models.media_asset import MediaAsset
+        existing_asset = (
+            db.query(MediaAsset)
+            .filter(
+                MediaAsset.user_id == current_user.id,
+                MediaAsset.upload_id == upload_id,
+                MediaAsset.status == "ready",
+                MediaAsset.deleted_at.is_(None),
+            )
+            .first()
         )
+        if existing_asset and existing_asset.entity_id:
+            existing_clothing = (
+                db.query(Clothing)
+                .filter(Clothing.id == existing_asset.entity_id, Clothing.user_id == current_user.id)
+                .first()
+            )
+            if existing_clothing:
+                signed_delivery = ClothingImageService(db).get_signed_delivery(
+                    existing_clothing.id, current_user.id
+                )
+                return ClothingUploadResponse(
+                    item_id=existing_clothing.id,
+                    status=existing_clothing.processing_status or "ready_for_review",
+                    stage=existing_clothing.processing_stage or "analysis_completed",
+                    original_image_url=f"/api/v1/media/{existing_asset.id}",
+                    media_asset_id=existing_asset.id,
+                    signed_image_url=signed_delivery["signed_url"] if signed_delivery else None,
+                    signed_url_expires_at=signed_delivery["expires_at"] if signed_delivery else None,
+                    status_url=f"/api/v1/clothing/{existing_clothing.id}/processing-status",
+                    prediction=prediction_service.get_prediction(db, existing_clothing, current_user.id),
+                )
+
+    # 1. Validate & optimize (< 500 KB) BEFORE creating Clothing or touching B2
+    from app.services.image_optimization_service import image_optimization_service
+    try:
+        image_optimization_service.validate_decoded_image(image_bytes)
+    except ValueError as img_err:
+        code = status.HTTP_413_REQUEST_ENTITY_TOO_LARGE if "exceeds maximum input limit" in str(img_err) else status.HTTP_400_BAD_REQUEST
+        raise HTTPException(status_code=code, detail=str(img_err))
 
     # 2. Create Clothing record in Neon PostgreSQL
     resolved_name = (name or "").strip()
@@ -134,39 +164,48 @@ async def upload_clothing_image(
         brand=brand.strip() if brand else None,
         size=size,
         season=season or "All-Season",
-        occasion=occasion or "Casual Daily",
+        occasion=occasion or "Unclassified",
         description=description.strip() if description else None,
     )
     db.add(clothing)
-    db.flush()  # Generate clothing.id
+    db.flush()
 
-    # 3. Store original image binary in Neon PostgreSQL BYTEA
+    # 3. Optimize (< 500 KB) & upload ONCE to Backblaze B2 (never stores binary in Neon)
     image_service = ClothingImageService(db)
-    mime_type = file.content_type or "image/jpeg"
-    image_service.store_image(
-        clothing_id=clothing.id,
-        user_id=current_user.id,
-        image_bytes=image_bytes,
-        image_type="original",
-        mime_type=mime_type,
-    )
+    try:
+        media_asset = image_service.store_image(
+            clothing_id=clothing.id,
+            user_id=current_user.id,
+            image_bytes=image_bytes,
+            image_type="original",
+            mime_type=file.content_type or "image/webp",
+            upload_id=upload_id,
+            commit=True,
+        )
+    except Exception:
+        db.rollback()
+        raise
 
-    # Set default image URL to the binary endpoint
-    clothing.image_url = f"/api/v1/clothing/{clothing.id}/image/original"
-
-    # 4. Run AI attribute prediction on the ORIGINAL uploaded image immediately
+    # 4. Run AI attribute prediction on the optimized image read from B2 in memory
     from app.services.clothing_processing_service import ClothingProcessingService
     processor = ClothingProcessingService(db)
     pred_res = processor.predict_original_garment(clothing_id=clothing.id, user_id=current_user.id)
 
     db.refresh(clothing)
-    logger.info(f"Clothing {clothing.id} created, original image classified with status={clothing.processing_status}.")
+    signed_delivery = image_service.media_service.try_sign_asset(media_asset)
+    logger.info(
+        f"Clothing {clothing.id} created, optimized image stored in B2 (media_id={media_asset.id}, "
+        f"size={media_asset.file_size}B), classified with status={clothing.processing_status}."
+    )
 
     return ClothingUploadResponse(
         item_id=clothing.id,
         status=clothing.processing_status or "predictions_ready",
         stage=clothing.processing_stage or "predictions_ready",
-        original_image_url=f"/api/v1/clothing/{clothing.id}/image/original",
+        original_image_url=f"/api/v1/media/{media_asset.id}",
+        media_asset_id=media_asset.id,
+        signed_image_url=signed_delivery["signed_url"] if signed_delivery else None,
+        signed_url_expires_at=signed_delivery["expires_at"] if signed_delivery else None,
         status_url=f"/api/v1/clothing/{clothing.id}/processing-status",
         prediction=pred_res.get("prediction"),
     )
@@ -182,14 +221,15 @@ async def batch_upload_clothing_images(
     category: Optional[str] = Form("Tops"),
     color: Optional[str] = Form("White"),
     season: Optional[str] = Form("All-Season"),
-    occasion: Optional[str] = Form("Casual Daily"),
+    occasion: Optional[str] = Form(None),
+    upload_ids_json: Optional[str] = Form(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
     Accepts multiple garment photographs in a single request.
-    Stores original images in Neon PostgreSQL BYTEA, initializes sequential queue state,
-    and enqueues the first item to begin FIFO processing per user.
+    Validates & optimizes each unique image strictly below 500 KB, uploads ONCE to Backblaze B2,
+    initializes sequential queue state, and enqueues items for AI attribute extraction.
     """
     if not files or len(files) == 0:
         raise HTTPException(
@@ -203,17 +243,27 @@ async def batch_upload_clothing_images(
             detail=f"Batch size exceeds maximum limit of 20 images (received {len(files)}).",
         )
 
+    parsed_upload_ids: List[Optional[str]] = []
+    if upload_ids_json:
+        try:
+            import json
+            raw_ids = json.loads(upload_ids_json)
+            if isinstance(raw_ids, list):
+                parsed_upload_ids = [str(u) if u else None for u in raw_ids]
+        except Exception:
+            parsed_upload_ids = []
+
     batch_id = uuid.uuid4()
     batch_svc = BatchUploadService(db)
     batch_svc.create_batch(current_user.id, len(files), batch_id=batch_id)
     image_service = ClothingImageService(db)
+    from app.services.image_optimization_service import image_optimization_service
 
     first_valid_clothing_id = None
     valid_clothing_ids: List[UUID] = []
     seen_hashes_in_batch = set()
 
     for idx, file in enumerate(files):
-        # 1. Format and readability check
         is_valid_format = bool(
             file.content_type
             and (
@@ -225,7 +275,6 @@ async def batch_upload_clothing_images(
         image_bytes = await file.read()
         is_valid_size = 0 < len(image_bytes) <= MAX_IMAGE_BYTES
 
-        import hashlib
         img_hash = hashlib.sha256(image_bytes).hexdigest() if image_bytes else None
         is_duplicate = False
         if img_hash:
@@ -234,16 +283,16 @@ async def batch_upload_clothing_images(
             else:
                 seen_hashes_in_batch.add(img_hash)
 
+        validation_err: Optional[str] = None
         is_readable = False
         if is_valid_format and is_valid_size and not is_duplicate:
             try:
-                with Image.open(io.BytesIO(image_bytes)) as pil_img:
-                    pil_img.verify()
+                image_optimization_service.validate_decoded_image(image_bytes)
                 is_readable = True
-            except Exception:
+            except Exception as verr:
                 is_readable = False
+                validation_err = str(verr)
 
-        # Name resolution
         raw_fn = file.filename or f"Item {idx + 1}"
         resolved_name = raw_fn.rsplit(".", 1)[0].replace("-", " ").replace("_", " ").title()
 
@@ -253,57 +302,69 @@ async def batch_upload_clothing_images(
             category=category or "Tops",
             color=color or "White",
             season=season or "All-Season",
-            occasion=occasion or "Casual Daily",
+            occasion=occasion or "Unclassified",
         )
         db.add(clothing)
         db.flush()
 
-        mime_type = file.content_type or "image/jpeg"
+        mime_type = file.content_type or "image/webp"
+        item_upload_id = parsed_upload_ids[idx] if idx < len(parsed_upload_ids) else None
 
         if is_readable:
-            # Store original binary into Neon BYTEA (flushed in memory; committed at batch end)
-            image_service.store_image(
-                clothing_id=clothing.id,
-                user_id=current_user.id,
-                image_bytes=image_bytes,
-                image_type="original",
-                mime_type=mime_type,
-                commit=False,
-            )
-            clothing.image_url = f"/api/v1/clothing/{clothing.id}/image/original"
-
-            analysis = db.query(ClothingAnalysis).filter(ClothingAnalysis.clothing_id == clothing.id).first()
-            if not analysis:
-                analysis = ClothingAnalysis(
+            try:
+                media_asset = image_service.store_image(
                     clothing_id=clothing.id,
-                    detected_category=clothing.category,
-                    feature_vector={},
+                    user_id=current_user.id,
+                    image_bytes=image_bytes,
+                    image_type="original",
+                    mime_type=mime_type,
+                    upload_id=item_upload_id,
+                    commit=False,
                 )
-                db.add(analysis)
+                clothing.image_url = f"/api/v1/media/{media_asset.id}"
 
-            fv = dict(analysis.feature_vector) if isinstance(analysis.feature_vector, dict) else {}
-            fv.update({
-                "batch_id": str(batch_id),
-                "sequence_order": idx,
-                "filename": raw_fn,
-                "image_hash": img_hash,
-                "processing_status": "queued",
-                "processing_stage": "queued",
-                "review_required": False,
-                "has_processed": False,
-            })
-            analysis.feature_vector = fv
+                analysis = db.query(ClothingAnalysis).filter(ClothingAnalysis.clothing_id == clothing.id).first()
+                if not analysis:
+                    analysis = ClothingAnalysis(
+                        clothing_id=clothing.id,
+                        detected_category=clothing.category,
+                        feature_vector={},
+                    )
+                    db.add(analysis)
 
-            valid_clothing_ids.append(clothing.id)
-            if first_valid_clothing_id is None:
-                first_valid_clothing_id = clothing.id
+                fv = dict(analysis.feature_vector) if isinstance(analysis.feature_vector, dict) else {}
+                fv.update({
+                    "batch_id": str(batch_id),
+                    "sequence_order": idx,
+                    "filename": raw_fn,
+                    "image_hash": img_hash,
+                    "media_asset_id": str(media_asset.id),
+                    "processing_status": "queued",
+                    "processing_stage": "queued",
+                    "review_required": False,
+                    "has_processed": False,
+                })
+                analysis.feature_vector = fv
+
+                valid_clothing_ids.append(clothing.id)
+                if first_valid_clothing_id is None:
+                    first_valid_clothing_id = clothing.id
+                continue
+            except HTTPException as he:
+                validation_err = str(he.detail)
+                is_readable = False
+            except Exception as err:
+                validation_err = str(err)
+                is_readable = False
+
+        if is_duplicate:
+            error_reason = "Duplicate image detected in upload batch"
+        elif validation_err:
+            error_reason = validation_err
+        elif not is_readable and is_valid_size:
+            error_reason = "Corrupt or unreadable image file"
         else:
-            if is_duplicate:
-                error_reason = "Duplicate image detected in upload batch"
-            elif not is_readable and is_valid_size:
-                error_reason = "Corrupt or unreadable image file"
-            else:
-                error_reason = "Image exceeds 10MB limit"
+            error_reason = "Image exceeds 10MB limit"
 
             analysis = db.query(ClothingAnalysis).filter(ClothingAnalysis.clothing_id == clothing.id).first()
             if not analysis:
@@ -695,10 +756,20 @@ def get_original_image(
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
-    Serve original image binary stream from Neon PostgreSQL BYTEA.
+    Authorize requester and return a 307 Redirect to the signed Backblaze B2 URL
+    when backed by `media_assets` (never proxies bytes through FastAPI).
+    Falls back to legacy PostgreSQL BYTEA stream for older records.
     """
     image_service = ClothingImageService(db)
     user_id = current_user.id if current_user else None
+    signed = image_service.get_signed_delivery(clothing_id=item_id, user_id=user_id)
+    if signed:
+        return RedirectResponse(
+            url=signed["signed_url"],
+            status_code=status.HTTP_307_TEMPORARY_REDIRECT,
+            headers={"Cache-Control": "private, max-age=240"},
+        )
+
     res = image_service.get_image(clothing_id=item_id, user_id=user_id, image_type="original")
     if not res:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Original image not found")
@@ -750,12 +821,19 @@ def get_thumbnail_image(
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
-    Serve lightweight 360x480 WebP thumbnail binary stream from Neon PostgreSQL BYTEA.
-    Generates on-demand and caches to BYTEA if not yet present.
-    Includes immutable cache headers and ETag for instant subsequent loads.
+    For B2-backed garments, redirect directly to the single optimized signed B2 URL.
+    Falls back to legacy PostgreSQL BYTEA thumbnails only for pre-B2 historical items.
     """
     image_service = ClothingImageService(db)
     user_id = current_user.id if current_user else None
+    signed = image_service.get_signed_delivery(clothing_id=item_id, user_id=user_id)
+    if signed:
+        return RedirectResponse(
+            url=signed["signed_url"],
+            status_code=status.HTTP_307_TEMPORARY_REDIRECT,
+            headers={"Cache-Control": "private, max-age=240"},
+        )
+
     res = image_service.get_or_create_thumbnail(clothing_id=item_id, user_id=user_id)
     if not res:
         raise HTTPException(
@@ -914,6 +992,19 @@ def retry_processed_image(
 # ---------------------------------------------------------
 
 @router.get(
+    "/occasions",
+    response_model=Dict[str, List[dict]],
+)
+def get_canonical_occasions():
+    """
+    Returns TailorBird's canonical occasion taxonomy grouped by category,
+    shared as the single source of truth across classification and recommendations.
+    """
+    from app.core.taxonomy import list_grouped_occasions
+    return list_grouped_occasions()
+
+
+@router.get(
     "/attribute-options",
     response_model=Dict[str, List[str]],
 )
@@ -1052,7 +1143,9 @@ def reanalyze_clothing_item(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Re-run AI garment understanding and attribute extraction using catalog image (or original).
+    Re-run AI garment understanding and attribute extraction using MultiTaskEfficientNetB0
+    on the original (or processed) image, deriving grounded canonical occasion suitability.
+    Falls back to the CV pipeline only when the EfficientNet checkpoint is unavailable.
     """
     clothing = db.query(Clothing).filter(Clothing.id == item_id).first()
     if not clothing:
@@ -1061,17 +1154,55 @@ def reanalyze_clothing_item(
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this clothing item")
 
     image_service = ClothingImageService(db)
-    proc_res = image_service.get_image(clothing.id, current_user.id, "processed")
-    source = "processed"
+    proc_res = image_service.get_image(clothing.id, current_user.id, "original")
+    source = "original"
     if not proc_res:
-        proc_res = image_service.get_image(clothing.id, current_user.id, "original")
-        source = "original"
+        proc_res = image_service.get_image(clothing.id, current_user.id, "processed")
+        source = "processed"
 
     if not proc_res:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No image available for reanalysis")
 
-    prediction_res = garment_classifier.analyze_garment(proc_res[0], image_source=source)
-    saved = prediction_service.save_prediction(db, clothing, prediction_res, current_user.id)
+    from app.ai.fashion_model import fashion_model_service
+    from app.services.clothing_processing_service import ClothingProcessingService
+
+    prediction_res = None
+    if fashion_model_service.is_loaded or fashion_model_service.load_model():
+        try:
+            model_pred = fashion_model_service.predict(proc_res[0])
+            prediction_res = fashion_model_service.format_wardrobe_payload(model_pred, image_source=source)
+        except Exception as model_err:
+            logger.warning(f"[Reanalyze] EfficientNet inference failed for {item_id}: {model_err}")
+
+    if prediction_res is None:
+        prediction_res = garment_classifier.analyze_garment(proc_res[0], image_source=source)
+
+    saved = prediction_service.save_prediction(
+        db,
+        clothing,
+        prediction_res,
+        current_user.id,
+        force_refresh=True,
+    )
+
+    processor = ClothingProcessingService(db)
+    if clothing.is_finalized:
+        processor._update_metadata(
+            clothing=clothing,
+            status="completed",
+            stage="completed",
+            review_required=False,
+            commit=True,
+        )
+    else:
+        processor._update_metadata(
+            clothing=clothing,
+            status="ready_for_review",
+            stage="analysis_completed",
+            review_required=True,
+            commit=True,
+        )
+
     return ClothingReanalyzeResponse(
         status="completed",
         message="Garment reanalyzed successfully.",

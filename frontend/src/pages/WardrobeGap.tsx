@@ -33,7 +33,7 @@ import { EditorialPageHeader } from '../components/editorial/EditorialPageHeader
 import { Button } from '../components/ui/Button';
 import { useApp } from '../context/AppContext';
 import { api } from '../services/api';
-import { WardrobeGapAnalysis, WardrobeGapItem, AskTailorBirdResponse } from '../types';
+import { WardrobeGapAnalysis, WardrobeGapItem, AskTailorBirdResponse, StructuredStylistReply } from '../types';
 import { cn } from '../utils/cn';
 
 interface ShoppingProduct {
@@ -60,6 +60,8 @@ interface ChatMessage {
   id: string;
   sender: 'user' | 'tailorbird';
   text: string;
+  structured_reply?: StructuredStylistReply | null;
+  security_blocked?: boolean;
   citations?: string[];
   suggested_pairings?: string[];
   related_gaps?: string[];
@@ -157,6 +159,8 @@ export const WardrobeGap: React.FC = () => {
           id: botMsgId,
           sender: 'tailorbird',
           text: response.answer,
+          structured_reply: response.structured_reply || null,
+          security_blocked: Boolean(response.security_blocked),
           citations: response.citations,
           suggested_pairings: response.suggested_pairings,
           related_gaps: response.related_gaps,
@@ -557,12 +561,53 @@ export const WardrobeGap: React.FC = () => {
                         }`}
                       >
                         <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.12em] mb-1.5 text-[#777078]">
-                          <span>{msg.sender === 'user' ? 'You' : 'TailorBird Stylist'}</span>
+                          <span className="flex items-center gap-1.5">
+                            <span>{msg.sender === 'user' ? 'You' : 'TailorBird Stylist'}</span>
+                            {msg.security_blocked && (
+                              <span className="px-1.5 py-0.5 rounded-[2px] bg-[#743C49]/15 text-[#743C49] dark:text-[#D5A6A0] border border-[#743C49]/30 text-[9px]">
+                                Guarded
+                              </span>
+                            )}
+                          </span>
                           {msg.provider && <span className="text-[9px] text-[#B49B82]">{msg.provider}</span>}
                         </div>
-                        <div className="text-xs sm:text-sm text-[#29202B] dark:text-[#F3EEE8] leading-relaxed whitespace-pre-wrap font-sans">
-                          {msg.text}
-                        </div>
+                        {msg.structured_reply ? (
+                          <div className="space-y-3 text-xs sm:text-sm text-[#29202B] dark:text-[#F3EEE8] leading-relaxed font-sans">
+                            <p>{msg.structured_reply.summary}</p>
+                            {msg.structured_reply.recommendations.length > 0 && (
+                              <div className="space-y-1.5">
+                                <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#743C49] dark:text-[#D5A6A0] block">
+                                  Key Recommendations
+                                </span>
+                                <ol className="list-decimal list-inside space-y-1">
+                                  {msg.structured_reply.recommendations.map((rec, rIdx) => (
+                                    <li key={rIdx} className="leading-relaxed">
+                                      {rec}
+                                    </li>
+                                  ))}
+                                </ol>
+                              </div>
+                            )}
+                            {msg.structured_reply.wardrobe_pairings.length > 0 && (
+                              <div className="space-y-1.5">
+                                <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#743C49] dark:text-[#D5A6A0] block">
+                                  Closet Pairings
+                                </span>
+                                <ul className="list-disc list-inside space-y-1">
+                                  {msg.structured_reply.wardrobe_pairings.map((pair, pIdx) => (
+                                    <li key={pIdx} className="leading-relaxed">
+                                      {pair}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        ) : (
+                          <div className="text-xs sm:text-sm text-[#29202B] dark:text-[#F3EEE8] leading-relaxed whitespace-pre-wrap font-sans">
+                            {msg.text}
+                          </div>
+                        )}
 
                         {/* Citations */}
                         {msg.citations && msg.citations.length > 0 && (

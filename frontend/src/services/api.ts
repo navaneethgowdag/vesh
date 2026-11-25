@@ -54,7 +54,9 @@ import {
   prepareBatchImagesForUpload,
   compressImageIfRequired,
   compressBatchIfRequired,
+  generateUploadId,
 } from '../utils/prepareImageForUpload';
+import { registerSignedUrl } from '../utils/mediaDelivery';
 
 export const API_BASE = getApiBaseUrl();
 
@@ -168,11 +170,12 @@ const responseCache = new Map<string, CacheEntry>();
 
 const DEFAULT_ENDPOINT_TTLS: Array<{ pattern: RegExp | string; ttlMs: number }> = [
   { pattern: '/auth/me', ttlMs: 60 * 1000 },
+  { pattern: '/recommendations/active', ttlMs: 30 * 1000 },
+  { pattern: '/weather/current', ttlMs: 120 * 1000 },
   { pattern: '/wardrobe/gap-analysis', ttlMs: 120 * 1000 },
   { pattern: '/planner/weekly', ttlMs: 120 * 1000 },
   { pattern: '/calendar/events', ttlMs: 60 * 1000 },
   { pattern: '/calendar/day-agenda', ttlMs: 60 * 1000 },
-  { pattern: '/calendar/google/status', ttlMs: 60 * 1000 },
   { pattern: '/moments/feed', ttlMs: 45 * 1000 },
   { pattern: '/wardrobe', ttlMs: 45 * 1000 },
   { pattern: '/posts', ttlMs: 45 * 1000 },
@@ -269,6 +272,16 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
       apiCache.invalidate('wardrobe');
       apiCache.invalidate('gap-analysis');
       apiCache.invalidate('planner');
+      apiCache.invalidate('recommendations');
+    } else if (endpoint.startsWith('/laundry')) {
+      apiCache.invalidate('recommendations');
+      apiCache.invalidate('planner');
+      apiCache.invalidate('wardrobe');
+    } else if (endpoint.startsWith('/recommendations')) {
+      apiCache.invalidate('recommendations');
+      if (endpoint.includes('/wear') || endpoint.includes('/accept') || endpoint.includes('/schedule')) {
+        apiCache.invalidate('planner');
+      }
     } else if (endpoint.startsWith('/calendar')) {
       apiCache.invalidate('calendar');
       apiCache.invalidate('planner');
@@ -327,7 +340,12 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     }
 
     if (!response.ok) {
-      if (response.status === 401 && endpoint !== '/auth/login' && endpoint !== '/auth/register') {
+      if (
+        response.status === 401 &&
+        endpoint !== '/auth/login' &&
+        endpoint !== '/auth/register' &&
+        !endpoint.startsWith('/calendar/google')
+      ) {
         tokenStorage.clear();
         apiCache.clear();
       }
@@ -484,17 +502,27 @@ export function mapPoll(p: any): Poll {
 }
 
 export function mapPostItem(p: any): Post {
+  if (p.media_asset_id && p.signed_image_url) {
+    registerSignedUrl(p.media_asset_id, p.signed_image_url, p.signed_url_expires_at);
+  }
+  if (p.user?.avatar_media_id && p.user?.avatar_signed_url) {
+    registerSignedUrl(p.user.avatar_media_id, p.user.avatar_signed_url);
+  }
   return {
     id: String(p.id),
     user: {
       id: String(p.user?.id || ''),
       name: p.user?.name || 'User',
       username: p.user?.username || 'user',
-      avatar: resolveImageUrl(p.user?.avatar) || getDefaultAvatar(p.user?.gender, p.user?.avatar_style),
+      avatar:
+        resolveImageUrl(p.user?.avatar, p.user?.avatar_media_id, p.user?.avatar_signed_url) ||
+        getDefaultAvatar(p.user?.gender, p.user?.avatar_style),
       isVerified: p.user?.is_verified,
       isFollowing: p.user?.is_following,
     },
-    image: resolveImageUrl(p.image_url),
+    image: resolveImageUrl(p.image_url, p.media_asset_id, p.signed_image_url),
+    mediaAssetId: p.media_asset_id ? String(p.media_asset_id) : undefined,
+    signedImageUrl: p.signed_image_url || undefined,
     caption: p.caption,
     tags: p.tags || [],
     taggedItems: (p.tagged_items || []).map((ti: any) => ({
@@ -603,6 +631,14 @@ function mapApiRecommendation(rec: any): Recommendation {
     missing_components: rec.missing_components || [],
     filterCounts,
     filter_counts: filterCounts,
+    reasoning: rec.reasoning || {},
+    complements: rec.complements || [],
+    weatherSuggestions: rec.weather_suggestions || [],
+    wardrobeGaps: rec.wardrobe_gaps || [],
+    discoverProducts: rec.discover_products || [],
+    productDiscoveryStatus: rec.product_discovery_status || null,
+    weatherStatus: rec.weather_status || null,
+    modelDiagnostics: rec.model_diagnostics || null,
   };
 }
 
@@ -633,12 +669,17 @@ export const api = {
 
     async getMe(): Promise<User> {
       const raw = await request<any>('/auth/me');
+      if (raw.avatar_media_id && raw.avatar_signed_url) {
+        registerSignedUrl(raw.avatar_media_id, raw.avatar_signed_url, raw.avatar_signed_expires_at);
+      }
       return {
         id: String(raw.id),
         name: raw.display_name || raw.username,
         username: raw.username,
         email: raw.email,
-        avatar: resolveImageUrl(raw.profile_image_url || raw.avatar_url) || getDefaultAvatar(raw.gender, raw.avatar_style),
+        avatar:
+          resolveImageUrl(raw.profile_image_url || raw.avatar_url, raw.avatar_media_id, raw.avatar_signed_url) ||
+          getDefaultAvatar(raw.gender, raw.avatar_style),
         bio: raw.bio || '',
         location: raw.location || '',
         gender: raw.gender || '',
@@ -668,6 +709,7 @@ export const api = {
         // Session may already be expired; logout is idempotent client-side.
       } finally {
         tokenStorage.clear();
+        apiCache.clear();
       }
     },
 
@@ -680,8 +722,8 @@ export const api = {
       return request<{ authorization_url: string; state: string }>(`/auth/google/url?${params.toString()}`);
     },
 
-    async exchangeGoogleTicket(ticket: string): Promise<{ access_token: string; user_id: string; username: string; destination?: string }> {
-      const res = await request<{ access_token: string; user_id: string; username: string; destination?: string }>('/auth/google/exchange', {
+    async exchangeGoogleTicket(ticket: string): Promise<{ access_token: string; user_id: string; username: string; destination?: string; is_new_user?: boolean }> {
+      const res = await request<{ access_token: string; user_id: string; username: string; destination?: string; is_new_user?: boolean }>('/auth/google/exchange', {
         method: 'POST',
         body: JSON.stringify({ ticket }),
       });
@@ -751,7 +793,15 @@ export const api = {
         cacheTTL: options?.bypassCache ? 0 : 30000,
         bypassCache: options?.bypassCache,
       });
-      return items.map((item) => ({
+      return items.map((item) => {
+        if (item.media_asset_id && item.signed_image_url) {
+          registerSignedUrl(item.media_asset_id, item.signed_image_url, item.signed_url_expires_at);
+        }
+        const preferredRaw =
+          (item.is_processed_available && item.processing_status !== 'rejected_original_kept')
+            ? `/api/v1/clothing/${item.id}/image/processed`
+            : (item.image_url || `/api/v1/clothing/${item.id}/image/original`);
+        return {
         id: String(item.id),
         name: item.name,
         category: item.category,
@@ -761,11 +811,9 @@ export const api = {
         style: item.occasion || 'Casual',
         season: item.season || 'All-Season',
         brand: item.brand,
-        image: resolveImageUrl(
-          (item.is_processed_available && item.processing_status !== 'rejected_original_kept')
-            ? `/api/v1/clothing/${item.id}/image/processed`
-            : (item.image_url || `/api/v1/clothing/${item.id}/image/original`)
-        ),
+        image: resolveImageUrl(preferredRaw, item.media_asset_id, item.signed_image_url),
+        mediaAssetId: item.media_asset_id ? String(item.media_asset_id) : undefined,
+        signedImageUrl: item.signed_image_url || undefined,
         material: item.material,
         createdAt: item.created_at || new Date().toISOString(),
         timesWorn: item.wear_count || 0,
@@ -779,10 +827,8 @@ export const api = {
         isFinalized: item.is_finalized,
         formality: item.formality,
         verifiedAttributes: item.verified_attributes,
-        preferredImageUrl: (item.is_processed_available && item.processing_status !== 'rejected_original_kept')
-          ? `/api/v1/clothing/${item.id}/image/processed`
-          : (item.image_url || `/api/v1/clothing/${item.id}/image/original`),
-        thumbnailUrl: item.thumbnail_url || (item.id ? `/api/v1/clothing/${item.id}/image/thumbnail` : undefined),
+        preferredImageUrl: preferredRaw,
+        thumbnailUrl: item.thumbnail_url || (item.media_asset_id ? `/api/v1/media/${item.media_asset_id}` : (item.id ? `/api/v1/clothing/${item.id}/image/thumbnail` : undefined)),
         sleeveType: item.sleeve_type,
         neckline: item.neckline,
         categoryGroup: item.category_group,
@@ -812,6 +858,8 @@ export const api = {
         wardrobe_groups: item.wardrobe_groups || [],
         suitableOccasions: item.suitable_occasions || [],
         suitable_occasions: item.suitable_occasions || [],
+        suitabilityStatus: item.suitability_status,
+        occasionSuitability: item.occasion_suitability,
         purchasePrice: item.purchase_price,
         purchase_price: item.purchase_price,
         purchaseDate: item.purchase_date,
@@ -825,7 +873,8 @@ export const api = {
         costPerWear: item.cost_per_wear,
         cost_per_wear: item.cost_per_wear,
         provenance: item.provenance || {},
-      }));
+      };
+      });
     },
 
     async create(item: Omit<ClothingItem, 'id' | 'createdAt' | 'timesWorn'>): Promise<ClothingItem> {
@@ -999,21 +1048,25 @@ export const api = {
         season?: string;
         occasion?: string;
         description?: string;
+        uploadId?: string;
       }
     ): Promise<{
       itemId: string;
       status: string;
       stage: string;
       originalImageUrl: string;
+      mediaAssetId?: string;
+      signedImageUrl?: string;
       statusUrl: string;
       prediction?: any;
     }> {
       apiCache.invalidate('wardrobe');
       apiCache.invalidate('clothing');
-      const preparedFile = await compressImageIfRequired(file);
+      const prepared = await prepareImageForUpload(file, { uploadId: metadata?.uploadId });
       const apiBase = getApiBaseUrl();
       const formData = new FormData();
-      formData.append('file', preparedFile);
+      formData.append('file', prepared.file);
+      formData.append('upload_id', prepared.uploadId);
       if (metadata?.name) formData.append('name', metadata.name);
       if (metadata?.category) formData.append('category', metadata.category);
       if (metadata?.color) formData.append('color', metadata.color);
@@ -1050,11 +1103,16 @@ export const api = {
       }
 
       const data = await res.json();
+      if (data.media_asset_id && data.signed_image_url) {
+        registerSignedUrl(data.media_asset_id, data.signed_image_url, data.signed_url_expires_at);
+      }
       return {
         itemId: String(data.item_id),
         status: data.status,
         stage: data.stage,
-        originalImageUrl: data.original_image_url,
+        originalImageUrl: resolveImageUrl(data.original_image_url, data.media_asset_id, data.signed_image_url),
+        mediaAssetId: data.media_asset_id ? String(data.media_asset_id) : undefined,
+        signedImageUrl: data.signed_image_url || undefined,
         statusUrl: data.status_url,
         prediction: data.prediction,
       };
@@ -1067,6 +1125,7 @@ export const api = {
         color?: string;
         season?: string;
         occasion?: string;
+        uploadIds?: string[];
       }
     ): Promise<{
       batchId: string;
@@ -1076,12 +1135,15 @@ export const api = {
     }> {
       apiCache.invalidate('wardrobe');
       apiCache.invalidate('clothing');
-      const preparedFiles = await compressBatchIfRequired(files);
+      const preparedResults = await prepareBatchImagesForUpload(files);
       const apiBase = getApiBaseUrl();
       const formData = new FormData();
-      for (const file of preparedFiles) {
-        formData.append('files', file);
-      }
+      const uploadIds: string[] = [];
+      preparedResults.forEach((resItem, idx) => {
+        formData.append('files', resItem.file);
+        uploadIds.push(metadata?.uploadIds?.[idx] || resItem.uploadId);
+      });
+      formData.append('upload_ids_json', JSON.stringify(uploadIds));
       if (metadata?.category) formData.append('category', metadata.category);
       if (metadata?.color) formData.append('color', metadata.color);
       if (metadata?.season) formData.append('season', metadata.season);
@@ -1247,7 +1309,7 @@ export const api = {
     },
 
     async getAttributes(itemId: string): Promise<any> {
-      return request<any>('/clothing/' + itemId + '/attributes');
+      return request<any>('/clothing/' + itemId + '/attributes', { bypassCache: true });
     },
 
     async updateAttributes(itemId: string, updates: Record<string, any>): Promise<any> {
@@ -1265,9 +1327,15 @@ export const api = {
     },
 
     async reanalyze(itemId: string): Promise<any> {
-      return request<any>('/clothing/' + itemId + '/reanalyze', {
+      const res = await request<any>('/clothing/' + itemId + '/reanalyze', {
         method: 'POST',
       });
+      apiCache.invalidate('clothing');
+      apiCache.invalidate('wardrobe');
+      apiCache.invalidate('recommendations');
+      apiCache.invalidate('planner');
+      apiCache.invalidate('gap-analysis');
+      return res;
     },
 
     async getAttributeOptions(): Promise<Record<string, string[]>> {
@@ -1276,7 +1344,15 @@ export const api = {
 
     async getPendingReview(): Promise<ClothingItem[]> {
       const items = await request<any[]>('/clothing/pending-review', { cacheTTL: 5000 });
-      return items.map((item) => ({
+      return items.map((item) => {
+        if (item.media_asset_id && item.signed_image_url) {
+          registerSignedUrl(item.media_asset_id, item.signed_image_url, item.signed_url_expires_at);
+        }
+        const preferredRaw =
+          (item.is_processed_available && item.processing_status !== 'rejected_original_kept')
+            ? `/api/v1/clothing/${item.id}/image/processed`
+            : (item.image_url || `/api/v1/clothing/${item.id}/image/original`);
+        return {
         id: String(item.id),
         name: item.name,
         category: item.category,
@@ -1286,11 +1362,9 @@ export const api = {
         style: item.occasion || 'Casual',
         season: item.season || 'All-Season',
         brand: item.brand,
-        image: resolveImageUrl(
-          (item.is_processed_available && item.processing_status !== 'rejected_original_kept')
-            ? `/api/v1/clothing/${item.id}/image/processed`
-            : (item.image_url || `/api/v1/clothing/${item.id}/image/original`)
-        ),
+        image: resolveImageUrl(preferredRaw, item.media_asset_id, item.signed_image_url),
+        mediaAssetId: item.media_asset_id ? String(item.media_asset_id) : undefined,
+        signedImageUrl: item.signed_image_url || undefined,
         material: item.material,
         createdAt: item.created_at || new Date().toISOString(),
         timesWorn: item.wear_count || 0,
@@ -1304,10 +1378,8 @@ export const api = {
         isFinalized: item.is_finalized,
         formality: item.formality,
         verifiedAttributes: item.verified_attributes,
-        preferredImageUrl: (item.is_processed_available && item.processing_status !== 'rejected_original_kept')
-          ? `/api/v1/clothing/${item.id}/image/processed`
-          : (item.image_url || `/api/v1/clothing/${item.id}/image/original`),
-        thumbnailUrl: item.thumbnail_url || (item.id ? `/api/v1/clothing/${item.id}/image/thumbnail` : undefined),
+        preferredImageUrl: preferredRaw,
+        thumbnailUrl: item.thumbnail_url || (item.media_asset_id ? `/api/v1/media/${item.media_asset_id}` : (item.id ? `/api/v1/clothing/${item.id}/image/thumbnail` : undefined)),
         sleeveType: item.sleeve_type,
         neckline: item.neckline,
         categoryGroup: item.category_group,
@@ -1329,7 +1401,13 @@ export const api = {
         wash_days_override: item.wash_days_override,
         trackLaundry: item.track_laundry !== false,
         track_laundry: item.track_laundry !== false,
-      }));
+        suitableOccasions: item.suitable_occasions || [],
+        suitable_occasions: item.suitable_occasions || [],
+        suitabilityStatus: item.suitability_status,
+        occasionSuitability: item.occasion_suitability,
+        provenance: item.provenance || {},
+      };
+      });
     },
 
     async bulkFinalize(itemIds: string[]): Promise<{ finalizedCount: number; message: string }> {
@@ -1443,110 +1521,25 @@ export const api = {
 
   // --- 24-HOUR OUTFIT MOMENTS ---
   moments: {
-    async listFeed(
-      limit: number = 30,
-      offset: number = 0,
-      includeSeen: boolean = true,
-    ): Promise<OutfitMoment[]> {
-      const items = await request<any[]>(
-        `/moments/feed?limit=${limit}&offset=${offset}&include_seen=${includeSeen}`,
-        { cacheTTL: 10000 },
-      );
-      return items.map((m) => ({
-        id: String(m.id),
-        user: {
-          id: String(m.user?.id || ''),
-          name: m.user?.name || 'User',
-          username: m.user?.username || 'user',
-          avatar: resolveImageUrl(m.user?.avatar) || '',
-          isVerified: m.user?.is_verified,
-        },
-        imageUrl: resolveImageUrl(m.image_url),
-        caption: m.caption,
-        occasion: m.occasion || 'Casual Daily',
-        tags: m.tags || [],
-        createdAt: m.created_at,
-        expiresAt: m.expires_at,
-        timeRemainingSeconds: m.time_remaining_seconds || 0,
-        likesCount: m.likes_count || 0,
-        isLiked: m.is_liked || false,
-        poll: m.poll ? mapPoll(m.poll) : undefined,
-      }));
-    },
-
-    async listMine(): Promise<OutfitMoment[]> {
-      const items = await request<any[]>('/moments/me', { cacheTTL: 15000 });
-      return items.map((m) => ({
-        id: String(m.id),
-        user: {
-          id: String(m.user?.id || ''),
-          name: m.user?.name || 'User',
-          username: m.user?.username || 'user',
-          avatar: resolveImageUrl(m.user?.avatar) || '',
-          isVerified: m.user?.is_verified,
-        },
-        imageUrl: resolveImageUrl(m.image_url),
-        caption: m.caption,
-        occasion: m.occasion || 'Casual Daily',
-        tags: m.tags || [],
-        createdAt: m.created_at,
-        expiresAt: m.expires_at,
-        timeRemainingSeconds: m.time_remaining_seconds || 0,
-        likesCount: m.likes_count || 0,
-        isLiked: m.is_liked || false,
-        poll: m.poll ? mapPoll(m.poll) : undefined,
-      }));
-    },
-
-    async listByUser(userId: string): Promise<OutfitMoment[]> {
-      const items = await request<any[]>(`/moments/user/${userId}`, { cacheTTL: 15000 });
-      return items.map((m) => ({
-        id: String(m.id),
-        user: {
-          id: String(m.user?.id || ''),
-          name: m.user?.name || 'User',
-          username: m.user?.username || 'user',
-          avatar: resolveImageUrl(m.user?.avatar) || '',
-          isVerified: m.user?.is_verified,
-        },
-        imageUrl: resolveImageUrl(m.image_url),
-        caption: m.caption,
-        occasion: m.occasion || 'Casual Daily',
-        tags: m.tags || [],
-        createdAt: m.created_at,
-        expiresAt: m.expires_at,
-        timeRemainingSeconds: m.time_remaining_seconds || 0,
-        likesCount: m.likes_count || 0,
-        isLiked: m.is_liked || false,
-        poll: m.poll ? mapPoll(m.poll) : undefined,
-      }));
-    },
-
-    async upload(formData: FormData): Promise<OutfitMoment> {
-      apiCache.invalidate('moment');
-      const fileCandidate = formData.get('file') || formData.get('image');
-      if (fileCandidate instanceof File) {
-        const prepared = await compressImageIfRequired(fileCandidate);
-        if (formData.has('file')) {
-          formData.set('file', prepared);
-        } else if (formData.has('image')) {
-          formData.set('image', prepared);
-        }
+    _mapMoment(m: any): OutfitMoment {
+      if (m.media_asset_id && m.signed_image_url) {
+        registerSignedUrl(m.media_asset_id, m.signed_image_url, m.signed_url_expires_at);
       }
-      const m = await request<any>('/moments/upload', {
-        method: 'POST',
-        body: formData,
-      });
+      if (m.user?.avatar_media_id && m.user?.avatar_signed_url) {
+        registerSignedUrl(m.user.avatar_media_id, m.user.avatar_signed_url);
+      }
       return {
         id: String(m.id),
         user: {
           id: String(m.user?.id || ''),
           name: m.user?.name || 'User',
           username: m.user?.username || 'user',
-          avatar: resolveImageUrl(m.user?.avatar) || '',
+          avatar: resolveImageUrl(m.user?.avatar, m.user?.avatar_media_id, m.user?.avatar_signed_url) || '',
           isVerified: m.user?.is_verified,
         },
-        imageUrl: resolveImageUrl(m.image_url),
+        imageUrl: resolveImageUrl(m.image_url, m.media_asset_id, m.signed_image_url),
+        mediaAssetId: m.media_asset_id ? String(m.media_asset_id) : undefined,
+        signedImageUrl: m.signed_image_url || undefined,
         caption: m.caption,
         occasion: m.occasion || 'Casual Daily',
         tags: m.tags || [],
@@ -1557,6 +1550,52 @@ export const api = {
         isLiked: m.is_liked || false,
         poll: m.poll ? mapPoll(m.poll) : undefined,
       };
+    },
+
+    async listFeed(
+      limit: number = 30,
+      offset: number = 0,
+      includeSeen: boolean = true,
+    ): Promise<OutfitMoment[]> {
+      const items = await request<any[]>(
+        `/moments/feed?limit=${limit}&offset=${offset}&include_seen=${includeSeen}`,
+        { cacheTTL: 10000 },
+      );
+      return items.map((m) => api.moments._mapMoment(m));
+    },
+
+    async listMine(): Promise<OutfitMoment[]> {
+      const items = await request<any[]>('/moments/me', { cacheTTL: 15000 });
+      return items.map((m) => api.moments._mapMoment(m));
+    },
+
+    async listByUser(userId: string): Promise<OutfitMoment[]> {
+      const items = await request<any[]>(`/moments/user/${userId}`, { cacheTTL: 15000 });
+      return items.map((m) => api.moments._mapMoment(m));
+    },
+
+    async upload(formData: FormData): Promise<OutfitMoment> {
+      apiCache.invalidate('moment');
+      const fileCandidate = formData.get('file') || formData.get('image');
+      if (fileCandidate instanceof File && !fileCandidate.type.startsWith('video/')) {
+        const existingUploadId = formData.get('upload_id') as string | null;
+        const prepared = await prepareImageForUpload(fileCandidate, {
+          uploadId: existingUploadId || undefined,
+        });
+        if (formData.has('file')) {
+          formData.set('file', prepared.file);
+        } else if (formData.has('image')) {
+          formData.set('image', prepared.file);
+        }
+        if (!existingUploadId) {
+          formData.set('upload_id', prepared.uploadId);
+        }
+      }
+      const m = await request<any>('/moments/upload', {
+        method: 'POST',
+        body: formData,
+      });
+      return api.moments._mapMoment(m);
     },
 
     async create(data: {
@@ -1571,49 +1610,12 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(data),
       });
-      return {
-        id: String(m.id),
-        user: {
-          id: String(m.user?.id || ''),
-          name: m.user?.name || 'User',
-          username: m.user?.username || 'user',
-          avatar: resolveImageUrl(m.user?.avatar) || '',
-          isVerified: m.user?.is_verified,
-        },
-        imageUrl: resolveImageUrl(m.image_url),
-        caption: m.caption,
-        occasion: m.occasion || 'Casual Daily',
-        tags: m.tags || [],
-        createdAt: m.created_at,
-        expiresAt: m.expires_at,
-        timeRemainingSeconds: m.time_remaining_seconds || 0,
-        likesCount: m.likes_count || 0,
-        isLiked: m.is_liked || false,
-        poll: m.poll ? mapPoll(m.poll) : undefined,
-      };
+      return api.moments._mapMoment(m);
     },
 
     async get(id: string): Promise<OutfitMoment> {
       const m = await request<any>(`/moments/${id}`, { cacheTTL: 30000 });
-      return {
-        id: String(m.id),
-        user: {
-          id: String(m.user?.id || ''),
-          name: m.user?.name || 'User',
-          username: m.user?.username || 'user',
-          avatar: resolveImageUrl(m.user?.avatar) || '',
-          isVerified: m.user?.is_verified,
-        },
-        imageUrl: resolveImageUrl(m.image_url),
-        caption: m.caption,
-        occasion: m.occasion || 'Casual Daily',
-        tags: m.tags || [],
-        createdAt: m.created_at,
-        expiresAt: m.expires_at,
-        timeRemainingSeconds: m.time_remaining_seconds || 0,
-        likesCount: m.likes_count || 0,
-        isLiked: m.is_liked || false,
-      };
+      return api.moments._mapMoment(m);
     },
 
     async delete(id: string): Promise<void> {
@@ -1694,11 +1696,25 @@ export const api = {
 
   // --- MEDIA STORAGE & OPTIMIZATION ---
   media: {
-    async upload(file: File): Promise<{ image_url: string; thumbnail_url: string }> {
-      const preparedFile = await compressImageIfRequired(file);
+    async upload(
+      file: File,
+      options?: { assetType?: 'post' | 'moment' | 'wardrobe' | 'profile' | 'media'; uploadId?: string }
+    ): Promise<{
+      media_id: string;
+      image_url: string;
+      thumbnail_url: string;
+      signed_url: string;
+      expires_in: number;
+      expires_at: string;
+      file_size: number;
+      original_size?: number;
+    }> {
+      const prepared = await prepareImageForUpload(file, { uploadId: options?.uploadId });
       const apiBase = getApiBaseUrl();
       const formData = new FormData();
-      formData.append('file', preparedFile);
+      formData.append('file', prepared.file);
+      formData.append('asset_type', options?.assetType || 'media');
+      formData.append('upload_id', prepared.uploadId);
       const headers: Record<string, string> = {};
       const token = tokenStorage.get();
       if (token) {
@@ -1720,14 +1736,40 @@ export const api = {
           throw new ApiError(res.status, detail);
         }
         const data = await res.json();
+        if (data.media_id && data.signed_url) {
+          registerSignedUrl(data.media_id, data.signed_url, data.expires_at || data.expires_in);
+        }
         return {
-          image_url: resolveImageUrl(data.image_url),
-          thumbnail_url: resolveImageUrl(data.thumbnail_url),
+          media_id: String(data.media_id),
+          image_url: data.image_url,
+          thumbnail_url: data.thumbnail_url,
+          signed_url: data.signed_url,
+          expires_in: data.expires_in,
+          expires_at: data.expires_at,
+          file_size: data.file_size,
+          original_size: data.original_size,
         };
       } catch (err: any) {
         if (err instanceof ApiError) throw err;
         throw new ApiError(0, `Image upload failed: ${err.message || 'Network error'}`);
       }
+    },
+
+    async getSignedUrl(mediaId: string): Promise<{ signed_url: string; expires_in: number; expires_at: string }> {
+      return request<any>(`/media/${mediaId}/signed-url`, { bypassCache: true });
+    },
+
+    async getSignedUrls(mediaIds: string[]): Promise<Record<string, { signed_url: string; expires_in: number; expires_at: string }>> {
+      const res = await request<any>('/media/signed-urls', {
+        method: 'POST',
+        body: JSON.stringify({ media_ids: mediaIds }),
+        bypassCache: true,
+      });
+      return res?.urls || {};
+    },
+
+    async delete(mediaId: string): Promise<void> {
+      await request<void>(`/media/${mediaId}`, { method: 'DELETE' });
     },
   },
 
@@ -1928,14 +1970,29 @@ export const api = {
       };
     },
 
-    async uploadAvatar(file: File): Promise<{ success: boolean; avatar_url: string; message: string }> {
-      const preparedFile = await compressImageIfRequired(file, { maxDimension: 1024 });
+    async uploadAvatar(
+      file: File,
+      uploadId?: string
+    ): Promise<{ success: boolean; avatar_url: string; media_id?: string; signed_url?: string; message: string }> {
+      const prepared = await prepareImageForUpload(file, { maxDimension: 512, uploadId });
       const formData = new FormData();
-      formData.append('file', preparedFile);
-      return request<{ success: boolean; avatar_url: string; message: string }>('/users/me/avatar', {
+      formData.append('file', prepared.file);
+      formData.append('upload_id', prepared.uploadId);
+      const res = await request<{
+        success: boolean;
+        avatar_url: string;
+        media_id?: string;
+        signed_url?: string;
+        expires_at?: string;
+        message: string;
+      }>('/users/me/avatar', {
         method: 'POST',
         body: formData,
       });
+      if (res.media_id && res.signed_url) {
+        registerSignedUrl(res.media_id, res.signed_url, res.expires_at);
+      }
+      return res;
     },
 
     async removeAvatar(): Promise<{ success: boolean; avatar_url: null; message: string }> {
@@ -2158,6 +2215,95 @@ export const api = {
         }),
       });
       return (rawList || []).map(mapApiRecommendation);
+    },
+
+    async generateAsync(params: {
+      calendarEventId?: string;
+      recommendationMode?: 'calendar' | 'occasion' | 'general';
+      occasion?: string;
+      customOccasion?: string;
+      targetDate?: string;
+      targetTime?: string;
+      locationContext?: string;
+      dressCode?: string;
+      weatherPreference?: 'automatic' | 'ignore';
+      additionalContext?: string;
+      excludedItemIds?: string[];
+      preferredItemIds?: string[];
+      outfitPreference?: string;
+      formality?: number;
+      preferredColors?: string[];
+      avoidedColors?: string[];
+      specificClothingId?: string;
+      city?: string;
+      latitude?: number;
+      longitude?: number;
+      limit?: number;
+      forceRegenerate?: boolean;
+      includeLuxury?: boolean;
+      attendeeRole?: string;
+      wardrobeGroup?: string;
+    }): Promise<Recommendation[]> {
+      const q = new URLSearchParams();
+      if (params.city) q.set('city', params.city);
+      if (params.latitude !== undefined && params.latitude !== null) q.set('latitude', String(params.latitude));
+      if (params.longitude !== undefined && params.longitude !== null) q.set('longitude', String(params.longitude));
+      if (params.limit !== undefined && params.limit !== null) q.set('limit', String(params.limit));
+
+      const queryStr = q.toString() ? `?${q.toString()}` : '';
+      const dispatchRes = await request<any>(`/recommendations/generate-async${queryStr}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          recommendation_mode: params.recommendationMode || (params.calendarEventId ? 'calendar' : 'general'),
+          calendar_event_id: params.calendarEventId || null,
+          occasion: params.occasion,
+          custom_occasion: params.customOccasion,
+          target_date: params.targetDate,
+          target_time: params.targetTime,
+          location_context: params.locationContext,
+          dress_code: params.dressCode,
+          weather_preference: params.weatherPreference || 'automatic',
+          additional_context: params.additionalContext,
+          excluded_item_ids: params.excludedItemIds || [],
+          preferred_item_ids: params.preferredItemIds || [],
+          outfit_preference: params.outfitPreference || 'any',
+          formality: params.formality,
+          preferred_colors: params.preferredColors || [],
+          avoided_colors: params.avoidedColors || [],
+          specific_clothing_id: params.specificClothingId,
+          include_luxury: params.includeLuxury || false,
+          attendee_role: params.attendeeRole || null,
+          wardrobe_group: params.wardrobeGroup || null,
+          limit: params.limit !== undefined ? params.limit : 1,
+          force_regenerate: params.forceRegenerate || false,
+        }),
+      });
+
+      if (dispatchRes?.status === 'completed' && dispatchRes?.recommendation) {
+        return [mapApiRecommendation(dispatchRes.recommendation)];
+      }
+
+      const jobId = dispatchRes?.job_id;
+      if (!jobId) {
+        return this.generate(params);
+      }
+
+      // Poll async RQ job with bounded attempts and gradual interval
+      for (let attempt = 0; attempt < 30; attempt++) {
+        await new Promise((r) => setTimeout(r, attempt < 6 ? 450 : 900));
+        const jobState = await request<any>(`/recommendations/jobs/${encodeURIComponent(jobId)}`, {
+          bypassCache: true,
+          deduplicate: false,
+        });
+        if (jobState?.status === 'completed' && jobState?.recommendation) {
+          return [mapApiRecommendation(jobState.recommendation)];
+        }
+        if (jobState?.status === 'failed') {
+          throw new Error(jobState?.error_message || 'Recommendation worker job failed.');
+        }
+      }
+
+      throw new Error('Outfit recommendation timed out while waiting for background worker.');
     },
 
     async list(limit: number = 20, offset: number = 0): Promise<Recommendation[]> {
@@ -2532,30 +2678,38 @@ export const api = {
     },
 
     async getGoogleCalendarStatus(): Promise<GoogleCalendarStatus> {
-      return request<GoogleCalendarStatus>('/calendar/google/status');
+      return request<GoogleCalendarStatus>('/calendar/google/status', { bypassCache: true });
     },
 
     async syncGoogleCalendar(pastDays: number = 30, futureDays: number = 90): Promise<GoogleCalendarSyncResult> {
-      return request<GoogleCalendarSyncResult>(`/calendar/google/sync?past_days=${pastDays}&future_days=${futureDays}`, {
+      const res = await request<GoogleCalendarSyncResult>(`/calendar/google/sync?past_days=${pastDays}&future_days=${futureDays}`, {
         method: 'POST',
       });
+      apiCache.invalidate('calendar');
+      apiCache.invalidate('planner');
+      return res;
     },
 
     async getGoogleCalendars(): Promise<GoogleCalendarItem[]> {
-      return request<GoogleCalendarItem[]>('/calendar/google/calendars');
+      return request<GoogleCalendarItem[]>('/calendar/google/calendars', { bypassCache: true });
     },
 
     async updateGoogleCalendars(calendarIds: string[]): Promise<string[]> {
-      return request<string[]>('/calendar/google/calendars', {
+      const res = await request<string[]>('/calendar/google/calendars', {
         method: 'PUT',
         body: JSON.stringify({ calendar_ids: calendarIds }),
       });
+      apiCache.invalidate('calendar');
+      return res;
     },
 
     async disconnectGoogleCalendar(): Promise<{ success: boolean; message: string }> {
-      return request<{ success: boolean; message: string }>('/calendar/google/disconnect', {
+      const res = await request<{ success: boolean; message: string }>('/calendar/google/disconnect', {
         method: 'DELETE',
       });
+      apiCache.invalidate('calendar');
+      apiCache.invalidate('planner');
+      return res;
     },
 
     async updateEventContext(
@@ -2843,8 +2997,11 @@ export const api = {
 
   // --- WEEKLY OUTFIT PLANNER ---
   planner: {
-    async getWeeklyPlan(weekStartDate?: string): Promise<WeeklyPlan | null> {
-      const q = weekStartDate ? `?week_start_date=${weekStartDate}` : '';
+    async getWeeklyPlan(weekStartDate?: string, autoGenerate: boolean = true): Promise<WeeklyPlan | null> {
+      const params = new URLSearchParams();
+      if (weekStartDate) params.set('week_start_date', weekStartDate);
+      if (!autoGenerate) params.set('auto_generate', 'false');
+      const q = params.toString() ? `?${params.toString()}` : '';
       return request<WeeklyPlan | null>(`/planner/weekly${q}`, { cacheTTL: 60000 });
     },
 
@@ -2857,6 +3014,38 @@ export const api = {
           force_regenerate: forceRegenerate,
         }),
       });
+    },
+
+    async generateWeeklyPlanAsync(weekStartDate?: string, forceRegenerate: boolean = false): Promise<WeeklyPlan> {
+      apiCache.invalidate('planner');
+      const dispatchRes = await request<any>('/planner/weekly/generate-async', {
+        method: 'POST',
+        body: JSON.stringify({
+          week_start_date: weekStartDate || null,
+          force_regenerate: forceRegenerate,
+        }),
+      });
+      if (dispatchRes?.status === 'completed' && dispatchRes?.plan) {
+        return dispatchRes.plan as WeeklyPlan;
+      }
+      const jobId = dispatchRes?.job_id;
+      if (!jobId) {
+        return this.generateWeeklyPlan(weekStartDate, forceRegenerate);
+      }
+      for (let attempt = 0; attempt < 40; attempt++) {
+        await new Promise((r) => setTimeout(r, attempt < 5 ? 600 : 1200));
+        const jobState = await request<any>(`/planner/jobs/${encodeURIComponent(jobId)}`, {
+          bypassCache: true,
+          deduplicate: false,
+        });
+        if (jobState?.status === 'completed' && jobState?.plan) {
+          return jobState.plan as WeeklyPlan;
+        }
+        if (jobState?.status === 'failed') {
+          throw new Error(jobState?.error_message || 'Weekly plan generation job failed.');
+        }
+      }
+      throw new Error('Weekly plan generation timed out while waiting for background worker.');
     },
 
     async regenerateDay(planId: string, dayId: string): Promise<WeeklyPlanDay> {
@@ -3000,6 +3189,8 @@ export const api = {
         wardrobe_groups: item.wardrobe_groups || [],
         suitableOccasions: item.suitable_occasions || [],
         suitable_occasions: item.suitable_occasions || [],
+        suitabilityStatus: item.suitability_status,
+        occasionSuitability: item.occasion_suitability,
         purchasePrice: item.purchase_price,
         purchase_price: item.purchase_price,
         purchaseDate: item.purchase_date,

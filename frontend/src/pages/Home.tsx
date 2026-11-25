@@ -63,33 +63,44 @@ export const Home: React.FC = () => {
     day: 'numeric',
   }).format(new Date());
 
-  // Load Home Data (Moments & Daily Fit)
+  const momentsFetchedForUserRef = React.useRef<string | null>(null);
+  const dailyFitInitRef = React.useRef<boolean>(false);
+
+  // Fetch 24-Hour Moments independently from dailyFit so recommendation updates NEVER refetch Home feed
   const loadHomeData = useCallback(async () => {
     try {
       setIsMomentsLoading(true);
-
-      // 1. Fetch 24-Hour Moments: Followed accounts feed + Own moments
       const [feedMoments, mine] = await Promise.all([
         api.moments.listFeed(40, 0, true).catch(() => []),
         api.moments.listMine().catch(() => []),
       ]);
       setFollowingMoments(feedMoments);
       setMyMoments(mine);
-
-      // 2. Load active dailyFit if not yet hydrated
-      if (!dailyFit && wardrobe.length > 0) {
-        await loadActiveDailyFit();
-      }
     } catch (err) {
       console.warn('Home data load error:', err);
     } finally {
       setIsMomentsLoading(false);
     }
-  }, [dailyFit, wardrobe.length, loadActiveDailyFit]);
+  }, []);
 
   useEffect(() => {
+    if (!currentUser?.id) return;
+    if (momentsFetchedForUserRef.current === currentUser.id) return;
+    momentsFetchedForUserRef.current = currentUser.id;
     loadHomeData();
-  }, [loadHomeData]);
+  }, [currentUser?.id, loadHomeData]);
+
+  // Hydrate Daily Fit once when wardrobe is ready and dailyFit isn't loaded yet
+  useEffect(() => {
+    if (!currentUser?.id || wardrobe.length === 0) return;
+    if (dailyFit) {
+      dailyFitInitRef.current = true;
+      return;
+    }
+    if (dailyFitInitRef.current) return;
+    dailyFitInitRef.current = true;
+    loadActiveDailyFit();
+  }, [currentUser?.id, wardrobe.length, dailyFit, loadActiveDailyFit]);
 
   // Handle Regenerate
   const handleRegenerate = async () => {

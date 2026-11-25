@@ -33,7 +33,6 @@ const WardrobeGap = lazy(() => import('./pages/WardrobeGap').then((m) => ({ defa
 const WardrobeInsights = lazy(() => import('./pages/WardrobeInsights').then((m) => ({ default: m.WardrobeInsights })));
 const OccasionVault = lazy(() => import('./pages/OccasionVault').then((m) => ({ default: m.OccasionVault })));
 const ModelLearning = lazy(() => import('./pages/ModelLearning').then((m) => ({ default: m.ModelLearning })));
-const Moments = lazy(() => import('./pages/Moments').then((m) => ({ default: m.Moments })));
 const DiscoverPeople = lazy(() => import('./pages/DiscoverPeople').then((m) => ({ default: m.DiscoverPeople })));
 
 // Admin Console Routes (Restricted ML Ops & Governance)
@@ -221,11 +220,7 @@ export const App: React.FC = () => {
                 />
                 <Route
                   path="/moments"
-                  element={
-                    <ProtectedRoute>
-                      <Moments />
-                    </ProtectedRoute>
-                  }
+                  element={<Navigate to="/home" replace />}
                 />
                 <Route
                   path="/wardrobe/vault"

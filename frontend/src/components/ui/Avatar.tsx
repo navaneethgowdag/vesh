@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { cn } from '../../utils/cn';
-import { resolveImageUrl } from '../../utils/imageUrl';
+import { useSignedMediaUrl } from '../../utils/mediaDelivery';
 import { getDefaultAvatar, AvatarStyle } from '../../utils/avatarHelper';
 
 interface AvatarProps {
@@ -31,11 +31,8 @@ export const Avatar: React.FC<AvatarProps> = ({
   gender,
   avatarStyle,
 }) => {
-  const [imageError, setImageError] = useState(false);
-
   const fallbackAvatar = getDefaultAvatar(gender, avatarStyle);
-  const resolvedSrc = resolveImageUrl(src);
-  const imageSrc = !imageError && resolvedSrc ? resolvedSrc : fallbackAvatar;
+  const { src: imageSrc, handleImageError } = useSignedMediaUrl(src, fallbackAvatar);
 
   return (
     <div className={cn('relative inline-block flex-shrink-0', className)}>
@@ -46,9 +43,9 @@ export const Avatar: React.FC<AvatarProps> = ({
         )}
       >
         <img
-          src={imageSrc}
+          src={imageSrc || fallbackAvatar}
           alt={alt}
-          onError={() => setImageError(true)}
+          onError={handleImageError}
           className="w-full h-full object-cover"
           loading="lazy"
         />

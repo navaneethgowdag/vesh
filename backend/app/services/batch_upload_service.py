@@ -165,7 +165,11 @@ class BatchUploadService:
                 "stage": stage,
                 "has_processed": is_item_done or has_proc,
                 "review_required": review_req,
-                "original_image_url": f"/api/v1/clothing/{cid}/image/original",
+                "original_image_url": (
+                    f"/api/v1/media/{clothing.media_asset_id}"
+                    if (clothing and clothing.media_asset_id)
+                    else f"/api/v1/clothing/{cid}/image/original"
+                ),
                 "processed_image_url": f"/api/v1/clothing/{cid}/image/processed" if has_proc else None,
                 "error": error_msg,
                 "duration_seconds": duration,

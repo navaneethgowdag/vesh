@@ -293,6 +293,79 @@ export const OCCASION_BY_ID = new Map<string, OccasionItem>(
   ALL_CANONICAL_OCCASIONS.map((occ) => [occ.id, occ])
 );
 
+// Canonical backend taxonomy ID aliases matching backend/app/core/taxonomy.py
+export const LEGACY_TO_CANONICAL_OCCASION: Record<string, string> = {
+  casual: 'everyday',
+  'casual daily': 'everyday',
+  daily: 'everyday',
+  work: 'office',
+  'work & office': 'office',
+  workwear: 'office',
+  'smart casual': 'casual_outing',
+  smart_casual: 'casual_outing',
+  date_night: 'date',
+  'date night': 'date',
+  party_night_out: 'party',
+  'party & evening': 'party',
+  'party & night out': 'party',
+  birthday_celebration: 'birthday',
+  'birthday & celebration': 'birthday',
+  gala_black_tie: 'gala',
+  'gala & black tie': 'gala',
+  festival_cultural: 'festival',
+  'festival & cultural': 'festival',
+  ethnic: 'festival',
+  festive: 'festival',
+  gym_workout: 'gym',
+  'gym & active': 'gym',
+  'gym & workout': 'gym',
+  workout: 'gym',
+  travel_airport: 'travel',
+  'travel & airport': 'travel',
+  custom_occasion: 'custom',
+  'custom occasion': 'custom',
+  'solemn & memorial': 'solemn_memorial',
+};
+
+export const CANONICAL_TO_UI_ID: Record<string, string> = {
+  date: 'date_night',
+  party: 'party_night_out',
+  birthday: 'birthday_celebration',
+  gala: 'gala_black_tie',
+  festival: 'festival_cultural',
+  gym: 'gym_workout',
+  travel: 'travel_airport',
+  custom: 'custom_occasion',
+};
+
+export function toCanonicalOccasionId(raw: string): string {
+  const cleaned = (raw || '').trim().toLowerCase();
+  if (!cleaned) return '';
+  if (LEGACY_TO_CANONICAL_OCCASION[cleaned]) {
+    return LEGACY_TO_CANONICAL_OCCASION[cleaned];
+  }
+  const byName = OCCASION_BY_NAME.get(cleaned);
+  if (byName) {
+    return LEGACY_TO_CANONICAL_OCCASION[byName.id] || byName.id;
+  }
+  return cleaned;
+}
+
+export function getOccasionDisplayName(raw: string): string {
+  const cleaned = (raw || '').trim();
+  if (!cleaned) return 'Unclassified';
+  const low = cleaned.toLowerCase();
+  const byId = OCCASION_BY_ID.get(low);
+  if (byId) return byId.name;
+  const uiId = CANONICAL_TO_UI_ID[low];
+  if (uiId && OCCASION_BY_ID.get(uiId)) {
+    return OCCASION_BY_ID.get(uiId)!.name;
+  }
+  const byName = OCCASION_BY_NAME.get(low);
+  if (byName) return byName.name;
+  return cleaned.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 // Wardrobe Collection Groups
 export interface WardrobeGroupOption {
   key: string;

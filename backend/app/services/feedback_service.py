@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
 from app.models.recommendation_feedback import RecommendationFeedback
 from app.repositories.recommendation_repository import RecommendationRepository
+from app.repositories.suggestion_cache_repository import SuggestionCacheRepository
 from app.services.personalization_service import PersonalizationService
 from app.utils.enums import FeedbackAction
 
@@ -63,6 +64,10 @@ class FeedbackService:
                 action=action_clean,
                 reason=effective_reason,
             )
+
+        # 3. Invalidate cached daily cloth suggestion on explicit rejection so regeneration fetches fresh
+        if action_clean == "reject":
+            SuggestionCacheRepository(self.db).invalidate_user_caches(user_id)
 
         return feedback
 

@@ -1,6 +1,7 @@
 from typing import Optional, List, Dict, Any
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form, Response, status
+from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 from app.api.deps import get_db, get_current_user, get_current_user_optional
 from app.schemas.user import (
@@ -56,12 +57,14 @@ def update_profile(
 @router.post("/me/avatar")
 async def upload_profile_photo(
     file: UploadFile = File(...),
+    upload_id: Optional[str] = Form(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
     Direct profile photo upload from user's device.
-    Validates content, normalizes dimensions to 512x512, and stores in PostgreSQL BYTEA.
+    Validates content, crops square (<= 512x512), optimizes strictly below 500 KB,
+    and stores ONCE in Backblaze B2 (`users/{user_id}/profile/{uuid}.webp`).
     """
     if not file.content_type or not file.content_type.startswith("image/"):
         raise HTTPException(
@@ -71,11 +74,21 @@ async def upload_profile_photo(
 
     file_bytes = await file.read()
     image_service = ProfileImageService(db)
-    avatar_url = image_service.store_avatar(current_user.id, file_bytes, file.content_type)
+    res = image_service.store_avatar_with_metadata(
+        current_user.id,
+        file_bytes,
+        file.content_type,
+        upload_id=upload_id,
+    )
 
     return {
         "success": True,
-        "avatar_url": avatar_url,
+        "avatar_url": res["avatar_url"],
+        "media_id": res["media_id"],
+        "signed_url": res["signed_url"],
+        "expires_at": res["expires_at"],
+        "expires_in": res["expires_in"],
+        "file_size": res["file_size"],
         "message": "Profile photo updated successfully.",
     }
 
@@ -103,9 +116,18 @@ def get_my_avatar(
     current_user: User = Depends(get_current_user),
 ):
     """
-    Retrieve current authenticated user's profile image binary stream.
+    Redirect directly to signed Backblaze B2 avatar URL when available (no FastAPI proxying).
+    Falls back to legacy BYTEA for historical accounts.
     """
     image_service = ProfileImageService(db)
+    signed = image_service.get_avatar_signed_delivery(current_user.id, viewer_id=current_user.id)
+    if signed:
+        return RedirectResponse(
+            url=signed["signed_url"],
+            status_code=status.HTTP_307_TEMPORARY_REDIRECT,
+            headers={"Cache-Control": "private, max-age=240"},
+        )
+
     res = image_service.get_avatar(current_user.id)
     if not res:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No uploaded profile image found.")
@@ -121,11 +143,21 @@ def get_my_avatar(
 def get_user_avatar(
     user_id: UUID,
     db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
-    Public profile photo retrieval endpoint for avatars across feed, explore, and comments.
+    Profile photo delivery endpoint redirecting to short-lived signed B2 GET URL.
     """
     image_service = ProfileImageService(db)
+    viewer_id = current_user.id if current_user else None
+    signed = image_service.get_avatar_signed_delivery(user_id, viewer_id=viewer_id)
+    if signed:
+        return RedirectResponse(
+            url=signed["signed_url"],
+            status_code=status.HTTP_307_TEMPORARY_REDIRECT,
+            headers={"Cache-Control": "private, max-age=240"},
+        )
+
     res = image_service.get_avatar(user_id)
     if not res:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile image not found.")

@@ -16,6 +16,8 @@ class WeeklyPlan(Base):
     week_start_date = Column(Date, nullable=False, index=True)
     week_end_date = Column(Date, nullable=False)
     status = Column(String(50), default="active", nullable=False)  # active, completed, archived
+    wardrobe_fingerprint = Column(String(64), nullable=True)
+    weather_city = Column(String(120), nullable=True)
 
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
     updated_at = Column(

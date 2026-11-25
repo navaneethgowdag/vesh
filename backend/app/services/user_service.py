@@ -22,13 +22,29 @@ class UserService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
         return user
 
+    def _attach_signed_avatar(self, result: dict, user: Optional[User] = None) -> dict:
+        """Dynamically attach a short-lived signed avatar URL without caching it in Redis/DB."""
+        avatar_media_id = result.get("avatar_media_id")
+        if user and getattr(user, "avatar_media_id", None):
+            avatar_media_id = user.avatar_media_id
+            result["avatar_media_id"] = avatar_media_id
+        if avatar_media_id:
+            try:
+                from app.services.media_service import MediaService
+                signed = MediaService(self.db).authorize_and_sign_get(avatar_media_id, viewer_id=result.get("id"))
+                result["avatar_signed_url"] = signed["signed_url"]
+                result["avatar_signed_expires_at"] = signed["expires_at"]
+            except Exception:
+                pass
+        return result
+
     def get_by_username(self, username: str, viewer_id: Optional[UUID] = None) -> dict:
         # If unauthenticated viewer, check cache for public profile
         cache_key = cache_service.build_key("users:profile", username) if viewer_id is None else None
         if cache_key:
             cached = cache_service.get(cache_key)
             if cached is not None:
-                return cached
+                return self._attach_signed_avatar(dict(cached))
 
         user = self.user_repo.get_by_username(username)
         if not user:
@@ -82,6 +98,7 @@ class UserService:
             "bio": user.bio or "",
             "avatar_url": user.avatar_url,
             "profile_image_url": user.profile_image_url,
+            "avatar_media_id": getattr(user, "avatar_media_id", None),
             "location": user.location,
             "gender": user.gender,
             "avatar_style": user.avatar_style,
@@ -98,7 +115,7 @@ class UserService:
         }
         if cache_key:
             cache_service.set(cache_key, result, ttl_seconds=TTL_USER_PROFILE)
-        return result
+        return self._attach_signed_avatar(result, user=user)
 
     def update_profile(self, user: User, **kwargs) -> User:
         updated = self.user_repo.update(user, **kwargs)

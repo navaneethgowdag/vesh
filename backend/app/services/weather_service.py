@@ -1,3 +1,4 @@
+import asyncio
 import json
 import time
 import logging
@@ -45,8 +46,10 @@ WMO_WEATHER_CODES = {
 _mem_geo_cache: Dict[str, Tuple[float, float, str, str]] = {}
 _mem_rev_geo_cache: Dict[str, Tuple[str, str]] = {}
 _mem_weather_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
+_mem_stale_weather_cache: Dict[str, Tuple[float, Dict[str, Any]]] = {}
 
 WEATHER_CACHE_TTL = 900       # 15 minutes
+STALE_WEATHER_FALLBACK_TTL = 7200  # 2 hours fallback only if live Open-Meteo fails
 GEO_CACHE_TTL = 86400         # 24 hours
 
 
@@ -81,34 +84,44 @@ class WeatherService:
         if clean_name.lower() in _mem_geo_cache:
             return _mem_geo_cache[clean_name.lower()]
 
-        try:
-            async with httpx.AsyncClient(timeout=5.0) as client:
-                resp = await client.get(
-                    self.geocoding_url,
-                    params={"name": clean_name, "count": 1, "language": "en", "format": "json"},
-                )
-                if resp.status_code == 200:
-                    data = resp.json()
-                    results = data.get("results")
-                    if results and len(results) > 0:
-                        first = results[0]
-                        res = (
-                            float(first["latitude"]),
-                            float(first["longitude"]),
-                            first.get("name", clean_name),
-                            first.get("country_code", first.get("country", "")).upper(),
+        queries_to_try = [clean_name]
+        if "," in clean_name:
+            base_city = clean_name.split(",")[0].strip()
+            if base_city and base_city.lower() != clean_name.lower():
+                queries_to_try.append(base_city)
+
+        headers = {"User-Agent": "TailorBirdApp/1.0 (+https://tailorbird.tech)"}
+        for query_str in queries_to_try:
+            for attempt in range(2):
+                try:
+                    async with httpx.AsyncClient(timeout=8.0, headers=headers) as client:
+                        resp = await client.get(
+                            self.geocoding_url,
+                            params={"name": query_str, "count": 1, "language": "en", "format": "json"},
                         )
-                        # Save to memory
-                        _mem_geo_cache[clean_name.lower()] = res
-                        # Save to Redis
-                        if redis_client is not None:
-                            try:
-                                await redis_client.setex(cache_key, GEO_CACHE_TTL, json.dumps(list(res)))
-                            except Exception:
-                                pass
-                        return res
-        except Exception as e:
-            logger.warning(f"Open-Meteo geocoding error for city '{city}': {e}")
+                        if resp.status_code == 200:
+                            data = resp.json()
+                            results = data.get("results")
+                            if results and len(results) > 0:
+                                first = results[0]
+                                res = (
+                                    float(first["latitude"]),
+                                    float(first["longitude"]),
+                                    first.get("name", query_str),
+                                    first.get("country_code", first.get("country", "")).upper(),
+                                )
+                                _mem_geo_cache[clean_name.lower()] = res
+                                if redis_client is not None:
+                                    try:
+                                        await redis_client.setex(cache_key, GEO_CACHE_TTL, json.dumps(list(res)))
+                                    except Exception:
+                                        pass
+                                return res
+                            break  # Empty result for this query variant; try next variant
+                except Exception as e:
+                    logger.warning(f"Open-Meteo geocoding error for '{query_str}' (attempt {attempt + 1}): {e}")
+                    if attempt == 0:
+                        await asyncio.sleep(0.25)
 
         return None
 
@@ -256,97 +269,126 @@ class WeatherService:
             if time.time() - ts < WEATHER_CACHE_TTL:
                 return dict(cached_data)
 
-        # Query Open-Meteo Forecast API with real coordinates
-        try:
-            async with httpx.AsyncClient(timeout=6.0) as client:
-                params = {
-                    "latitude": lat,
-                    "longitude": lon,
-                    "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m",
-                    "daily": "weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max",
-                    "timezone": "auto",
-                }
-                resp = await client.get(self.forecast_url, params=params)
-                if resp.status_code != 200:
-                    raise HTTPException(
-                        status_code=status.HTTP_502_BAD_GATEWAY,
-                        detail="Open-Meteo weather service is temporarily unavailable.",
+        # Query Open-Meteo Forecast API with real coordinates (with transient retry)
+        last_exc: Optional[Exception] = None
+        for attempt in range(2):
+            try:
+                async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": "TailorBirdApp/1.0"}) as client:
+                    params = {
+                        "latitude": lat,
+                        "longitude": lon,
+                        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m",
+                        "daily": "weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max",
+                        "timezone": "auto",
+                    }
+                    resp = await client.get(self.forecast_url, params=params)
+                    if resp.status_code != 200:
+                        last_exc = HTTPException(
+                            status_code=status.HTTP_502_BAD_GATEWAY,
+                            detail="Open-Meteo weather service is temporarily unavailable.",
+                        )
+                        if attempt == 0:
+                            await asyncio.sleep(0.25)
+                            continue
+                        break
+
+                    data = resp.json()
+                    current = data.get("current", {})
+                    daily = data.get("daily", {})
+
+                    temp = round(float(current.get("temperature_2m", 0.0)), 1)
+                    feels_like = round(float(current.get("apparent_temperature", temp)), 1)
+                    humidity = int(current.get("relative_humidity_2m", 0))
+                    w_code = int(current.get("weather_code", 0))
+                    wind_speed = round(float(current.get("wind_speed_10m", 0.0)), 1)
+                    precipitation = round(float(current.get("precipitation", 0.0)), 2)
+
+                    rain_prob = 0
+                    if daily.get("precipitation_probability_max") and daily["precipitation_probability_max"]:
+                        rain_prob = int(daily["precipitation_probability_max"][0] or 0)
+                    elif precipitation > 0:
+                        rain_prob = min(100, int(precipitation * 30))
+
+                    high_temp = temp
+                    if daily.get("temperature_2m_max") and daily["temperature_2m_max"] and daily["temperature_2m_max"][0] is not None:
+                        high_temp = round(float(daily["temperature_2m_max"][0]), 1)
+
+                    low_temp = temp
+                    if daily.get("temperature_2m_min") and daily["temperature_2m_min"] and daily["temperature_2m_min"][0] is not None:
+                        low_temp = round(float(daily["temperature_2m_min"][0]), 1)
+
+                    uv_index = 0.0
+                    if daily.get("uv_index_max") and daily["uv_index_max"] and daily["uv_index_max"][0] is not None:
+                        uv_index = round(float(daily["uv_index_max"][0]), 1)
+
+                    cond_name, icon_name, default_summary = WMO_WEATHER_CODES.get(
+                        w_code,
+                        ("Partly Cloudy", "cloud-sun", f"Conditions in {resolved_city}."),
                     )
 
-                data = resp.json()
-                current = data.get("current", {})
-                daily = data.get("daily", {})
+                    is_rainy = w_code >= 51 or rain_prob >= 45 or precipitation > 0.2
+                    is_cloudy = w_code in (3, 45, 48)
+                    is_sunny = (w_code == 0 or (w_code in (1, 2) and rain_prob < 35 and uv_index >= 5.0)) and not is_rainy and not is_cloudy
 
-                temp = round(float(current.get("temperature_2m", 0.0)), 1)
-                feels_like = round(float(current.get("apparent_temperature", temp)), 1)
-                humidity = int(current.get("relative_humidity_2m", 0))
-                w_code = int(current.get("weather_code", 0))
-                wind_speed = round(float(current.get("wind_speed_10m", 0.0)), 1)
-                precipitation = round(float(current.get("precipitation", 0.0)), 2)
+                    result = {
+                        "city": resolved_city,
+                        "country": resolved_country,
+                        "temp": temp,
+                        "feels_like": feels_like,
+                        "humidity": humidity,
+                        "weather_condition": cond_name,
+                        "condition": cond_name,
+                        "weather_code": w_code,
+                        "icon": icon_name,
+                        "rain_probability": rain_prob,
+                        "precipitation": precipitation,
+                        "wind_speed": wind_speed,
+                        "uv_index": uv_index,
+                        "high_temp": high_temp,
+                        "low_temp": low_temp,
+                        "latitude": lat,
+                        "longitude": lon,
+                        "is_rainy": is_rainy,
+                        "is_cloudy": is_cloudy,
+                        "is_sunny": is_sunny,
+                        "summary": f"{cond_name} in {resolved_city}. {default_summary}",
+                    }
 
-                rain_prob = 0
-                if daily.get("precipitation_probability_max") and daily["precipitation_probability_max"]:
-                    rain_prob = int(daily["precipitation_probability_max"][0] or 0)
-                elif precipitation > 0:
-                    rain_prob = min(100, int(precipitation * 30))
+                    _mem_weather_cache[mem_key] = (time.time(), result)
+                    _mem_stale_weather_cache[mem_key] = (time.time(), result)
 
-                high_temp = temp
-                if daily.get("temperature_2m_max") and daily["temperature_2m_max"] and daily["temperature_2m_max"][0] is not None:
-                    high_temp = round(float(daily["temperature_2m_max"][0]), 1)
+                    if redis_client is not None:
+                        try:
+                            await redis_client.setex(cache_key, WEATHER_CACHE_TTL, json.dumps(result))
+                        except Exception as set_err:
+                            logger.debug(f"[WeatherService] Redis weather set notice: {set_err}")
 
-                low_temp = temp
-                if daily.get("temperature_2m_min") and daily["temperature_2m_min"] and daily["temperature_2m_min"][0] is not None:
-                    low_temp = round(float(daily["temperature_2m_min"][0]), 1)
+                    return result
 
-                uv_index = 0.0
-                if daily.get("uv_index_max") and daily["uv_index_max"] and daily["uv_index_max"][0] is not None:
-                    uv_index = round(float(daily["uv_index_max"][0]), 1)
+            except HTTPException as he:
+                last_exc = he
+                break
+            except Exception as e:
+                last_exc = e
+                logger.warning(f"Open-Meteo weather query error (attempt {attempt + 1}) for ({lat}, {lon}): {e}")
+                if attempt == 0:
+                    await asyncio.sleep(0.25)
 
-                cond_name, icon_name, default_summary = WMO_WEATHER_CODES.get(
-                    w_code,
-                    ("Partly Cloudy", "cloud-sun", f"Conditions in {resolved_city}."),
-                )
+        # Transient failure recovery: serve recent cached real observation (<= 2h) if available
+        if mem_key in _mem_stale_weather_cache:
+            stale_ts, stale_data = _mem_stale_weather_cache[mem_key]
+            if time.time() - stale_ts < STALE_WEATHER_FALLBACK_TTL:
+                fallback_copy = dict(stale_data)
+                fallback_copy["stale"] = True
+                return fallback_copy
 
-                result = {
-                    "city": resolved_city,
-                    "country": resolved_country,
-                    "temp": temp,
-                    "feels_like": feels_like,
-                    "humidity": humidity,
-                    "weather_condition": cond_name,
-                    "condition": cond_name,
-                    "icon": icon_name,
-                    "rain_probability": rain_prob,
-                    "precipitation": precipitation,
-                    "wind_speed": wind_speed,
-                    "uv_index": uv_index,
-                    "high_temp": high_temp,
-                    "low_temp": low_temp,
-                    "latitude": lat,
-                    "longitude": lon,
-                    "summary": f"{cond_name} in {resolved_city}. {default_summary}",
-                }
-
-                # Save to in-memory cache
-                _mem_weather_cache[mem_key] = (time.time(), result)
-
-                # Save to Redis cache
-                if redis_client is not None:
-                    try:
-                        await redis_client.setex(cache_key, WEATHER_CACHE_TTL, json.dumps(result))
-                    except Exception as set_err:
-                        logger.debug(f"[WeatherService] Redis weather set notice: {set_err}")
-
-                return result
-
-        except HTTPException:
-            raise
-        except Exception as e:
-            logger.error(f"Failed to query Open-Meteo weather API for ({lat}, {lon}): {e}")
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail=f"Live weather data is temporarily unreachable: {str(e)}",
-            )
+        if isinstance(last_exc, HTTPException):
+            raise last_exc
+        logger.error(f"Failed to query Open-Meteo weather API for ({lat}, {lon}): {last_exc}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=f"Live weather data is temporarily unreachable: {str(last_exc)}",
+        )
 
 
 weather_service = WeatherService()

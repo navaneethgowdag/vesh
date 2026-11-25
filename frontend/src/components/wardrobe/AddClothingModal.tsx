@@ -28,6 +28,7 @@ import {
 import { SearchableCombobox } from './SearchableCombobox';
 import defaultClassMappings from '../../data/classMappings.json';
 import { useAsyncLock } from '../../hooks/useAsyncLock';
+import { generateUploadId } from '../../utils/prepareImageForUpload';
 
 interface AddClothingModalProps {
   isOpen: boolean;
@@ -212,9 +213,11 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
       const friendlyName = baseName.replace(/[-_]/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
 
       try {
-        // Direct upload: runs EfficientNet-B0 on original photograph immediately
+        // Direct upload: optimizes < 500 KB before single Backblaze B2 upload and runs EfficientNet-B0
+        const uploadId = generateUploadId();
         const res = await api.clothing.upload(file, {
           name: friendlyName,
+          uploadId,
         });
 
         setActiveItemId(res.itemId);

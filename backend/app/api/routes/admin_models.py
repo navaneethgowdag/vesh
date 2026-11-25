@@ -492,11 +492,11 @@ def list_all_model_versions(
 
     rec_versions = [
         {
-            "id": "rec-baseline-v1-0-0",
-            "version_tag": "v1.0.0",
-            "model_name": "TailorBird Random Forest Regressor",
-            "status": "production" if rec_info["version"] == "v1.0.0" else "archived",
-            "algorithm": "RandomForestRegressor",
+            "id": "rec-outfit-ranker-v1-0-0",
+            "version_tag": rec_info.get("version", "1.0.0"),
+            "model_name": rec_info.get("model_name", "TailorBird Outfit Ranker"),
+            "status": "production" if rec_info.get("is_loaded") else "unavailable",
+            "algorithm": rec_info.get("algorithm", "HistGradientBoostingRegressor"),
             "metrics": rec_info["metrics"],
             "promoted_at": rec_info["promoted_at"],
         }
@@ -506,9 +506,9 @@ def list_all_model_versions(
             rec_versions.append({
                 "id": j["job_id"],
                 "version_tag": j["candidate_version"],
-                "model_name": "TailorBird Random Forest Regressor",
+                "model_name": "TailorBird Outfit Ranker",
                 "status": "production" if rec_info["version"] == j["candidate_version"] else "candidate",
-                "algorithm": "RandomForestRegressor",
+                "algorithm": "HistGradientBoostingRegressor",
                 "metrics": j.get("metrics", {}),
                 "promoted_at": j.get("completed_at"),
             })

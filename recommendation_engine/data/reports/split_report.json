@@ -1,0 +1,39 @@
+{
+  "seed": 20261125,
+  "users": 20000,
+  "counts": {
+    "train": 16000,
+    "validation": 2000,
+    "test": 2000
+  },
+  "user_disjoint": true,
+  "datasets": {
+    "outfit_interactions.csv.gz": {
+      "rows": 200000,
+      "split_rows": {
+        "train": 160390,
+        "validation": 19565,
+        "test": 20045
+      },
+      "unique_users": 17294
+    },
+    "product_interactions.csv.gz": {
+      "rows": 150000,
+      "split_rows": {
+        "train": 120395,
+        "validation": 14690,
+        "test": 14915
+      },
+      "unique_users": 15448
+    },
+    "complement_interactions.csv.gz": {
+      "rows": 150000,
+      "split_rows": {
+        "train": 119845,
+        "validation": 15160,
+        "test": 14995
+      },
+      "unique_users": 15546
+    }
+  }
+}

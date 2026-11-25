@@ -18,6 +18,7 @@ import { CommentModal } from '../social/CommentDrawer';
 import { ShareModal } from '../social/ShareModal';
 import { cn } from '../../utils/cn';
 import { resolveImageUrl, FALLBACK_POST_IMAGE } from '../../utils/imageUrl';
+import { useSignedMediaUrl } from '../../utils/mediaDelivery';
 import { PollWidget } from '../social/PollWidget';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
@@ -40,6 +41,12 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onDelete }) => {
   const navigate = useNavigate();
 
   const [commentModalOpen, setCommentModalOpen] = useState(false);
+  const { src: postImageSrc, handleImageError } = useSignedMediaUrl(
+    post.image,
+    FALLBACK_POST_IMAGE,
+    post.mediaAssetId,
+    post.signedImageUrl
+  );
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const [showTags, setShowTags] = useState(false);
   const [likeBurst, setLikeBurst] = useState(false);
@@ -173,13 +180,9 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onDelete }) => {
             className="relative bg-zinc-100 dark:bg-zinc-950 aspect-[4/5] sm:aspect-[4/4.5] overflow-hidden cursor-pointer select-none group"
           >
             <img
-              src={resolveImageUrl(post.image) || FALLBACK_POST_IMAGE}
+              src={postImageSrc}
               alt={post.caption}
-              onError={(e) => {
-                if (e.currentTarget.src !== FALLBACK_POST_IMAGE) {
-                  e.currentTarget.src = FALLBACK_POST_IMAGE;
-                }
-              }}
+              onError={handleImageError}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.01]"
               loading="lazy"
             />

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trash2, Edit3, Sparkles, Shirt, RotateCcw, Check, Ban } from 'lucide-react';
+import { Trash2, Edit3, Sparkles, Shirt, RotateCcw, Check, Ban, RefreshCw } from 'lucide-react';
 import { ClothingItem } from '../../types';
 import { useApp } from '../../context/AppContext';
-import { resolveImageUrl, FALLBACK_POST_IMAGE } from '../../utils/imageUrl';
+import { FALLBACK_POST_IMAGE } from '../../utils/imageUrl';
+import { useSignedMediaUrl } from '../../utils/mediaDelivery';
 import { useAsyncLock } from '../../hooks/useAsyncLock';
 import { api } from '../../services/api';
+import { getOccasionDisplayName } from '../../constants/occasions';
 
 interface ClothingCardProps {
   item: ClothingItem;
@@ -61,6 +63,28 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
     if (onEdit) onEdit(item);
   };
 
+  const handleReanalyze = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (isActionLoading) return;
+    setIsActionLoading(true);
+    try {
+      await api.clothing.reanalyze(item.id);
+      showToast(`Re-analyzed "${item.name}" with AI model.`, 'success');
+      await refreshData(true);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to re-analyze garment.', 'info');
+    } finally {
+      setIsActionLoading(false);
+    }
+  };
+
+  const { src: cardImageSrc, handleImageError } = useSignedMediaUrl(
+    item.thumbnailUrl || item.preferredImageUrl || item.image,
+    FALLBACK_POST_IMAGE,
+    item.mediaAssetId,
+    item.signedImageUrl
+  );
+
   return (
     <div
       onClick={() => navigate(`/wardrobe/${item.id}`)}
@@ -69,13 +93,9 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
       {/* Garment Image */}
       <div className="relative aspect-[3/4] bg-[#FAF6F0] dark:bg-[#201824] overflow-hidden">
         <img
-          src={resolveImageUrl(item.thumbnailUrl || item.preferredImageUrl || item.image) || FALLBACK_POST_IMAGE}
+          src={cardImageSrc}
           alt={item.name}
-          onError={(e) => {
-            if (e.currentTarget.src !== FALLBACK_POST_IMAGE) {
-              e.currentTarget.src = FALLBACK_POST_IMAGE;
-            }
-          }}
+          onError={handleImageError}
           className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           loading="lazy"
         />
@@ -181,6 +201,15 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
           </div>
 
           <div className="flex gap-1.5 ml-auto">
+            <button
+              onClick={handleReanalyze}
+              disabled={isActionLoading}
+              className="p-2 min-h-[34px] min-w-[34px] flex items-center justify-center bg-[#F3EEE8] dark:bg-[#29202B] text-[#743C49] dark:text-[#D5A6A0] rounded-[2px] hover:bg-white transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
+              title="Re-run AI analysis"
+              aria-label={`Re-run AI analysis for ${item.name}`}
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isActionLoading ? 'animate-spin' : ''}`} />
+            </button>
             {onEdit && (
               <button
                 onClick={handleEdit}
@@ -205,25 +234,30 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
       {/* Info Block */}
       <div className="p-4 flex-1 flex flex-col justify-between">
         <div>
-          <div className="flex items-center justify-between text-[10px] text-[#777078] dark:text-[#D5A6A0] font-medium uppercase tracking-[0.16em] mb-1">
+          <div className="flex items-center justify-between text-[11px] text-[#59554E] dark:text-[#D5A6A0] font-sans font-semibold uppercase tracking-[0.08em] mb-1">
             <span>{item.category}</span>
             {item.brand && <span className="text-[#29202B] dark:text-[#F3EEE8] font-semibold">{item.brand}</span>}
           </div>
 
-          <h3 className="font-serif text-base font-normal text-[#29202B] dark:text-[#F3EEE8] line-clamp-1 group-hover:text-[#743C49] dark:group-hover:text-[#D5A6A0] transition-colors">
+          <h3 className="type-card-title font-serif text-[#29202B] dark:text-[#F3EEE8] line-clamp-1 group-hover:text-[#743C49] dark:group-hover:text-[#D5A6A0] transition-colors">
             {item.name}
           </h3>
 
-          <p className="text-xs text-[#777078] dark:text-[#B49B82] mt-1 font-sans">
-            {item.style} · {item.color}
+          <p className="type-caption text-[#59554E] dark:text-[#B49B82] mt-1">
+            {item.suitableOccasions && item.suitableOccasions.length > 0
+              ? item.suitableOccasions.slice(0, 2).map(getOccasionDisplayName).join(' · ')
+              : item.style && String(item.style) !== 'Unclassified'
+                ? getOccasionDisplayName(String(item.style))
+                : 'Occasion Pending'}{' '}
+            · {item.color}
           </p>
         </div>
 
-        <div className="pt-3 mt-3 border-t border-[#DCD4CC] dark:border-[#392F3E] flex items-center justify-between text-xs text-[#777078] dark:text-[#B49B82]">
-          <span className="bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] px-2 py-0.5 rounded-[2px] text-[#29202B] dark:text-[#F3EEE8] font-medium text-[10px] uppercase tracking-[0.08em]">
+        <div className="pt-3 mt-3 border-t border-[#DCD4CC] dark:border-[#392F3E] flex items-center justify-between text-xs text-[#59554E] dark:text-[#B49B82]">
+          <span className="bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] px-2 py-0.5 rounded-[2px] text-[#29202B] dark:text-[#F3EEE8] font-sans font-medium text-[11px] uppercase tracking-[0.06em]">
             {item.season}
           </span>
-          <span className="text-[#29202B] dark:text-[#F3EEE8] font-medium text-xs group-hover:text-[#743C49] dark:group-hover:text-[#D5A6A0] transition-colors flex items-center gap-1">
+          <span className="text-[#29202B] dark:text-[#F3EEE8] font-sans font-medium text-xs group-hover:text-[#743C49] dark:group-hover:text-[#D5A6A0] transition-colors flex items-center gap-1">
             View piece &rarr;
           </span>
         </div>

@@ -119,6 +119,9 @@ class UserBase(BaseModel):
     bio: Optional[str] = None
     avatar_url: Optional[str] = None
     profile_image_url: Optional[str] = None
+    avatar_media_id: Optional[UUID] = None
+    avatar_signed_url: Optional[str] = None
+    avatar_signed_expires_at: Optional[datetime] = None
     location: Optional[str] = None
 
 
@@ -129,6 +132,9 @@ class UserUpdate(BaseModel):
     bio: Optional[str] = None
     avatar_url: Optional[str] = None
     profile_image_url: Optional[str] = None
+    avatar_media_id: Optional[UUID] = None
+    avatar_signed_url: Optional[str] = None
+    avatar_signed_expires_at: Optional[datetime] = None
     location: Optional[str] = None
     gender: Optional[str] = None
     age_range: Optional[str] = None

@@ -76,10 +76,23 @@ export const WeeklyPlanner: React.FC = () => {
       endD.setDate(endD.getDate() + 6);
       const weekEnd = endD.toISOString().split('T')[0];
 
-      const [planData, eventsData] = await Promise.all([
-        api.planner.getWeeklyPlan(weekStart).catch(() => null),
+      const [existingPlanData, eventsData] = await Promise.all([
+        api.planner.getWeeklyPlan(weekStart, false).catch(() => null),
         api.calendar.listEvents(weekStart, weekEnd).catch(() => []),
       ]);
+
+      let planData = existingPlanData;
+      if (!planData || !planData.days || planData.days.length === 0) {
+        // Not in DB weekly table yet -> recommend via async Redis RQ and save to DB
+        setGenerating(true);
+        try {
+          planData = await api.planner.generateWeeklyPlanAsync(weekStart, false);
+        } catch {
+          planData = null;
+        } finally {
+          setGenerating(false);
+        }
+      }
 
       setPlan(planData);
       setCalendarEvents(eventsData || []);
@@ -124,11 +137,11 @@ export const WeeklyPlanner: React.FC = () => {
     }
   };
 
-  // Generate / Regenerate Week
+  // Generate / Regenerate Week (async Redis RQ when generating; DB-cached otherwise)
   const handleGeneratePlan = async (force: boolean = false) => {
     setGenerating(true);
     try {
-      const data = await api.planner.generateWeeklyPlan(currentWeekStart, force);
+      const data = await api.planner.generateWeeklyPlanAsync(currentWeekStart, force);
       setPlan(data);
       showToast(force ? 'Weekly schedule regenerated!' : '7-day ensemble plan ready!', 'success');
     } catch (err: any) {

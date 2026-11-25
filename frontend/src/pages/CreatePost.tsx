@@ -115,9 +115,10 @@ export const CreatePost: React.FC = () => {
     const instantLocalUrl = URL.createObjectURL(file);
     setImage(instantLocalUrl);
 
-    // Client-side adaptive optimization
+    // Client-side adaptive < 500 KB optimization
     setIsCompressingImage(true);
     let fileToUpload: File = file;
+    let uploadIdForFile: string | undefined = undefined;
     let originalBytes = file.size;
     let optimizedBytes = file.size;
     let savedPercent = 0;
@@ -127,6 +128,7 @@ export const CreatePost: React.FC = () => {
       const preset = publishType === 'moment' ? 'moment' : 'feed';
       const result = await optimizeImage(file, { preset });
       fileToUpload = result.optimizedFile;
+      uploadIdForFile = result.uploadId;
       originalBytes = result.originalSize;
       optimizedBytes = result.optimizedSize;
       savedPercent = Math.round(result.compressionRatio * 100);
@@ -146,21 +148,26 @@ export const CreatePost: React.FC = () => {
         savedPercent,
         compressionDurationMs: compressionTime,
       });
-    } catch (optErr) {
-      console.warn('[CreatePost] Client-side optimization fallback to original:', optErr);
+    } catch (optErr: any) {
+      setIsCompressingImage(false);
+      showToast(optErr?.message || 'Image could not be optimized below 500 KB.', 'info');
+      return;
     } finally {
       setIsCompressingImage(false);
     }
 
-    // Upload optimized asset
+    // Upload single optimized asset (< 500 KB) to Backblaze B2
     setIsUploadingImage(true);
     const uploadTimerKey = `upload_${Date.now()}`;
     perfMonitor.startTimer(uploadTimerKey);
 
     try {
-      const uploaded = await api.media.upload(fileToUpload);
+      const uploaded = await api.media.upload(fileToUpload, {
+        assetType: publishType === 'moment' ? 'moment' : 'post',
+        uploadId: uploadIdForFile,
+      });
       setImage(uploaded.image_url);
-      const uploadElapsed = perfMonitor.stopTimer(uploadTimerKey);
+      perfMonitor.stopTimer(uploadTimerKey);
 
       if (savedPercent > 0) {
         showToast(
@@ -170,9 +177,8 @@ export const CreatePost: React.FC = () => {
       } else {
         showToast('Image uploaded successfully', 'success');
       }
-    } catch {
-      // Keep local preview if offline/fallback
-      showToast('Image saved locally (offline preview)', 'info');
+    } catch (uploadErr: any) {
+      showToast(uploadErr?.message || 'Failed to upload image to storage.', 'info');
     } finally {
       setIsUploadingImage(false);
     }

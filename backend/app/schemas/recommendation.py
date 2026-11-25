@@ -33,6 +33,15 @@ class RecommendationResponse(BaseModel):
     can_wear: bool = True
     filter_counts: Optional[Dict[str, Any]] = None
 
+    # Expanded Daily Suggestions Sections
+    complements: List[Dict[str, Any]] = Field(default_factory=list)
+    weather_suggestions: List[Dict[str, Any]] = Field(default_factory=list)
+    wardrobe_gaps: List[Dict[str, Any]] = Field(default_factory=list)
+    discover_products: List[Dict[str, Any]] = Field(default_factory=list)
+    product_discovery_status: Optional[Dict[str, Any]] = None
+    weather_status: Optional[Dict[str, Any]] = None
+    model_diagnostics: Optional[Dict[str, Any]] = None
+
     model_config = {"from_attributes": True}
 
 

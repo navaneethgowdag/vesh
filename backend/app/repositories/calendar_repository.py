@@ -9,6 +9,7 @@ from app.models.calendar_event import CalendarEvent
 from app.models.outfit import Outfit
 from app.models.wear_history import WearHistory
 from app.models.learned_preference import LearnedPreference
+from app.repositories.suggestion_cache_repository import get_known_tables
 
 
 def _wh_to_calendar_event(wh: WearHistory) -> CalendarEvent:
@@ -73,8 +74,7 @@ class CalendarRepository:
 
     def _check_table_exists(self) -> bool:
         try:
-            insp = inspect(self.db.bind)
-            return "calendar_events" in insp.get_table_names()
+            return "calendar_events" in get_known_tables(self.db)
         except Exception:
             return False
 

@@ -70,13 +70,14 @@ async def upload_moment(
     tags: Optional[str] = Form(""),
     poll_question: Optional[str] = Form(None),
     poll_options: Optional[str] = Form(None),
+    upload_id: Optional[str] = Form(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """
     Direct multipart/form-data upload for 24-hour outfit moments.
-    Supports images (.jpg, .jpeg, .png, .webp) and short videos (.mp4, .webm, .mov).
-    Avoids Base64 encoding bloat in JSON payloads and stores optimized static assets.
+    Images are optimized strictly below 500 KB and stored ONCE in Backblaze B2;
+    short videos (.mp4/.webm/.mov) fall back cleanly to the video handler.
     """
     if not file or not file.filename:
         raise HTTPException(
@@ -91,22 +92,32 @@ async def upload_moment(
             detail="Uploaded file is empty.",
         )
 
-    try:
-        saved_media = image_service.save_media(
-            media_bytes=media_bytes,
-            filename=file.filename,
-            content_type=file.content_type,
+    ct = (file.content_type or "").lower()
+    fn = (file.filename or "").lower()
+    is_video = ct.startswith("video/") or fn.endswith((".mp4", ".webm", ".mov"))
+
+    media_asset_id = None
+    if is_video:
+        try:
+            saved_media = image_service.save_media(
+                media_bytes=media_bytes,
+                filename=file.filename,
+                content_type=file.content_type,
+            )
+            image_url = saved_media["image_url"]
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    else:
+        from app.services.media_service import MediaService
+        media_svc = MediaService(db)
+        asset, _ = media_svc.upload_optimized_image(
+            user_id=current_user.id,
+            raw_bytes=media_bytes,
+            asset_type="moment",
+            upload_id=upload_id,
         )
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e),
-        )
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Failed to process media file: {e}",
-        )
+        media_asset_id = asset.id
+        image_url = f"/api/v1/media/{asset.id}"
 
     # Process tags
     parsed_tags: List[str] = []
@@ -132,11 +143,12 @@ async def upload_moment(
     service = MomentService(db)
     return service.create_moment(
         user_id=current_user.id,
-        image_url=saved_media["image_url"],
+        image_url=image_url,
         caption=caption or "",
         occasion=occasion or "Casual Daily",
         tags=parsed_tags,
         poll=poll_in,
+        media_asset_id=media_asset_id,
     )
 
 

@@ -11,6 +11,8 @@ class UserSummary(BaseModel):
     username: str
     name: Optional[str] = None
     avatar: Optional[str] = None
+    avatar_media_id: Optional[UUID] = None
+    avatar_signed_url: Optional[str] = None
     is_verified: bool = False
     is_following: bool = False
     is_me: bool = False
@@ -47,6 +49,9 @@ class PostResponse(BaseModel):
     user: UserSummary
     caption: str
     image_url: str
+    media_asset_id: Optional[UUID] = None
+    signed_image_url: Optional[str] = None
+    signed_url_expires_at: Optional[datetime] = None
     location: Optional[str] = None
     occasion: Optional[str] = None
     tags: List[str] = Field(default_factory=list)

@@ -9,13 +9,14 @@ from app.models.weekly_plan import WeeklyPlan, WeeklyPlanDay
 from app.models.outfit import Outfit
 from app.models.clothing import Clothing
 from app.models.learned_preference import LearnedPreference
+from app.repositories.suggestion_cache_repository import get_known_tables
 
 
 class WeeklyPlanRepository:
     """
     Repository for Weekly Plans with dual persistence:
     1. Direct physical PostgreSQL tables (weekly_plans, weekly_plan_days)
-    2. Resilient JSONB fallback via LearnedPreference if physical DDL is restricted.
+    2. Resilient JSONB storage via LearnedPreference if physical DDL is restricted.
     """
 
     def __init__(self, db: Session):
@@ -24,8 +25,7 @@ class WeeklyPlanRepository:
 
     def _check_tables_exist(self) -> bool:
         try:
-            insp = inspect(self.db.bind)
-            table_names = insp.get_table_names()
+            table_names = get_known_tables(self.db)
             return "weekly_plans" in table_names and "weekly_plan_days" in table_names
         except Exception:
             return False
@@ -82,6 +82,8 @@ class WeeklyPlanRepository:
             week_start_date=date.fromisoformat(d["week_start_date"]) if isinstance(d["week_start_date"], str) else d["week_start_date"],
             week_end_date=date.fromisoformat(d["week_end_date"]) if isinstance(d["week_end_date"], str) else d["week_end_date"],
             status=d.get("status", "active"),
+            wardrobe_fingerprint=d.get("wardrobe_fingerprint"),
+            weather_city=d.get("weather_city"),
             created_at=datetime.fromisoformat(d["created_at"]) if isinstance(d.get("created_at"), str) else datetime.now(timezone.utc),
             updated_at=datetime.fromisoformat(d["updated_at"]) if isinstance(d.get("updated_at"), str) else datetime.now(timezone.utc),
         )
@@ -114,6 +116,8 @@ class WeeklyPlanRepository:
             "week_start_date": plan.week_start_date.isoformat(),
             "week_end_date": plan.week_end_date.isoformat(),
             "status": plan.status,
+            "wardrobe_fingerprint": getattr(plan, "wardrobe_fingerprint", None),
+            "weather_city": getattr(plan, "weather_city", None),
             "created_at": plan.created_at.isoformat() if plan.created_at else datetime.now(timezone.utc).isoformat(),
             "updated_at": plan.updated_at.isoformat() if plan.updated_at else datetime.now(timezone.utc).isoformat(),
             "days": [

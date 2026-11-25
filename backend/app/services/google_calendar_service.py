@@ -195,8 +195,8 @@ class GoogleCalendarService:
         if resp.status_code != 200:
             logger.error(f"[GoogleCalendar] Token refresh failed ({resp.status_code}): {resp.text}")
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Google Calendar credentials expired or revoked. Please reconnect your calendar.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Google Calendar token refresh temporarily failed. Your calendar remains linked.",
             )
 
         token_data = resp.json()
@@ -405,8 +405,8 @@ class GoogleCalendarService:
         plain_rt = decrypt_token(conn.encrypted_refresh_token)
         if not plain_rt:
             raise HTTPException(
-                status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Stored calendar encryption credentials are invalid. Please reconnect Google Calendar.",
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Stored calendar credentials could not be decrypted. Please reconnect Google Calendar.",
             )
 
         return await self.refresh_access_token(plain_rt)

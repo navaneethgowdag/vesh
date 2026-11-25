@@ -37,8 +37,16 @@ class AskTailorBirdRequest(BaseModel):
     query: str
 
 
+class StructuredStylistReply(BaseModel):
+    summary: str
+    recommendations: List[str] = Field(default_factory=list)
+    wardrobe_pairings: List[str] = Field(default_factory=list)
+
+
 class AskTailorBirdResponse(BaseModel):
     answer: str
+    structured_reply: Optional[StructuredStylistReply] = None
+    security_blocked: bool = False
     citations: List[str] = Field(default_factory=list)
     suggested_pairings: List[str] = Field(default_factory=list)
     related_gaps: List[str] = Field(default_factory=list)

@@ -1,7 +1,7 @@
 import io
 import base64
 import logging
-from typing import Optional, Tuple
+from typing import Optional, Tuple, Dict, Any
 from uuid import UUID
 from datetime import datetime, timezone
 from PIL import Image
@@ -12,19 +12,21 @@ from fastapi import HTTPException, status
 from app.models.clothing import Clothing
 from app.models.clothing_image import ClothingImage
 from app.models.clothing_analysis import ClothingAnalysis
+from app.models.media_asset import MediaAsset
+from app.services.media_service import MediaService
 
 logger = logging.getLogger(__name__)
 
 
 class ClothingImageService:
     """
-    Dedicated binary image storage service using Neon PostgreSQL LargeBinary (BYTEA).
-    Handles original and processed garment images with ownership enforcement
-    and clean separation between image metadata and binary payloads.
+    Garment image storage service backed by Backblaze B2 (primary) and
+    legacy Neon PostgreSQL BYTEA fallback (read-only compatibility for historical items).
     """
 
-    def __init__(self, db: Session):
+    def __init__(self, db: Session, media_service: Optional[MediaService] = None):
         self.db = db
+        self.media_service = media_service or MediaService(db)
         self._has_table = self._check_table_exists()
 
     def _check_table_exists(self) -> bool:
@@ -43,11 +45,13 @@ class ClothingImageService:
         mime_type: Optional[str] = None,
         width: Optional[int] = None,
         height: Optional[int] = None,
+        upload_id: Optional[str] = None,
         commit: bool = True,
-    ) -> ClothingImage:
+    ) -> MediaAsset:
         """
-        Store image binary payload into PostgreSQL with user ownership verification.
-        When commit=False, performs db.flush() for batch transactional operations.
+        Validate, optimize (< 500 KB), and upload ONCE to Backblaze B2 for `image_type='original'`.
+        Links `clothing.media_asset_id` and sets stable `/api/v1/media/{media_id}` reference.
+        Does NOT store image binaries in PostgreSQL.
         """
         clothing = self.db.query(Clothing).filter(Clothing.id == clothing_id).first()
         if not clothing:
@@ -55,95 +59,27 @@ class ClothingImageService:
         if clothing.user_id != user_id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this clothing item")
 
-        if not mime_type:
-            mime_type = "image/webp" if image_type == "processed" else "image/jpeg"
+        asset, _ = self.media_service.upload_optimized_image(
+            user_id=user_id,
+            raw_bytes=image_bytes,
+            asset_type="wardrobe",
+            upload_id=upload_id,
+            entity_id=clothing_id,
+            commit=False,
+        )
 
-        # Determine dimensions if not provided
-        if width is None or height is None:
-            try:
-                with Image.open(io.BytesIO(image_bytes)) as pil_img:
-                    width, height = pil_img.size
-            except Exception:
-                width, height = 800, 800
+        # Link primary media_asset to Clothing without storing any signed URL
+        if image_type == "original" or not clothing.media_asset_id:
+            clothing.media_asset_id = asset.id
+            clothing.image_url = f"/api/v1/media/{asset.id}"
 
-        file_size = len(image_bytes)
-
-        if self._has_table:
-            # Query existing image record of this type
-            existing = (
-                self.db.query(ClothingImage)
-                .filter(ClothingImage.clothing_id == clothing_id, ClothingImage.image_type == image_type)
-                .first()
-            )
-            if existing:
-                existing.image_data = image_bytes
-                existing.mime_type = mime_type
-                existing.file_size = file_size
-                existing.width = width
-                existing.height = height
-                existing.created_at = datetime.now(timezone.utc)
-                if commit:
-                    self.db.commit()
-                    self.db.refresh(existing)
-                else:
-                    self.db.flush()
-                return existing
-            else:
-                new_img = ClothingImage(
-                    clothing_id=clothing_id,
-                    user_id=user_id,
-                    image_type=image_type,
-                    image_data=image_bytes,
-                    mime_type=mime_type,
-                    file_size=file_size,
-                    width=width,
-                    height=height,
-                )
-                self.db.add(new_img)
-                if commit:
-                    self.db.commit()
-                    self.db.refresh(new_img)
-                else:
-                    self.db.flush()
-                return new_img
+        if commit:
+            self.db.commit()
+            self.db.refresh(asset)
         else:
-            # Fallback persistence for environments with restricted schema permissions
-            analysis = self.db.query(ClothingAnalysis).filter(ClothingAnalysis.clothing_id == clothing_id).first()
-            if not analysis:
-                analysis = ClothingAnalysis(
-                    clothing_id=clothing_id,
-                    detected_category=clothing.category,
-                    feature_vector={},
-                )
-                self.db.add(analysis)
+            self.db.flush()
 
-            feature_dict = dict(analysis.feature_vector) if isinstance(analysis.feature_vector, dict) else {}
-            feature_dict[f"{image_type}_data"] = base64.b64encode(image_bytes).decode("ascii")
-            feature_dict[f"{image_type}_mime"] = mime_type
-            feature_dict[f"{image_type}_size"] = file_size
-            feature_dict[f"{image_type}_width"] = width
-            feature_dict[f"{image_type}_height"] = height
-            if image_type == "processed":
-                feature_dict["has_processed"] = True
-
-            analysis.feature_vector = feature_dict
-            if commit:
-                self.db.commit()
-            else:
-                self.db.flush()
-
-            # Return synthetic ClothingImage instance
-            dummy = ClothingImage(
-                clothing_id=clothing_id,
-                user_id=user_id,
-                image_type=image_type,
-                image_data=image_bytes,
-                mime_type=mime_type,
-                file_size=file_size,
-                width=width,
-                height=height,
-            )
-            return dummy
+        return asset
 
     def get_image(
         self,
@@ -152,8 +88,8 @@ class ClothingImageService:
         image_type: str = "original",
     ) -> Optional[Tuple[bytes, str]]:
         """
-        Retrieve image binary data and MIME type, strictly validating user ownership if user_id is supplied.
-        Returns (image_bytes, mime_type) or raises 404 / 403.
+        Retrieve image bytes for backend processing (e.g., AI classifier / reanalysis / segmentation).
+        Prioritizes Backblaze B2 `media_asset_id`, with read fallback to legacy BYTEA rows.
         """
         clothing = self.db.query(Clothing).filter(Clothing.id == clothing_id).first()
         if not clothing:
@@ -161,6 +97,16 @@ class ClothingImageService:
         if user_id is not None and clothing.user_id != user_id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this clothing item")
 
+        # 1. Primary path: fetch from Backblaze B2 via media_asset_id
+        if clothing.media_asset_id:
+            b2_res = self.media_service.get_object_bytes(
+                media_id=clothing.media_asset_id,
+                user_id=clothing.user_id,
+            )
+            if b2_res:
+                return b2_res
+
+        # 2. Legacy compatibility fallback for historical items stored before B2 migration
         if self._has_table:
             img_record = (
                 self.db.query(ClothingImage)
@@ -179,10 +125,32 @@ class ClothingImageService:
 
         return None
 
+    def get_signed_delivery(
+        self,
+        clothing_id: UUID,
+        user_id: Optional[UUID] = None,
+    ) -> Optional[Dict[str, Any]]:
+        """
+        Generate a short-lived signed GET URL for an owned garment stored in Backblaze B2.
+        """
+        clothing = self.db.query(Clothing).filter(Clothing.id == clothing_id).first()
+        if not clothing:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clothing item not found")
+        if not clothing.media_asset_id:
+            return None
+        return self.media_service.authorize_and_sign_get(
+            media_id=clothing.media_asset_id,
+            viewer_id=user_id,
+        )
+
     def has_image(self, clothing_id: UUID, user_id: UUID, image_type: str = "processed") -> bool:
         """
-        Check if an image of the specified type exists without loading binary payload.
+        Check if a garment image exists without loading binary payloads.
         """
+        clothing = self.db.query(Clothing).filter(Clothing.id == clothing_id).first()
+        if clothing and clothing.user_id == user_id and clothing.media_asset_id and image_type == "original":
+            return True
+
         if self._has_table:
             count = (
                 self.db.query(ClothingImage)
@@ -198,8 +166,16 @@ class ClothingImageService:
 
     def delete_images_for_clothing(self, clothing_id: UUID, user_id: UUID) -> None:
         """
-        Clean up all image binaries associated with a clothing item.
+        Clean up Backblaze B2 media asset and any legacy BYTEA rows for a clothing item.
         """
+        clothing = self.db.query(Clothing).filter(Clothing.id == clothing_id, Clothing.user_id == user_id).first()
+        if clothing and clothing.media_asset_id:
+            try:
+                self.media_service.delete_media_asset(clothing.media_asset_id, user_id)
+            except Exception as err:
+                logger.warning(f"[ClothingImageService] Failed to delete B2 media {clothing.media_asset_id}: {err}")
+            clothing.media_asset_id = None
+
         if self._has_table:
             self.db.query(ClothingImage).filter(
                 ClothingImage.clothing_id == clothing_id,
@@ -214,20 +190,16 @@ class ClothingImageService:
         max_size: Tuple[int, int] = (360, 480),
     ) -> Optional[Tuple[bytes, str]]:
         """
-        Retrieve or generate on demand a fast WebP thumbnail from the processed (preferred)
-        or original image stored in Neon PostgreSQL BYTEA.
-        Stores generated thumbnail derivative in BYTEA with image_type="thumbnail".
+        Legacy helper: for B2-backed garments, callers should use signed delivery directly.
+        Falls back to legacy BYTEA thumbnails when no `media_asset_id` is linked.
         """
-        # 1. Try to fetch existing pre-generated thumbnail
         thumb = self.get_image(clothing_id=clothing_id, user_id=user_id, image_type="thumbnail")
         if thumb:
             return thumb
 
-        # 2. Get base image: prioritize processed (transparent catalog) then original
         base = self.get_image(clothing_id=clothing_id, user_id=user_id, image_type="processed")
         if not base:
             base = self.get_image(clothing_id=clothing_id, user_id=user_id, image_type="original")
-
         if not base:
             return None
 
@@ -238,27 +210,10 @@ class ClothingImageService:
                     img_rgba = pil_img.convert("RGBA")
                 else:
                     img_rgba = pil_img.convert("RGB")
-
                 img_rgba.thumbnail(max_size, Image.Resampling.LANCZOS)
-                
                 out_io = io.BytesIO()
-                img_rgba.save(out_io, format="WEBP", quality=80, method=6)
-                thumb_bytes = out_io.getvalue()
-                mime_type = "image/webp"
-
-                clothing = self.db.query(Clothing).filter(Clothing.id == clothing_id).first()
-                if clothing:
-                    self.store_image(
-                        clothing_id=clothing_id,
-                        user_id=clothing.user_id,
-                        image_bytes=thumb_bytes,
-                        image_type="thumbnail",
-                        mime_type=mime_type,
-                        width=img_rgba.width,
-                        height=img_rgba.height,
-                    )
-
-                return thumb_bytes, mime_type
+                img_rgba.save(out_io, format="WEBP", quality=80, method=4)
+                return out_io.getvalue(), "image/webp"
         except Exception as e:
-            logger.warning(f"[ClothingImageService] Thumbnail generation failed for {clothing_id}: {e}")
+            logger.warning(f"Thumbnail generation failed for clothing {clothing_id}: {e}")
             return base

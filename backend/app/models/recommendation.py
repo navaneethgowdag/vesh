@@ -127,6 +127,62 @@ class Recommendation(Base):
     def filter_counts(self, val):
         self._filter_counts = val
 
+    @property
+    def complements(self):
+        return getattr(self, "_complements", [])
+
+    @complements.setter
+    def complements(self, val):
+        self._complements = val
+
+    @property
+    def weather_suggestions(self):
+        return getattr(self, "_weather_suggestions", [])
+
+    @weather_suggestions.setter
+    def weather_suggestions(self, val):
+        self._weather_suggestions = val
+
+    @property
+    def wardrobe_gaps(self):
+        return getattr(self, "_wardrobe_gaps", [])
+
+    @wardrobe_gaps.setter
+    def wardrobe_gaps(self, val):
+        self._wardrobe_gaps = val
+
+    @property
+    def discover_products(self):
+        return getattr(self, "_discover_products", [])
+
+    @discover_products.setter
+    def discover_products(self, val):
+        self._discover_products = val
+
+    @property
+    def product_discovery_status(self):
+        return getattr(self, "_product_discovery_status", None)
+
+    @product_discovery_status.setter
+    def product_discovery_status(self, val):
+        self._product_discovery_status = val
+
+    @property
+    def weather_status(self):
+        return getattr(self, "_weather_status", None)
+
+    @weather_status.setter
+    def weather_status(self, val):
+        self._weather_status = val
+
+    @property
+    def model_diagnostics(self):
+        return getattr(self, "_model_diagnostics", None)
+
+    @model_diagnostics.setter
+    def model_diagnostics(self, val):
+        self._model_diagnostics = val
+
     # Relationships
     user = relationship("User", back_populates="recommendations")
     outfit = relationship("Outfit", back_populates="recommendations")

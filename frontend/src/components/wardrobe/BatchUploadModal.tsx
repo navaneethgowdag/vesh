@@ -16,6 +16,7 @@ import { Button } from '../ui/Button';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
 import { optimizeImage, formatBytes } from '../../utils/imageOptimizer';
+import { prepareImageForUpload, generateUploadId } from '../../utils/prepareImageForUpload';
 import { useAsyncLock } from '../../hooks/useAsyncLock';
 
 interface BatchUploadModalProps {
@@ -26,6 +27,8 @@ interface BatchUploadModalProps {
 
 interface LocalFilePreview {
   file: File;
+  optimizedFile?: File;
+  uploadId: string;
   previewUrl: string;
   name: string;
   sizeFormatted: string;
@@ -71,7 +74,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
 
   const [selectedFiles, setSelectedFiles] = useState<LocalFilePreview[]>([]);
   const [defaultCategory, setDefaultCategory] = useState<string>('Tops');
-  const [defaultOccasion, setDefaultOccasion] = useState<string>('Casual Daily');
+  const [defaultOccasion, setDefaultOccasion] = useState<string>('');
 
   const [batchId, setBatchId] = useState<string | null>(() => {
     try {
@@ -135,6 +138,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
       const sizeStr = sizeKb > 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
       return {
         file,
+        uploadId: generateUploadId(),
         previewUrl: URL.createObjectURL(file),
         name: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
         sizeFormatted: sizeStr,
@@ -143,16 +147,17 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
 
     setSelectedFiles((prev) => [...prev, ...newPreviews]);
 
-    // Asynchronously compute client-side WebP optimization metrics for previews
-    toAdd.forEach(async (file) => {
+    // Pre-optimize once to < 500 KB using the unified pipeline
+    newPreviews.forEach(async (previewItem) => {
       try {
-        const opt = await optimizeImage(file, { preset: 'thumbnail' });
+        const opt = await prepareImageForUpload(previewItem.file, { uploadId: previewItem.uploadId });
         setSelectedFiles((curr) =>
           curr.map((item) =>
-            item.file === file
+            item.uploadId === previewItem.uploadId
               ? {
                   ...item,
-                  optimizedSizeFormatted: formatBytes(opt.optimizedSize),
+                  optimizedFile: opt.file,
+                  optimizedSizeFormatted: formatBytes(opt.finalSize),
                   savedPercent: Math.round(opt.compressionRatio * 100),
                 }
               : item
@@ -196,10 +201,12 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
       setBatchStatus('uploading');
 
       try {
-        const filesToUpload = selectedFiles.map((s) => s.file);
+        const filesToUpload = selectedFiles.map((s) => s.optimizedFile || s.file);
+        const uploadIds = selectedFiles.map((s) => s.uploadId);
         const res = await api.clothing.batchUpload(filesToUpload, {
           category: defaultCategory,
           occasion: defaultOccasion,
+          uploadIds,
         });
 
         setBatchId(res.batchId);

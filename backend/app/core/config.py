@@ -152,6 +152,7 @@ class Settings(BaseSettings):
     AI_MODEL_PATH: str = "./ai_models"
     FASHION_MODEL_PATH: Optional[str] = None
     ARTIFACTS_DIR: Optional[str] = None
+    RECOMMENDATION_MODEL_DIR: Optional[str] = None
     FASHION_MODEL_DOWNLOAD_URL: Optional[str] = None
     FASHION_MODEL_EXPECTED_SIZE: Optional[int] = None
     FASHION_MODEL_SHA256: Optional[str] = None
@@ -195,6 +196,18 @@ class Settings(BaseSettings):
     SHOPPING_PROVIDER: str = "blocked"  # "blocked" | "serpapi" | "configured"
     SHOPPING_API_KEY: Optional[str] = None
     SHOPPING_API_ENDPOINT: Optional[str] = None
+
+    # Object Storage Configuration (Backblaze B2 S3-Compatible API)
+    STORAGE_PROVIDER: str = "backblaze_b2"
+    B2_ENDPOINT_URL: str = "https://s3.us-east-005.backblazeb2.com"
+    B2_REGION: str = "us-east-005"
+    B2_BUCKET_NAME: str = "tailorbird-media-production"
+    B2_APPLICATION_KEY_ID: str = ""
+    B2_APPLICATION_KEY: str = ""
+    B2_SIGNED_URL_EXPIRY_SECONDS: int = 300
+    B2_UPLOAD_URL_EXPIRY_SECONDS: int = 600
+    MAX_IMAGE_UPLOAD_BYTES: int = 10485760
+    MAX_STORED_IMAGE_BYTES: int = 511999
     
     _cached_resolved_url: Optional[str] = None
 
@@ -236,6 +249,17 @@ class Settings(BaseSettings):
     def is_google_oauth_configured(self) -> bool:
         """True if Google OAuth credentials are provided."""
         return bool(self.GOOGLE_CLIENT_ID and self.GOOGLE_CLIENT_SECRET)
+
+    @property
+    def is_b2_configured(self) -> bool:
+        """True if Backblaze B2 storage is enabled and scoped credentials are present."""
+        return bool(
+            self.STORAGE_PROVIDER == "backblaze_b2"
+            and self.B2_ENDPOINT_URL.strip()
+            and self.B2_BUCKET_NAME.strip()
+            and self.B2_APPLICATION_KEY_ID.strip()
+            and self.B2_APPLICATION_KEY.strip()
+        )
 
     @property
     def redis_connection_url(self) -> str:

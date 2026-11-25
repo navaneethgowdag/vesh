@@ -1,0 +1,70 @@
+{
+  "seed": 20261125,
+  "users": 20000,
+  "article_types_in_source_mapping": 142,
+  "article_types_in_catalogue": 142,
+  "catalogue_products": 2340,
+  "interaction_rows": {
+    "outfit": 200000,
+    "product": 150000,
+    "complement": 150000,
+    "total": 500000
+  },
+  "expected_interaction_rows": 500000,
+  "profile_source_rows": 500,
+  "profile_fields_preserved": [
+    "occupation",
+    "student_campus_dress",
+    "professional_industry",
+    "professional_dress_code",
+    "professional_work_mode",
+    "freelancer_field",
+    "freelancer_meeting_frequency",
+    "general_routine_style",
+    "weekly_routine_profile",
+    "selected_styles",
+    "disliked_styles",
+    "preferred_colors",
+    "disliked_colors",
+    "selected_fits",
+    "comfort_vs_appearance",
+    "simple_vs_experimental",
+    "selected_occasions",
+    "budget_tier",
+    "shopping_philosophy",
+    "preferred_categories",
+    "comfort_priority",
+    "familiar_vs_new",
+    "repeat_frequency",
+    "variety_preference"
+  ],
+  "label_provenance": "Synthetic heuristic targets, not observed customer feedback.",
+  "coverage": {
+    "article_types_in_product_catalogue": 142,
+    "article_types_missing_from_catalogue": [],
+    "article_types_in_product_interactions": 142,
+    "complement_candidate_article_types": 48
+  },
+  "files": {
+    "users.csv.gz": {
+      "bytes": 802938,
+      "sha256": "2a3ef7d3f81238eaade3dce0185a95c75ea2110a3e11aab3c14e573b0fd0bdf6"
+    },
+    "products.csv.gz": {
+      "bytes": 84421,
+      "sha256": "50cba231a83ef74f067f55aa9e4deaafebbe42d6c365caee4fa5db4e7b70f44a"
+    },
+    "outfit_interactions.csv.gz": {
+      "bytes": 32155046,
+      "sha256": "2f63e45cf7cf42f59e5ef703f6610c736f9e69ae08c77024fb4a259e6e5e71f0"
+    },
+    "product_interactions.csv.gz": {
+      "bytes": 17263888,
+      "sha256": "9a7dc7f5313cedbb05a16cc7a8261892b44d28b6f1cdf00c0e84a88139f83f25"
+    },
+    "complement_interactions.csv.gz": {
+      "bytes": 16330863,
+      "sha256": "7ed4f3f05a6f0fee6ca89e747e5493026c436f0d149c07315520df85cebe614f"
+    }
+  }
+}

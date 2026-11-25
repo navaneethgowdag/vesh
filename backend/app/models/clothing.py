@@ -25,6 +25,7 @@ class Clothing(Base):
     season = Column(String(50), default="All-Season", nullable=True)
     occasion = Column(String(50), default="Casual Daily", nullable=True)
     image_url = Column(String(1024), nullable=True)
+    media_asset_id = Column(UUID(as_uuid=True), ForeignKey("media_assets.id", ondelete="SET NULL"), nullable=True, index=True)
     description = Column(Text, nullable=True)
     is_favorite = Column(Boolean, default=False, nullable=False)
     wear_count = Column(Integer, default=0, nullable=False)
@@ -372,6 +373,24 @@ class Clothing(Base):
             self._update_vault_data("suitable_occasions", clean)
 
     @property
+    def occasion_suitability(self) -> dict:
+        val = self.vault_data.get("occasion_suitability")
+        if isinstance(val, dict):
+            return val
+        return {}
+
+    @property
+    def suitability_status(self) -> str:
+        val = self.vault_data.get("occasion_suitability_status")
+        if isinstance(val, str) and val:
+            return val
+        if self.suitable_occasions:
+            return "suitable"
+        if (self.occasion or "").strip().lower() in ("", "unclassified", "unknown"):
+            return "unknown"
+        return "requires_review"
+
+    @property
     def purchase_price(self) -> Optional[float]:
         val = self.vault_data.get("purchase_price")
         if val is not None:
@@ -490,11 +509,40 @@ class Clothing(Base):
     def preferred_image_url(self) -> Optional[str]:
         if self.is_processed_available and self.processing_status != "rejected_original_kept":
             return f"/api/v1/clothing/{self.id}/image/processed"
+        if self.media_asset_id:
+            return f"/api/v1/media/{self.media_asset_id}"
         return self.image_url or (f"/api/v1/clothing/{self.id}/image/original" if self.id else None)
 
     @property
     def thumbnail_url(self) -> Optional[str]:
+        if self.media_asset_id:
+            return f"/api/v1/media/{self.media_asset_id}"
         return f"/api/v1/clothing/{self.id}/image/thumbnail" if self.id else None
+
+    def _sign_media_asset(self) -> Optional[dict]:
+        cached = getattr(self, "_signed_media_cache", None)
+        if cached is not None:
+            return cached
+        asset = getattr(self, "media_asset", None)
+        if not asset or getattr(asset, "status", None) != "ready" or getattr(asset, "deleted_at", None) is not None:
+            return None
+        try:
+            from app.services.storage_service import storage_service
+            res = storage_service.generate_signed_get_url(asset.object_key)
+            self._signed_media_cache = res
+            return res
+        except Exception:
+            return None
+
+    @property
+    def signed_image_url(self) -> Optional[str]:
+        res = self._sign_media_asset()
+        return res.get("signed_url") if res else None
+
+    @property
+    def signed_url_expires_at(self) -> Optional[datetime]:
+        res = self._sign_media_asset()
+        return res.get("expires_at") if res else None
 
     @property
     def sleeve_type(self) -> Optional[str]:
@@ -576,6 +624,7 @@ class Clothing(Base):
 
     # Relationships
     user = relationship("User", back_populates="clothing_items")
+    media_asset = relationship("MediaAsset", foreign_keys=[media_asset_id])
     analysis = relationship("ClothingAnalysis", back_populates="clothing", uselist=False, cascade="all, delete-orphan")
     outfits = relationship("Outfit", secondary="outfit_clothing", back_populates="clothing_items")
     images = relationship(

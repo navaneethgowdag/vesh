@@ -20,6 +20,7 @@ class ClothingBase(BaseModel):
     occasion: Optional[str] = "Casual Daily"
     style_tags: List[str] = Field(default_factory=list)
     image_url: Optional[str] = None
+    media_asset_id: Optional[UUID] = None
     description: Optional[str] = None
 
     @field_validator("season", mode="before")
@@ -98,6 +99,8 @@ class ClothingResponse(ClothingBase):
     verified_attributes: Optional[dict] = Field(default_factory=dict)
     preferred_image_url: Optional[str] = None
     thumbnail_url: Optional[str] = None
+    signed_image_url: Optional[str] = None
+    signed_url_expires_at: Optional[datetime] = None
     sleeve_type: Optional[str] = None
     neckline: Optional[str] = None
     category_group: Optional[str] = None
@@ -117,6 +120,8 @@ class ClothingResponse(ClothingBase):
     is_luxury: Optional[bool] = False
     wardrobe_groups: List[str] = Field(default_factory=lambda: ["daily_work"])
     suitable_occasions: List[str] = Field(default_factory=list)
+    suitability_status: Optional[str] = None
+    occasion_suitability: Optional[dict] = None
     purchase_price: Optional[float] = None
     purchase_date: Optional[str] = None
     care_type: Optional[str] = "machine_wash"
@@ -134,6 +139,9 @@ class ClothingUploadResponse(BaseModel):
     status: str
     stage: str
     original_image_url: str
+    media_asset_id: Optional[UUID] = None
+    signed_image_url: Optional[str] = None
+    signed_url_expires_at: Optional[datetime] = None
     status_url: str
     prediction: Optional[dict] = None
 
@@ -171,6 +179,7 @@ class ClothingPredictionResponse(BaseModel):
     predicted_attributes: dict = Field(default_factory=dict)
     prediction_scores: dict = Field(default_factory=dict)
     color_palette: List[dict] = Field(default_factory=list)
+    occasion_suitability: Optional[dict] = None
     created_at: Optional[str] = None
 
 
@@ -215,6 +224,7 @@ class ClothingAttributesResponse(BaseModel):
     is_finalized: bool = False
     current_attributes: dict = Field(default_factory=dict)
     original_prediction: Optional[dict] = None
+    occasion_suitability: Optional[dict] = None
     corrections_count: int = 0
     corrections: List[dict] = Field(default_factory=list)
 
