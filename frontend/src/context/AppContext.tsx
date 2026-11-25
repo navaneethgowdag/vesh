@@ -109,6 +109,7 @@ interface AppContextType {
   isFollowingUser: (userId: string) => boolean;
   followingIds: string[];
   wearDailyFit: () => Promise<void>;
+  undoWearDailyFit: () => Promise<void>;
   cycleDailyFit: () => void;
   createCollection: (name: string, description?: string, coverImage?: string) => Promise<Collection>;
   markNotificationAsRead: (id: string) => Promise<void>;
@@ -1241,6 +1242,49 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast('Logged today’s fit! Wear count updated.', 'success');
   };
 
+  const undoWearDailyFit = async () => {
+    if (!dailyFit) return;
+    const todayStr = new Date().toISOString().split('T')[0];
+    try {
+      await api.recommendations.undoWear(dailyFit.id);
+    } catch {
+      try {
+        await api.laundry.undoWear({
+          outfit_id: dailyFit.outfit?.id,
+          date: todayStr,
+        });
+      } catch {
+        // Fallback revert if local-only recommendation
+      }
+    }
+    const updated: Recommendation = { ...dailyFit, wornStatus: 'suggested' as const };
+    setDailyFit(updated);
+    if (currentUser) {
+      recommendationCache.set(currentUser.id, todayStr, activeOccasion, updated);
+    }
+    setDailyFitHistory((prev) => [
+      updated,
+      ...prev.filter((h) => h.id !== dailyFit.id),
+    ]);
+    const wornIds = new Set((dailyFit.outfit?.pieces || []).map((p) => p.id));
+    if (wornIds.size > 0) {
+      setWardrobe((prev) =>
+        prev.map((item) =>
+          wornIds.has(item.id)
+            ? {
+                ...item,
+                timesWorn: Math.max(0, (item.timesWorn || 1) - 1),
+                wearCountSinceWash: Math.max(0, (item.wearCountSinceWash ?? 1) - 1),
+                laundryStatus: 'clean',
+              }
+            : item
+        )
+      );
+      apiCache.invalidate('wardrobe');
+    }
+    showToast('Wear log undone. Outfit marked as not worn yet.', 'info');
+  };
+
   // Collections (persisted in Neon)
   const createCollection = async (name: string, description?: string, coverImage?: string) => {
     const col = await api.saved.createCollection(name, description);
@@ -1374,6 +1418,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isFollowingUser,
         followingIds,
         wearDailyFit,
+        undoWearDailyFit,
         cycleDailyFit,
         createCollection,
         markNotificationAsRead,

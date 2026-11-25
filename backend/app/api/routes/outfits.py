@@ -90,3 +90,14 @@ def mark_outfit_as_worn(
     service = RecommendationService(db)
     return service.mark_outfit_as_worn(user_id=current_user.id, outfit_id=outfit_id)
 
+
+@router.post("/{outfit_id}/wear/undo", response_model=OutfitWearResponse)
+def undo_outfit_as_worn(
+    outfit_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Undo marking an outfit as worn today."""
+    service = RecommendationService(db)
+    return service.undo_mark_outfit_as_worn(user_id=current_user.id, outfit_id=outfit_id)
+

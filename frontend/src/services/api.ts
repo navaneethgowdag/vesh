@@ -2469,6 +2469,16 @@ export const api = {
         method: 'POST',
       });
     },
+
+    async undoWear(recommendationId: string): Promise<any> {
+      apiCache.invalidate('recommendation');
+      apiCache.invalidate('daily_fit');
+      apiCache.invalidate('planner');
+      apiCache.invalidate('wardrobe');
+      return request<any>(`/recommendations/${recommendationId}/wear/undo`, {
+        method: 'POST',
+      });
+    },
   },
 
   // --- LAUNDRY & WEAR TRACKING ---

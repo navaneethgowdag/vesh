@@ -192,6 +192,33 @@ class RecommendationRepository:
             self.db.rollback()
             return None
 
+    def undo_wear(
+        self,
+        user_id: UUID,
+        outfit_id: UUID,
+        worn_on: Optional[date] = None,
+    ) -> bool:
+        """Removes a WearHistory record for the given outfit and calendar date if present."""
+        try:
+            target_day = worn_on or date.today()
+            existing = (
+                self.db.query(WearHistory)
+                .filter(
+                    WearHistory.user_id == user_id,
+                    WearHistory.outfit_id == outfit_id,
+                    cast(WearHistory.worn_at, Date) == target_day,
+                )
+                .first()
+            )
+            if not existing:
+                return False
+            self.db.delete(existing)
+            self.db.commit()
+            return True
+        except Exception:
+            self.db.rollback()
+            return False
+
     def get_feedback_for_user(self, user_id: UUID, limit: int = 100) -> List[RecommendationFeedback]:
         return (
             self.db.query(RecommendationFeedback)

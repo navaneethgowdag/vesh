@@ -69,8 +69,9 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
     setIsActionLoading(true);
     try {
       await api.clothing.reanalyze(item.id);
-      showToast(`Re-analyzed "${item.name}" with AI model.`, 'success');
+      showToast(`AI re-analysis ready for "${item.name}". Please review & approve the updated attributes.`, 'info');
       await refreshData(true);
+      navigate(`/wardrobe/${item.id}`);
     } catch (err: any) {
       showToast(err?.message || 'Failed to re-analyze garment.', 'info');
     } finally {

@@ -161,6 +161,11 @@ class ClothingPredictionService:
                 if rk in predicted_attrs:
                     existing_va[rk] = predicted_attrs[rk]
             fv["verified_attributes"] = existing_va
+            fv["is_finalized"] = False
+            fv["review_required"] = True
+            fv["reanalysis_pending_approval"] = True
+            fv["processing_status"] = "ready_for_review"
+            fv["processing_stage"] = "analysis_completed"
 
         analysis.feature_vector = fv
 
@@ -654,12 +659,13 @@ class ClothingPredictionService:
         fv = dict(analysis.feature_vector or {})
         fv["is_finalized"] = True
         fv["review_required"] = False
+        fv["reanalysis_pending_approval"] = False
         fv["processing_status"] = "completed"
         fv["processing_stage"] = "completed"
 
         # Synchronize personal_learning for training eligibility
         pl = dict(fv.get("personal_learning", {}))
-        if not pl.get("confirmed_attributes"):
+        if not pl.get("confirmed_attributes") or fv.get("_refresh_pl_on_finalize", True):
             pred_dict = self.get_prediction(db, clothing, user_id) or {}
             pred_attrs = pred_dict.get("predicted_attributes", {})
             pred_scores = pred_dict.get("prediction_scores", {})

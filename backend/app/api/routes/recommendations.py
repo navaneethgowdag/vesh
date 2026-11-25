@@ -343,6 +343,29 @@ def mark_recommendation_as_worn(
     )
 
 
+@router.post("/{recommendation_id}/wear/undo", response_model=OutfitWearResponse)
+def undo_recommendation_worn(
+    recommendation_id: UUID,
+    target_date: Optional[date] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Undo a previous 'worn' log for a recommended outfit."""
+    rec_service = RecommendationService(db)
+    rec = rec_service.get_recommendation(recommendation_id, user_id=current_user.id)
+    if not rec or not rec.outfit_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Recommendation or associated outfit not found",
+        )
+    return rec_service.undo_mark_outfit_as_worn(
+        user_id=current_user.id,
+        outfit_id=rec.outfit_id,
+        recommendation_id=recommendation_id,
+        target_date=target_date,
+    )
+
+
 @router.get("/{recommendation_id}", response_model=RecommendationResponse)
 def get_recommendation(
     recommendation_id: UUID,

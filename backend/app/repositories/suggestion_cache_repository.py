@@ -369,6 +369,59 @@ class SuggestionCacheRepository:
         except Exception:
             self.db.rollback()
 
+    def unmark_daily_worn(self, user_id: UUID, suggestion_date: date, outfit_id: Optional[UUID] = None) -> None:
+        """Revert cached daily suggestions back to active/suggested when user undoes a wear action."""
+        now_ts = datetime.now(timezone.utc)
+        if self._has_physical_table():
+            try:
+                rows = (
+                    self.db.query(DailyClothSuggestion)
+                    .filter(
+                        DailyClothSuggestion.user_id == user_id,
+                        DailyClothSuggestion.suggestion_date == suggestion_date,
+                    )
+                    .all()
+                )
+                for row in rows:
+                    if outfit_id is None or row.outfit_id == outfit_id:
+                        if row.status == "worn":
+                            row.status = "active"
+                        fp = dict(row.full_payload or {})
+                        fp["worn_status"] = "suggested"
+                        row.full_payload = fp
+                        row.updated_at = now_ts
+                self.db.commit()
+                return
+            except Exception:
+                self.db.rollback()
+
+        try:
+            pref = self.db.query(LearnedPreference).filter(LearnedPreference.user_id == user_id).first()
+            if pref and pref.weather_scores:
+                scores = dict(pref.weather_scores)
+                bucket = dict(scores.get("_daily_cloth_suggestions", {}))
+                prefix = suggestion_date.isoformat()
+                changed = False
+                for k, v in list(bucket.items()):
+                    if k.startswith(prefix):
+                        fp = dict(v.get("full_payload") or {})
+                        if outfit_id is None or fp.get("outfit_id") == str(outfit_id):
+                            updated = dict(v)
+                            if updated.get("status") == "worn":
+                                updated["status"] = "active"
+                            fp["worn_status"] = "suggested"
+                            updated["full_payload"] = fp
+                            updated["updated_at"] = now_ts.isoformat()
+                            bucket[k] = updated
+                            changed = True
+                if changed:
+                    scores["_daily_cloth_suggestions"] = bucket
+                    pref.weather_scores = scores
+                    flag_modified(pref, "weather_scores")
+                    self.db.commit()
+        except Exception:
+            self.db.rollback()
+
     def invalidate_user_caches(self, user_id: UUID) -> None:
         """Mark cached daily suggestions stale on garment add/edit/delete/feedback/laundry change."""
         now_ts = datetime.now(timezone.utc)

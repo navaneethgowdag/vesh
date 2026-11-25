@@ -1186,26 +1186,20 @@ def reanalyze_clothing_item(
     )
 
     processor = ClothingProcessingService(db)
-    if clothing.is_finalized:
-        processor._update_metadata(
-            clothing=clothing,
-            status="completed",
-            stage="completed",
-            review_required=False,
-            commit=True,
-        )
-    else:
-        processor._update_metadata(
-            clothing=clothing,
-            status="ready_for_review",
-            stage="analysis_completed",
-            review_required=True,
-            commit=True,
-        )
+    # Always require explicit user approval after AI re-analysis before treating attributes as finalized.
+    processor._update_metadata(
+        clothing=clothing,
+        status="ready_for_review",
+        stage="analysis_completed",
+        review_required=True,
+        commit=True,
+    )
 
     return ClothingReanalyzeResponse(
-        status="completed",
-        message="Garment reanalyzed successfully.",
+        status="ready_for_review",
+        message="Garment reanalyzed. Please review and approve the updated attributes.",
+        review_required=True,
+        requires_approval=True,
         prediction=saved,
     )
 

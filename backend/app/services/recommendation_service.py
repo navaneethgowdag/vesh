@@ -487,14 +487,26 @@ class RecommendationService:
                 detail="Calendar event ID is required when recommendation_mode is 'calendar'.",
             )
         else:
-            # Query any scheduled calendar events for target_date to provide event awareness
+            # Query scheduled calendar events only when Google Calendar is connected (or manual TailorBird events)
             try:
-                day_events = self.calendar_repo.list_for_user(
+                from app.services.google_calendar_service import GoogleCalendarService
+                gcal_conn = GoogleCalendarService(self.db)._get_connection_record(user_id)
+                gcal_connected = bool(gcal_conn and getattr(gcal_conn, "is_connected", False))
+            except Exception:
+                gcal_connected = False
+
+            try:
+                raw_events = self.calendar_repo.list_for_user(
                     user_id=user_id,
                     start_date=target_date,
                     end_date=target_date,
                     limit=10,
                 )
+                if gcal_connected:
+                    day_events = raw_events
+                else:
+                    # When Google Calendar is disconnected, fall back to user's daily routine
+                    day_events = []
             except Exception:
                 day_events = []
 
@@ -2880,6 +2892,51 @@ class RecommendationService:
             "clothing_items_updated": item_ids if is_new else [],
             "laundry_notifications": laundry_res.get("laundry_notifications", []),
             "message": "Outfit marked as worn. Wear history and personalization updated." if is_new else "Outfit was already marked as worn today.",
+        }
+
+    def undo_mark_outfit_as_worn(
+        self,
+        user_id: UUID,
+        outfit_id: UUID,
+        recommendation_id: Optional[UUID] = None,
+        target_date: Optional[date] = None,
+    ) -> Dict[str, Any]:
+        """
+        Reverts a worn outfit log for the target date (defaults to today):
+        - Removes WearHistory entry if present.
+        - Undoes WearLog + decrements wear counts and restores clean laundry status.
+        - Reverts DailyClothSuggestion status back to active/suggested.
+        """
+        outfit = self.outfit_repo.get_by_id(outfit_id, user_id=user_id)
+        if not outfit:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Outfit not found or access denied",
+            )
+
+        undo_date = target_date or date.today()
+        history_removed = self.rec_repo.undo_wear(user_id=user_id, outfit_id=outfit_id, worn_on=undo_date)
+
+        laundry_service = LaundryService(self.db)
+        laundry_res = laundry_service.undo_wear(
+            user_id=user_id,
+            outfit_id=outfit.id,
+            target_date=undo_date,
+        )
+        try:
+            SuggestionCacheRepository(self.db).unmark_daily_worn(user_id, undo_date, outfit_id=outfit.id)
+        except Exception:
+            pass
+
+        undone_items = [UUID(item["id"]) for item in laundry_res.get("items", []) if item.get("id")]
+        return {
+            "success": True,
+            "outfit_id": outfit.id,
+            "user_id": user_id,
+            "worn_at": datetime.now(timezone.utc),
+            "wear_count_updated": bool(undone_items or history_removed),
+            "clothing_items_updated": undone_items,
+            "message": "Wear log undone and wardrobe wear counts restored.",
         }
 
     def get_feedback_history(self, user_id: UUID, limit: int = 50) -> List[Any]:

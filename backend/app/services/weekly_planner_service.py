@@ -38,6 +38,143 @@ class WeeklyPlannerService:
         self.calendar_repo = CalendarRepository(db)
         self.rec_service = RecommendationService(db)
 
+    def _is_google_calendar_connected(self, user_id: UUID) -> bool:
+        """Checks whether the user currently has an active Google Calendar connection."""
+        try:
+            from app.services.google_calendar_service import GoogleCalendarService
+            conn = GoogleCalendarService(self.db)._get_connection_record(user_id)
+            return bool(conn and getattr(conn, "is_connected", False))
+        except Exception:
+            return False
+
+    def _resolve_routine_context(
+        self,
+        user_id: UUID,
+        target_date: date,
+        google_calendar_connected: bool,
+    ) -> Dict[str, Any]:
+        """Resolves day occasion/dress code from the user's stored daily routine for this weekday."""
+        from app.core.taxonomy import normalize_occasion
+
+        weekday_name = target_date.strftime("%A")
+        user_pref = self.rec_service.user_repo.get_preferences(user_id)
+        routine_entry: Optional[Dict[str, Any]] = None
+        if user_pref and user_pref.weekly_routine:
+            for r in user_pref.weekly_routine:
+                if isinstance(r, dict) and str(r.get("day", "")).strip().lower() == weekday_name.lower():
+                    routine_entry = r
+                    break
+
+        act = str((routine_entry or {}).get("activity") or "").strip()
+        dc_raw = str((routine_entry or {}).get("dress_code") or "").strip()
+        time_range = str((routine_entry or {}).get("time_range") or "").strip()
+
+        act_low = act.lower()
+        resolved_occ = "Everyday"
+        resolved_dc = dc_raw.lower().replace(" ", "_") if dc_raw else "casual"
+        resolved_formality = 0.35
+
+        if routine_entry:
+            if any(k in act_low for k in ("work", "office", "meeting", "corporate")):
+                resolved_occ = "Office"
+                resolved_dc = resolved_dc if dc_raw else "smart_casual"
+                resolved_formality = 0.72
+            elif any(k in act_low for k in ("college", "study", "class", "university", "campus")):
+                resolved_occ = "College"
+                resolved_dc = resolved_dc if dc_raw else "casual"
+                resolved_formality = 0.40
+            elif any(k in act_low for k in ("gym", "sport", "workout", "athletic", "run", "fitness")):
+                resolved_occ = "Gym"
+                resolved_dc = resolved_dc if dc_raw else "athletic"
+                resolved_formality = 0.15
+            elif any(k in act_low for k in ("outing", "party", "dinner", "social", "date")):
+                resolved_occ = "Casual Outing"
+                resolved_dc = resolved_dc if dc_raw else "casual"
+                resolved_formality = 0.48
+            elif any(k in act_low for k in ("rest", "home", "weekend", "relax", "errand")):
+                resolved_occ = "Everyday"
+                resolved_dc = resolved_dc if dc_raw else "casual"
+                resolved_formality = 0.28
+            elif dc_raw:
+                canon_dc = normalize_occasion(dc_raw)
+                if canon_dc:
+                    resolved_occ = canon_dc.display_name
+                    resolved_formality = round((canon_dc.min_formality + canon_dc.max_formality) / 2.0, 2)
+            elif act:
+                canon_act = normalize_occasion(act)
+                if canon_act:
+                    resolved_occ = canon_act.display_name
+                    resolved_formality = round((canon_act.min_formality + canon_act.max_formality) / 2.0, 2)
+            occasion_source = "daily_routine"
+            rationale = (
+                f"Styled from your {weekday_name} daily routine"
+                + (f" ({act}" + (f" · {dc_raw}" if dc_raw else "") + ")." if act else ".")
+            )
+        else:
+            lifestyle = user_pref.lifestyle_occupation if user_pref else {}
+            occ_role = str((lifestyle or {}).get("occupation") or "").lower()
+            is_weekday = target_date.weekday() < 5
+            if is_weekday and occ_role == "student":
+                resolved_occ = "College"
+                resolved_dc = "casual"
+                resolved_formality = 0.40
+                occasion_source = "daily_routine"
+                rationale = f"Matched to your weekday student routine for {weekday_name}."
+            elif is_weekday and occ_role in ("working_professional", "freelancer"):
+                resolved_occ = "Office"
+                resolved_dc = "smart_casual"
+                resolved_formality = 0.70
+                occasion_source = "daily_routine"
+                rationale = f"Matched to your weekday work routine for {weekday_name}."
+            else:
+                occasion_source = "default"
+                rationale = f"Default everyday styling for {weekday_name}."
+
+        return {
+            "has_calendar_plan": False,
+            "occasion": resolved_occ,
+            "sentiment": "routine",
+            "mood": "routine",
+            "dress_code": resolved_dc,
+            "formality": round(resolved_formality, 2),
+            "rationale": rationale,
+            "provider": occasion_source,
+            "occasion_source": occasion_source,
+            "google_calendar_connected": google_calendar_connected,
+            "routine_entry": routine_entry or {"day": weekday_name, "activity": act or resolved_occ, "time_range": time_range, "dress_code": dc_raw or resolved_dc},
+            "events": [],
+            "primary_event": None,
+        }
+
+    def _resolve_day_occasion_context(
+        self,
+        user_id: UUID,
+        target_date: date,
+        google_calendar_connected: bool,
+    ) -> Dict[str, Any]:
+        """
+        Rule for weekly recommendation occasion selection:
+        1. If Google Calendar is connected AND a calendar plan exists on target_date ->
+           run Groq/RAG sentiment analysis on the events to select occasion & formality.
+        2. If Google Calendar is connected but NO plan exists on target_date ->
+           use the user's daily routine for that weekday.
+        3. If Google Calendar is NOT connected ->
+           use the user's daily routine directly.
+        """
+        if google_calendar_connected:
+            events = self.calendar_repo.list_by_user_and_date_range(user_id, target_date, target_date)
+            if events:
+                from app.services.calendar_sentiment_service import CalendarSentimentService
+                day_sentiment = CalendarSentimentService(self.db).analyze_day_events(events, use_llm=True)
+                day_sentiment["occasion_source"] = "google_calendar_sentiment"
+                day_sentiment["google_calendar_connected"] = True
+                day_sentiment["events"] = events
+                day_sentiment["primary_event"] = events[0]
+                return day_sentiment
+            return self._resolve_routine_context(user_id, target_date, google_calendar_connected=True)
+
+        return self._resolve_routine_context(user_id, target_date, google_calendar_connected=False)
+
     @staticmethod
     def get_week_boundaries(target_date: Optional[date] = None) -> Tuple[date, date]:
         """Calculates Monday-to-Sunday boundaries for target date (defaulting to today)."""
@@ -212,16 +349,11 @@ class WeeklyPlannerService:
                 new_days.append(day_entry)
                 continue
 
-            # Check calendar events for cur_date & apply RAG calendar sentiment
-            events = self.calendar_repo.list_by_user_and_date_range(user_id, cur_date, cur_date)
-            primary_event: Optional[CalendarEvent] = events[0] if events else None
-            from app.services.calendar_sentiment_service import CalendarSentimentService
-            day_sentiment = CalendarSentimentService(self.db).analyze_day_events(events)
-            resolved_day_occasion = (
-                day_sentiment.get("occasion")
-                if day_sentiment.get("has_calendar_plan") and day_sentiment.get("occasion")
-                else "Everyday"
-            )
+            # Check Google Calendar connection -> Groq event sentiment if connected & planned, else user daily routine
+            google_calendar_connected = self._is_google_calendar_connected(user_id)
+            day_ctx = self._resolve_day_occasion_context(user_id, cur_date, google_calendar_connected)
+            primary_event: Optional[CalendarEvent] = day_ctx.get("primary_event")
+            resolved_day_occasion = day_ctx.get("occasion") or "Everyday"
 
             # Try generating recommendation for this day
             try:
@@ -230,8 +362,8 @@ class WeeklyPlannerService:
                     calendar_event_id=primary_event.id if primary_event else None,
                     recommendation_mode="calendar" if primary_event else "general",
                     occasion=resolved_day_occasion,
-                    dress_code=day_sentiment.get("dress_code") if day_sentiment.get("has_calendar_plan") else None,
-                    formality=day_sentiment.get("formality") if day_sentiment.get("has_calendar_plan") else None,
+                    dress_code=day_ctx.get("dress_code"),
+                    formality=day_ctx.get("formality"),
                     target_date=cur_date,
                     city=user_city,
                     limit=1,
@@ -242,13 +374,20 @@ class WeeklyPlannerService:
                 if recs and recs[0].outfit and recs[0].status != "no_items":
                     rec = recs[0]
                     outfit = rec.outfit
+                    sentiment_meta = {
+                        k: v for k, v in day_ctx.items() if k not in ("events", "primary_event")
+                    }
                     explanation_payload = {
-                        "summary": rec.reasons[0] if rec.reasons else "Daily tailored outfit.",
+                        "summary": rec.reasons[0] if rec.reasons else day_ctx.get("rationale") or "Daily tailored outfit.",
                         "reasons": rec.reasons,
                         "score": round(rec.score, 2),
                         "reasoning": rec.reasoning,
                         "context": rec.context,
-                        "calendar_sentiment": day_sentiment,
+                        "occasion": resolved_day_occasion,
+                        "occasion_source": day_ctx.get("occasion_source"),
+                        "google_calendar_connected": google_calendar_connected,
+                        "calendar_sentiment": sentiment_meta,
+                        "routine_context": day_ctx.get("routine_entry"),
                     }
 
                     day_entry = WeeklyPlanDay(
@@ -346,9 +485,11 @@ class WeeklyPlannerService:
         if not target_day:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Day not found in weekly plan.")
 
-        # Re-run recommendation
-        events = self.calendar_repo.list_by_user_and_date_range(user_id, target_day.plan_date, target_day.plan_date)
-        primary_event = events[0] if events else None
+        # Re-run recommendation using Google Calendar sentiment (when connected & planned) or daily routine
+        google_calendar_connected = self._is_google_calendar_connected(user_id)
+        day_ctx = self._resolve_day_occasion_context(user_id, target_day.plan_date, google_calendar_connected)
+        primary_event = day_ctx.get("primary_event")
+        resolved_day_occasion = day_ctx.get("occasion") or "Everyday"
 
         user_obj = self.db.query(User).filter(User.id == user_id).first()
         user_city = (user_obj.location or "").strip() if user_obj and getattr(user_obj, "location", None) else "New York"
@@ -358,6 +499,10 @@ class WeeklyPlannerService:
         recs = await self.rec_service.generate_recommendations(
             user_id=user_id,
             calendar_event_id=primary_event.id if primary_event else None,
+            recommendation_mode="calendar" if primary_event else "general",
+            occasion=resolved_day_occasion,
+            dress_code=day_ctx.get("dress_code"),
+            formality=day_ctx.get("formality"),
             target_date=target_day.plan_date,
             city=user_city,
             limit=1,
@@ -372,16 +517,25 @@ class WeeklyPlannerService:
             )
 
         rec = recs[0]
+        sentiment_meta = {
+            k: v for k, v in day_ctx.items() if k not in ("events", "primary_event")
+        }
         target_day.outfit_id = rec.outfit.id
         target_day.outfit = rec.outfit
+        target_day.calendar_event_id = primary_event.id if primary_event else None
         target_day.status = "planned"
         target_day.updated_at = datetime.now(timezone.utc)
         target_day.recommendation_explanation = json.dumps({
-            "summary": rec.reasons[0] if rec.reasons else "Regenerated daily outfit.",
+            "summary": rec.reasons[0] if rec.reasons else day_ctx.get("rationale") or "Regenerated daily outfit.",
             "reasons": rec.reasons,
             "score": round(rec.score, 2),
             "reasoning": rec.reasoning,
             "context": rec.context,
+            "occasion": resolved_day_occasion,
+            "occasion_source": day_ctx.get("occasion_source"),
+            "google_calendar_connected": google_calendar_connected,
+            "calendar_sentiment": sentiment_meta,
+            "routine_context": day_ctx.get("routine_entry"),
         })
 
         self.repo.save_plan(plan)
@@ -469,11 +623,12 @@ class WeeklyPlannerService:
         if not target_day:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Day not found in plan.")
 
+        prev_status = target_day.status
         target_day.status = new_status
         target_day.updated_at = datetime.now(timezone.utc)
 
         # Idempotently record wear history and update laundry tracking if marked worn
-        if new_status == "worn" and target_day.outfit_id:
+        if new_status == "worn" and prev_status != "worn" and target_day.outfit_id:
             try:
                 self.rec_service.mark_outfit_as_worn(user_id=user_id, outfit_id=target_day.outfit_id)
                 laundry_service = LaundryService(self.db)
@@ -485,6 +640,15 @@ class WeeklyPlannerService:
                 )
             except Exception as e:
                 logger.warning(f"Could not record wear history: {e}")
+        elif prev_status == "worn" and new_status != "worn" and target_day.outfit_id:
+            try:
+                self.rec_service.undo_mark_outfit_as_worn(
+                    user_id=user_id,
+                    outfit_id=target_day.outfit_id,
+                    target_date=target_day.plan_date,
+                )
+            except Exception as e:
+                logger.warning(f"Could not undo wear history: {e}")
 
         plan.wardrobe_fingerprint = compute_wardrobe_fingerprint(self.db, user_id)
         self.repo.save_plan(plan)

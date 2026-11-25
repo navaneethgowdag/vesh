@@ -240,6 +240,13 @@ class LaundryService:
 
         self.db.commit()
 
+        if outfit_id and source == "daily_fit":
+            try:
+                from app.repositories.suggestion_cache_repository import SuggestionCacheRepository
+                SuggestionCacheRepository(self.db).mark_daily_worn(user_id, target_date, outfit_id=outfit_id)
+            except Exception:
+                pass
+
         # If an item went to laundry, mark active daily recommendations stale
         if laundry_toasts:
             for item in items:
@@ -301,13 +308,20 @@ class LaundryService:
                 item.available_from = None
 
         self.db.commit()
+        try:
+            from app.repositories.suggestion_cache_repository import SuggestionCacheRepository
+            SuggestionCacheRepository(self.db).unmark_daily_worn(user_id, target_date, outfit_id=outfit_id)
+        except Exception:
+            pass
         return {
             "success": True,
+            "undone_date": target_date.isoformat(),
             "undone_count": len(undone_ids),
             "items": [
                 {
                     "id": str(i.id),
                     "name": i.name,
+                    "wear_count": i.wear_count,
                     "wear_count_since_wash": i.wear_count_since_wash,
                     "laundry_status": i.laundry_status,
                 }

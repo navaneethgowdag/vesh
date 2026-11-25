@@ -229,7 +229,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
     setIsReanalyzing(true);
     try {
       await api.clothing.reanalyze(currentItem.id);
-      showToast('Re-analyzed garment with EfficientNet model.', 'success');
+      showToast('Re-analyzed garment. Please review and approve the updated attributes.', 'info');
       const freshAttrs = await api.clothing.getAttributes(currentItem.id);
       setAttributesData(freshAttrs);
       const cur = freshAttrs.current_attributes || {};

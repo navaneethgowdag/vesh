@@ -246,6 +246,8 @@ class BulkFinalizeResponse(BaseModel):
 class ClothingReanalyzeResponse(BaseModel):
     status: str
     message: str
+    review_required: bool = True
+    requires_approval: bool = True
     prediction: dict = Field(default_factory=dict)
 
 
