@@ -67,67 +67,74 @@ class MomentService:
             except Exception:
                 pass
 
-    def _format_moment(self, post: Post, current_user_id: Optional[UUID] = None) -> Dict[str, Any]:
-        clean_caption, occasion = self.decode_moment_caption(post.caption or "")
-        created_at = post.created_at
-        expires_at = created_at + timedelta(hours=24)
-        now = datetime.now(timezone.utc)
-        remaining = max(0, int((expires_at - now).total_seconds()))
+    def _format_moments_batch(
+        self,
+        moments: List[Post],
+        current_user_id: Optional[UUID] = None,
+    ) -> List[Dict[str, Any]]:
+        """Format multiple moments with batched poll lookup and batched media signing."""
+        if not moments:
+            return []
 
-        likes_count = len(post.likes) if post.likes else 0
-        is_liked = False
-        if current_user_id and post.likes:
-            is_liked = any(l.user_id == current_user_id for l in post.likes)
-
-        user = post.user
-
-        # Fetch attached poll if present
+        post_ids = [m.id for m in moments]
         poll_service = PollService(self.db)
-        poll_obj = poll_service.repo.get_poll_by_post_id(post.id)
-        formatted_poll = poll_service.format_poll(poll_obj, viewer_id=current_user_id) if poll_obj else None
+        polls_map = poll_service.repo.get_polls_by_post_ids(post_ids)
+        formatted_polls = poll_service.format_polls_batch(list(polls_map.values()), viewer_id=current_user_id) if polls_map else []
+        polls_by_post_id = {str(fp["post_id"]): fp for fp in formatted_polls if fp.get("post_id")}
 
-        # Dynamically sign moment media and creator avatar (never stored in DB)
-        media_svc = MediaService(self.db)
-        moment_signed = None
-        avatar_signed = None
-        ids_to_sign: List[UUID] = []
-        if getattr(post, "media_asset_id", None):
-            ids_to_sign.append(post.media_asset_id)
-        if user and getattr(user, "avatar_media_id", None):
-            ids_to_sign.append(user.avatar_media_id)
-        if ids_to_sign:
-            signed_map = media_svc.sign_many(list(set(ids_to_sign)), viewer_id=current_user_id)
-            if getattr(post, "media_asset_id", None):
-                moment_signed = signed_map.get(str(post.media_asset_id))
-            if user and getattr(user, "avatar_media_id", None):
-                avatar_signed = signed_map.get(str(user.avatar_media_id))
+        media_ids: List[UUID] = []
+        for m in moments:
+            if getattr(m, "media_asset_id", None):
+                media_ids.append(m.media_asset_id)
+            if m.user and getattr(m.user, "avatar_media_id", None):
+                media_ids.append(m.user.avatar_media_id)
+        signed_map = MediaService(self.db).sign_many(list(set(media_ids)), viewer_id=current_user_id) if media_ids else {}
 
-        return {
-            "id": post.id,
-            "user": {
-                "id": user.id if user else UUID(int=0),
-                "username": user.username if user else "unknown",
-                "name": (user.display_name or user.username) if user else "Unknown",
-                "avatar": user.profile_image_url if user else None,
-                "avatar_media_id": getattr(user, "avatar_media_id", None) if user else None,
-                "avatar_signed_url": avatar_signed["signed_url"] if avatar_signed else None,
-                "is_verified": user.is_verified if user else False,
-                "is_following": False,
-            },
-            "image_url": post.image_url,
-            "media_asset_id": getattr(post, "media_asset_id", None),
-            "signed_image_url": moment_signed["signed_url"] if moment_signed else None,
-            "signed_url_expires_at": moment_signed["expires_at"] if moment_signed else None,
-            "caption": clean_caption,
-            "occasion": occasion,
-            "tags": [f"#{occasion.replace(' ', '')}"] if occasion else [],
-            "created_at": created_at,
-            "expires_at": expires_at,
-            "time_remaining_seconds": remaining,
-            "likes_count": likes_count,
-            "is_liked": is_liked,
-            "poll": formatted_poll,
-        }
+        now = datetime.now(timezone.utc)
+        results: List[Dict[str, Any]] = []
+        for post in moments:
+            clean_caption, occasion = self.decode_moment_caption(post.caption or "")
+            created_at = post.created_at
+            expires_at = created_at + timedelta(hours=24)
+            remaining = max(0, int((expires_at - now).total_seconds()))
+
+            likes_count = len(post.likes) if post.likes else 0
+            is_liked = bool(current_user_id and post.likes and any(l.user_id == current_user_id for l in post.likes))
+            user = post.user
+
+            moment_signed = signed_map.get(str(post.media_asset_id)) if getattr(post, "media_asset_id", None) else None
+            avatar_signed = signed_map.get(str(user.avatar_media_id)) if (user and getattr(user, "avatar_media_id", None)) else None
+
+            results.append({
+                "id": post.id,
+                "user": {
+                    "id": user.id if user else UUID(int=0),
+                    "username": user.username if user else "unknown",
+                    "name": (user.display_name or user.username) if user else "Unknown",
+                    "avatar": user.profile_image_url if user else None,
+                    "avatar_media_id": getattr(user, "avatar_media_id", None) if user else None,
+                    "avatar_signed_url": avatar_signed["signed_url"] if avatar_signed else None,
+                    "is_verified": user.is_verified if user else False,
+                    "is_following": False,
+                },
+                "image_url": post.image_url,
+                "media_asset_id": getattr(post, "media_asset_id", None),
+                "signed_image_url": moment_signed["signed_url"] if moment_signed else None,
+                "signed_url_expires_at": moment_signed["expires_at"] if moment_signed else None,
+                "caption": clean_caption,
+                "occasion": occasion,
+                "tags": [f"#{occasion.replace(' ', '')}"] if occasion else [],
+                "created_at": created_at,
+                "expires_at": expires_at,
+                "time_remaining_seconds": remaining,
+                "likes_count": likes_count,
+                "is_liked": is_liked,
+                "poll": polls_by_post_id.get(str(post.id)),
+            })
+        return results
+
+    def _format_moment(self, post: Post, current_user_id: Optional[UUID] = None) -> Dict[str, Any]:
+        return self._format_moments_batch([post], current_user_id=current_user_id)[0]
 
     def create_moment(
         self,
@@ -266,7 +273,7 @@ class MomentService:
             .limit(limit)
             .all()
         )
-        return [self._format_moment(m, current_user_id) for m in moments]
+        return self._format_moments_batch(moments, current_user_id)
 
     def get_moment_by_id(self, moment_id: UUID, viewer_id: Optional[UUID]) -> Dict[str, Any]:
         """
@@ -300,11 +307,17 @@ class MomentService:
 
         return self._format_moment(post, viewer_id)
 
-    def get_user_moments(self, user_id: UUID) -> List[Dict[str, Any]]:
+    def get_user_moments(self, user_id: UUID, limit: int = 50, offset: int = 0) -> List[Dict[str, Any]]:
         """Returns the authenticated creator's active (unexpired) 24-hour moments."""
-        return self.get_user_moments_for_viewer(creator_id=user_id, viewer_id=user_id)
+        return self.get_user_moments_for_viewer(creator_id=user_id, viewer_id=user_id, limit=limit, offset=offset)
 
-    def get_user_moments_for_viewer(self, creator_id: UUID, viewer_id: Optional[UUID]) -> List[Dict[str, Any]]:
+    def get_user_moments_for_viewer(
+        self,
+        creator_id: UUID,
+        viewer_id: Optional[UUID],
+        limit: int = 50,
+        offset: int = 0,
+    ) -> List[Dict[str, Any]]:
         """Returns active (unexpired) 24-hour moments for a creator, formatted for the viewer."""
         cutoff = datetime.now(timezone.utc) - timedelta(hours=24)
         moments = (
@@ -316,9 +329,11 @@ class MomentService:
                 Post.created_at >= cutoff,
             )
             .order_by(Post.created_at.desc())
+            .offset(offset)
+            .limit(limit)
             .all()
         )
-        return [self._format_moment(m, viewer_id) for m in moments]
+        return self._format_moments_batch(moments, viewer_id)
 
     def like_moment(self, moment_id: UUID, user_id: UUID) -> Dict[str, Any]:
         cutoff = datetime.now(timezone.utc) - timedelta(hours=24)

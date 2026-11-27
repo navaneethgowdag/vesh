@@ -61,7 +61,15 @@ class WardrobeRepository:
         if is_favorite is not None:
             query = query.filter(Clothing.is_favorite == is_favorite)
 
-        items = query.order_by(Clothing.created_at.desc()).all()
+        has_jsonb_filters = any(
+            v is not None
+            for v in (review_status, wardrobe_group, wear_tier, is_luxury, reserved_status)
+        )
+        ordered = query.order_by(Clothing.created_at.desc())
+        if has_jsonb_filters:
+            items = ordered.all()
+        else:
+            items = ordered.offset(offset).limit(limit).all()
 
         # Stale job auto-recovery:
         # If any item is trapped in ('queued', 'processing') for > 120 seconds,
@@ -110,7 +118,9 @@ class WardrobeRepository:
             rs = reserved_status.lower().strip()
             items = [i for i in items if getattr(i, "reserved_status", "available").lower() == rs]
 
-        return items[offset:offset + limit]
+        if has_jsonb_filters:
+            return items[offset:offset + limit]
+        return items
 
     def create(self, user_id: UUID, **kwargs) -> Clothing:
         valid_fields = {
@@ -181,10 +191,17 @@ class WardrobeRepository:
         self.db.refresh(analysis)
         return analysis
 
-    def search(self, user_id: UUID, query: str) -> List[Clothing]:
+    def search(
+        self,
+        user_id: UUID,
+        query: str,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> List[Clothing]:
         pattern = f"%{query.strip()}%"
         return (
             self.db.query(Clothing)
+            .options(joinedload(Clothing.analysis), joinedload(Clothing.media_asset))
             .filter(
                 Clothing.user_id == user_id,
                 or_(
@@ -198,5 +215,8 @@ class WardrobeRepository:
                     Clothing.brand.ilike(pattern),
                 ),
             )
+            .order_by(Clothing.created_at.desc())
+            .offset(offset)
+            .limit(limit)
             .all()
         )

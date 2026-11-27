@@ -545,7 +545,7 @@ def get_pending_review_clothing(
     """
     items = (
         db.query(Clothing)
-        .options(joinedload(Clothing.analysis))
+        .options(joinedload(Clothing.analysis), joinedload(Clothing.media_asset))
         .filter(Clothing.user_id == current_user.id)
         .order_by(Clothing.created_at.desc())
         .all()
@@ -599,10 +599,20 @@ def bulk_finalize_clothing(
     if not req.item_ids:
         return BulkFinalizeResponse(finalized_count=0, message="No item IDs provided.")
 
+    items_by_id = {
+        c.id: c
+        for c in (
+            db.query(Clothing)
+            .options(joinedload(Clothing.analysis))
+            .filter(Clothing.id.in_(req.item_ids), Clothing.user_id == current_user.id)
+            .all()
+        )
+    }
+
     count = 0
     for item_id in req.item_ids:
-        clothing = db.query(Clothing).filter(Clothing.id == item_id).first()
-        if not clothing or clothing.user_id != current_user.id:
+        clothing = items_by_id.get(item_id)
+        if not clothing:
             continue
         try:
             prediction_service.finalize_clothing(db, clothing, current_user.id)

@@ -29,8 +29,8 @@ class ProfileImageService:
 
     def _check_table_exists(self) -> bool:
         try:
-            insp = inspect(self.db.bind)
-            return "profile_images" in insp.get_table_names()
+            from app.core.database import has_table
+            return has_table(self.db, "profile_images")
         except Exception:
             return False
 

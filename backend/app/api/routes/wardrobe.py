@@ -65,11 +65,13 @@ def add_clothing_item(
 @router.get("/search", response_model=List[ClothingResponse])
 def search_wardrobe(
     q: str = Query(..., min_length=1),
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     service = WardrobeService(db)
-    return service.search_items(user_id=current_user.id, query=q)
+    return service.search_items(user_id=current_user.id, query=q, limit=limit, offset=offset)
 
 
 @router.get("/{item_id}", response_model=ClothingResponse)

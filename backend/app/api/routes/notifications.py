@@ -1,7 +1,8 @@
 from typing import List, Dict, Any
 from uuid import UUID
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from app.api.deps import get_db, get_current_user
 from app.services.notification_service import NotificationService
 from app.models.user import User
@@ -15,8 +16,15 @@ def list_notifications(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    service = NotificationService(db)
-    return service.list_notifications(user_id=current_user.id, limit=limit)
+    try:
+        service = NotificationService(db)
+        return service.list_notifications(user_id=current_user.id, limit=limit)
+    except (OperationalError, SQLAlchemyError):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Notifications temporarily unavailable while database reconnects. Please retry.",
+            headers={"Retry-After": "2"},
+        )
 
 
 @router.patch("/{notification_id}/read")

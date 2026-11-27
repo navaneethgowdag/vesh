@@ -5,7 +5,7 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import OperationalError
-from app.core.database import get_db
+from app.core.database import SessionLocal, get_db
 from app.core.security import AUTH_COOKIE_NAME, decode_access_token
 from app.models.user import User
 
@@ -80,16 +80,31 @@ def get_current_user(
 
 def get_current_user_optional(
     request: Request,
-    db: Session = Depends(get_db),
     bearer_token: Optional[str] = Depends(oauth2_scheme)
 ) -> Optional[User]:
+    """Optional auth dependency that avoids checking out a DB connection when anonymous."""
     token = _extract_token(request, bearer_token)
     if not token:
         return None
-    try:
-        return get_current_user(request=request, db=db, bearer_token=token)
-    except HTTPException:
+    payload = decode_access_token(token)
+    if payload is None or not payload.get("sub"):
         return None
+    try:
+        user_id = uuid.UUID(payload.get("sub"))
+    except ValueError:
+        return None
+
+    db = SessionLocal()
+    try:
+        user = db.query(User).filter(User.id == user_id).first()
+        if user is None or not user.is_active:
+            return None
+        db.expunge(user)
+        return user
+    except Exception:
+        return None
+    finally:
+        db.close()
 
 
 def get_current_admin_user(

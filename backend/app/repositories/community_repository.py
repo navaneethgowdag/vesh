@@ -28,8 +28,8 @@ class CommunityRepository:
 
     def _check_tables_exist(self) -> bool:
         try:
-            insp = inspect(self.db.bind)
-            return "communities" in insp.get_table_names()
+            from app.core.database import has_table
+            return has_table(self.db, "communities")
         except Exception:
             return False
 

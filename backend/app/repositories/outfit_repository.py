@@ -1,4 +1,5 @@
-from typing import Optional, List
+from datetime import datetime, timezone
+from typing import Optional, List, Dict
 from uuid import UUID
 from sqlalchemy.orm import Session
 from app.models.outfit import Outfit
@@ -33,20 +34,43 @@ class OutfitRepository:
         description: Optional[str] = None,
         occasion: Optional[str] = "Casual Daily",
         season: Optional[str] = "All-Season",
+        commit: bool = True,
+        items_map: Optional[Dict[UUID, Clothing]] = None,
         **extra,
     ) -> Outfit:
-        items = self.db.query(Clothing).filter(Clothing.id.in_(clothing_item_ids)).all() if clothing_item_ids else []
+        if items_map is not None and clothing_item_ids:
+            items = [items_map[cid] for cid in clothing_item_ids if cid in items_map]
+            if len(items) != len(clothing_item_ids):
+                items = (
+                    self.db.query(Clothing)
+                    .filter(Clothing.user_id == user_id, Clothing.id.in_(clothing_item_ids))
+                    .all()
+                )
+        else:
+            items = (
+                self.db.query(Clothing)
+                .filter(Clothing.user_id == user_id, Clothing.id.in_(clothing_item_ids))
+                .all()
+                if clothing_item_ids
+                else []
+            )
+        now = datetime.now(timezone.utc)
         outfit = Outfit(
             user_id=user_id,
             name=name,
             description=description,
             occasion=occasion,
             season=season,
+            created_at=now,
+            updated_at=now,
         )
         outfit.clothing_items = items
         self.db.add(outfit)
-        self.db.commit()
-        self.db.refresh(outfit)
+        if commit:
+            self.db.commit()
+            self.db.refresh(outfit)
+        else:
+            self.db.flush()
         return outfit
 
     def update(self, outfit: Outfit, clothing_item_ids: Optional[List[UUID]] = None, **kwargs) -> Outfit:

@@ -89,6 +89,8 @@ class BackblazeB2StorageService:
                 config=Config(
                     signature_version="s3v4",
                     s3={"addressing_style": "virtual"},
+                    connect_timeout=5,
+                    read_timeout=15,
                     retries={"max_attempts": 2, "mode": "standard"},
                 ),
             )

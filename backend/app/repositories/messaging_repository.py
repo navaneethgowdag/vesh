@@ -20,8 +20,8 @@ class MessagingRepository:
 
     def _check_tables_exist(self) -> bool:
         try:
-            insp = inspect(self.db.bind)
-            return "conversations" in insp.get_table_names()
+            from app.core.database import has_table
+            return has_table(self.db, "conversations")
         except Exception:
             return False
 
@@ -446,5 +446,28 @@ class MessagingRepository:
         return len(msgs)
 
     def get_total_unread_count(self, user_id: UUID) -> int:
+        if self._has_table:
+            try:
+                from sqlalchemy import or_
+                count = (
+                    self.db.query(Message.id)
+                    .join(
+                        ConversationParticipant,
+                        ConversationParticipant.conversation_id == Message.conversation_id,
+                    )
+                    .filter(
+                        ConversationParticipant.user_id == user_id,
+                        Message.sender_user_id != user_id,
+                        or_(
+                            ConversationParticipant.last_read_at.is_(None),
+                            Message.created_at > ConversationParticipant.last_read_at,
+                        ),
+                    )
+                    .count()
+                )
+                return int(count or 0)
+            except Exception:
+                self._has_table = False
+
         convs = self.list_user_conversations(user_id)
         return sum(self.get_unread_count(c.id, user_id) for c in convs)

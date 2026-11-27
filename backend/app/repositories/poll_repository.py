@@ -20,8 +20,8 @@ class PollRepository:
     def _check_tables_exist(self) -> bool:
         """Safely checks if the polls table exists in the connected database."""
         try:
-            insp = inspect(self.db.bind)
-            return "polls" in insp.get_table_names()
+            from app.core.database import has_table
+            return has_table(self.db, "polls")
         except Exception:
             return False
 
@@ -127,6 +127,29 @@ class PollRepository:
             if p.post_id == post_id:
                 return p
         return None
+
+    def get_polls_by_post_ids(self, post_ids: List[UUID]) -> dict[UUID, Poll]:
+        """Batch-fetch polls for multiple post IDs in a single query."""
+        if not post_ids:
+            return {}
+        if self._has_table:
+            try:
+                rows = (
+                    self.db.query(Poll)
+                    .options(
+                        selectinload(Poll.options),
+                        selectinload(Poll.votes),
+                        joinedload(Poll.creator),
+                    )
+                    .filter(Poll.post_id.in_(post_ids))
+                    .all()
+                )
+                return {p.post_id: p for p in rows if p.post_id}
+            except Exception:
+                self._has_table = False
+
+        pid_set = set(post_ids)
+        return {p.post_id: p for p in self._fallback_polls.values() if p.post_id in pid_set}
 
     def list_polls(
         self,

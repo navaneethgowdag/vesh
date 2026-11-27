@@ -31,8 +31,8 @@ class ClothingImageService:
 
     def _check_table_exists(self) -> bool:
         try:
-            insp = inspect(self.db.bind)
-            return "clothing_images" in insp.get_table_names()
+            from app.core.database import has_table
+            return has_table(self.db, "clothing_images")
         except Exception:
             return False
 

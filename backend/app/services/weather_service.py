@@ -2,6 +2,7 @@ import asyncio
 import json
 import time
 import logging
+from datetime import date, timedelta
 from typing import Dict, Any, Optional, Tuple
 import httpx
 from fastapi import HTTPException, status
@@ -204,6 +205,43 @@ class WeatherService:
 
         return res
 
+    async def get_weekly_forecast(
+        self,
+        city: Optional[str] = None,
+        start_date: Optional[date] = None,
+        days: int = 7,
+    ) -> Dict[date, Dict[str, Any]]:
+        """
+        Fetch weather context for an entire week with a single upstream/cached weather lookup.
+        Uses Open-Meteo's daily forecast array when dates fall in the forecast window, and
+        gracefully falls back to baseline/city conditions outside the forecast horizon.
+        """
+        start = start_date or date.today()
+        base = await self.get_current_weather(city=city)
+        daily_map: Dict[str, Dict[str, Any]] = base.get("daily_forecast") or {}
+
+        weekly: Dict[date, Dict[str, Any]] = {}
+        for offset in range(max(1, days)):
+            cur_dt = start + timedelta(days=offset)
+            iso_key = cur_dt.isoformat()
+            day_fc = daily_map.get(iso_key)
+            if isinstance(day_fc, dict):
+                weekly[cur_dt] = {
+                    **base,
+                    **day_fc,
+                    "available": True,
+                    "forecast_date": iso_key,
+                    "forecast_source": "open_meteo_daily",
+                }
+            else:
+                weekly[cur_dt] = {
+                    **base,
+                    "available": bool(base.get("temp") is not None or base.get("available", True)),
+                    "forecast_date": iso_key,
+                    "forecast_source": "baseline_fallback",
+                }
+        return weekly
+
     async def get_current_weather(
         self,
         city: Optional[str] = None,
@@ -279,6 +317,7 @@ class WeatherService:
                         "longitude": lon,
                         "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m",
                         "daily": "weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max",
+                        "forecast_days": 14,
                         "timezone": "auto",
                     }
                     resp = await client.get(self.forecast_url, params=params)
@@ -330,6 +369,47 @@ class WeatherService:
                     is_cloudy = w_code in (3, 45, 48)
                     is_sunny = (w_code == 0 or (w_code in (1, 2) and rain_prob < 35 and uv_index >= 5.0)) and not is_rainy and not is_cloudy
 
+                    daily_forecast: Dict[str, Dict[str, Any]] = {}
+                    d_times = daily.get("time") or []
+                    d_codes = daily.get("weather_code") or []
+                    d_tmax = daily.get("temperature_2m_max") or []
+                    d_tmin = daily.get("temperature_2m_min") or []
+                    d_rain = daily.get("precipitation_probability_max") or []
+                    d_uv = daily.get("uv_index_max") or []
+                    for idx, iso_day in enumerate(d_times):
+                        if not iso_day:
+                            continue
+                        dc = int(d_codes[idx]) if idx < len(d_codes) and d_codes[idx] is not None else w_code
+                        d_hi = round(float(d_tmax[idx]), 1) if idx < len(d_tmax) and d_tmax[idx] is not None else high_temp
+                        d_lo = round(float(d_tmin[idx]), 1) if idx < len(d_tmin) and d_tmin[idx] is not None else low_temp
+                        d_mid = round((d_hi + d_lo) / 2.0, 1)
+                        d_rp = int(d_rain[idx] or 0) if idx < len(d_rain) and d_rain[idx] is not None else rain_prob
+                        d_uvv = round(float(d_uv[idx]), 1) if idx < len(d_uv) and d_uv[idx] is not None else uv_index
+                        d_cond, d_icon, d_sum = WMO_WEATHER_CODES.get(
+                            dc,
+                            ("Partly Cloudy", "cloud-sun", f"Conditions in {resolved_city}."),
+                        )
+                        d_rainy = dc >= 51 or d_rp >= 45
+                        d_cloudy = dc in (3, 45, 48)
+                        d_sunny = (dc == 0 or (dc in (1, 2) and d_rp < 35 and d_uvv >= 5.0)) and not d_rainy and not d_cloudy
+                        daily_forecast[str(iso_day)] = {
+                            "temp": d_mid,
+                            "feels_like": d_mid,
+                            "high_temp": d_hi,
+                            "low_temp": d_lo,
+                            "humidity": humidity,
+                            "weather_condition": d_cond,
+                            "condition": d_cond,
+                            "weather_code": dc,
+                            "icon": d_icon,
+                            "rain_probability": d_rp,
+                            "uv_index": d_uvv,
+                            "is_rainy": d_rainy,
+                            "is_cloudy": d_cloudy,
+                            "is_sunny": d_sunny,
+                            "summary": f"{d_cond} in {resolved_city}. {d_sum}",
+                        }
+
                     result = {
                         "city": resolved_city,
                         "country": resolved_country,
@@ -351,6 +431,7 @@ class WeatherService:
                         "is_rainy": is_rainy,
                         "is_cloudy": is_cloudy,
                         "is_sunny": is_sunny,
+                        "daily_forecast": daily_forecast,
                         "summary": f"{cond_name} in {resolved_city}. {default_summary}",
                     }
 

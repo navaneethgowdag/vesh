@@ -330,12 +330,14 @@ class RecommendationMLService:
             except Exception as exc:
                 logger.warning(f"[RecommendationML] Could not read compatibility rules {rules_path}: {exc}")
 
-    def load_ranker(self, kind: str) -> bool:
+    def load_ranker(self, kind: str, force: bool = False) -> bool:
         """Independently load and validate one ranker ('outfit', 'complement', or 'product')."""
         if kind not in RANKER_FILENAMES:
             raise ValueError(f"Unsupported ranker kind: {kind}")
 
         slot = self.rankers[kind]
+        if not force and slot.is_loaded and slot.pipeline is not None:
+            return True
         joblib_name, json_name = RANKER_FILENAMES[kind]
         model_path = Path(self.model_dir) / joblib_name
         meta_path = Path(self.model_dir) / json_name
@@ -414,11 +416,11 @@ class RecommendationMLService:
             logger.error(f"[RecommendationML:{kind}] Failed to load {model_path}: {exc}", exc_info=True)
             return False
 
-    def load_all_models(self) -> Dict[str, bool]:
+    def load_all_models(self, force: bool = False) -> Dict[str, bool]:
         """Load all three ranker models independently. Never loads legacy models."""
         results = {}
         for kind in RANKER_FILENAMES:
-            results[kind] = self.load_ranker(kind)
+            results[kind] = self.load_ranker(kind, force=force)
         return results
 
     # Backward-compatible property accessors (for Outfit Ranker)

@@ -16,6 +16,7 @@ import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
 import { PullToRefresh } from '../components/ui/PullToRefresh';
 import { useApp } from '../context/AppContext';
+import { api, apiCache } from '../services/api';
 import { Notification } from '../types';
 
 export const Notifications: React.FC = () => {
@@ -32,7 +33,9 @@ export const Notifications: React.FC = () => {
   const handleRefresh = async () => {
     setIsRefreshing(true);
     try {
-      await refreshData();
+      apiCache.invalidate('notification');
+      await api.notifications.list();
+      await refreshData(false);
     } finally {
       setIsRefreshing(false);
     }

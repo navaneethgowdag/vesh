@@ -253,6 +253,7 @@ def process_weekly_plan_job(
                 user_id=user_uuid,
                 week_start_date=parsed_start,
                 force_regenerate=force_regenerate,
+                job_id=job_id,
             )
         )
 

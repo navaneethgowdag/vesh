@@ -85,7 +85,11 @@ class Recommendation(Base):
 
     @property
     def worn_status(self) -> str:
-        return "suggested"
+        return getattr(self, "_worn_status", "suggested")
+
+    @worn_status.setter
+    def worn_status(self, val: str):
+        self._worn_status = val
 
     @property
     def status(self) -> str:

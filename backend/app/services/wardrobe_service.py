@@ -77,6 +77,6 @@ class WardrobeService:
         self.repo.delete(item)
         SuggestionCacheRepository(self.db).invalidate_user_caches(user_id)
 
-    def search_items(self, user_id: UUID, query: str) -> List[Clothing]:
-        return self.repo.search(user_id=user_id, query=query)
+    def search_items(self, user_id: UUID, query: str, limit: int = 50, offset: int = 0) -> List[Clothing]:
+        return self.repo.search(user_id=user_id, query=query, limit=limit, offset=offset)
 

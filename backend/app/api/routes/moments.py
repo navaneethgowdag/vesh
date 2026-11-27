@@ -32,6 +32,8 @@ def get_discovery_feed(
 
 @router.get("/me", response_model=List[MomentResponse])
 def get_my_active_moments(
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -39,12 +41,14 @@ def get_my_active_moments(
     Get the authenticated creator's active (unexpired) 24-hour moments.
     """
     service = MomentService(db)
-    return service.get_user_moments(user_id=current_user.id)
+    return service.get_user_moments(user_id=current_user.id, limit=limit, offset=offset)
 
 
 @router.get("/user/{user_id}", response_model=List[MomentResponse])
 def get_user_active_moments(
     user_id: UUID,
+    limit: int = Query(50, ge=1, le=100),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
     current_user: Optional[User] = Depends(get_current_user_optional),
 ):
@@ -59,7 +63,7 @@ def get_user_active_moments(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You are not authorized to view moments from this creator.",
         )
-    return service.get_user_moments_for_viewer(creator_id=user_id, viewer_id=viewer_id)
+    return service.get_user_moments_for_viewer(creator_id=user_id, viewer_id=viewer_id, limit=limit, offset=offset)
 
 
 @router.post("/upload", response_model=MomentResponse, status_code=status.HTTP_201_CREATED)

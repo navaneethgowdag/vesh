@@ -1,6 +1,6 @@
 from typing import Optional, List, Dict, Any
 from uuid import UUID
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import or_, func
 from app.models.user import User
 from app.models.user_preference import UserPreference
@@ -237,6 +237,7 @@ class UserRepository:
         if not clean_q:
             return (
                 self.db.query(User)
+                .options(joinedload(User.preference))
                 .filter(User.is_active == True)
                 .order_by(User.created_at.desc())
                 .limit(limit)
@@ -245,6 +246,7 @@ class UserRepository:
         search_pattern = f"%{clean_q}%"
         return (
             self.db.query(User)
+            .options(joinedload(User.preference))
             .filter(
                 User.is_active == True,
                 or_(

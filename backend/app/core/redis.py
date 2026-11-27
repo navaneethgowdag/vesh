@@ -154,8 +154,22 @@ def close_redis() -> None:
 
     try:
         if _async_client is not None:
+            try:
+                import asyncio
+                loop = asyncio.get_event_loop()
+                if not loop.is_running():
+                    loop.run_until_complete(_async_client.aclose())
+            except Exception:
+                pass
             _async_client = None
         if _async_pool is not None:
+            try:
+                import asyncio
+                loop = asyncio.get_event_loop()
+                if not loop.is_running():
+                    loop.run_until_complete(_async_pool.disconnect())
+            except Exception:
+                pass
             _async_pool = None
     except Exception as e:
         logger.warning(f"Error closing async Redis pool: {e}")

@@ -40,6 +40,11 @@ class WeeklyPlanRepository:
                 joinedload(WeeklyPlan.days)
                 .joinedload(WeeklyPlanDay.outfit)
                 .joinedload(Outfit.clothing_items)
+                .joinedload(Clothing.analysis),
+                joinedload(WeeklyPlan.days)
+                .joinedload(WeeklyPlanDay.outfit)
+                .joinedload(Outfit.clothing_items)
+                .joinedload(Clothing.media_asset),
             )
             .filter(WeeklyPlan.id == plan_id, WeeklyPlan.user_id == user_id)
             .first()
@@ -52,6 +57,11 @@ class WeeklyPlanRepository:
                 joinedload(WeeklyPlan.days)
                 .joinedload(WeeklyPlanDay.outfit)
                 .joinedload(Outfit.clothing_items)
+                .joinedload(Clothing.analysis),
+                joinedload(WeeklyPlan.days)
+                .joinedload(WeeklyPlanDay.outfit)
+                .joinedload(Outfit.clothing_items)
+                .joinedload(Clothing.media_asset),
             )
             .filter(
                 WeeklyPlan.user_id == user_id,
@@ -216,13 +226,14 @@ class WeeklyPlanRepository:
     def save_plan(self, plan: WeeklyPlan) -> WeeklyPlan:
         if self._has_tables:
             try:
-                # Merge plan and days
+                # Merge plan and days cleanly inside an atomic transaction
                 merged = self.db.merge(plan)
                 self.db.commit()
                 self.db.refresh(merged)
                 return merged
-            except Exception:
+            except Exception as exc:
                 self.db.rollback()
+                raise RuntimeError(f"Failed to persist weekly plan {getattr(plan, 'id', '')}: {exc}") from exc
 
         # Fallback persistence in LearnedPreference JSONB
         pref = self.db.query(LearnedPreference).filter(LearnedPreference.user_id == plan.user_id).first()

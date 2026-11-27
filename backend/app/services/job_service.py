@@ -18,8 +18,21 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_QUEUE_NAME = "stylesphere-default"
 
-# In-memory job cache for robust background job tracking
+# In-memory job cache for robust background job tracking (bounded to prevent memory growth)
 _IN_MEMORY_JOBS: Dict[str, BackgroundJob] = {}
+_MAX_IN_MEMORY_JOBS = 250
+_WORKER_CHECK_CACHE: Dict[str, tuple[float, bool]] = {}
+_WORKER_CHECK_TTL_SECONDS = 5.0
+
+
+def _cache_in_memory_job(job_id: str, job: BackgroundJob) -> None:
+    if len(_IN_MEMORY_JOBS) >= _MAX_IN_MEMORY_JOBS and job_id not in _IN_MEMORY_JOBS:
+        try:
+            oldest_key = next(iter(_IN_MEMORY_JOBS))
+            _IN_MEMORY_JOBS.pop(oldest_key, None)
+        except StopIteration:
+            pass
+    _IN_MEMORY_JOBS[job_id] = job
 
 
 class JobService:
@@ -35,11 +48,18 @@ class JobService:
 
     @staticmethod
     def _has_active_workers(redis_client, queue_name: str) -> bool:
-        """Check whether any live RQ workers are currently subscribed to queue_name."""
+        """Check whether any live RQ workers are subscribed to queue_name (5s TTL cache)."""
+        import time as _time
+        now = _time.monotonic()
+        cached = _WORKER_CHECK_CACHE.get(queue_name)
+        if cached and (now - cached[0]) < _WORKER_CHECK_TTL_SECONDS:
+            return cached[1]
         try:
             from rq import Worker
             workers = Worker.all(connection=redis_client)
-            return any(queue_name in [q.name for q in w.queues] for w in workers)
+            active = any(queue_name in [q.name for q in w.queues] for w in workers)
+            _WORKER_CHECK_CACHE[queue_name] = (now, active)
+            return active
         except Exception as e:
             logger.debug(f"[JobService] Worker heartbeat check notice: {e}")
             return False
@@ -337,18 +357,6 @@ class JobService:
         logger.info(f"[JobService] Enqueued batch of {len(jobs)} garment jobs (Redis={q is not None}, WorkersActive={has_workers}).")
         return jobs
 
-        if self._has_table and jobs:
-            try:
-                for j in jobs:
-                    self.db.add(j)
-                self.db.commit()
-            except Exception as dbe:
-                logger.warning(f"Could not persist batch background job records: {dbe}")
-                self.db.rollback()
-
-        logger.info(f"[JobService] Enqueued batch of {len(jobs)} garment jobs (Redis={q is not None}, WorkersActive={has_workers}).")
-        return jobs
-
     def enqueue_training_job(
         self,
         user_id: UUID,
@@ -540,9 +548,23 @@ class JobService:
     ) -> Dict[str, Any]:
         """Enqueue a daily cloth recommendation task onto Redis RQ (or daemon thread fallback)."""
         from app.jobs.recommendation_jobs import (
+            get_async_job_state,
             process_daily_recommendation_job,
             set_async_job_state,
         )
+
+        # Deduplicate equivalent pending/queued recommendation jobs (prevent repeated RQ enqueueing)
+        req_params = dict(request_params or {})
+        dedup_sig = f"{user_id}:{req_params.get('occasion') or 'Everyday'}:{req_params.get('target_date') or 'today'}:{bool(req_params.get('force_regenerate'))}"
+        dedup_cache_key = f"_rec_dedup:{dedup_sig}"
+        existing_job_id = _WORKER_CHECK_CACHE.get(dedup_cache_key)
+        if existing_job_id and isinstance(existing_job_id, tuple):
+            ts, prev_jid = existing_job_id
+            import time as _time
+            if (_time.monotonic() - ts) < 30.0 and isinstance(prev_jid, str):
+                prev_state = get_async_job_state(prev_jid)
+                if prev_state and prev_state.get("status") in ("queued", "processing"):
+                    return prev_state
 
         job_id = str(uuid.uuid4())
         user_id_str = str(user_id)
@@ -595,6 +617,8 @@ class JobService:
             "error_message": None,
         }
         set_async_job_state(job_id, initial_state)
+        import time as _time
+        _WORKER_CHECK_CACHE[dedup_cache_key] = (_time.monotonic(), job_id)
 
         if not enqueued_rq:
             def _run_bg():
@@ -620,9 +644,70 @@ class JobService:
     ) -> Dict[str, Any]:
         """Enqueue a 7-day weekly cloth plan task onto Redis RQ (or daemon thread fallback)."""
         from app.jobs.recommendation_jobs import (
+            get_async_job_state,
             process_weekly_plan_job,
             set_async_job_state,
         )
+
+        dedup_cache_key = f"_weekly_dedup:{user_id}:{week_start_date or 'current'}:{bool(force_regenerate)}"
+        existing_job_id = _WORKER_CHECK_CACHE.get(dedup_cache_key)
+        if existing_job_id and isinstance(existing_job_id, tuple):
+            ts, prev_jid = existing_job_id
+            import time as _time
+            if (_time.monotonic() - ts) < 90.0 and isinstance(prev_jid, str):
+                prev_state = get_async_job_state(prev_jid)
+                if prev_state and prev_state.get("status") in ("queued", "processing"):
+                    return prev_state
+
+        # Cross-worker/refresh DB deduplication: reuse non-stale active weekly job for same user & week
+        if self._has_table:
+            try:
+                from datetime import datetime, timezone, timedelta
+                active_cutoff = datetime.now(timezone.utc) - timedelta(seconds=180)
+                active_db_jobs = (
+                    self.db.query(BackgroundJob)
+                    .filter(
+                        BackgroundJob.user_id == user_id,
+                        BackgroundJob.job_type == "weekly_plan",
+                        BackgroundJob.status.in_(["queued", "processing"]),
+                    )
+                    .order_by(BackgroundJob.created_at.desc())
+                    .limit(5)
+                    .all()
+                )
+                for aj in active_db_jobs:
+                    payload = aj.payload_ref or {}
+                    updated_ts = aj.updated_at or aj.created_at
+                    if updated_ts and updated_ts.tzinfo is None:
+                        updated_ts = updated_ts.replace(tzinfo=timezone.utc)
+                    if updated_ts and updated_ts < active_cutoff:
+                        aj.status = "failed"
+                        aj.error_message = "Weekly planner worker timed out before finishing."
+                        aj.updated_at = datetime.now(timezone.utc)
+                        self.db.commit()
+                        continue
+                    if (
+                        payload.get("week_start_date") == week_start_date
+                        and bool(payload.get("force_regenerate", False)) == bool(force_regenerate)
+                    ):
+                        reused_state = get_async_job_state(str(aj.id)) or {
+                            "job_id": str(aj.id),
+                            "user_id": str(aj.user_id),
+                            "job_type": aj.job_type,
+                            "status": aj.status,
+                            "queue_backend": "database",
+                            "result": aj.result,
+                            "error_message": aj.error_message,
+                        }
+                        import time as _time
+                        _WORKER_CHECK_CACHE[dedup_cache_key] = (_time.monotonic(), str(aj.id))
+                        return reused_state
+            except Exception as dedup_err:
+                logger.debug(f"[JobService] Weekly job DB dedup notice: {dedup_err}")
+                try:
+                    self.db.rollback()
+                except Exception:
+                    pass
 
         job_id = str(uuid.uuid4())
         user_id_str = str(user_id)
@@ -675,6 +760,8 @@ class JobService:
             "error_message": None,
         }
         set_async_job_state(job_id, initial_state)
+        import time as _time
+        _WORKER_CHECK_CACHE[dedup_cache_key] = (_time.monotonic(), job_id)
 
         if not enqueued_rq:
             def _run_bg():
@@ -706,6 +793,20 @@ class JobService:
         try:
             db_job = self.get_job_status(UUID(job_id), user_id)
             if db_job:
+                # Stale crashed-worker recovery: fail jobs stuck >180s without update
+                if db_job.status in ("queued", "processing"):
+                    from datetime import datetime, timezone, timedelta
+                    updated_ts = db_job.updated_at or db_job.created_at
+                    if updated_ts and updated_ts.tzinfo is None:
+                        updated_ts = updated_ts.replace(tzinfo=timezone.utc)
+                    if updated_ts and updated_ts < (datetime.now(timezone.utc) - timedelta(seconds=180)):
+                        db_job.status = "failed"
+                        db_job.error_message = "Background worker did not complete within 180 seconds. Please retry."
+                        db_job.updated_at = datetime.now(timezone.utc)
+                        try:
+                            self.db.commit()
+                        except Exception:
+                            self.db.rollback()
                 return {
                     "job_id": str(db_job.id),
                     "user_id": str(db_job.user_id),

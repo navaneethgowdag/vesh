@@ -66,5 +66,3 @@ backend/static/uploads/*.webp
 backend/static/uploads/*.jpg
 backend/static/uploads/*.jpeg
 backend/static/uploads/*.png
-
-recommendation_engine/data/generated/*

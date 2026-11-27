@@ -177,6 +177,9 @@ const DEFAULT_ENDPOINT_TTLS: Array<{ pattern: RegExp | string; ttlMs: number }> 
   { pattern: '/calendar/events', ttlMs: 60 * 1000 },
   { pattern: '/calendar/day-agenda', ttlMs: 60 * 1000 },
   { pattern: '/moments/feed', ttlMs: 45 * 1000 },
+  { pattern: '/moments/mine', ttlMs: 45 * 1000 },
+  { pattern: '/moments/user', ttlMs: 45 * 1000 },
+  { pattern: '/calendar/google/status', ttlMs: 60 * 1000 },
   { pattern: '/wardrobe', ttlMs: 45 * 1000 },
   { pattern: '/posts', ttlMs: 45 * 1000 },
   { pattern: '/saved/collections', ttlMs: 60 * 1000 },
@@ -3026,8 +3029,86 @@ export const api = {
       });
     },
 
-    async generateWeeklyPlanAsync(weekStartDate?: string, forceRegenerate: boolean = false): Promise<WeeklyPlan> {
+    async pollWeeklyJob(
+      jobId: string,
+      weekStartDate?: string,
+      options?: { signal?: AbortSignal }
+    ): Promise<WeeklyPlan> {
+      const storageKey = `tailorbird:weekly_job:${weekStartDate || 'current'}`;
+      let consecutivePollErrors = 0;
+      const maxAttempts = 60; // ~93 seconds total: 5*0.6s + 25*1.2s + 30*2.0s
+
+      try {
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          if (options?.signal?.aborted) {
+            throw new DOMException('Polling aborted', 'AbortError');
+          }
+          const delayMs = attempt < 5 ? 600 : attempt < 30 ? 1200 : 2000;
+          await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(resolve, delayMs);
+            if (options?.signal) {
+              const onAbort = () => {
+                clearTimeout(timer);
+                reject(new DOMException('Polling aborted', 'AbortError'));
+              };
+              options.signal.addEventListener('abort', onAbort, { once: true });
+            }
+          });
+
+          let jobState: any;
+          try {
+            jobState = await request<any>(`/planner/jobs/${encodeURIComponent(jobId)}`, {
+              bypassCache: true,
+              deduplicate: false,
+            });
+            consecutivePollErrors = 0;
+          } catch (pollErr: any) {
+            const status = pollErr?.status || pollErr?.response?.status;
+            if (status && status >= 400 && status < 500 && status !== 429) {
+              throw pollErr;
+            }
+            consecutivePollErrors += 1;
+            if (consecutivePollErrors >= 4) {
+              throw pollErr;
+            }
+            continue;
+          }
+
+          if (jobState?.status === 'completed') {
+            if (jobState?.plan && Array.isArray(jobState.plan.days) && jobState.plan.days.length > 0) {
+              apiCache.invalidate('planner');
+              return jobState.plan as WeeklyPlan;
+            }
+            // Fallback to persisted weekly plan lookup if completed job response omitted inline plan
+            const fetchedPlan = await this.getWeeklyPlan(weekStartDate, false).catch(() => null);
+            if (fetchedPlan && Array.isArray(fetchedPlan.days) && fetchedPlan.days.length > 0) {
+              return fetchedPlan;
+            }
+            throw new Error(jobState?.error_message || 'Weekly plan completed, but persisted outfits could not be loaded.');
+          }
+          if (jobState?.status === 'failed') {
+            throw new Error(jobState?.error_message || 'Weekly plan generation job failed.');
+          }
+        }
+        throw new Error('Weekly plan generation is taking longer than expected. Please retry.');
+      } finally {
+        try {
+          if (typeof window !== 'undefined' && window.sessionStorage) {
+            window.sessionStorage.removeItem(storageKey);
+          }
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    },
+
+    async generateWeeklyPlanAsync(
+      weekStartDate?: string,
+      forceRegenerate: boolean = false,
+      options?: { signal?: AbortSignal }
+    ): Promise<WeeklyPlan> {
       apiCache.invalidate('planner');
+      const storageKey = `tailorbird:weekly_job:${weekStartDate || 'current'}`;
       const dispatchRes = await request<any>('/planner/weekly/generate-async', {
         method: 'POST',
         body: JSON.stringify({
@@ -3042,20 +3123,17 @@ export const api = {
       if (!jobId) {
         return this.generateWeeklyPlan(weekStartDate, forceRegenerate);
       }
-      for (let attempt = 0; attempt < 40; attempt++) {
-        await new Promise((r) => setTimeout(r, attempt < 5 ? 600 : 1200));
-        const jobState = await request<any>(`/planner/jobs/${encodeURIComponent(jobId)}`, {
-          bypassCache: true,
-          deduplicate: false,
-        });
-        if (jobState?.status === 'completed' && jobState?.plan) {
-          return jobState.plan as WeeklyPlan;
+      try {
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          window.sessionStorage.setItem(
+            storageKey,
+            JSON.stringify({ jobId, weekStartDate: weekStartDate || null, forceRegenerate, startedAt: Date.now() })
+          );
         }
-        if (jobState?.status === 'failed') {
-          throw new Error(jobState?.error_message || 'Weekly plan generation job failed.');
-        }
+      } catch {
+        // Ignore storage errors
       }
-      throw new Error('Weekly plan generation timed out while waiting for background worker.');
+      return this.pollWeeklyJob(jobId, weekStartDate, options);
     },
 
     async regenerateDay(planId: string, dayId: string): Promise<WeeklyPlanDay> {

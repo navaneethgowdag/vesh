@@ -84,19 +84,54 @@ def get_weekly_planner_job_status(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Poll status/result of an asynchronous Redis RQ weekly plan job."""
+    """Poll status/result of an asynchronous Redis RQ weekly plan job reliably."""
     state = JobService(db).get_async_recommendation_job(job_id=job_id, user_id=current_user.id)
     plan_payload = None
     if state.get("status") == "completed":
         res_meta = state.get("result") or {}
         raw_start = res_meta.get("week_start_date")
-        parsed_start = date.fromisoformat(raw_start) if isinstance(raw_start, str) else None
+        parsed_start = None
+        if isinstance(raw_start, str):
+            try:
+                parsed_start = date.fromisoformat(raw_start)
+            except ValueError:
+                parsed_start = None
         service = WeeklyPlannerService(db)
-        plan = service.get_plan(user_id=current_user.id, week_start_date=parsed_start)
+        plan = None
+        raw_plan_id = res_meta.get("plan_id")
+        if raw_plan_id:
+            try:
+                plan = service.repo.get_by_id(UUID(str(raw_plan_id)), current_user.id)
+            except Exception:
+                plan = None
+        if plan is None:
+            plan = service.get_plan(user_id=current_user.id, week_start_date=parsed_start)
         if plan is not None:
-            plan_payload = WeeklyPlanResponse.model_validate(plan)
+            try:
+                plan_payload = WeeklyPlanResponse.model_validate(plan)
+            except Exception as val_err:
+                import logging
+                logging.getLogger("tailorbird.rec_jobs").warning(
+                    f"[PlannerJobs:StatusSerialize] Failed validating weekly plan for job={job_id}: {val_err}"
+                )
+                return {
+                    "job_id": state.get("job_id", job_id),
+                    "user_id": state.get("user_id"),
+                    "job_type": state.get("job_type", "weekly_plan"),
+                    "status": "failed",
+                    "queue_backend": state.get("queue_backend"),
+                    "result": state.get("result"),
+                    "error_message": "Saved weekly plan could not be serialized cleanly. Please retry.",
+                    "plan": None,
+                }
     return {
-        **state,
+        "job_id": state.get("job_id", job_id),
+        "user_id": state.get("user_id"),
+        "job_type": state.get("job_type", "weekly_plan"),
+        "status": state.get("status", "queued"),
+        "queue_backend": state.get("queue_backend"),
+        "result": state.get("result"),
+        "error_message": state.get("error_message") if state.get("status") == "failed" else None,
         "plan": plan_payload,
     }
 

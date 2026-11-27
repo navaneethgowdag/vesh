@@ -50,8 +50,8 @@ class MediaService:
 
     def _check_table_exists(self) -> bool:
         try:
-            insp = inspect(self.db.bind)
-            return "media_assets" in insp.get_table_names()
+            from app.core.database import has_table
+            return has_table(self.db, "media_assets")
         except Exception:
             return False
 
@@ -96,21 +96,20 @@ class MediaService:
             if existing.status == "ready":
                 logger.info(f"[MediaService:Idempotent] Returning existing ready asset {existing.id} for upload_id={upload_id}")
                 return existing, None
-            # Check if B2 already received the object before a prior completion failure
+            # Check if B2 already received the object before a prior completion failure (single HEAD call)
             try:
-                if self.storage.object_exists(existing.object_key):
-                    meta = self.storage.get_object_metadata(existing.object_key)
-                    if 0 < meta["content_length"] <= settings.MAX_STORED_IMAGE_BYTES:
-                        existing.status = "ready"
-                        existing.file_size = meta["content_length"]
-                        existing.updated_at = datetime.now(timezone.utc)
-                        if commit:
-                            self.db.commit()
-                            self.db.refresh(existing)
-                        else:
-                            self.db.flush()
-                        logger.info(f"[MediaService:RecoveredExisting] Marked existing B2 object {existing.object_key} ready without re-upload.")
-                        return existing, None
+                meta = self.storage.get_object_metadata(existing.object_key)
+                if 0 < meta["content_length"] <= settings.MAX_STORED_IMAGE_BYTES:
+                    existing.status = "ready"
+                    existing.file_size = meta["content_length"]
+                    existing.updated_at = datetime.now(timezone.utc)
+                    if commit:
+                        self.db.commit()
+                        self.db.refresh(existing)
+                    else:
+                        self.db.flush()
+                    logger.info(f"[MediaService:RecoveredExisting] Marked existing B2 object {existing.object_key} ready without re-upload.")
+                    return existing, None
             except Exception:
                 pass
 

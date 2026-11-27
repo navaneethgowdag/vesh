@@ -54,8 +54,8 @@ def process_clothing_analysis_job(
         job = None
         if job_uuid:
             try:
-                from sqlalchemy import inspect
-                if "background_jobs" in inspect(db.bind).get_table_names():
+                from app.core.database import has_table
+                if has_table(db, "background_jobs"):
                     job = db.query(BackgroundJob).filter(BackgroundJob.id == job_uuid).first()
             except Exception:
                 job = None
@@ -254,8 +254,8 @@ def process_garment_image_job(
         job = None
         if job_uuid:
             try:
-                from sqlalchemy import inspect
-                if "background_jobs" in inspect(db.bind).get_table_names():
+                from app.core.database import has_table
+                if has_table(db, "background_jobs"):
                     job = db.query(BackgroundJob).filter(BackgroundJob.id == job_uuid).first()
             except Exception:
                 job = None
@@ -325,8 +325,8 @@ def process_garment_image_job(
         try:
             db.rollback()
             if job_uuid:
-                from sqlalchemy import inspect
-                if "background_jobs" in inspect(db.bind).get_table_names():
+                from app.core.database import has_table
+                if has_table(db, "background_jobs"):
                     job = db.query(BackgroundJob).filter(BackgroundJob.id == job_uuid).first()
                     if job:
                         job.status = "failed"

@@ -54,10 +54,24 @@ class UserService:
         if viewer_id and viewer_id != user.id:
             is_following = self.social_repo.is_following(viewer_id, user.id)
 
+        from sqlalchemy import func
+        from app.models.post import Post
+        from app.models.clothing import Clothing
+
         followers_count = self.social_repo.count_followers(user.id)
         following_count = self.social_repo.count_following(user.id)
-        posts_count = len(user.posts)
-        wardrobe_count = len(user.clothing_items)
+        posts_count = (
+            self.db.query(func.count(Post.id))
+            .filter(Post.user_id == user.id)
+            .scalar()
+            or 0
+        )
+        wardrobe_count = (
+            self.db.query(func.count(Clothing.id))
+            .filter(Clothing.user_id == user.id)
+            .scalar()
+            or 0
+        )
 
         pref = user.preference
         pref_data = None
@@ -143,17 +157,50 @@ class UserService:
         viewer_id: Optional[UUID] = None,
         limit: int = 20,
     ) -> List[dict]:
+        from sqlalchemy import func
+        from app.models.follow import Follow
+        from app.models.post import Post
+
         users = self.user_repo.search_users(query, limit=limit)
+        if not users:
+            return []
+
+        user_ids = [u.id for u in users]
+        followers_map = dict(
+            self.db.query(Follow.following_id, func.count(Follow.id))
+            .filter(Follow.following_id.in_(user_ids))
+            .group_by(Follow.following_id)
+            .all()
+        )
+        following_map = dict(
+            self.db.query(Follow.follower_id, func.count(Follow.id))
+            .filter(Follow.follower_id.in_(user_ids))
+            .group_by(Follow.follower_id)
+            .all()
+        )
+        posts_map = dict(
+            self.db.query(Post.user_id, func.count(Post.id))
+            .filter(
+                Post.user_id.in_(user_ids),
+                ~Post.caption.like("[MOMENT:%"),
+                ~Post.caption.like("[STORY:%"),
+            )
+            .group_by(Post.user_id)
+            .all()
+        )
+        viewer_following: set = set()
+        if viewer_id:
+            viewer_following = {
+                row[0]
+                for row in (
+                    self.db.query(Follow.following_id)
+                    .filter(Follow.follower_id == viewer_id, Follow.following_id.in_(user_ids))
+                    .all()
+                )
+            }
+
         results = []
         for u in users:
-            is_following = False
-            if viewer_id and viewer_id != u.id:
-                is_following = self.social_repo.is_following(viewer_id, u.id)
-
-            followers_count = self.social_repo.count_followers(u.id)
-            following_count = self.social_repo.count_following(u.id)
-            posts_count = len(self.social_repo.list_posts_by_user(u.id))
-
             results.append({
                 "id": u.id,
                 "username": u.username,
@@ -163,10 +210,10 @@ class UserService:
                 "gender": getattr(u, "gender", None),
                 "avatar_style": getattr(u, "avatar_style", None),
                 "is_verified": u.is_verified,
-                "followers_count": followers_count,
-                "following_count": following_count,
-                "posts_count": posts_count,
-                "is_following": is_following,
+                "followers_count": int(followers_map.get(u.id, 0)),
+                "following_count": int(following_map.get(u.id, 0)),
+                "posts_count": int(posts_map.get(u.id, 0)),
+                "is_following": (u.id in viewer_following) if (viewer_id and viewer_id != u.id) else False,
                 "is_me": (viewer_id == u.id) if viewer_id else False,
             })
         return results

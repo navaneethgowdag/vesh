@@ -2,7 +2,7 @@ import os
 import time
 import logging
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Response, status
+from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
@@ -119,6 +119,23 @@ app.add_middleware(
     allow_headers=["*"],
     max_age=3600,
 )
+
+perf_logger = logging.getLogger("tailorbird.perf")
+
+
+@app.middleware("http")
+async def timing_observability_middleware(request: Request, call_next):
+    """Add X-Process-Time-Ms header and log slow endpoints (>= 500ms) without sensitive payloads."""
+    start = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = (time.perf_counter() - start) * 1000.0
+    response.headers["X-Process-Time-Ms"] = f"{duration_ms:.1f}"
+    if duration_ms >= 500.0 and not request.url.path.startswith("/static"):
+        perf_logger.warning(
+            f"[SlowRequest] method={request.method} path={request.url.path} "
+            f"status={response.status_code} duration_ms={duration_ms:.1f}"
+        )
+    return response
 
 # Ensure static upload directory exists and mount static file serving with CORS support
 class CORSStaticFiles(StaticFiles):

@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, Text, ForeignKey, Table, Index
+from sqlalchemy import Column, String, DateTime, Text, ForeignKey, Table, Index, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.core.database import Base
@@ -26,14 +26,19 @@ class Outfit(Base):
     occasion = Column(String(100), nullable=True, default="Casual Daily")
     season = Column(String(100), nullable=True, default="All-Season")
 
-    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False)
-    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), server_default=func.now(), nullable=False)
+    updated_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), server_default=func.now(), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
 
     def __init__(self, **kwargs):
+        now = datetime.now(timezone.utc)
         if "occasion" not in kwargs or not kwargs["occasion"]:
             kwargs["occasion"] = "Casual Daily"
         if "season" not in kwargs or not kwargs["season"]:
             kwargs["season"] = "All-Season"
+        if "created_at" not in kwargs or kwargs["created_at"] is None:
+            kwargs["created_at"] = now
+        if "updated_at" not in kwargs or kwargs["updated_at"] is None:
+            kwargs["updated_at"] = now
         super().__init__(**kwargs)
 
     # API compatibility properties

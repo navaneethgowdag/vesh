@@ -64,8 +64,8 @@ class OutfitResponse(OutfitBase):
     user_id: UUID
     compatibility_score: float = 0.9
     clothing_items: List[ClothingResponse] = Field(default_factory=list)
-    created_at: datetime
-    updated_at: datetime
+    created_at: Optional[datetime] = None
+    updated_at: Optional[datetime] = None
 
     model_config = {"from_attributes": True}
 

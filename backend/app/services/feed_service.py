@@ -65,9 +65,10 @@ class FeedService:
         saved_post_ids = batch["saved_post_ids"]
         following_author_ids = batch["following_author_ids"]
 
-        # Batch lookup attached polls for posts via repo
+        # Batch lookup attached polls for posts via single IN (...) query
         poll_service = PollService(self.db)
-        polls = [p for p in [poll_service.repo.get_poll_by_post_id(pid) for pid in post_ids] if p]
+        polls_map = poll_service.repo.get_polls_by_post_ids(post_ids)
+        polls = list(polls_map.values())
         formatted_polls = poll_service.format_polls_batch(polls, viewer_id=current_user_id)
         polls_by_post_id = {fp["post_id"]: fp for fp in formatted_polls if fp.get("post_id")}
 

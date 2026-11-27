@@ -119,16 +119,50 @@ def _connect_with_failover(retries: int = 2, backoff: float = 1.0) -> None:
 
 
 def get_db() -> Generator[Session, None, None]:
-    """FastAPI dependency for yielding database sessions."""
+    """FastAPI dependency for yielding database sessions.
+
+    Avoids issuing an unnecessary COMMIT round-trip on read-only requests.
+    """
     db = SessionLocal()
     try:
         yield db
-        db.commit()
+        if db.new or db.dirty or db.deleted:
+            db.commit()
     except Exception:
         db.rollback()
         raise
     finally:
         db.close()
+
+
+_SCHEMA_TABLE_CACHE: dict[int, frozenset[str]] = {}
+
+
+def get_known_tables(bind) -> frozenset[str]:
+    """Return cached table names for the given SQLAlchemy Engine/Connection."""
+    if bind is None:
+        return frozenset()
+    engine_obj = getattr(bind, "engine", bind)
+    key = id(engine_obj)
+    cached = _SCHEMA_TABLE_CACHE.get(key)
+    if cached is not None:
+        return cached
+    from sqlalchemy import inspect as sa_inspect
+    tables = frozenset(sa_inspect(engine_obj).get_table_names())
+    if len(_SCHEMA_TABLE_CACHE) >= 32:
+        _SCHEMA_TABLE_CACHE.clear()
+    _SCHEMA_TABLE_CACHE[key] = tables
+    return tables
+
+
+def has_table(db_or_bind, table_name: str) -> bool:
+    """Cached table existence check avoiding repeated pg_catalog inspections."""
+    bind = getattr(db_or_bind, "bind", None) or (
+        db_or_bind.get_bind() if hasattr(db_or_bind, "get_bind") else db_or_bind
+    )
+    if bind is None:
+        return False
+    return table_name in get_known_tables(bind)
 
 
 def _sanitize_db_error(msg: str) -> str:

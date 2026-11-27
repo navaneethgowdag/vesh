@@ -28,8 +28,8 @@ class UserIdentityService:
 
     def _check_table_exists(self) -> bool:
         try:
-            insp = inspect(self.db.bind)
-            return "user_identities" in insp.get_table_names()
+            from app.core.database import has_table
+            return has_table(self.db, "user_identities")
         except Exception:
             return False
 

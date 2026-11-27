@@ -60,8 +60,8 @@ class GoogleCalendarService:
 
     def _check_table_exists(self, table_name: str) -> bool:
         try:
-            insp = inspect(self.db.bind)
-            return table_name in insp.get_table_names()
+            from app.core.database import has_table
+            return has_table(self.db, table_name)
         except Exception:
             return False
 

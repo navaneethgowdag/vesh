@@ -142,7 +142,7 @@ export const Wardrobe: React.FC = () => {
     if (!hasActiveProcessingItems) return;
     const interval = setInterval(() => {
       refreshWardrobe();
-    }, 3000);
+    }, 5000);
     return () => clearInterval(interval);
   }, [hasActiveProcessingItems, refreshWardrobe]);
 
@@ -341,7 +341,7 @@ export const Wardrobe: React.FC = () => {
       const itemIds = readyToReviewItems.map((i) => i.id);
       const res = await api.clothing.bulkFinalize(itemIds);
       showToast(res.message || `Successfully accepted ${res.finalizedCount} garments!`, 'success');
-      await refreshData();
+      await refreshWardrobe();
     } catch (err: any) {
       showToast(err.message || 'Bulk acceptance failed.', 'info');
     } finally {
@@ -351,7 +351,7 @@ export const Wardrobe: React.FC = () => {
 
   return (
     <AppShell>
-      <PullToRefresh onRefresh={refreshData}>
+      <PullToRefresh onRefresh={refreshWardrobe}>
         {/* Editorial Header */}
         <EditorialPageHeader
           eyebrow="Personal Collection"
@@ -712,7 +712,7 @@ export const Wardrobe: React.FC = () => {
                   key={item.id}
                   item={item}
                   onReview={handleOpenReview}
-                  onAccepted={() => refreshData(true)}
+                  onAccepted={() => refreshWardrobe()}
                 />
               ))}
             </div>
@@ -771,7 +771,7 @@ export const Wardrobe: React.FC = () => {
         isOpen={batchModalOpen}
         onClose={() => setBatchModalOpen(false)}
         onCompleted={() => {
-          refreshData();
+          refreshWardrobe();
           handleTabChange('pending');
         }}
       />
@@ -783,7 +783,7 @@ export const Wardrobe: React.FC = () => {
           onClose={() => setReviewModalOpen(false)}
           items={pendingItems}
           initialIndex={reviewModalIndex}
-          onItemAccepted={() => refreshData(true)}
+          onItemAccepted={() => refreshWardrobe()}
         />
       )}
     </AppShell>

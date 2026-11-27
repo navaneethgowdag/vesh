@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -58,7 +58,11 @@ export const WeeklyPlanner: React.FC = () => {
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [generating, setGenerating] = useState<boolean>(false);
+  const [planError, setPlanError] = useState<string | null>(null);
   const [selectedDayDate, setSelectedDayDate] = useState<string>(todayStr);
+
+  const generatingRef = useRef<boolean>(false);
+  const pollAbortRef = useRef<AbortController | null>(null);
 
   const [regeneratingDayId, setRegeneratingDayId] = useState<string | null>(null);
   const [actionDayId, setActionDayId] = useState<string | null>(null);
@@ -69,9 +73,21 @@ export const WeeklyPlanner: React.FC = () => {
   const [selectedBottomId, setSelectedBottomId] = useState<string>('');
   const [selectedShoesId, setSelectedShoesId] = useState<string>('');
 
-  // Load weekly plan and events
+  // Abort in-flight job polling on unmount
+  useEffect(() => {
+    return () => {
+      pollAbortRef.current?.abort();
+    };
+  }, []);
+
+  // Load weekly plan and events (with page-refresh active job recovery & explicit error states)
   const loadWeekData = useCallback(async (weekStart: string) => {
+    pollAbortRef.current?.abort();
+    const controller = new AbortController();
+    pollAbortRef.current = controller;
+
     setLoading(true);
+    setPlanError(null);
     try {
       const endD = new Date(weekStart);
       endD.setDate(endD.getDate() + 6);
@@ -81,31 +97,88 @@ export const WeeklyPlanner: React.FC = () => {
         api.planner.getWeeklyPlan(weekStart, false).catch(() => null),
         api.calendar.listEvents(weekStart, weekEnd).catch(() => []),
       ]);
+      if (controller.signal.aborted) return;
 
+      setCalendarEvents(eventsData || []);
       let planData = existingPlanData;
-      if (!planData || !planData.days || planData.days.length === 0) {
-        // Not in DB weekly table yet -> recommend via async Redis RQ and save to DB
+
+      // Check for an active in-progress job saved across page refresh
+      const storageKey = `tailorbird:weekly_job:${weekStart}`;
+      let savedJob: { jobId?: string; startedAt?: number; forceRegenerate?: boolean } | null = null;
+      try {
+        const raw = window.sessionStorage?.getItem(storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed?.jobId && parsed?.startedAt && Date.now() - parsed.startedAt < 180_000) {
+            savedJob = parsed;
+          } else {
+            window.sessionStorage?.removeItem(storageKey);
+          }
+        }
+      } catch {
+        savedJob = null;
+      }
+
+      if (savedJob?.jobId) {
+        if (planData && planData.days && planData.days.length > 0 && !savedJob.forceRegenerate) {
+          try {
+            window.sessionStorage?.removeItem(storageKey);
+          } catch {
+            // Ignore
+          }
+        } else {
+          if (planData) setPlan(planData);
+          setGenerating(true);
+          generatingRef.current = true;
+          try {
+            planData = await api.planner.pollWeeklyJob(savedJob.jobId, weekStart, { signal: controller.signal });
+          } catch (pollErr: any) {
+            if (pollErr?.name === 'AbortError') return;
+            const errMsg = pollErr?.message || 'Weekly outfit generation failed. Please retry.';
+            setPlanError(errMsg);
+          } finally {
+            generatingRef.current = false;
+            setGenerating(false);
+          }
+        }
+      } else if (!planData || !planData.days || planData.days.length === 0) {
+        // Not in DB weekly table yet -> generate asynchronously via worker & persist to DB
         setGenerating(true);
+        generatingRef.current = true;
         try {
-          planData = await api.planner.generateWeeklyPlanAsync(weekStart, false);
-        } catch {
-          planData = null;
+          planData = await api.planner.generateWeeklyPlanAsync(weekStart, false, { signal: controller.signal });
+        } catch (genErr: any) {
+          if (genErr?.name === 'AbortError') return;
+          const errMsg = genErr?.message || 'Could not generate your 7-day plan. Please retry.';
+          setPlanError(errMsg);
+          showToast(errMsg, 'error');
         } finally {
+          generatingRef.current = false;
           setGenerating(false);
         }
       }
 
-      setPlan(planData);
-      setCalendarEvents(eventsData || []);
+      if (controller.signal.aborted) return;
+      if (planData && planData.days && planData.days.length > 0) {
+        setPlan(planData);
+        setPlanError(null);
+      } else if (!savedJob?.jobId) {
+        setPlan((prev) => (prev && prev.week_start_date === weekStart ? prev : null));
+      }
 
       // If selected day is outside this week, select the first day or today if in range
       const inRange = todayStr >= weekStart && todayStr <= weekEnd;
       setSelectedDayDate(inRange ? todayStr : weekStart);
     } catch (err: any) {
+      if (err?.name === 'AbortError') return;
       console.error('Failed to load weekly planner:', err);
-      showToast('Could not load weekly schedule.', 'error');
+      const errMsg = err?.message || 'Could not load weekly schedule.';
+      setPlanError(errMsg);
+      showToast(errMsg, 'error');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
   }, [todayStr, showToast]);
 
@@ -138,18 +211,33 @@ export const WeeklyPlanner: React.FC = () => {
     }
   };
 
-  // Generate / Regenerate Week (async Redis RQ when generating; DB-cached otherwise)
+  // Generate / Regenerate Week (deduplicated against duplicate submissions, preserves prior plan on failure)
   const handleGeneratePlan = async (force: boolean = false) => {
+    if (generatingRef.current) return;
+    pollAbortRef.current?.abort();
+    const controller = new AbortController();
+    pollAbortRef.current = controller;
+
+    generatingRef.current = true;
     setGenerating(true);
+    setPlanError(null);
     try {
-      const data = await api.planner.generateWeeklyPlanAsync(currentWeekStart, force);
+      const data = await api.planner.generateWeeklyPlanAsync(currentWeekStart, force, { signal: controller.signal });
+      if (controller.signal.aborted) return;
       setPlan(data);
+      setPlanError(null);
       showToast(force ? 'Weekly schedule regenerated!' : '7-day ensemble plan ready!', 'success');
     } catch (err: any) {
+      if (err?.name === 'AbortError') return;
       console.error('Error generating weekly plan:', err);
-      showToast(err?.message || 'Failed to generate weekly plan', 'error');
+      const errMsg = err?.message || 'Failed to generate weekly plan';
+      setPlanError(errMsg);
+      showToast(errMsg, 'error');
     } finally {
-      setGenerating(false);
+      generatingRef.current = false;
+      if (!controller.signal.aborted) {
+        setGenerating(false);
+      }
     }
   };
 
@@ -351,6 +439,31 @@ export const WeeklyPlanner: React.FC = () => {
         {/* ----------------------------------------------------------- */}
         {/* MAIN BODY: 7-DAY OVERVIEW + SELECTED DAY DETAIL PANEL       */}
         {/* ----------------------------------------------------------- */}
+        {planError && !loading && (
+          <div
+            role="alert"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-[2px] bg-[#FDF2F2] dark:bg-[#2A181D] border border-[#E5B8B8] dark:border-[#6B3340] text-[#743C49] dark:text-[#F2C6CC]"
+          >
+            <div className="flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 mt-0.5 shrink-0" />
+              <div className="space-y-0.5">
+                <p className="text-xs font-mono font-bold uppercase tracking-[0.14em]">
+                  Weekly Plan Generation Notice
+                </p>
+                <p className="text-xs sm:text-sm font-sans">{planError}</p>
+              </div>
+            </div>
+            <Button
+              onClick={() => handleGeneratePlan(plan !== null)}
+              isLoading={generating}
+              variant="secondary"
+              className="shrink-0 rounded-[2px] border border-[#743C49]/40 text-xs font-semibold uppercase tracking-[0.12em] px-4 py-2"
+            >
+              Retry
+            </Button>
+          </div>
+        )}
+
         {loading ? (
           <div className="flex flex-col items-center justify-center py-28 text-center space-y-4">
             <div className="w-8 h-8 border-2 border-[#DCD4CC] dark:border-[#392F3E] border-t-[#743C49] rounded-full animate-spin" />
@@ -362,14 +475,18 @@ export const WeeklyPlanner: React.FC = () => {
           /* Empty Week Plan State */
           <div className="bg-white dark:bg-[#1A151C] rounded-[2px] p-12 sm:p-16 border border-[#DCD4CC] dark:border-[#392F3E] text-center max-w-xl mx-auto shadow-xs space-y-6">
             <div className="w-16 h-16 rounded-[2px] bg-[#FAF6F0] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] flex items-center justify-center mx-auto text-[#743C49] dark:text-[#D5A6A0]">
-              <CalendarIcon className="w-8 h-8" />
+              {planError ? <AlertCircle className="w-8 h-8" /> : <CalendarIcon className="w-8 h-8" />}
             </div>
             <div className="space-y-2">
               <h3 className="text-2xl font-serif text-[#29202B] dark:text-[#F3EEE8]">
-                No Outfits Planned for {formatWeekRange(currentWeekStart)}
+                {planError
+                  ? 'Could Not Compose Week Plan'
+                  : `No Outfits Planned for ${formatWeekRange(currentWeekStart)}`}
               </h3>
               <p className="text-xs sm:text-sm text-[#6D7068] dark:text-[#A89E9B] max-w-sm mx-auto leading-relaxed font-sans">
-                Generate a tailored seven-day plan matched to your agenda, local weather forecast, and garment rotation history.
+                {planError
+                  ? planError
+                  : 'Generate a tailored seven-day plan matched to your agenda, local weather forecast, and garment rotation history.'}
               </p>
             </div>
             <Button
@@ -379,7 +496,7 @@ export const WeeklyPlanner: React.FC = () => {
               className="rounded-[2px] bg-[#29202B] hover:bg-[#743C49] dark:bg-[#F3EEE8] dark:text-[#29202B] text-white uppercase tracking-[0.16em] text-xs font-semibold px-8 py-3"
             >
               <Sparkles className="w-4 h-4 mr-2" />
-              Generate 7-Day Looks
+              {planError ? 'Retry Generation' : 'Generate 7-Day Looks'}
             </Button>
           </div>
         ) : (

@@ -114,7 +114,7 @@ class CacheService:
 
         try:
             full_pattern = f"{CACHE_KEY_PREFIX}:{pattern}"
-            keys = client.keys(full_pattern)
+            keys = list(client.scan_iter(match=full_pattern, count=100))
             if keys:
                 client.delete(*keys)
                 metrics.invalidations += len(keys)

@@ -26,8 +26,8 @@ class BatchUploadService:
 
     def _check_batch_table_exists(self) -> bool:
         try:
-            insp = inspect(self.db.bind)
-            return "upload_batches" in insp.get_table_names()
+            from app.core.database import has_table
+            return has_table(self.db, "upload_batches")
         except Exception:
             return False
 

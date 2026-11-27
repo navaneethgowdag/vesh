@@ -120,6 +120,7 @@ async def generate_recommendations_async(
             occasion=occ_lookup,
             target_date=req.target_date,
             calendar_event_id=req.calendar_event_id,
+            fast_cache_only=True,
         )
         if cached_rec is not None:
             return {
@@ -169,14 +170,19 @@ def get_recommendation_job_status(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Poll status/result of an asynchronous Redis RQ cloth recommendation job."""
+    """Poll status/result of an asynchronous Redis RQ cloth recommendation job safely."""
     state = JobService(db).get_async_recommendation_job(job_id=job_id, user_id=current_user.id)
     rec_payload = None
     if state.get("status") == "completed":
         res_meta = state.get("result") or {}
         occ = res_meta.get("occasion") or "Everyday"
         raw_dt = res_meta.get("target_date")
-        parsed_dt = date.fromisoformat(raw_dt) if isinstance(raw_dt, str) else None
+        parsed_dt = None
+        if isinstance(raw_dt, str):
+            try:
+                parsed_dt = date.fromisoformat(raw_dt)
+            except ValueError:
+                parsed_dt = None
         svc = RecommendationService(db)
         rec = svc.get_active_recommendation(user_id=current_user.id, occasion=occ, target_date=parsed_dt)
         if not rec and res_meta.get("recommendation_id"):
@@ -185,9 +191,27 @@ def get_recommendation_job_status(
             except Exception:
                 rec = None
         if rec is not None:
-            rec_payload = RecommendationResponse.model_validate(rec)
+            try:
+                rec_payload = RecommendationResponse.model_validate(rec)
+            except Exception as val_err:
+                import logging
+                logging.getLogger("tailorbird.rec_jobs").warning(
+                    f"[RecJobs:StatusSerialize] Failed validating recommendation for job={job_id}: {val_err}"
+                )
+                return {
+                    **state,
+                    "status": "failed",
+                    "error_message": "Generated recommendation could not be serialized. Please retry.",
+                    "recommendation": None,
+                }
     return {
-        **state,
+        "job_id": state.get("job_id", job_id),
+        "user_id": state.get("user_id"),
+        "job_type": state.get("job_type", "daily_recommendation"),
+        "status": state.get("status", "queued"),
+        "queue_backend": state.get("queue_backend"),
+        "result": state.get("result"),
+        "error_message": state.get("error_message") if state.get("status") == "failed" else None,
         "recommendation": rec_payload,
     }
 

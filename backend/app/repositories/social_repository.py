@@ -145,6 +145,10 @@ class SocialRepository:
     def list_posts_by_user(self, user_id: UUID, limit: int = 30) -> List[Post]:
         return (
             self.db.query(Post)
+            .options(
+                joinedload(Post.user),
+                selectinload(Post.comments).joinedload(Comment.user),
+            )
             .filter(Post.user_id == user_id, ~Post.caption.like("[MOMENT:%"), ~Post.caption.like("[STORY:%"))
             .order_by(Post.created_at.desc())
             .limit(limit)
