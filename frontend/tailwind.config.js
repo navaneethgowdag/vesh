@@ -187,8 +187,8 @@ export default {
       },
       fontFamily: {
         sans: [
-          '"Manrope"',
           '"Plus Jakarta Sans"',
+          '"DM Sans"',
           '-apple-system',
           'BlinkMacSystemFont',
           '"Segoe UI"',
@@ -196,7 +196,6 @@ export default {
           'sans-serif',
         ],
         serif: [
-          '"Bodoni Moda"',
           '"Cormorant Garamond"',
           '"Playfair Display"',
           'Georgia',
@@ -205,7 +204,7 @@ export default {
           'serif',
         ],
         editorial: [
-          '"Bodoni Moda"',
+          '"Playfair Display"',
           '"Cormorant Garamond"',
           'Georgia',
           'serif',

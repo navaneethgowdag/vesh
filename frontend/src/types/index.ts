@@ -953,6 +953,15 @@ export interface WeeklyPlanDay {
     };
     needs_items?: boolean;
     manual?: boolean;
+    status?: string;
+    requested_occasion?: string;
+    occasion?: string;
+    reason?: string;
+    missing_categories?: string[];
+    suggested_additions?: string[];
+    fallback_level?: number;
+    reused_garments?: Array<{ id: string; name: string; category?: string }>;
+    wardrobe_limitation?: string | null;
   };
   created_at: string;
   updated_at: string;

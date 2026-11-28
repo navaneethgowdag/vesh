@@ -36,7 +36,7 @@ interface AppContextType {
   isBootstrapping: boolean;
   authError: string | null;
   login: (emailOrUsername: string, password: string) => Promise<void>;
-  register: (data: { name: string; username: string; email: string; password: string }) => Promise<void>;
+  register: (data: { name: string; username: string; email: string; password: string; gender?: string }) => Promise<void>;
   logout: () => Promise<void>;
   setCurrentUser: (u: User | null) => void;
   googleCalendarStatus: GoogleCalendarStatus | null;
@@ -994,7 +994,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  const register = async (data: { name: string; username: string; email: string; password: string }) => {
+  const register = async (data: { name: string; username: string; email: string; password: string; gender?: string }) => {
     authEpochRef.current += 1;
     const regEpoch = authEpochRef.current;
     refreshDataPromiseRef.current = null;
@@ -1023,8 +1023,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         password: data.password,
         display_name: data.name.trim(),
       });
+      if (data.gender) {
+        await api.users.updateProfile({ gender: data.gender }).catch(() => {});
+      }
       try {
         sessionStorage.setItem('tailorbird_onboarding_session', 'true');
+        localStorage.removeItem('tailorbird:tutorial_completed');
       } catch {}
       const user = await api.auth.getMe();
       if (authEpochRef.current !== regEpoch) return;

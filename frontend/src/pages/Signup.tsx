@@ -12,6 +12,7 @@ export const Signup: React.FC = () => {
   const [name, setName] = useState('');
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
+  const [gender, setGender] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -54,6 +55,11 @@ export const Signup: React.FC = () => {
       return;
     }
 
+    if (!gender) {
+      setFormError('Please select a gender option to personalize your wardrobe.');
+      return;
+    }
+
     if (password.length < 6) {
       setFormError('Password must be at least 6 characters.');
       return;
@@ -77,6 +83,7 @@ export const Signup: React.FC = () => {
         username: cleanUsername,
         email: cleanEmail,
         password,
+        gender,
       });
       showToast('Welcome to TailorBird! Let us configure your wardrobe.', 'success');
       navigate('/onboarding');
@@ -214,6 +221,42 @@ export const Signup: React.FC = () => {
                 />
                 <Mail className="w-4 h-4 text-[#6D7068] absolute left-3.5 top-3.5" />
               </div>
+            </div>
+
+            <div>
+              <label className="block text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#6D7068] dark:text-[#A89E9B] mb-1.5">
+                Gender / Style Silhouette
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { value: 'female', label: 'Female' },
+                  { value: 'male', label: 'Male' },
+                  { value: 'non-binary', label: 'Non-Binary' },
+                  { value: 'prefer-not-to-say', label: 'Prefer not to say' },
+                ].map((opt) => {
+                  const active = gender === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => {
+                        setGender(opt.value);
+                        clearErrors();
+                      }}
+                      className={`px-3 py-2.5 rounded-[2px] border text-xs font-sans font-medium transition-colors cursor-pointer text-center ${
+                        active
+                          ? 'bg-[#29202B] dark:bg-[#F3EEE8] text-white dark:text-[#29202B] border-[#29202B] dark:border-[#F3EEE8] font-semibold'
+                          : 'bg-[#FAF6F0] dark:bg-[#1A151C] text-[#29202B] dark:text-[#F3EEE8] border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49] dark:hover:border-[#D5A6A0]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-1 text-[11px] text-[#6D7068] dark:text-[#A89E9B] font-sans">
+                Tailors silhouettes, outfit categories, and your default atelier avatar.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

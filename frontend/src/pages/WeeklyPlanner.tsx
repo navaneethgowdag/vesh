@@ -60,6 +60,17 @@ export const WeeklyPlanner: React.FC = () => {
   const [generating, setGenerating] = useState<boolean>(false);
   const [planError, setPlanError] = useState<string | null>(null);
   const [selectedDayDate, setSelectedDayDate] = useState<string>(todayStr);
+  const [isDayCardOpen, setIsDayCardOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsDayCardOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const generatingRef = useRef<boolean>(false);
   const pollAbortRef = useRef<AbortController | null>(null);
@@ -355,7 +366,7 @@ export const WeeklyPlanner: React.FC = () => {
   const wardrobeShoes = useMemo(() => wardrobe.filter((i) => !i.reviewRequired && ['shoe', 'footwear', 'sneaker', 'loafer', 'boot'].some((k) => (i.category || '').toLowerCase().includes(k))), [wardrobe]);
 
   return (
-    <AppShell>
+    <AppShell wide>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10 select-none">
         {/* ----------------------------------------------------------- */}
         {/* HEADER: Cormorant Garamond Editorial Workspace             */}
@@ -500,67 +511,92 @@ export const WeeklyPlanner: React.FC = () => {
             </Button>
           </div>
         ) : (
-          <div className="space-y-8">
+          <div className="space-y-6">
             {/* ------------------------------------------------------- */}
-            {/* HORIZONTAL 7-DAY OVERVIEW STRIP / GRID                 */}
+            {/* 7 SIDE-BY-SIDE WARDROBE DAY STACKS (MON - SUN)          */}
             {/* ------------------------------------------------------- */}
-            <div>
-              <div className="flex items-center justify-between mb-3 px-1 text-xs font-mono uppercase tracking-[0.16em] text-[#6D7068] dark:text-[#A89E9B]">
-                <span>Weekly Schedule</span>
-                <span>Select a day to inspect</span>
+            <div className="space-y-3">
+              <div className="flex items-center justify-between px-1 text-xs font-mono uppercase tracking-[0.16em] text-[#6D7068] dark:text-[#A89E9B]">
+                <span className="flex items-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-[#B49B82]" />
+                  <span>7-Day Wardrobe Rack · Side-by-Side Stacks</span>
+                </span>
+                <span>Click any day stack to inspect outfit</span>
               </div>
 
-              {/* Responsive 7-Day Grid on Desktop, Horizontal Scroll on Mobile */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+              {/* Wardrobe Closet Rod Accent */}
+              <div className="wardrobe-rail rounded-full opacity-80" />
+
+              {/* 7 Side-by-Side Vertical Wardrobe Stacks */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3 items-stretch">
                 {plan.days.map((day) => {
                   const dObj = new Date(day.plan_date + 'T00:00:00');
                   const weekdayShort = dObj.toLocaleDateString(undefined, { weekday: 'short' });
                   const dateShort = dObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
                   const isToday = day.plan_date === todayStr;
-                  const isSelected = day.plan_date === selectedDayDate;
+                  const isSelected = day.plan_date === selectedDayDate && isDayCardOpen;
 
                   const exp = day.explanation_data || {};
                   const context = exp.context || {};
                   const outfit = day.outfit;
                   const items = outfit?.clothing_items || [];
-                  const topPiece = items[0];
                   const dayEvents = calendarEvents.filter((e) => e.event_date === day.plan_date);
+                  const reusedIds = new Set(
+                    (Array.isArray(exp.reused_garments) ? exp.reused_garments : []).map((g: any) => String(g.id))
+                  );
+                  const hasReused = reusedIds.size > 0 || Boolean(exp.wardrobe_limitation);
 
                   return (
                     <div
                       key={day.id}
-                      onClick={() => setSelectedDayDate(day.plan_date)}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => {
+                        setSelectedDayDate(day.plan_date);
+                        setIsDayCardOpen(true);
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelectedDayDate(day.plan_date);
+                          setIsDayCardOpen(true);
+                        }
+                      }}
                       className={cn(
-                        'flex flex-col bg-white dark:bg-[#1A151C] rounded-[2px] border transition-all duration-200 cursor-pointer overflow-hidden group select-none shadow-2xs relative text-left',
+                        'wardrobe-cubby flex flex-col rounded-[4px] transition-all duration-200 cursor-pointer overflow-hidden group select-none relative text-left',
+                        'hover:-translate-y-1 hover:shadow-soft-lg hover:border-[#743C49] dark:hover:border-[#D5A6A0]',
                         isSelected
-                          ? 'border-[#743C49] dark:border-[#D5A6A0] ring-1 ring-[#743C49] dark:ring-[#D5A6A0] shadow-sm'
+                          ? 'border-[#743C49] dark:border-[#D5A6A0] ring-2 ring-[#743C49]/40 dark:ring-[#D5A6A0]/40 -translate-y-1 shadow-soft-lg'
                           : isToday
-                          ? 'border-[#B49B82] hover:border-[#743C49]'
-                          : 'border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49] dark:hover:border-[#D5A6A0]'
+                          ? 'border-[#B49B82]'
+                          : 'border-[#DCD4CC] dark:border-[#392F3E]'
                       )}
                     >
+                      {/* Hanger Hook / Closet Rail Tab */}
+                      <div className="h-1.5 w-full bg-gradient-to-r from-[#B49B82]/40 via-[#743C49]/30 to-[#B49B82]/40" />
+
                       {/* Day Header */}
                       <div
                         className={cn(
-                          'p-3 border-b flex items-center justify-between',
+                          'p-2.5 border-b flex items-center justify-between',
                           isSelected
                             ? 'bg-[#743C49] text-white'
                             : isToday
                             ? 'bg-[#FAF6F0] dark:bg-[#241D27] border-[#B49B82] text-[#29202B] dark:text-[#F3EEE8]'
-                            : 'bg-[#FAF6F0]/60 dark:bg-[#201824]/40 border-[#DCD4CC] dark:border-[#392F3E]'
+                            : 'bg-[#FAF6F0]/70 dark:bg-[#201824]/50 border-[#DCD4CC] dark:border-[#392F3E]'
                         )}
                       >
                         <div>
                           <div className="flex items-center gap-1.5">
                             <span className={cn(
-                              'text-[10px] font-mono font-bold uppercase tracking-[0.18em]',
+                              'text-[10px] font-mono font-bold uppercase tracking-[0.16em]',
                               isSelected ? 'text-white' : 'text-[#743C49] dark:text-[#D5A6A0]'
                             )}>
                               {weekdayShort}
                             </span>
                             {isToday && (
                               <span className={cn(
-                                'text-[9px] px-1.5 py-0.2 rounded-[1px] font-mono font-bold uppercase',
+                                'text-[8px] px-1 py-0.2 rounded-[2px] font-mono font-bold uppercase',
                                 isSelected ? 'bg-white text-[#743C49]' : 'bg-[#743C49] text-white'
                               )}>
                                 Today
@@ -568,14 +604,13 @@ export const WeeklyPlanner: React.FC = () => {
                             )}
                           </div>
                           <p className={cn(
-                            'text-xs font-serif font-medium mt-0.5',
+                            'text-xs font-serif font-semibold mt-0.5',
                             isSelected ? 'text-white' : 'text-[#29202B] dark:text-[#F3EEE8]'
                           )}>
                             {dateShort}
                           </p>
                         </div>
 
-                        {/* Status Icon */}
                         {day.status === 'worn' ? (
                           <span
                             className={cn(
@@ -588,58 +623,89 @@ export const WeeklyPlanner: React.FC = () => {
                           </span>
                         ) : day.status === 'accepted' ? (
                           <span
-                            className={cn(
-                              'w-2 h-2 rounded-full',
-                              isSelected ? 'bg-white' : 'bg-emerald-500'
-                            )}
+                            className={cn('w-2 h-2 rounded-full', isSelected ? 'bg-white' : 'bg-emerald-500')}
                             title="Accepted Look"
                           />
                         ) : null}
                       </div>
 
-                      {/* Outfit Thumbnail Preview */}
-                      <div className="p-3 space-y-2.5 flex-1 flex flex-col justify-between">
-                        {outfit && items.length > 0 ? (
-                          <div className="space-y-2">
-                            <div className="aspect-[4/5] rounded-[2px] overflow-hidden bg-[#FAF6F0] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] relative">
-                              <img
-                                src={resolveImageUrl(topPiece?.preferred_image_url || topPiece?.image_url)}
-                                alt={topPiece?.name || 'Garment'}
-                                className="w-full h-full object-cover"
-                              />
-                              <span className="absolute bottom-1 right-1 bg-black/70 text-white font-mono text-[9px] px-1.5 py-0.5 rounded-[1px]">
-                                {items.length} {items.length === 1 ? 'pc' : 'pcs'}
-                              </span>
-                              {((Array.isArray(exp.reused_garments) && exp.reused_garments.length > 0) || exp.wardrobe_limitation) && (
-                                <span
-                                  className="absolute top-1 left-1 bg-amber-900/80 text-amber-100 font-mono text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded-[1px]"
-                                  title={exp.wardrobe_limitation || 'Includes reused garment'}
-                                >
-                                  Reused
-                                </span>
-                              )}
-                            </div>
+                      {/* Occasion & Piece Count Strip */}
+                      <div className="px-2.5 pt-2 pb-1 flex items-center justify-between gap-1 border-b border-dashed border-[#E8E2DA] dark:border-[#2E2533]">
+                        <span className="text-[10px] font-serif font-bold text-[#29202B] dark:text-[#F3EEE8] truncate">
+                          {outfit?.name || context.occasion || exp.occasion || 'Daily Look'}
+                        </span>
+                        {items.length > 0 && (
+                          <span className="garment-tag shrink-0 text-[#6D7068] dark:text-[#A89E9B]">
+                            {items.length} pcs
+                          </span>
+                        )}
+                      </div>
 
-                            <p className="text-xs font-serif font-bold text-[#29202B] dark:text-[#F3EEE8] line-clamp-1">
-                              {outfit.name || context.occasion || 'Curated Ensemble'}
-                            </p>
+                      {/* Vertical Stack of Garment Pieces in This Day's Cubby */}
+                      <div className="p-2.5 space-y-2 flex-1 flex flex-col justify-between">
+                        {outfit && items.length > 0 ? (
+                          <div className="space-y-1.5">
+                            {items.map((item) => {
+                              const isPieceReused = reusedIds.has(String(item.id));
+                              return (
+                                <div
+                                  key={item.id}
+                                  className="flex items-center gap-2 p-1.5 rounded-[3px] bg-[#FAF6F0] dark:bg-[#201924] border border-[#E8E2DA] dark:border-[#332A37] group-hover:border-[#DCD4CC] dark:group-hover:border-[#4A3D52] transition-colors"
+                                >
+                                  <div className="w-10 h-12 rounded-[2px] overflow-hidden bg-white dark:bg-[#1A151C] shrink-0 border border-[#DCD4CC]/60 dark:border-[#392F3E]">
+                                    <img
+                                      src={resolveImageUrl(item.preferred_image_url || item.image_url)}
+                                      alt={item.name}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  </div>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-[11px] font-sans font-semibold text-[#29202B] dark:text-[#F3EEE8] truncate">
+                                      {item.name}
+                                    </p>
+                                    <div className="flex items-center gap-1 mt-0.5">
+                                      <span className="text-[9px] font-mono uppercase text-[#6D7068] dark:text-[#A89E9B] truncate">
+                                        {item.category}
+                                      </span>
+                                      {isPieceReused && (
+                                        <span className="text-[8px] font-mono uppercase px-1 rounded-[1px] bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                                          Reused
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
                         ) : (
-                          <div className="aspect-[4/5] rounded-[2px] border border-dashed border-[#DCD4CC] dark:border-[#392F3E] flex flex-col items-center justify-center text-center p-2 text-[#6D7068] dark:text-[#A89E9B]">
-                            <Shirt className="w-5 h-5 mb-1 opacity-40" />
-                            <span className="text-[10px] font-mono">
+                          <div className="flex-1 min-h-[140px] rounded-[3px] border border-dashed border-[#DCD4CC] dark:border-[#392F3E] flex flex-col items-center justify-center text-center p-3 text-[#6D7068] dark:text-[#A89E9B] bg-[#FAF6F0]/50 dark:bg-[#1A151C]/40">
+                            <Shirt className="w-5 h-5 mb-1.5 opacity-40" />
+                            <span className="text-[10px] font-mono uppercase tracking-wider">
                               {exp.status === 'WARDROBE_GAP' || day.status === 'needs_manual_selection' ? 'Wardrobe Gap' : 'Unassigned'}
+                            </span>
+                            <span className="text-[10px] font-sans mt-1 opacity-80 line-clamp-2">
+                              Click to resolve
                             </span>
                           </div>
                         )}
 
-                        {/* Calendar event chip indicator */}
-                        {dayEvents.length > 0 && (
-                          <div className="pt-1.5 border-t border-[#DCD4CC] dark:border-[#392F3E] flex items-center gap-1.5 text-[10px] font-sans text-[#743C49] dark:text-[#D5A6A0] truncate">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#743C49] shrink-0" />
-                            <span className="truncate font-medium">{dayEvents[0].display_title}</span>
+                        <div className="pt-1.5 space-y-1">
+                          {hasReused && (
+                            <div className="text-[9px] font-mono uppercase tracking-wider text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 px-1.5 py-0.5 rounded-[2px] text-center">
+                              Contains Reused Piece
+                            </div>
+                          )}
+                          {dayEvents.length > 0 && (
+                            <div className="pt-1 border-t border-[#E8E2DA] dark:border-[#2E2533] flex items-center gap-1.5 text-[10px] font-sans text-[#743C49] dark:text-[#D5A6A0] truncate">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#743C49] shrink-0" />
+                              <span className="truncate font-medium">{dayEvents[0].display_title}</span>
+                            </div>
+                          )}
+                          <div className="text-[9px] font-mono uppercase tracking-[0.14em] text-center text-[#6D7068] dark:text-[#A89E9B] opacity-0 group-hover:opacity-100 transition-opacity pt-0.5">
+                            Click to view recommendation →
                           </div>
-                        )}
+                        </div>
                       </div>
                     </div>
                   );
@@ -648,10 +714,24 @@ export const WeeklyPlanner: React.FC = () => {
             </div>
 
             {/* ------------------------------------------------------- */}
-            {/* SELECTED DAY DETAIL PANEL (The Core Planning Workspace) */}
+            {/* FLOATING HOVER-ON-CLICK CLOTH RECOMMENDATION OVERLAY    */}
             {/* ------------------------------------------------------- */}
-            {selectedDayObj && (
-              <div className="bg-white dark:bg-[#1A151C] rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E] p-6 sm:p-8 space-y-8 shadow-xs">
+            {isDayCardOpen && selectedDayObj && (
+              <div
+                className="fixed inset-0 z-50 bg-[#29202B]/45 dark:bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 animate-fadeIn"
+                onClick={() => setIsDayCardOpen(false)}
+              >
+                <div
+                  className="bg-white dark:bg-[#1A151C] rounded-[4px] border border-[#DCD4CC] dark:border-[#392F3E] w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6 shadow-soft-xl relative"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    onClick={() => setIsDayCardOpen(false)}
+                    aria-label="Close day recommendation"
+                    className="absolute top-4 right-4 p-2 rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E] text-[#6D7068] hover:text-[#29202B] dark:hover:text-[#F3EEE8] hover:border-[#743C49] transition-colors cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 {/* Panel Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#DCD4CC] dark:border-[#392F3E]">
                   <div>
@@ -868,6 +948,7 @@ export const WeeklyPlanner: React.FC = () => {
                     )}
                   </div>
                 </div>
+              </div>
               </div>
             )}
           </div>

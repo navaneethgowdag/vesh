@@ -17,11 +17,13 @@ import {
   Sun,
   Moon,
   Search,
+  BookOpen,
 } from 'lucide-react';
 import { useApp, useCurrentUser } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { Avatar } from '../ui/Avatar';
 import { cn } from '../../utils/cn';
+import { TUTORIAL_OPEN_EVENT } from '../tutorial/WardrobeTutorialModal';
 
 export const Sidebar: React.FC = () => {
   const { unreadNotifsCount, wardrobe, logout, showToast } = useApp();
@@ -46,6 +48,10 @@ export const Sidebar: React.FC = () => {
     { name: 'Profile', path: '/profile', icon: UserIcon },
     { name: 'Settings', path: '/settings', icon: Settings },
   ];
+
+  const openTutorial = () => {
+    window.dispatchEvent(new Event(TUTORIAL_OPEN_EVENT));
+  };
 
   const handleLogout = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -206,6 +212,14 @@ export const Sidebar: React.FC = () => {
               );
             })}
           </nav>
+
+          <button
+            onClick={openTutorial}
+            className="mt-3 w-full flex items-center gap-3 px-3 py-2 min-h-[38px] rounded-[3px] text-[13px] font-sans font-medium text-[#743C49] dark:text-[#D5A6A0] bg-[#FAF6F0] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49] dark:hover:border-[#D5A6A0] transition-colors cursor-pointer"
+          >
+            <BookOpen className="w-4 h-4 shrink-0" />
+            <span>Wardrobe Guide</span>
+          </button>
         </div>
       </div>
 
