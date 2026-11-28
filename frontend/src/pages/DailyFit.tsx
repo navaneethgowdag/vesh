@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { AppShell } from '../components/layout/AppShell';
+import { WardrobeLoader } from '../components/ui/LuxuryPageLoader';
 import { EditorialPageHeader } from '../components/editorial/EditorialPageHeader';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
@@ -558,14 +559,11 @@ export const DailyFit: React.FC = () => {
                   </Button>
                 </div>
               ) : isGenerating ? (
-                <div className="text-center py-24 px-6 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs">
-                  <div className="w-12 h-12 rounded-full border-2 border-[#29202B]/20 border-t-[#743C49] dark:border-[#F3EEE8]/20 dark:border-t-[#D5A6A0] animate-spin mx-auto mb-4" />
-                  <h2 className="text-3xl font-normal text-[#29202B] dark:text-[#F3EEE8] font-serif">
-                    Art-Directing Your Look...
-                  </h2>
-                  <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-2 font-sans">
-                    Balancing hue harmony, formality delta, and climate rules for {activeOccasion}.
-                  </p>
+                <div className="bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs">
+                  <WardrobeLoader
+                    title="Art-Directing Your Look..."
+                    subtitle={`Balancing hue harmony, formality delta, and climate rules for ${activeOccasion}.`}
+                  />
                 </div>
               ) : (generationError || dailyFitError) && !recommendation ? (
                 <div className="text-center py-16 px-6 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs max-w-lg mx-auto space-y-4">

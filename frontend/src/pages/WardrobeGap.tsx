@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Sparkles,
@@ -87,19 +87,25 @@ export const WardrobeGap: React.FC = () => {
   // Conversational Assistant State (Ask TailorBird)
   const [queryInput, setQueryInput] = useState<string>('');
   const [asking, setAsking] = useState<boolean>(false);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
       sender: 'tailorbird',
-      text: "Welcome to your personal Wardrobe Architect studio. I analyze your cataloged garments against classic capsule principles and occasion demands to recommend high-ROI additions and pairing strategies. How may I guide your wardrobe today?",
-      citations: ['[TailorBird Editorial Styling Guild — The 70/30 Neutral Foundation Rule]'],
+      text: "Hi! I'm your Wardrobe Architect. Ask me what to add next, how to pair your existing clothes, or how to balance your closet.",
       suggested_followups: [
-        'What should I buy next to maximize versatility?',
-        'How do I build a capsule wardrobe for hybrid work?',
-        'Which colors should I introduce to balance my closet?',
+        'What should I buy next?',
+        'Build a hybrid work capsule',
+        'Which colors balance my closet?',
       ],
     },
   ]);
+
+  useEffect(() => {
+    if (activeTab === 'assistant') {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, asking, activeTab]);
 
   const loadData = useCallback(async (force: boolean = false) => {
     if (force) setRefreshing(true);
@@ -504,203 +510,190 @@ export const WardrobeGap: React.FC = () => {
             )}
 
             {/* ------------------------------------------------------------- */}
-            {/* TAB 2: ASK TAILORBIRD (RAG STYLIST ASSISTANT) */}
+            {/* TAB 2: ASK TAILORBIRD (REDESIGNED STYLIST CHATBOT)             */}
             {/* ------------------------------------------------------------- */}
             {activeTab === 'assistant' && (
-              <div className="space-y-6">
-                <div className="p-6 rounded-[3px] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] space-y-4">
-                  <div className="flex items-center justify-between border-b border-[#DCD4CC] dark:border-[#392F3E] pb-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-[2px] bg-[#743C49]/15 text-[#743C49] dark:text-[#D5A6A0] border border-[#743C49]/30 flex items-center justify-center">
-                        <Sparkles className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <h3 className="font-serif text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8]">
-                          Ask TailorBird — Editorial Wardrobe Stylist
+              <div className="rounded-[4px] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs flex flex-col h-[70vh] min-h-[480px] max-h-[680px] overflow-hidden">
+                {/* Chat Header */}
+                <div className="px-4 sm:px-5 py-3.5 border-b border-[#DCD4CC] dark:border-[#392F3E] bg-[#FAF6F0] dark:bg-[#241D27] flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="w-8 h-8 rounded-full bg-[#29202B] dark:bg-[#F3EEE8] text-white dark:text-[#29202B] flex items-center justify-center shrink-0">
+                      <Sparkles className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-serif text-base font-semibold text-[#29202B] dark:text-[#F3EEE8] truncate">
+                          TailorBird Stylist
                         </h3>
-                        <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#777078] block">
-                          Grounded in your {analysis?.total_items || 0} cataloged garments & fashion knowledge base
-                        </span>
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Online" />
                       </div>
+                      <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#6D7068] dark:text-[#A89E9B] truncate">
+                        {analysis?.total_items || 0} Wardrobe Items Indexed
+                      </p>
                     </div>
                   </div>
 
-                  {/* Suggested Query Chips */}
-                  <div className="space-y-1.5">
-                    <span className="text-[9px] font-mono uppercase tracking-[0.14em] text-[#777078]">
-                      Suggested Inquiries:
-                    </span>
-                    <div className="flex flex-wrap gap-2">
-                      {[
-                        'What should I buy next to maximize versatility?',
-                        'How do I build a capsule wardrobe for hybrid work?',
-                        'How can I pair clothes with my existing bottoms?',
-                        'Which colors should I introduce to balance my closet?',
-                      ].map((prompt, pIdx) => (
-                        <button
-                          key={pIdx}
-                          onClick={() => handleAsk(prompt)}
-                          disabled={asking}
-                          className="px-3 py-1.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#2A222D] hover:bg-[#743C49]/15 text-[#29202B] dark:text-[#F3EEE8] border border-[#DCD4CC] dark:border-[#392F3E] text-xs font-serif transition-colors cursor-pointer text-left"
-                        >
-                          "{prompt}"
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMessages([
+                        {
+                          id: `welcome_${Date.now()}`,
+                          sender: 'tailorbird',
+                          text: "Fresh session started. Ask me anything about your wardrobe gaps, outfit pairings, or next smart purchase.",
+                          suggested_followups: [
+                            'What should I buy next?',
+                            'Pairings for my existing bottoms',
+                          ],
+                        },
+                      ])
+                    }
+                    className="px-2.5 py-1.5 rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E] text-[10px] font-mono uppercase tracking-[0.12em] text-[#6D7068] dark:text-[#A89E9B] hover:text-[#29202B] dark:hover:text-[#F3EEE8] hover:border-[#743C49] cursor-pointer shrink-0"
+                  >
+                    New Chat
+                  </button>
+                </div>
 
-                  {/* Message Thread */}
-                  <div className="space-y-4 max-h-[500px] overflow-y-auto pr-1">
-                    {messages.map((msg) => (
+                {/* Quick Prompt Strip */}
+                <div className="px-4 py-2.5 border-b border-[#E8E2DA] dark:border-[#2E2533] flex items-center gap-2 overflow-x-auto hide-scrollbar bg-[#FAF6F0]/50 dark:bg-[#1A151C]/40">
+                  {[
+                    'What should I buy next?',
+                    'Hybrid work capsule',
+                    'Pair my bottoms',
+                    'Balance my colors',
+                  ].map((prompt, pIdx) => (
+                    <button
+                      key={pIdx}
+                      type="button"
+                      onClick={() => handleAsk(prompt)}
+                      disabled={asking}
+                      className="shrink-0 px-3 py-1 rounded-full bg-white dark:bg-[#241D27] hover:border-[#743C49] text-[#29202B] dark:text-[#F3EEE8] border border-[#DCD4CC] dark:border-[#392F3E] text-xs font-sans transition-colors cursor-pointer"
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Scrollable Message Thread */}
+                <div className="flex-1 overflow-y-auto px-4 sm:px-5 py-4 space-y-4">
+                  {messages.map((msg) => {
+                    const isUser = msg.sender === 'user';
+                    return (
                       <div
                         key={msg.id}
-                        className={`p-4 rounded-[3px] border ${
-                          msg.sender === 'user'
-                            ? 'bg-[#FAF6F0] dark:bg-[#2A222D] border-[#DCD4CC] dark:border-[#392F3E] ml-8'
-                            : 'bg-white dark:bg-[#1A141D] border-[#DCD4CC] dark:border-[#392F3E] mr-8'
-                        }`}
+                        className={cn('flex flex-col', isUser ? 'items-end' : 'items-start')}
                       >
-                        <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.12em] mb-1.5 text-[#777078]">
-                          <span className="flex items-center gap-1.5">
-                            <span>{msg.sender === 'user' ? 'You' : 'TailorBird Stylist'}</span>
-                            {msg.security_blocked && (
-                              <span className="px-1.5 py-0.5 rounded-[2px] bg-[#743C49]/15 text-[#743C49] dark:text-[#D5A6A0] border border-[#743C49]/30 text-[9px]">
-                                Guarded
-                              </span>
-                            )}
-                          </span>
-                          {msg.provider && <span className="text-[9px] text-[#B49B82]">{msg.provider}</span>}
-                        </div>
-                        {msg.structured_reply ? (
-                          <div className="space-y-3 text-xs sm:text-sm text-[#29202B] dark:text-[#F3EEE8] leading-relaxed font-sans">
-                            <p>{msg.structured_reply.summary}</p>
-                            {msg.structured_reply.recommendations.length > 0 && (
-                              <div className="space-y-1.5">
-                                <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#743C49] dark:text-[#D5A6A0] block">
-                                  Key Recommendations
-                                </span>
-                                <ol className="list-decimal list-inside space-y-1">
-                                  {msg.structured_reply.recommendations.map((rec, rIdx) => (
-                                    <li key={rIdx} className="leading-relaxed">
-                                      {rec}
-                                    </li>
-                                  ))}
-                                </ol>
-                              </div>
-                            )}
-                            {msg.structured_reply.wardrobe_pairings.length > 0 && (
-                              <div className="space-y-1.5">
-                                <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#743C49] dark:text-[#D5A6A0] block">
-                                  Closet Pairings
-                                </span>
-                                <ul className="list-disc list-inside space-y-1">
-                                  {msg.structured_reply.wardrobe_pairings.map((pair, pIdx) => (
-                                    <li key={pIdx} className="leading-relaxed">
-                                      {pair}
-                                    </li>
-                                  ))}
-                                </ul>
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <div className="text-xs sm:text-sm text-[#29202B] dark:text-[#F3EEE8] leading-relaxed whitespace-pre-wrap font-sans">
-                            {msg.text}
-                          </div>
-                        )}
-
-                        {/* Citations */}
-                        {msg.citations && msg.citations.length > 0 && (
-                          <div className="mt-3 pt-2.5 border-t border-[#DCD4CC]/60 dark:border-[#392F3E]/60 space-y-1">
-                            <span className="text-[9px] font-mono uppercase tracking-[0.14em] text-[#777078] block">
-                              Knowledge Citations:
-                            </span>
-                            <div className="flex flex-wrap gap-1.5">
-                              {msg.citations.map((cite, cIdx) => (
-                                <span
-                                  key={cIdx}
-                                  className="text-[10px] font-mono px-2 py-0.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#241D27] text-[#743C49] dark:text-[#D5A6A0] border border-[#DCD4CC] dark:border-[#392F3E]"
-                                >
-                                  {cite}
-                                </span>
-                              ))}
+                        <div
+                          className={cn(
+                            'max-w-[88%] sm:max-w-[78%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed font-sans',
+                            isUser
+                              ? 'bg-[#29202B] dark:bg-[#743C49] text-white rounded-br-xs shadow-xs'
+                              : 'bg-[#FAF6F0] dark:bg-[#241D27] text-[#29202B] dark:text-[#F3EEE8] border border-[#DCD4CC] dark:border-[#392F3E] rounded-bl-xs'
+                          )}
+                        >
+                          {msg.structured_reply ? (
+                            <div className="space-y-2.5">
+                              <p>{msg.structured_reply.summary}</p>
+                              {msg.structured_reply.recommendations.length > 0 && (
+                                <div className="space-y-1">
+                                  <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#743C49] dark:text-[#D5A6A0] block">
+                                    Recommendations
+                                  </span>
+                                  <ul className="list-disc list-inside space-y-1">
+                                    {msg.structured_reply.recommendations.map((rec, rIdx) => (
+                                      <li key={rIdx}>{rec}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
+                              {msg.structured_reply.wardrobe_pairings.length > 0 && (
+                                <div className="space-y-1">
+                                  <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#743C49] dark:text-[#D5A6A0] block">
+                                    Pairings
+                                  </span>
+                                  <ul className="list-disc list-inside space-y-1">
+                                    {msg.structured_reply.wardrobe_pairings.map((pair, pIdx) => (
+                                      <li key={pIdx}>{pair}</li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
                             </div>
-                          </div>
-                        )}
+                          ) : (
+                            <p className="whitespace-pre-wrap">{msg.text}</p>
+                          )}
 
-                        {/* Suggested Pairings */}
-                        {msg.suggested_pairings && msg.suggested_pairings.length > 0 && (
-                          <div className="mt-2.5 space-y-1">
-                            <span className="text-[9px] font-mono uppercase tracking-[0.14em] text-[#777078] block">
-                              Suggested Pairings With Your Items:
-                            </span>
-                            <div className="flex flex-wrap gap-1.5">
+                          {msg.suggested_pairings && msg.suggested_pairings.length > 0 && (
+                            <div className="mt-2.5 pt-2 border-t border-[#DCD4CC]/60 dark:border-[#392F3E]/60 flex flex-wrap gap-1.5">
                               {msg.suggested_pairings.map((pair, pIdx) => (
                                 <span
                                   key={pIdx}
-                                  className="text-[10px] px-2 py-0.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#241D27] text-[#29202B] dark:text-[#F3EEE8] border border-[#DCD4CC] dark:border-[#392F3E]"
+                                  className="text-[10px] px-2 py-0.5 rounded-full bg-white dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E]"
                                 >
                                   {pair}
                                 </span>
                               ))}
                             </div>
-                          </div>
-                        )}
+                          )}
 
-                        {/* Contextual Follow-up Chips */}
-                        {msg.suggested_followups && msg.suggested_followups.length > 0 && (
-                          <div className="mt-3 pt-2 border-t border-[#DCD4CC]/40 dark:border-[#392F3E]/40 flex flex-wrap gap-1.5">
-                            {msg.suggested_followups.map((followup, fIdx) => (
-                              <button
-                                key={fIdx}
-                                onClick={() => handleAsk(followup)}
-                                disabled={asking}
-                                className="text-[10px] font-serif italic text-[#743C49] dark:text-[#D5A6A0] hover:underline cursor-pointer"
-                              >
-                                &rarr; {followup}
-                              </button>
-                            ))}
-                          </div>
-                        )}
+                          {msg.suggested_followups && msg.suggested_followups.length > 0 && (
+                            <div className="mt-2.5 pt-2 border-t border-[#DCD4CC]/50 dark:border-[#392F3E]/50 flex flex-wrap gap-1.5">
+                              {msg.suggested_followups.map((followup, fIdx) => (
+                                <button
+                                  key={fIdx}
+                                  type="button"
+                                  onClick={() => handleAsk(followup)}
+                                  disabled={asking}
+                                  className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white dark:bg-[#1A151C] text-[#743C49] dark:text-[#D5A6A0] border border-[#743C49]/30 hover:bg-[#743C49]/10 cursor-pointer"
+                                >
+                                  {followup}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    ))}
+                    );
+                  })}
 
-                    {asking && (
-                      <div className="p-4 rounded-[3px] bg-white dark:bg-[#1A141D] border border-[#DCD4CC] dark:border-[#392F3E] mr-8 flex items-center gap-3">
-                        <RefreshCw className="w-4 h-4 text-[#743C49] animate-spin" />
-                        <span className="text-xs font-mono uppercase tracking-[0.12em] text-[#777078]">
-                          Consulting wardrobe database and editorial knowledge...
+                  {asking && (
+                    <div className="flex items-start">
+                      <div className="px-4 py-3 rounded-2xl rounded-bl-xs bg-[#FAF6F0] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] flex items-center gap-2.5">
+                        <RefreshCw className="w-3.5 h-3.5 text-[#743C49] animate-spin" />
+                        <span className="text-xs font-sans text-[#6D7068] dark:text-[#A89E9B]">
+                          Styling response...
                         </span>
                       </div>
-                    )}
-                  </div>
-
-                  {/* Input Form */}
-                  <form
-                    onSubmit={(e) => {
-                      e.preventDefault();
-                      handleAsk();
-                    }}
-                    className="flex gap-2 pt-2 border-t border-[#DCD4CC] dark:border-[#392F3E]"
-                  >
-                    <input
-                      type="text"
-                      value={queryInput}
-                      onChange={(e) => setQueryInput(e.target.value)}
-                      placeholder="Ask about styling, missing pieces, color rules, or occasion outfits..."
-                      disabled={asking}
-                      className="flex-1 px-4 py-2.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#241D27] text-xs sm:text-sm text-[#29202B] dark:text-[#F3EEE8] border border-[#DCD4CC] dark:border-[#392F3E] focus:outline-none focus:border-[#743C49]"
-                    />
-                    <Button
-                      type="submit"
-                      disabled={asking || !queryInput.trim()}
-                      className="rounded-[2px] font-mono text-[10px] uppercase tracking-[0.14em] px-4 cursor-pointer"
-                    >
-                      <Send className="w-3.5 h-3.5 mr-1" />
-                      <span>Inquire</span>
-                    </Button>
-                  </form>
+                    </div>
+                  )}
+                  <div ref={chatEndRef} />
                 </div>
+
+                {/* Sticky Bottom Composer */}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleAsk();
+                  }}
+                  className="p-3 sm:p-4 border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#FAF6F0]/70 dark:bg-[#241D27]/70 flex items-center gap-2"
+                >
+                  <input
+                    type="text"
+                    value={queryInput}
+                    onChange={(e) => setQueryInput(e.target.value)}
+                    placeholder="Ask your stylist anything..."
+                    disabled={asking}
+                    className="flex-1 px-4 py-2.5 rounded-full bg-white dark:bg-[#1A151C] text-xs sm:text-sm text-[#29202B] dark:text-[#F3EEE8] border border-[#DCD4CC] dark:border-[#392F3E] focus:outline-none focus:border-[#743C49]"
+                  />
+                  <Button
+                    type="submit"
+                    disabled={asking || !queryInput.trim()}
+                    className="rounded-full h-10 px-4 cursor-pointer shrink-0"
+                    aria-label="Send message"
+                  >
+                    <Send className="w-4 h-4" />
+                  </Button>
+                </form>
               </div>
             )}
 

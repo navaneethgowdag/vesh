@@ -209,6 +209,7 @@ export const Onboarding: React.FC = () => {
 
       const payload = {
         display_name: currentUser?.name || undefined,
+        gender: currentUser?.gender || undefined,
         lifestyle_occupation: {
           occupation,
           details: occDetails,

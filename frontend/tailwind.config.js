@@ -187,8 +187,7 @@ export default {
       },
       fontFamily: {
         sans: [
-          '"Plus Jakarta Sans"',
-          '"DM Sans"',
+          '"Nunito"',
           '-apple-system',
           'BlinkMacSystemFont',
           '"Segoe UI"',
@@ -196,18 +195,16 @@ export default {
           'sans-serif',
         ],
         serif: [
-          '"Cormorant Garamond"',
-          '"Playfair Display"',
-          'Georgia',
-          'Cambria',
-          '"Times New Roman"',
-          'serif',
+          '"Nunito"',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'sans-serif',
         ],
         editorial: [
-          '"Playfair Display"',
-          '"Cormorant Garamond"',
-          'Georgia',
-          'serif',
+          '"Nunito"',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'sans-serif',
         ],
         mono: [
           '"JetBrains Mono"',

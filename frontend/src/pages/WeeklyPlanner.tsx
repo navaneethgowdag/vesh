@@ -24,6 +24,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
+import { WardrobeLoader } from '../components/ui/LuxuryPageLoader';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { useApp } from '../context/AppContext';
@@ -476,12 +477,10 @@ export const WeeklyPlanner: React.FC = () => {
         )}
 
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-28 text-center space-y-4">
-            <div className="w-8 h-8 border-2 border-[#DCD4CC] dark:border-[#392F3E] border-t-[#743C49] rounded-full animate-spin" />
-            <p className="text-xs font-mono uppercase tracking-[0.18em] text-[#6D7068] dark:text-[#A89E9B]">
-              Calibrating 7-day capsule & schedule...
-            </p>
-          </div>
+          <WardrobeLoader
+            title="Arranging Your 7-Day Rack..."
+            subtitle="Calibrating capsule variety, calendar events, and weather."
+          />
         ) : !plan || plan.days.length === 0 ? (
           /* Empty Week Plan State */
           <div className="bg-white dark:bg-[#1A151C] rounded-[2px] p-12 sm:p-16 border border-[#DCD4CC] dark:border-[#392F3E] text-center max-w-xl mx-auto shadow-xs space-y-6">

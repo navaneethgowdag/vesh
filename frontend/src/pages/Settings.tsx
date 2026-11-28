@@ -60,7 +60,16 @@ export const Settings: React.FC = () => {
   >('Account');
 
   const [formData, setFormData] = useState<UserSettings>(userSettings);
+  const [genderChoice, setGenderChoice] = useState<string>(currentUser.gender || 'prefer-not-to-say');
   const [isSaving, setIsSaving] = useState(false);
+
+  useEffect(() => {
+    setFormData(userSettings);
+  }, [userSettings]);
+
+  useEffect(() => {
+    if (currentUser.gender) setGenderChoice(currentUser.gender);
+  }, [currentUser.gender]);
   const [learnedData, setLearnedData] = useState<LearnedPreferences | null>(null);
   const [isLoadingLearned, setIsLoadingLearned] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
@@ -207,6 +216,9 @@ export const Settings: React.FC = () => {
         setLaundryData(saved);
         showToast('Laundry and wear rules saved! Active recommendations marked stale.', 'success');
       } else {
+        if (genderChoice && genderChoice !== currentUser.gender) {
+          await api.users.updateProfile({ gender: genderChoice });
+        }
         await updateUserSettings(formData);
       }
     } catch (err: any) {
@@ -399,7 +411,7 @@ export const Settings: React.FC = () => {
                     <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2.5">
                       Preferred Color Palette
                     </span>
-                    <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap gap-2">
                       {COLORS_ALL.map((c) => {
                         const isSelected = formData.preferences.preferredColors.includes(c);
                         return (
@@ -417,6 +429,103 @@ export const Settings: React.FC = () => {
                           </button>
                         );
                       })}
+                    </div>
+                  </div>
+
+                  {/* Gender & Silhouette Preference */}
+                  <div>
+                    <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2.5">
+                      Gender & Default Silhouette
+                    </span>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      {[
+                        { value: 'female', label: 'Female' },
+                        { value: 'male', label: 'Male' },
+                        { value: 'non-binary', label: 'Non-Binary' },
+                        { value: 'prefer-not-to-say', label: 'Prefer not to say' },
+                      ].map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setGenderChoice(opt.value)}
+                          className={`px-3 py-2 rounded-[2px] text-xs font-medium border transition-colors cursor-pointer ${
+                            genderChoice === opt.value
+                              ? 'bg-[#29202B] dark:bg-[#F3EEE8] text-white dark:text-[#29202B] border-transparent font-semibold'
+                              : 'bg-[#FAF6F0] dark:bg-[#201824] border-[#DCD4CC] dark:border-[#392F3E] text-[#6D7068] dark:text-[#A89E9B]'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Avoided Colors */}
+                  <div>
+                    <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2.5">
+                      Avoided Colors
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {COLORS_ALL.map((c) => {
+                        const isAvoided = (formData.preferences.avoidedColors || []).includes(c);
+                        return (
+                          <button
+                            key={c}
+                            type="button"
+                            onClick={() => toggleAvoidedColor(c)}
+                            className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all border cursor-pointer ${
+                              isAvoided
+                                ? 'bg-[#A33D42] text-white border-transparent font-semibold'
+                                : 'bg-[#FAF6F0] dark:bg-[#201824] border-[#DCD4CC] dark:border-[#392F3E] text-[#6D7068] dark:text-[#A89E9B]'
+                            }`}
+                          >
+                            {c}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Climate & Variety */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2">
+                        Avoid Repeating Outfits (Days)
+                      </span>
+                      <select
+                        value={formData.preferences.avoidRecentlyWornDays ?? 7}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            preferences: { ...formData.preferences, avoidRecentlyWornDays: Number(e.target.value) },
+                          })
+                        }
+                        className="w-full bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] px-3 py-2.5 text-xs text-[#29202B] dark:text-[#F3EEE8]"
+                      >
+                        <option value={3}>3 Days</option>
+                        <option value={7}>7 Days (Recommended)</option>
+                        <option value={14}>14 Days</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2">
+                        Outfit Variety
+                      </span>
+                      <select
+                        value={formData.preferences.diversityPreference || 'balanced'}
+                        onChange={(e) =>
+                          setFormData({
+                            ...formData,
+                            preferences: { ...formData.preferences, diversityPreference: e.target.value as any },
+                          })
+                        }
+                        className="w-full bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] px-3 py-2.5 text-xs text-[#29202B] dark:text-[#F3EEE8]"
+                      >
+                        <option value="balanced">Balanced Rotation</option>
+                        <option value="high_variety">Maximum Variety</option>
+                        <option value="minimal_repeat">Strict No-Repeat</option>
+                      </select>
                     </div>
                   </div>
                 </div>

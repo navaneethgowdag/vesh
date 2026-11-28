@@ -169,8 +169,16 @@ export const Profile: React.FC = () => {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setIsEditProfileOpen(true)}
+                    onClick={() => navigate('/settings')}
                     icon={<Settings className="w-4 h-4" />}
+                    className="rounded-[2px] border-[#DCD4CC] dark:border-[#392F3E] uppercase tracking-[0.1em] text-xs"
+                  >
+                    Preferences
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsEditProfileOpen(true)}
                     className="rounded-[2px] border-[#DCD4CC] dark:border-[#392F3E] uppercase tracking-[0.1em] text-xs"
                   >
                     Edit Profile
@@ -184,7 +192,7 @@ export const Profile: React.FC = () => {
                 </p>
               )}
 
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 text-xs text-[#777078] dark:text-[#DCD4CC] mb-6">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-3 sm:gap-4 text-xs text-[#777078] dark:text-[#DCD4CC] mb-5">
                 {currentUser.location && (
                   <span className="flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-[#743C49]" />
@@ -195,23 +203,24 @@ export const Profile: React.FC = () => {
                   <Calendar className="w-3.5 h-3.5 text-[#743C49]" />
                   {currentUser.joinedDate}
                 </span>
-                <span className="flex items-center gap-1.5 text-[#6D7068] dark:text-[#D5A6A0] text-[11px]">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#743C49]" />
-                  Private Wardrobe Protected
-                </span>
+                {currentUser.gender && currentUser.gender !== 'prefer-not-to-say' && (
+                  <span className="garment-tag text-[#743C49] dark:text-[#D5A6A0]">
+                    {currentUser.gender}
+                  </span>
+                )}
               </div>
 
-              {/* Social Stats Row */}
-              <div className="flex items-center justify-center sm:justify-start gap-8 pt-4 border-t border-[#DCD4CC] dark:border-[#392F3E]">
+              {/* Social Stats Row (mobile-safe 4-column grid) */}
+              <div className="grid grid-cols-4 sm:flex sm:items-center gap-2 sm:gap-8 pt-4 border-t border-[#DCD4CC] dark:border-[#392F3E]">
                 <button
                   type="button"
                   onClick={() => setActiveTab('Posts')}
                   className="text-center sm:text-left group cursor-pointer focus:outline-none min-h-[44px]"
                 >
-                  <span className="text-3xl font-light font-serif text-[#29202B] dark:text-[#F3EEE8] block group-hover:text-[#743C49] transition-colors">
+                  <span className="text-2xl sm:text-3xl font-light font-serif text-[#29202B] dark:text-[#F3EEE8] block group-hover:text-[#743C49] transition-colors">
                     {myPosts.length}
                   </span>
-                  <span className="text-[10px] text-[#777078] dark:text-[#D5A6A0] uppercase tracking-[0.14em] font-medium">Posts</span>
+                  <span className="text-[9px] sm:text-[10px] text-[#777078] dark:text-[#D5A6A0] uppercase tracking-[0.12em] font-medium">Posts</span>
                 </button>
 
                 <button
@@ -219,10 +228,10 @@ export const Profile: React.FC = () => {
                   onClick={openFollowersModal}
                   className="text-center sm:text-left group cursor-pointer focus:outline-none min-h-[44px]"
                 >
-                  <span className="text-3xl font-light font-serif text-[#29202B] dark:text-[#F3EEE8] block group-hover:underline transition-colors">
+                  <span className="text-2xl sm:text-3xl font-light font-serif text-[#29202B] dark:text-[#F3EEE8] block group-hover:underline transition-colors">
                     {formatStatCount(currentUser.followersCount || 0)}
                   </span>
-                  <span className="text-[10px] text-[#777078] dark:text-[#D5A6A0] uppercase tracking-[0.14em] font-medium group-hover:text-[#743C49] transition-colors">
+                  <span className="text-[9px] sm:text-[10px] text-[#777078] dark:text-[#D5A6A0] uppercase tracking-[0.12em] font-medium group-hover:text-[#743C49] transition-colors">
                     Followers
                   </span>
                 </button>
@@ -232,22 +241,20 @@ export const Profile: React.FC = () => {
                   onClick={openFollowingModal}
                   className="text-center sm:text-left group cursor-pointer focus:outline-none min-h-[44px]"
                 >
-                  <span className="text-3xl font-light font-serif text-[#29202B] dark:text-[#F3EEE8] block group-hover:underline transition-colors">
+                  <span className="text-2xl sm:text-3xl font-light font-serif text-[#29202B] dark:text-[#F3EEE8] block group-hover:underline transition-colors">
                     {formatStatCount(currentUser.followingCount || 0)}
                   </span>
-                  <span className="text-[10px] text-[#777078] dark:text-[#D5A6A0] uppercase tracking-[0.14em] font-medium group-hover:text-[#743C49] transition-colors">
+                  <span className="text-[9px] sm:text-[10px] text-[#777078] dark:text-[#D5A6A0] uppercase tracking-[0.12em] font-medium group-hover:text-[#743C49] transition-colors">
                     Following
                   </span>
                 </button>
 
                 <div className="text-center sm:text-left">
-                  <span className="text-3xl font-light font-serif text-[#29202B] dark:text-[#F3EEE8] flex items-center gap-1.5">
+                  <span className="text-2xl sm:text-3xl font-light font-serif text-[#29202B] dark:text-[#F3EEE8] inline-flex items-center justify-center sm:justify-start gap-1">
                     {wardrobe.length}
-                    <span title="Private capsule">
-                      <Lock className="w-3.5 h-3.5 text-[#777078] opacity-70" />
-                    </span>
+                    <Lock className="w-3 h-3 text-[#777078] opacity-70" />
                   </span>
-                  <span className="text-[10px] text-[#777078] dark:text-[#D5A6A0] uppercase tracking-[0.14em] font-medium">Wardrobe</span>
+                  <span className="block text-[9px] sm:text-[10px] text-[#777078] dark:text-[#D5A6A0] uppercase tracking-[0.12em] font-medium">Wardrobe</span>
                 </div>
               </div>
             </div>
@@ -268,29 +275,23 @@ export const Profile: React.FC = () => {
               {currentUser.preferences.styles.map((style) => (
                 <span
                   key={style}
-                  className="bg-[#FAF6F0] dark:bg-[#201824] text-[#29202B] dark:text-[#F3EEE8] text-[10px] uppercase tracking-[0.1em] font-medium px-3.5 py-1.5 rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E]"
+                  className="bg-[#FAF6F0] dark:bg-[#201824] text-[#29202B] dark:text-[#F3EEE8] text-[10px] uppercase tracking-[0.1em] font-medium px-3 py-1.5 rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E]"
                 >
                   {style}
                 </span>
               ))}
-              <span className="bg-[#FAF6F0] dark:bg-[#201824] text-[#29202B] dark:text-[#F3EEE8] text-[10px] uppercase tracking-[0.1em] font-medium px-3.5 py-1.5 rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E]">
-                Neutral Tones
-              </span>
             </div>
 
-            <p className="text-xs text-[#777078] dark:text-[#DCD4CC] leading-relaxed font-sans">
-              <strong className="text-[#29202B] dark:text-[#F3EEE8] font-semibold">Lifestyle:</strong>{' '}
-              {currentUser.preferences.lifestyle}
-            </p>
+            {currentUser.preferences.favoriteColors && currentUser.preferences.favoriteColors.length > 0 && (
+              <p className="text-xs text-[#777078] dark:text-[#DCD4CC] leading-relaxed font-sans">
+                <strong className="text-[#29202B] dark:text-[#F3EEE8] font-semibold">Palette:</strong>{' '}
+                {currentUser.preferences.favoriteColors.join(', ')}
+              </p>
+            )}
             <p className="text-xs text-[#777078] dark:text-[#DCD4CC] leading-relaxed mt-1 font-sans">
-              <strong className="text-[#29202B] dark:text-[#F3EEE8] font-semibold">Staple Pieces:</strong>{' '}
-              {currentUser.preferences.staplePieces.join(', ')}
+              <strong className="text-[#29202B] dark:text-[#F3EEE8] font-semibold">Climate:</strong>{' '}
+              {currentUser.preferences.climatePreference || 'Moderate'}
             </p>
-
-            <div className="mt-4 pt-3 border-t border-[#DCD4CC]/60 dark:border-[#392F3E]/60 flex items-center gap-2 text-[11px] text-[#777078] dark:text-[#DCD4CC]">
-              <Lock className="w-3 h-3 text-[#743C49]" />
-              <span>Personal wardrobe inventory and AI styling models are private and visible only to you.</span>
-            </div>
           </div>
 
           {/* Recharts Capsule Visualizer */}

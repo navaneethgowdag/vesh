@@ -114,7 +114,7 @@
   body {
     background-color: var(--luxury-bg);
     color: var(--luxury-text);
-    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
@@ -279,7 +279,7 @@
   }
 
   .fashion-pill {
-    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 0.75rem;
     font-weight: 600;
     padding: 0.25rem 0.75rem;
@@ -326,4 +326,47 @@
   .hide-scrollbar::-webkit-scrollbar {
     display: none;
   }
+}
+
+/* Creative Wardrobe Loading Animations */
+@keyframes hangerSway {
+  0%, 100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes stitchSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes garmentFloat {
+  0%, 100% {
+    transform: translateY(0px);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateY(-5px);
+    opacity: 1;
+  }
+}
+
+.animate-hanger-sway {
+  transform-origin: top center;
+  animation: hangerSway 2.2s ease-in-out infinite;
+}
+
+.animate-stitch-slide {
+  animation: stitchSlide 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-garment-float {
+  animation: garmentFloat 2s ease-in-out infinite;
 }
