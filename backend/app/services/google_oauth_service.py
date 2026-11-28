@@ -4,7 +4,7 @@ import secrets
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, Optional, Tuple
-from urllib.parse import urlencode, quote
+from urllib.parse import urlencode, quote, urlsplit
 from uuid import UUID
 
 import httpx
@@ -81,24 +81,44 @@ LOCAL_BACKEND_CALLBACK = "http://localhost:8000/api/v1/auth/google/callback"
 
 
 def is_allowed_frontend_origin(origin: Optional[str]) -> bool:
-    """Validate if an origin URL is a permitted frontend application host."""
+    """Validate if an origin URL is a permitted frontend application host via exact parsed netloc/host check."""
     if not origin or not isinstance(origin, str):
         return False
-    clean = origin.rstrip("/").lower()
-    if clean in (
-        "https://tailorbird.tech",
-        "https://www.tailorbird.tech",
-        "https://vesh.onrender.com",
-        "https://vesh-backend-5sx2.onrender.com",
-    ):
+    clean = origin.strip().rstrip("/").lower()
+    try:
+        parsed = urlsplit(clean)
+        port = parsed.port  # Validates numeric port if present (rejects 'localhost:5173.attacker.com')
+    except Exception:
+        return False
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        return False
+    if parsed.username or parsed.password or parsed.path or parsed.query or parsed.fragment:
+        return False
+    host = parsed.hostname.lower()
+    expected_netloc = f"{host}:{port}" if port is not None else host
+    if parsed.netloc.lower() != expected_netloc:
+        return False
+
+    if host in ("localhost", "127.0.0.1") and parsed.scheme == "http":
         return True
-    if clean.startswith("http://localhost:") or clean.startswith("http://127.0.0.1:"):
-        return True
-    if clean.endswith(".onrender.com"):
-        return True
-    if settings.FRONTEND_URL and clean == settings.FRONTEND_URL.rstrip("/").lower():
-        return True
-    return False
+
+    allowed_hosts = {
+        "tailorbird.tech",
+        "www.tailorbird.tech",
+        "vesh.onrender.com",
+        "vesh-backend-5sx2.onrender.com",
+    }
+    extra_raw = [settings.FRONTEND_URL or "", os.getenv("ADDITIONAL_CORS_ORIGINS", "")]
+    for entry in extra_raw:
+        for item in entry.split(","):
+            candidate = item.strip().rstrip("/").lower()
+            if not candidate:
+                continue
+            c_parsed = urlsplit(candidate)
+            if c_parsed.hostname:
+                allowed_hosts.add(c_parsed.hostname.lower())
+
+    return parsed.scheme == "https" and host in allowed_hosts
 
 
 def resolve_oauth_redirect_uri(

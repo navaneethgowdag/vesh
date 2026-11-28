@@ -201,6 +201,7 @@ class PersonalizationService:
         target_occasion: str = "Casual Daily",
         user_id: Optional[UUID] = None,
         user_pref: Optional[UserPreference] = None,
+        learned_pref: Optional[Any] = None,
         recent_outfit_ids: Optional[set] = None,
         clothing_items: Optional[List[Clothing]] = None,
         occasion: Optional[str] = None,
@@ -239,7 +240,7 @@ class PersonalizationService:
                 "div_weight": 0.0,
                 "disabled": True,
             }, []
-        learned = self.get_learned_preferences(user_id)
+        learned = learned_pref if learned_pref is not None else self.get_learned_preferences(user_id)
         confidence = float(learned.confidence_score or 0.1)
 
         # A. Explicit Preferences Extraction

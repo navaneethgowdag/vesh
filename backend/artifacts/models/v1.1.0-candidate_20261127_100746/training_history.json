@@ -1,0 +1,16 @@
+{
+  "candidate_version": "v1.1.0-candidate_20261127_100746",
+  "base_version": "v1.1.0-test-prom_45e690",
+  "epochs": 1,
+  "learning_rate": 0.0001,
+  "batch_size": 4,
+  "duration_seconds": 154.42,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 3.5752,
+      "val_loss": 8.5283
+    }
+  ],
+  "created_at": "2026-11-27T10:10:25.653826+00:00"
+}

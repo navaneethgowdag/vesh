@@ -20,11 +20,10 @@ from app.core.security import create_access_token, get_password_hash
 from app.core.database import SessionLocal
 from app.models.user import User
 from app.models.clothing import Clothing
-from app.services.recommendation_ml_service import (
-    recommendation_ml_service,
-    OUTFIT_FEATURES,
-    COMPLEMENT_FEATURES,
-    PRODUCT_FEATURES,
+from app.services.extratrees_ranker_service import (
+    CATEGORICAL_COLUMNS,
+    NUMERIC_COLUMNS,
+    extratrees_ranker_service,
 )
 
 
@@ -133,24 +132,21 @@ def test_admin_me_endpoint(client, admin_token):
 # =========================================================================
 
 def test_recommendation_ml_model_loading():
-    """All three new HistGradientBoosting ranker bundles must load cleanly in memory."""
-    assert recommendation_ml_service.is_loaded is True
-    assert recommendation_ml_service.pipeline is not None
-    assert recommendation_ml_service.active_version != "none"
-    assert recommendation_ml_service.rankers["outfit"].is_loaded is True
-    assert recommendation_ml_service.rankers["complement"].is_loaded is True
-    assert recommendation_ml_service.rankers["product"].is_loaded is True
+    """Unified ExtraTreesRegressor bundle must load cleanly in memory."""
+    assert extratrees_ranker_service.load() is True
+    assert extratrees_ranker_service.is_loaded is True
+    assert extratrees_ranker_service.model is not None
+    assert extratrees_ranker_service.artifact_source == "recommendation_model.joblib"
 
 
 def test_42_features_schema_completeness():
-    """Features schema must match the new 43-feature outfit, 36-feature complement, and 35-feature product schemas."""
-    assert len(OUTFIT_FEATURES) == 43
-    assert len(COMPLEMENT_FEATURES) == 36
-    assert len(PRODUCT_FEATURES) == 35
+    """ExtraTrees raw feature schema must match 25 categorical + 1 numeric = 26 columns."""
+    assert len(CATEGORICAL_COLUMNS) == 25
+    assert len(NUMERIC_COLUMNS) == 1
 
 
 def test_feature_extraction_and_prediction():
-    """Extract features from sample garments and verify Outfit Ranker prediction."""
+    """Extract features from sample garments and verify ExtraTrees outfit scoring."""
     top = Clothing(
         id=uuid4(),
         name="White Oxford Shirt",
@@ -182,27 +178,15 @@ def test_feature_extraction_and_prediction():
         fit="Regular",
     )
     items = [top, bottom, shoes]
-
-    occasion_prof = {"target_formality": 0.70, "min_formality": 0.55, "max_formality": 0.85}
-    color_analysis = {"score": 0.92, "harmony_type": "Neutral Classic", "chromatic_count": 1}
-
-    features = recommendation_ml_service.construct_outfit_features(
-        items=items,
-        user=None,
-        user_pref=None,
-        target_occasion="office",
-        occasion_prof=occasion_prof,
-        color_analysis=color_analysis,
-        score_occasion=0.85,
+    scores = extratrees_ranker_service.predict_candidate_scores(
+        [items],
+        occasion="office",
+        season="All-Season",
     )
-
-    for feat in OUTFIT_FEATURES:
-        assert feat in features, f"Missing required feature: {feat}"
-
-    score = recommendation_ml_service.predict_outfit_score(features)
-    assert score is not None
-    assert isinstance(score, float)
-    assert 0.0 <= score <= 1.0
+    assert scores is not None
+    assert len(scores) == 1
+    assert isinstance(scores[0], float)
+    assert 0.0 <= scores[0] <= 1.0
 
 
 # =========================================================================
@@ -221,9 +205,10 @@ def test_admin_dashboard_overview(client, admin_token):
     assert data["clothing_model"]["supported_heads_count"] == 9
 
     assert "recommendation_model" in data
-    assert data["recommendation_model"]["algorithm"] == "HistGradientBoostingRegressor"
-    assert data["recommendation_model"]["feature_count"] == 43
+    assert data["recommendation_model"]["algorithm"] == "ExtraTreesRegressor"
+    assert data["recommendation_model"]["feature_count"] == 46
     assert "metrics" in data["recommendation_model"]
+
 
     assert "feedback_statistics" in data
     assert data["feedback_statistics"]["total_impressions"] >= 0
@@ -237,14 +222,14 @@ def test_recommendation_model_endpoints(client, admin_token):
     # 1. Model details
     res = client.get("/api/v1/admin/models/recommendation", headers=headers)
     assert res.status_code == 200
-    assert res.json()["feature_count"] == 43
+    assert res.json()["feature_count"] == 46
 
     # 2. Dataset preview
     res = client.post("/api/v1/admin/models/recommendation/dataset/preview", headers=headers)
     assert res.status_code == 200
     data = res.json()
     assert "validation_checks" in data
-    assert data["validation_checks"]["outfit_43_features_defined"] is True
+    assert data["validation_checks"]["extratrees_schema_valid"] is True
 
     # 3. Metrics
     res = client.get("/api/v1/admin/models/recommendation/metrics", headers=headers)

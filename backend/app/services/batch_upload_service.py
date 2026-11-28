@@ -268,10 +268,15 @@ class BatchUploadService:
     def retry_failed_items(self, batch_id: UUID, user_id: UUID) -> Dict[str, Any]:
         """
         Reset failed items in the batch to 'queued' and return the first clothing_id to resume.
+        Verifies batch ownership BEFORE mutating any records.
         """
+        self.get_batch_status(batch_id, user_id)
+
         analyses = (
             self.db.query(ClothingAnalysis)
+            .join(Clothing, Clothing.id == ClothingAnalysis.clothing_id)
             .filter(
+                Clothing.user_id == user_id,
                 ClothingAnalysis.feature_vector["batch_id"].astext == str(batch_id),
                 ClothingAnalysis.feature_vector["processing_status"].astext == "failed",
             )
@@ -300,16 +305,28 @@ class BatchUploadService:
             "retried_count": len(analyses),
             "first_clothing_id": first_retry_id,
             "retried_clothing_ids": [a.clothing_id for a in sorted_failed] if analyses else [],
+            "retried_items": [
+                {
+                    "clothing_id": a.clothing_id,
+                    "sequence_order": int((a.feature_vector or {}).get("sequence_order", idx)),
+                }
+                for idx, a in enumerate(sorted_failed)
+            ] if analyses else [],
             "batch_status": self.get_batch_status(batch_id, user_id),
         }
 
     def cancel_batch(self, batch_id: UUID, user_id: UUID) -> Dict[str, Any]:
         """
         Cancel remaining queued items in a batch.
+        Verifies batch ownership BEFORE mutating any records.
         """
+        self.get_batch_status(batch_id, user_id)
+
         analyses = (
             self.db.query(ClothingAnalysis)
+            .join(Clothing, Clothing.id == ClothingAnalysis.clothing_id)
             .filter(
+                Clothing.user_id == user_id,
                 ClothingAnalysis.feature_vector["batch_id"].astext == str(batch_id),
                 ClothingAnalysis.feature_vector["processing_status"].astext == "queued",
             )
@@ -327,7 +344,11 @@ class BatchUploadService:
 
         if self._has_batch_table:
             try:
-                b_rec = self.db.query(UploadBatch).filter(UploadBatch.id == batch_id).first()
+                b_rec = (
+                    self.db.query(UploadBatch)
+                    .filter(UploadBatch.id == batch_id, UploadBatch.user_id == user_id)
+                    .first()
+                )
                 if b_rec:
                     b_rec.status = "cancelled"
                     b_rec.completed_at = datetime.now(timezone.utc)

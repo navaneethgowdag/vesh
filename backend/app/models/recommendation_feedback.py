@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, ForeignKey, Float
+from sqlalchemy import Column, String, DateTime, ForeignKey, Float, Index
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 from app.core.database import Base
@@ -49,6 +49,11 @@ class RecommendationFeedback(Base):
     feedback_value = Column(Float, nullable=True)
 
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
+
+    __table_args__ = (
+        Index("idx_rec_feedback_user_created", "user_id", "created_at"),
+        Index("idx_rec_feedback_user_action_created", "user_id", "action", "created_at"),
+    )
 
     # API compatibility properties
     @property

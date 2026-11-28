@@ -71,6 +71,7 @@ export const DailyFit: React.FC = () => {
   const {
     dailyFit,
     setDailyFit,
+    dailyFitError,
     weather,
     wearDailyFit,
     undoWearDailyFit,
@@ -127,11 +128,12 @@ export const DailyFit: React.FC = () => {
   const [todayEvent, setTodayEvent] = useState<CalendarEvent | null>(null);
 
   // Load calendar events & initial active recommendation ONCE in coordinated sequence (prevents duplicate calls)
-  const dailyFitBootstrapRef = useRef<boolean>(false);
+  const dailyFitBootstrapRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!currentUser?.id) return;
-    if (dailyFitBootstrapRef.current) return;
-    dailyFitBootstrapRef.current = true;
+    if (!currentUser?.id || wardrobe.length === 0) return;
+    const bootstrapKey = `${currentUser.id}:${wardrobe.length > 0}`;
+    if (dailyFitBootstrapRef.current === bootstrapKey) return;
+    dailyFitBootstrapRef.current = bootstrapKey;
 
     const initDailyFit = async () => {
       let resolvedOccasion = activeOccasion;
@@ -151,7 +153,7 @@ export const DailyFit: React.FC = () => {
       } catch {
         // Optional
       }
-      if (wardrobe.length > 0 && (!dailyFit || resolvedOccasion !== activeOccasion)) {
+      if (!dailyFit || resolvedOccasion !== activeOccasion) {
         await loadActiveDailyFit(resolvedOccasion);
       }
     };
@@ -165,13 +167,6 @@ export const DailyFit: React.FC = () => {
     day: 'numeric',
     year: 'numeric',
   }).format(new Date());
-
-  // Fallback load if wardrobe arrives after initial mount and no dailyFit is loaded
-  useEffect(() => {
-    if (!dailyFit && wardrobe.length > 0 && !isGeneratingDailyFit) {
-      loadActiveDailyFit(activeOccasion);
-    }
-  }, [wardrobe.length]);
 
   // Open replace modal if URL requested action=replace
   useEffect(() => {
@@ -209,9 +204,10 @@ export const DailyFit: React.FC = () => {
     if (!customOccasionInput.trim()) return;
     const customText = customOccasionInput.trim();
     setShowCustomModal(false);
+    setGenerationError(null);
     try {
       const todayStr = new Date().toISOString().split('T')[0];
-      const recs = await api.recommendations.generate({
+      const recs = await api.recommendations.generateAsync({
         limit: 1,
         recommendationMode: 'occasion',
         occasion: 'Custom Occasion',
@@ -219,20 +215,28 @@ export const DailyFit: React.FC = () => {
         targetDate: todayStr,
         city: weather?.city || currentUser?.location || undefined,
         includeLuxury,
+        forceRegenerate: true,
       });
       if (recs && recs.length > 0) {
         setDailyFit(recs[0]);
         await setActiveOccasion('Custom Occasion');
-        showToast(`Curated look for "${customText}"!`, 'success');
+        if (recs[0].status === 'no_items') {
+          showToast(recs[0].emptyReason?.message || `No eligible garments for "${customText}".`, 'info');
+        } else {
+          showToast(`Curated look for "${customText}"!`, 'success');
+        }
       }
     } catch (err: any) {
-      showToast(err.message || 'Could not curate outfit', 'info');
+      const msg = err?.message || 'Could not curate outfit';
+      setGenerationError(msg);
+      showToast(msg, 'info');
     }
   };
 
   // Explicit regeneration of the ONE outfit
   const handleRegenerate = async () => {
     if (isGeneratingDailyFit) return;
+    setGenerationError(null);
     await regenerateDailyFit(activeOccasion, undefined, { includeLuxury });
   };
 
@@ -495,7 +499,7 @@ export const DailyFit: React.FC = () => {
                       </span>
                       <span className="text-[#777078] dark:text-[#DCD4CC] font-sans">
                         {(recommendation.missingComponents || recommendation.missing_components || [])
-                          .map((mc) => `${mc.slot.toUpperCase()}: ${mc.reason}`)
+                          .map((mc) => `${mc.slot.toUpperCase()}: ${mc.reason || mc.message || 'Recommended to complete look'}`)
                           .join(' · ')}
                       </span>
                     </div>
@@ -563,13 +567,13 @@ export const DailyFit: React.FC = () => {
                     Balancing hue harmony, formality delta, and climate rules for {activeOccasion}.
                   </p>
                 </div>
-              ) : generationError ? (
+              ) : (generationError || dailyFitError) && !recommendation ? (
                 <div className="text-center py-16 px-6 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs max-w-lg mx-auto space-y-4">
                   <div className="w-12 h-12 rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] text-[#743C49] flex items-center justify-center mx-auto border border-[#DCD4CC]">
                     <Info className="w-6 h-6" />
                   </div>
                   <h2 className="text-xl font-normal font-serif text-[#29202B] dark:text-[#F3EEE8]">Styling Notice</h2>
-                  <p className="text-xs text-[#777078] dark:text-[#DCD4CC] font-sans">{generationError}</p>
+                  <p className="text-xs text-[#777078] dark:text-[#DCD4CC] font-sans">{generationError || dailyFitError}</p>
                   <Button variant="outline" size="md" onClick={handleRegenerate} className="rounded-[2px] border-[#DCD4CC] uppercase tracking-[0.1em] text-xs">
                     Try Again
                   </Button>
@@ -670,6 +674,25 @@ export const DailyFit: React.FC = () => {
 
                   {/* Main Content Area */}
                   <div className="p-6 sm:p-8 space-y-8">
+                    {(recommendation.status === 'no_fresh_combinations' || recommendation.status === 'reused' || recommendation.status === 'limited' || recommendation.isReused) && (
+                      <div className="p-3.5 bg-[#FAF6F0] dark:bg-[#201824] border border-[#B49B82] rounded-[3px] flex items-center justify-between gap-3 text-xs">
+                        <div className="flex items-center gap-2 text-[#29202B] dark:text-[#F3EEE8]">
+                          <AlertCircle className="w-4 h-4 text-[#743C49] shrink-0" />
+                          <span>
+                            {recommendation.reusedReason ||
+                              recommendation.emptyReason?.message ||
+                              'No more fresh outfit combinations are available from your current wardrobe. Some clothing items had to be reused.'}
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => navigate('/wardrobe')}
+                          className="font-medium underline uppercase tracking-[0.1em] text-[#743C49] dark:text-[#D5A6A0] hover:text-[#29202B] whitespace-nowrap cursor-pointer text-xs"
+                        >
+                          Add Clothes →
+                        </button>
+                      </div>
+                    )}
+
                     {/* Stale Look Alert Banner */}
                     {recommendation.status === 'stale' && (
                       <div className="p-3.5 bg-[#FAF6F0] dark:bg-[#201824] border border-[#B49B82] rounded-[3px] flex items-center justify-between gap-3 text-xs">

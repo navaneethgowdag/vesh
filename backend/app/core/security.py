@@ -23,6 +23,13 @@ def get_password_hash(password: str) -> str:
     return bcrypt.hashpw(pw_bytes, salt).decode("utf-8")
 
 
+def _get_jwt_secret() -> str:
+    secret = (settings.JWT_SECRET_KEY or "").strip()
+    if not secret:
+        raise RuntimeError("JWT_SECRET_KEY must be configured in environment variables.")
+    return secret
+
+
 def create_access_token(
     subject: Union[str, Any],
     expires_delta: Optional[timedelta] = None,
@@ -40,13 +47,13 @@ def create_access_token(
     if extra_claims:
         to_encode.update(extra_claims)
 
-    encoded_jwt = jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+    encoded_jwt = jwt.encode(to_encode, _get_jwt_secret(), algorithm=settings.JWT_ALGORITHM)
     return encoded_jwt
 
 
 def decode_access_token(token: str) -> Optional[dict]:
     try:
-        payload = jwt.decode(token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
+        payload = jwt.decode(token, _get_jwt_secret(), algorithms=[settings.JWT_ALGORITHM])
         return payload
-    except JWTError:
+    except (JWTError, RuntimeError):
         return None

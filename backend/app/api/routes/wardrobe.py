@@ -1,12 +1,17 @@
+import logging
+import time
 from typing import Optional, List
 from uuid import UUID
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
 from app.api.deps import get_db, get_current_user
 from app.schemas.wardrobe import ClothingCreate, ClothingUpdate, ClothingResponse
+from app.services.cache_service import cache_service, TTL_WARDROBE
 from app.services.wardrobe_service import WardrobeService
 from app.models.user import User
 
+logger = logging.getLogger("tailorbird.wardrobe")
 router = APIRouter(prefix="/wardrobe", tags=["wardrobe"])
 
 
@@ -30,25 +35,77 @@ def get_wardrobe(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    service = WardrobeService(db)
-    return service.get_wardrobe(
-        user_id=current_user.id,
-        category=category,
-        style=style,
-        color=color,
-        season=season,
-        pattern=pattern,
-        fabric=fabric,
-        occasion=occasion,
-        is_favorite=is_favorite,
-        review_status=review_status,
-        wardrobe_group=wardrobe_group,
-        wear_tier=wear_tier,
-        is_luxury=is_luxury,
-        reserved_status=reserved_status,
-        limit=limit,
-        offset=offset,
+    t0 = time.perf_counter()
+    # User-scoped Redis cache for standard unfiltered paginated wardrobe loads
+    has_filters = any(
+        v is not None
+        for v in (category, style, color, season, pattern, fabric, occasion, is_favorite, wardrobe_group, wear_tier, is_luxury, reserved_status)
     )
+    cache_key = (
+        cache_service.build_key("wardrobe", f"{current_user.id}:list:{limit}:{offset}:{review_status or 'all'}")
+        if not has_filters
+        else None
+    )
+    if cache_key:
+        cached_payload = cache_service.get(cache_key)
+        if isinstance(cached_payload, list):
+            logger.info(
+                "[WardrobeTrace] user_id=%s count=%d cache_hit=true total_ms=%.2f",
+                current_user.id,
+                len(cached_payload),
+                (time.perf_counter() - t0) * 1000.0,
+            )
+            return cached_payload
+
+    service = WardrobeService(db)
+    try:
+        items = service.get_wardrobe(
+            user_id=current_user.id,
+            category=category,
+            style=style,
+            color=color,
+            season=season,
+            pattern=pattern,
+            fabric=fabric,
+            occasion=occasion,
+            is_favorite=is_favorite,
+            review_status=review_status,
+            wardrobe_group=wardrobe_group,
+            wear_tier=wear_tier,
+            is_luxury=is_luxury,
+            reserved_status=reserved_status,
+            limit=limit,
+            offset=offset,
+        )
+        t_query = time.perf_counter()
+        serialized = [ClothingResponse.model_validate(it) for it in items]
+        if cache_key:
+            cache_service.set(
+                cache_key,
+                [item.model_dump(mode="json") for item in serialized],
+                ttl_seconds=TTL_WARDROBE,
+            )
+        t_end = time.perf_counter()
+        logger.info(
+            "[WardrobeTrace] user_id=%s count=%d cache_hit=false query_ms=%.2f serialize_ms=%.2f total_ms=%.2f",
+            current_user.id,
+            len(serialized),
+            (t_query - t0) * 1000.0,
+            (t_end - t_query) * 1000.0,
+            (t_end - t0) * 1000.0,
+        )
+        return serialized
+    except (OperationalError, SQLAlchemyError) as db_err:
+        try:
+            db.rollback()
+        except Exception:
+            pass
+        logger.error(f"[Wardrobe] Database error retrieving wardrobe for user={current_user.id}: {db_err}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Wardrobe data is temporarily unavailable. Please retry.",
+            headers={"Retry-After": "2"},
+        )
 
 
 @router.post("", response_model=ClothingResponse, status_code=status.HTTP_201_CREATED)

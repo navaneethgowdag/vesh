@@ -150,9 +150,14 @@ class RAGOrchestrator:
 
         gap_data = self.gap_service.analyze_wardrobe(user_id=user_id)
 
+        def _safe_field(val: Any, fallback: str = "") -> str:
+            txt = PromptSecurityGuard.normalize_text(str(val or fallback))
+            return txt.replace("<", "").replace(">", "")[:80]
+
         sample_garments = [
-            f"{i.color or 'Neutral'} {i.name or i.category or 'Garment'}" + (f" ({i.fabric_type})" if getattr(i, "fabric_type", None) else "")
-            for i in items[:12]
+            f"{_safe_field(i.color, 'Neutral')} {_safe_field(i.name or i.category, 'Garment')}"
+            + (f" ({_safe_field(i.fabric_type)})" if getattr(i, "fabric_type", None) else "")
+            for i in items[:24]
         ]
 
         return {
@@ -171,12 +176,12 @@ class RAGOrchestrator:
                 for g in gap_data.get("gaps", [])[:4]
             ],
             "lifestyle": {
-                "preferred_styles": pref.preferred_styles if pref else ["smart_casual", "classic"],
-                "preferred_colors": pref.preferred_colors if pref else ["Navy", "Charcoal", "White"],
-                "avoided_colors": fits_dict.get("avoided_colors", []),
-                "budget_tier": fits_dict.get("budget_preference") or shopping_dict.get("budget_tier") or "mid_range",
-                "occupation": fits_dict.get("occupation", "Professional"),
-                "work_mode": fits_dict.get("work_mode", "Hybrid"),
+                "preferred_styles": [_safe_field(s) for s in (pref.preferred_styles or [])] if pref else ["smart_casual", "classic"],
+                "preferred_colors": [_safe_field(c) for c in (pref.preferred_colors or [])] if pref else ["Navy", "Charcoal", "White"],
+                "avoided_colors": [_safe_field(c) for c in (fits_dict.get("avoided_colors") or [])],
+                "budget_tier": _safe_field(fits_dict.get("budget_preference") or shopping_dict.get("budget_tier") or "mid_range"),
+                "occupation": _safe_field(fits_dict.get("occupation", "Professional")),
+                "work_mode": _safe_field(fits_dict.get("work_mode", "Hybrid")),
             },
         }
 

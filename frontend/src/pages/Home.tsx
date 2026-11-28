@@ -21,6 +21,7 @@ export const Home: React.FC = () => {
     wardrobe,
     weather,
     dailyFit,
+    dailyFitError,
     activeOccasion,
     loadActiveDailyFit,
     regenerateDailyFit,
@@ -247,11 +248,13 @@ export const Home: React.FC = () => {
           {/* ----------------------------------------------------------- */}
           <DailyEditRecommendation
             dailyFit={dailyFit}
+            dailyFitError={dailyFitError}
             weather={weather}
             activeOccasion={activeOccasion}
             isGenerating={isGeneratingDailyFit}
             wardrobeCount={wardrobe.length}
             onRegenerate={handleRegenerate}
+            onRetry={() => loadActiveDailyFit(activeOccasion)}
             onWear={wearDailyFit}
             onUndoWear={undoWearDailyFit}
             showToast={showToast}

@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, Query, status, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_current_user
+from app.core.rate_limiter import RateLimit
 from app.models.user import User
 from app.schemas.wardrobe_gap import (
     WardrobeGapResponse,
@@ -40,6 +41,7 @@ def get_wardrobe_gap_analysis(
     "/gap-analysis/refresh",
     response_model=WardrobeGapResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(RateLimit(requests=15, window=60, scope="gap_refresh"))],
 )
 def refresh_wardrobe_gap_analysis(
     db: Session = Depends(get_db),
@@ -133,6 +135,7 @@ def mark_product_already_owned(
     "/gap-analysis/ask",
     response_model=AskTailorBirdResponse,
     status_code=status.HTTP_200_OK,
+    dependencies=[Depends(RateLimit(requests=20, window=60, scope="rag_ask"))],
 )
 def ask_tailorbird(
     request: AskTailorBirdRequest,

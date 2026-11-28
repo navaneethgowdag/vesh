@@ -2,45 +2,59 @@ import logging
 from typing import Any, Dict
 
 from app.ai.recommendation_model import recommendation_model
-from app.services.recommendation_ml_service import recommendation_ml_service
+from app.services.extratrees_ranker_service import extratrees_ranker_service
 
 logger = logging.getLogger("tailorbird.model_manager")
 
 
 class ModelManager:
     """
-    Coordinates ML model initialization and diagnostics at application startup.
-    Delegates recommendation ML loading to the 3-ranker RecommendationMLService
-    (`recommendation_engine/models/`). Does NOT load obsolete legacy models.
+    Coordinates unified ML model initialization and diagnostics at application startup.
+    Uses `tailorbird_recommendation_system/models/recommendation_model.joblib` (ExtraTreesRegressor)
+    as the single recommendation prediction model.
     """
 
     def __init__(self):
         self.recommendation_model = recommendation_model
-        self.ml_service = recommendation_ml_service
 
     def get_model(self):
         """Return deterministic scoring wrapper / model diagnostics."""
         return self.recommendation_model
 
     def load_recommendation_model(self) -> Dict[str, bool]:
-        """Load and validate all three recommendation rankers in memory."""
-        statuses = self.ml_service.load_all_models()
-        outfit_slot = self.ml_service.rankers.get("outfit")
-        if outfit_slot and outfit_slot.is_loaded:
-            recommendation_model.model = outfit_slot.pipeline
+        """Load and validate the unified ExtraTrees recommendation ranker once at startup."""
+        et_loaded = extratrees_ranker_service.load()
+        if et_loaded:
+            recommendation_model.model = extratrees_ranker_service.model
             recommendation_model.is_trained = True
             logger.info(
-                f"[ModelManager] Outfit ranker active: {outfit_slot.model_name} "
-                f"v{outfit_slot.model_version} ({outfit_slot.model_path})"
+                f"[ModelManager] Unified ExtraTrees outfit ranker active: "
+                f"{extratrees_ranker_service.model_version} "
+                f"(source={extratrees_ranker_service.artifact_source})"
             )
         else:
             recommendation_model.model = None
             recommendation_model.is_trained = False
-            logger.warning("[ModelManager] Outfit ranker unavailable; deterministic fallback active.")
-        return statuses
+            logger.warning("[ModelManager] Unified outfit ranker unavailable; deterministic fallback active.")
+        return {"extratrees": et_loaded}
 
     def get_status(self) -> Dict[str, Any]:
-        return self.ml_service.get_all_models_status()
+        et_health = extratrees_ranker_service.health()
+        return {"outfit_ranker": et_health, "extratrees": et_health}
+
+    def get_public_status(self) -> Dict[str, Any]:
+        """Sanitized availability states for `/ready` (never exposes local filesystem paths)."""
+        et_health = extratrees_ranker_service.health()
+        outfit_available = bool(et_health["is_loaded"])
+        return {
+            "outfit_ranker": {
+                "status": "available" if outfit_available else "unavailable",
+                "source": et_health["source"] if outfit_available else None,
+                "model_version": et_health["model_version"] if outfit_available else "unavailable",
+                "feature_version": et_health["feature_version"] if outfit_available else None,
+                "fallback": None if outfit_available else "rule_based",
+            }
+        }
 
 
 model_manager = ModelManager()

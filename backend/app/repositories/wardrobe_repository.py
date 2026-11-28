@@ -73,7 +73,7 @@ class WardrobeRepository:
 
         # Stale job auto-recovery:
         # If any item is trapped in ('queued', 'processing') for > 120 seconds,
-        # safely recover it to 'manual_review_required' so the client is never trapped in an infinite loading spinner.
+        # safely recover it to 'manual_review_required' without expiring hydrated items.
         now = datetime.now(timezone.utc)
         recovered = False
         for item in items:
@@ -89,10 +89,14 @@ class WardrobeRepository:
                         item.review_required = True
                         recovered = True
         if recovered:
+            prev_expire = getattr(self.db, "expire_on_commit", True)
             try:
+                self.db.expire_on_commit = False
                 self.db.commit()
             except Exception:
                 self.db.rollback()
+            finally:
+                self.db.expire_on_commit = prev_expire
 
         if review_status == "pending":
             items = [
@@ -139,6 +143,20 @@ class WardrobeRepository:
             if value is not None and key in vault_fields:
                 setattr(item, key, value)
         self.db.add(item)
+        self.db.flush()
+        # Manual wardrobe entries without an AI queue job are immediately finalized
+        if not item.analysis:
+            self.db.add(
+                ClothingAnalysis(
+                    clothing_id=item.id,
+                    feature_vector={
+                        "is_finalized": True,
+                        "processing_status": "completed",
+                        "processing_stage": "completed",
+                        "review_required": False,
+                    },
+                )
+            )
         self.db.commit()
         self.db.refresh(item)
         return item

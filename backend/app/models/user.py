@@ -90,6 +90,18 @@ class User(Base):
             if self.preference.onboarding_completed:
                 return True
         try:
+            from sqlalchemy.orm import object_session
+            sess = object_session(self)
+            if sess is not None:
+                from app.models.clothing import Clothing
+                from app.models.post import Post
+                has_clothing = sess.query(Clothing.id).filter(Clothing.user_id == self.id).limit(1).first() is not None
+                if has_clothing:
+                    return True
+                has_post = sess.query(Post.id).filter(Post.user_id == self.id).limit(1).first() is not None
+                if has_post:
+                    return True
+                return False
             if self.clothing_items and len(self.clothing_items) > 0:
                 return True
             if self.posts and len(self.posts) > 0:

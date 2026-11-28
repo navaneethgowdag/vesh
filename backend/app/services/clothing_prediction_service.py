@@ -28,8 +28,8 @@ class ClothingPredictionService:
         if table_name in self._table_cache:
             return self._table_cache[table_name]
         try:
-            insp = inspect(db.bind)
-            exists = table_name in insp.get_table_names()
+            insp = inspect(db.connection())
+            exists = insp.has_table(table_name)
             self._table_cache[table_name] = exists
             return exists
         except Exception:
@@ -49,6 +49,7 @@ class ClothingPredictionService:
             )
             db.add(analysis)
             db.flush()
+            clothing.analysis = analysis
         return analysis
 
     def save_prediction(
@@ -188,43 +189,91 @@ class ClothingPredictionService:
             except Exception:
                 db.rollback()
 
+        from app.core.clothing_taxonomy import (
+            FEATURE_SCHEMA_VERSION,
+            clean_raw_label,
+            normalize_extracted_attributes,
+        )
+        norm = prediction_result.get("normalized_attributes") or normalize_extracted_attributes(
+            prediction_result.get("prediction_scores") or predicted_attrs,
+            classifier_version=prediction_result.get("model_version"),
+        )
+        clothing.classifier_version = norm.get("classifier_version") or prediction_result.get("model_version") or "1.0.0"
+        clothing.feature_schema_version = norm.get("feature_schema_version") or FEATURE_SCHEMA_VERSION
+        clothing.classification_status = "completed" if norm.get("is_supported", True) else "rejected"
+        if not getattr(clothing, "attribute_confirmation_status", None):
+            clothing.attribute_confirmation_status = "pending"
+
+        existing_attr_prov = dict(getattr(clothing, "attribute_provenance", None) or {})
+        existing_prov = clothing.provenance or {}
+
+        def _is_confirmed(key: str) -> bool:
+            return existing_attr_prov.get(key) == "user_confirmed" or existing_prov.get(key) == "user_confirmed"
+
         # Update clothing values with predictions if user hasn't confirmed yet OR force_refresh=True
+        # Never overwrite an explicitly user-confirmed attribute with a later low-confidence prediction.
         is_user_confirmed = fv.get("is_finalized", False) or fv.get("user_confirmed", False) or ("user_corrections" in fv and len(fv["user_corrections"]) > 0)
         if not is_user_confirmed or force_refresh:
-            # Map category from article_type and master_category
-            art_type = predicted_attrs.get("article_type") or predicted_attrs.get("subcategory") or ""
-            m_cat = predicted_attrs.get("master_category", "")
-            s_cat = predicted_attrs.get("sub_category", "")
+            art_type = clean_raw_label(norm.get("article_type") or predicted_attrs.get("article_type") or predicted_attrs.get("subcategory")) or ""
+            m_cat = clean_raw_label(norm.get("master_category") or predicted_attrs.get("master_category")) or ""
+            s_cat = clean_raw_label(norm.get("subcategory") or predicted_attrs.get("sub_category")) or ""
             from app.ai.fashion_model import fashion_model_service
-            mapped_cat = fashion_model_service.map_wardrobe_category(art_type, s_cat, m_cat) or predicted_attrs.get("category")
-            if mapped_cat:
+            mapped_cat = fashion_model_service.map_wardrobe_category(art_type, s_cat, m_cat) or clean_raw_label(predicted_attrs.get("category"))
+            if mapped_cat and not _is_confirmed("category"):
                 clothing.category = mapped_cat
-            if art_type:
-                clothing.subcategory = art_type
+            if art_type and not _is_confirmed("article_type"):
+                clothing.article_type = art_type
+            if m_cat and not _is_confirmed("master_category"):
+                clothing.master_category = m_cat
+            if (s_cat or art_type) and not _is_confirmed("subcategory"):
+                clothing.subcategory = s_cat or art_type
 
-            pred_color = predicted_attrs.get("base_colour") or predicted_attrs.get("primary_color") or predicted_attrs.get("color")
-            if pred_color:
+            pred_color = clean_raw_label(norm.get("color") or predicted_attrs.get("base_colour") or predicted_attrs.get("primary_color") or predicted_attrs.get("color"))
+            if pred_color and not _is_confirmed("color") and not _is_confirmed("base_colour"):
                 clothing.color = pred_color
 
-            if predicted_attrs.get("secondary_color"):
-                clothing.secondary_color = predicted_attrs.get("secondary_color")
-            if predicted_attrs.get("pattern"):
-                clothing.pattern = predicted_attrs.get("pattern")
-            if predicted_attrs.get("fabric") and str(predicted_attrs.get("fabric")).lower() != "unknown":
-                clothing.material = predicted_attrs.get("fabric")
-            if predicted_attrs.get("season"):
-                clothing.season = predicted_attrs.get("season")
+            sec_color = clean_raw_label(predicted_attrs.get("secondary_color"))
+            if sec_color and not _is_confirmed("secondary_color"):
+                clothing.secondary_color = sec_color
+            pred_pattern = clean_raw_label(norm.get("pattern") or predicted_attrs.get("pattern"))
+            if pred_pattern and not _is_confirmed("pattern"):
+                clothing.pattern = pred_pattern
+            pred_fabric = clean_raw_label(predicted_attrs.get("fabric"))
+            if pred_fabric and not _is_confirmed("fabric"):
+                clothing.material = pred_fabric
 
-            # Persist calibrated canonical occasion & suitability (preserving explicit user provenance unless force_refresh)
+            norm_seasons = norm.get("season") or []
+            if not _is_confirmed("season") and not _is_confirmed("seasons"):
+                clothing.seasons = norm_seasons if norm_seasons else None
+                clothing.season = ", ".join(norm_seasons) if norm_seasons else None
+
+            norm_usages = norm.get("usage") or []
+            if not _is_confirmed("usage") and not _is_confirmed("usages"):
+                clothing.usages = norm_usages if norm_usages else None
+
+            # Persist confidence & provenance without overwriting user_confirmed keys
+            conf_map = dict(getattr(clothing, "attribute_confidence", None) or {})
+            for ck, cv in (norm.get("confidence") or {}).items():
+                if not _is_confirmed(ck):
+                    conf_map[ck] = cv
+            clothing.attribute_confidence = conf_map
+
+            src_map = dict(existing_attr_prov)
+            for sk, sv in (norm.get("attribute_source") or {}).items():
+                if not _is_confirmed(sk):
+                    src_map[sk] = sv
+            clothing.attribute_provenance = src_map
+
+            # Persist calibrated canonical occasion & suitability (preserving explicit user provenance)
             prov = clothing.provenance
-            if force_refresh or prov.get("suitable_occasions") not in ("user_confirmed", "manually_entered"):
+            if (force_refresh or prov.get("suitable_occasions") not in ("user_confirmed", "manually_entered")) and not _is_confirmed("suitable_occasions"):
                 clothing.suitable_occasions = suitable_occasions
                 clothing.set_provenance("suitable_occasions", "ai_predicted")
             clothing._update_vault_data("occasion_suitability", suit_dict)
             clothing._update_vault_data("occasion_suitability_status", suit_dict.get("suitability_status", "unknown"))
 
-            if force_refresh or prov.get("occasion") not in ("user_confirmed", "manually_entered"):
-                clothing.occasion = suit_dict.get("primary_occasion") or predicted_attrs.get("occasion") or "Unclassified"
+            if (force_refresh or prov.get("occasion") not in ("user_confirmed", "manually_entered")) and not _is_confirmed("occasion"):
+                clothing.occasion = suit_dict.get("primary_occasion") or clean_raw_label(predicted_attrs.get("occasion")) or "Unclassified"
                 clothing.set_provenance("occasion", "ai_predicted")
 
             if suit_dict.get("formality") is not None and (force_refresh or prov.get("formality") not in ("user_confirmed", "manually_entered")):
@@ -396,23 +445,34 @@ class ClothingPredictionService:
             or []
         )
 
+        from app.core.clothing_taxonomy import normalize_seasons, normalize_usages
+
+        raw_seasons = getattr(clothing, "seasons", None) or verified.get("seasons") or pred_attrs.get("seasons")
+        if not raw_seasons:
+            raw_seasons = normalize_seasons(verified.get("season") or clothing.season or pred_attrs.get("season"), allow_all_seasons=True)
+        raw_usages = getattr(clothing, "usages", None) or verified.get("usages") or pred_attrs.get("usages")
+        if not raw_usages:
+            raw_usages = normalize_usages(verified.get("usage") or pred_attrs.get("usage"))
+
         current_attributes = {
             "name": clothing.name,
-            "article_type": verified.get("article_type") or pred_attrs.get("article_type") or clothing.subcategory,
-            "master_category": verified.get("master_category") or pred_attrs.get("master_category") or verified.get("category_group"),
-            "sub_category": verified.get("sub_category") or pred_attrs.get("sub_category"),
+            "article_type": getattr(clothing, "article_type", None) or verified.get("article_type") or pred_attrs.get("article_type") or clothing.subcategory,
+            "master_category": getattr(clothing, "master_category", None) or verified.get("master_category") or pred_attrs.get("master_category") or verified.get("category_group"),
+            "sub_category": clothing.subcategory or verified.get("sub_category") or pred_attrs.get("sub_category"),
+            "subcategory": clothing.subcategory or verified.get("subcategory") or verified.get("sub_category") or pred_attrs.get("subcategory"),
             "gender": verified.get("gender") or pred_attrs.get("gender"),
-            "base_colour": verified.get("base_colour") or verified.get("primary_color") or clothing.color or pred_attrs.get("base_colour"),
+            "base_colour": clothing.color or verified.get("base_colour") or verified.get("primary_color") or pred_attrs.get("base_colour"),
+            "color": clothing.color or verified.get("color") or verified.get("base_colour") or pred_attrs.get("color"),
             "season": verified.get("season") or clothing.season or pred_attrs.get("season"),
-            "usage": verified.get("usage") or pred_attrs.get("usage") or (
-                clothing.occasion if clothing.occasion and clothing.occasion != "Unclassified" else None
-            ),
-            "pattern": verified.get("pattern") or clothing.pattern or pred_attrs.get("pattern"),
+            "seasons": list(raw_seasons or []),
+            "usage": verified.get("usage") or pred_attrs.get("usage") or (raw_usages[0] if raw_usages else None),
+            "usages": list(raw_usages or []),
+            "pattern": clothing.pattern or verified.get("pattern") or pred_attrs.get("pattern"),
             "age_group": verified.get("age_group") or pred_attrs.get("age_group"),
             "category": verified.get("category") or clothing.category or pred_attrs.get("category"),
-            "category_group": verified.get("category_group") or pred_attrs.get("category_group") or verified.get("master_category"),
+            "category_group": verified.get("category_group") or pred_attrs.get("category_group") or getattr(clothing, "master_category", None) or verified.get("master_category"),
             "category_display": verified.get("category_display") or verified.get("article_type") or pred_attrs.get("category_display"),
-            "primary_color": verified.get("primary_color") or verified.get("base_colour") or clothing.color or pred_attrs.get("primary_color"),
+            "primary_color": clothing.color or verified.get("primary_color") or verified.get("base_colour") or pred_attrs.get("primary_color"),
             "primary_hex": verified.get("primary_hex") or pred_attrs.get("primary_hex"),
             "secondary_color": verified.get("secondary_color") or clothing.secondary_color or pred_attrs.get("secondary_color"),
             "secondary_hex": verified.get("secondary_hex") or pred_attrs.get("secondary_hex"),
@@ -436,6 +496,11 @@ class ClothingPredictionService:
             "care_type": clothing.care_type,
             "purchase_price": clothing.purchase_price,
             "purchase_date": clothing.purchase_date,
+            "confidence": getattr(clothing, "attribute_confidence", None) or pred_attrs.get("confidence") or {},
+            "attribute_source": getattr(clothing, "attribute_provenance", None) or pred_attrs.get("attribute_source") or clothing.provenance or {},
+            "attribute_confirmation_status": getattr(clothing, "attribute_confirmation_status", None) or ("confirmed" if fv.get("is_finalized") else "pending"),
+            "classifier_version": getattr(clothing, "classifier_version", None) or (prediction.get("model_version") if prediction else None),
+            "feature_schema_version": getattr(clothing, "feature_schema_version", None) or "1.0",
         }
 
         return {
@@ -511,35 +576,65 @@ class ClothingPredictionService:
                 clothing.name = str(new_val)
             elif attr == "article_type":
                 from app.ai.fashion_model import fashion_model_service
-                clothing.subcategory = str(new_val)
+                clothing.article_type = str(new_val)
+                if not clothing.subcategory:
+                    clothing.subcategory = str(new_val)
                 clothing.name = clothing.name or str(new_val)
                 m_cat = verified_attrs.get("master_category", "")
                 s_cat = verified_attrs.get("sub_category", "")
                 clothing.category = fashion_model_service.map_wardrobe_category(str(new_val), s_cat, m_cat)
             elif attr == "master_category":
+                clothing.master_category = str(new_val)
                 verified_attrs["category_group"] = str(new_val)
-            elif attr == "sub_category":
-                pass
-            elif attr == "base_colour":
-                verified_attrs["primary_color"] = str(new_val)
-                clothing.color = str(new_val)
+            elif attr in ("sub_category", "subcategory"):
+                clothing.subcategory = str(new_val)
+                verified_attrs["sub_category"] = str(new_val)
+                verified_attrs["subcategory"] = str(new_val)
+            elif attr in ("base_colour", "color", "primary_color"):
+                from app.core.clothing_taxonomy import normalize_color
+                norm_col = normalize_color(str(new_val)) or str(new_val)
+                verified_attrs["base_colour"] = norm_col
+                verified_attrs["primary_color"] = norm_col
+                verified_attrs["color"] = norm_col
+                clothing.color = norm_col
             elif attr == "category":
                 clothing.category = str(new_val)
-            elif attr == "primary_color":
-                verified_attrs["base_colour"] = str(new_val)
-                clothing.color = str(new_val)
             elif attr == "secondary_color":
                 clothing.secondary_color = str(new_val)
             elif attr == "pattern":
-                clothing.pattern = str(new_val)
+                from app.core.clothing_taxonomy import normalize_pattern
+                norm_pat = normalize_pattern(str(new_val)) or str(new_val)
+                verified_attrs["pattern"] = norm_pat
+                clothing.pattern = norm_pat
             elif attr == "fabric":
                 clothing.material = str(new_val)
+            elif attr == "seasons":
+                from app.core.clothing_taxonomy import normalize_seasons
+                norm_seasons = normalize_seasons(new_val, allow_all_seasons=True)
+                clothing.seasons = norm_seasons if norm_seasons else None
+                clothing.season = ", ".join(norm_seasons) if norm_seasons else None
+                verified_attrs["seasons"] = norm_seasons
+                verified_attrs["season"] = clothing.season
             elif attr == "season":
-                clothing.season = str(new_val)
+                from app.core.clothing_taxonomy import normalize_seasons
+                norm_seasons = normalize_seasons(new_val, allow_all_seasons=True)
+                clothing.seasons = norm_seasons if norm_seasons else None
+                clothing.season = ", ".join(norm_seasons) if norm_seasons else str(new_val)
+                verified_attrs["seasons"] = norm_seasons
+            elif attr == "usages":
+                from app.core.clothing_taxonomy import normalize_usages
+                norm_usages = normalize_usages(new_val)
+                clothing.usages = norm_usages if norm_usages else None
+                verified_attrs["usages"] = norm_usages
+                verified_attrs["usage"] = norm_usages[0] if norm_usages else None
             elif attr in ("occasion", "usage"):
                 if attr == "usage":
+                    from app.core.clothing_taxonomy import normalize_usages
+                    norm_usages = normalize_usages(new_val)
+                    if norm_usages:
+                        clothing.usages = norm_usages
+                        verified_attrs["usages"] = norm_usages
                     verified_attrs["usage"] = str(new_val)
-                    # Only update occasion display when not overriding explicit canonical occasion
                     if "occasion" not in attribute_updates:
                         from app.core.taxonomy import normalize_occasion
                         occ_def = normalize_occasion(str(new_val))
@@ -591,6 +686,20 @@ class ClothingPredictionService:
 
             # Track provenance as user_confirmed
             clothing.set_provenance(attr, "user_confirmed")
+            attr_prov_map = dict(getattr(clothing, "attribute_provenance", None) or {})
+            attr_prov_map[attr] = "user_confirmed"
+            if attr in ("base_colour", "primary_color", "color"):
+                attr_prov_map["color"] = "user_confirmed"
+                attr_prov_map["base_colour"] = "user_confirmed"
+            elif attr in ("sub_category", "subcategory"):
+                attr_prov_map["subcategory"] = "user_confirmed"
+            elif attr in ("season", "seasons"):
+                attr_prov_map["season"] = "user_confirmed"
+                attr_prov_map["seasons"] = "user_confirmed"
+            elif attr in ("usage", "usages"):
+                attr_prov_map["usage"] = "user_confirmed"
+                attr_prov_map["usages"] = "user_confirmed"
+            clothing.attribute_provenance = attr_prov_map
 
         fv = dict(analysis.feature_vector or fv)
         fv["user_corrections"] = user_corrections
@@ -662,6 +771,8 @@ class ClothingPredictionService:
         fv["reanalysis_pending_approval"] = False
         fv["processing_status"] = "completed"
         fv["processing_stage"] = "completed"
+        clothing.attribute_confirmation_status = "confirmed"
+        clothing.classification_status = "completed"
 
         # Synchronize personal_learning for training eligibility
         pl = dict(fv.get("personal_learning", {}))

@@ -1,0 +1,9 @@
+{
+  "test_rows": 15000,
+  "mae": 0.041891175672673156,
+  "rmse": 0.05286389828894826,
+  "r2": 0.5838726039368121,
+  "ndcg_at_10_global": 0.8409973253917281,
+  "validation_rows": 15000,
+  "warning": "These metrics measure imitation of synthetic heuristic labels, not real-world user satisfaction."
+}

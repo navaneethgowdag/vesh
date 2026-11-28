@@ -106,7 +106,7 @@ def run_worker():
         signal.signal(signal.SIGTERM, shutdown_handler)
 
     logger.info(f"[Worker Ready] Worker ID: '{worker.name}' listening on queues: {QUEUES}")
-    worker.work(with_scheduler=False)
+    worker.work(with_scheduler=True)
 
 
 if __name__ == "__main__":

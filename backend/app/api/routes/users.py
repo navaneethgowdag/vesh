@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_db, get_current_user, get_current_user_optional
 from app.schemas.user import (
     UserResponse,
+    PublicUserResponse,
     UserUpdate,
     UserPreferenceBase,
     UserPreferenceResponse,
@@ -454,7 +455,7 @@ def reset_personalization_profile(
     }
 
 
-@router.get("/{username}", response_model=UserResponse)
+@router.get("/{username}", response_model=PublicUserResponse)
 def get_user_by_username(
     username: str,
     db: Session = Depends(get_db),

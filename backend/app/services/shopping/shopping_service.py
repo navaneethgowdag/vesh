@@ -1,7 +1,7 @@
 """
 TailorBird Shopping Recommendation & Product Ranking Service.
 Analyzes user's accepted wardrobe, detected gaps, and personalized style profile
-to recommend and rank intelligent fashion purchases using `tailorbird_product_ranker.joblib`
+to recommend and rank intelligent fashion purchases deterministically
 when a live product provider is configured (zero fabricated products).
 """
 
@@ -12,7 +12,6 @@ from sqlalchemy.orm import Session
 from app.models.user_preference import UserPreference
 from app.models.clothing import Clothing
 from app.services.wardrobe_gap_service import WardrobeGapService
-from app.services.recommendation_ml_service import recommendation_ml_service
 from app.services.shopping.product_provider import (
     ProductDiscoveryService,
     ProductSearchRequest,
@@ -22,8 +21,7 @@ from app.services.shopping.product_provider import (
 
 class ProductRankingService:
     """
-    Ranks shopping discovery products against the user's specific styling profile
-    using `tailorbird_product_ranker.joblib` (with deterministic fallback when unavailable).
+    Ranks shopping discovery products deterministically against the user's specific styling profile.
     """
 
     @staticmethod
@@ -83,8 +81,8 @@ class ProductRankingService:
         user: Any = None,
     ) -> List[tuple[float, ProductResult, str]]:
         """
-        Rank products using `tailorbird_product_ranker.joblib` when available,
-        combined with deterministic gap/safety scoring.
+        Rank products deterministically when a live product provider is configured,
+        combined with wardrobe gap and safety scoring.
         Returns list of (score, product, scoring_method).
         """
         if not products:
@@ -95,46 +93,10 @@ class ProductRankingService:
             for p in products
         ]
 
-        # Build feature rows for product ranker
-        ml_scores: Optional[List[float]] = None
-        if recommendation_ml_service.rankers["product"].is_loaded:
-            feature_rows = []
-            fits_dict = user_pref.preferred_fits if (user_pref and isinstance(user_pref.preferred_fits, dict)) else {}
-            pref_styles = [s.lower() for s in (getattr(user_pref, "preferred_styles", None) or [])]
-            pref_colors = [c.lower() for c in (getattr(user_pref, "preferred_colors", None) or [])]
-            avoided_colors = [c.lower() for c in fits_dict.get("avoided_colors", [])]
-
-            for idx, p in enumerate(products):
-                p_col = (p.color or "").lower()
-                p_sty = (p.style or "").lower()
-                c_match = 0.85 if any(c in p_col for c in pref_colors) else (0.20 if any(c in p_col for c in avoided_colors) else 0.65)
-                s_match = 0.85 if any(s in p_sty for s in pref_styles) else 0.65
-                feature_rows.append(
-                    recommendation_ml_service.construct_product_features(
-                        product=p,
-                        user=user,
-                        user_pref=user_pref,
-                        target_occasion=target_occasion,
-                        style_match=s_match,
-                        colour_match=c_match,
-                        category_match=0.80 if p.gap_id else 0.60,
-                        budget_match=0.80,
-                        novelty_match=0.65,
-                        usage_match=0.75,
-                    )
-                )
-            ml_scores = recommendation_ml_service.predict_product_scores(feature_rows)
-
-        ranked: List[tuple[float, ProductResult, str]] = []
-        for idx, p in enumerate(products):
-            if ml_scores is not None and idx < len(ml_scores):
-                final_score = round(0.65 * ml_scores[idx] + 0.35 * det_scores[idx], 4)
-                method = "product_ranker_ml"
-            else:
-                final_score = det_scores[idx]
-                method = "deterministic_fallback"
-            ranked.append((final_score, p, method))
-
+        ranked: List[tuple[float, ProductResult, str]] = [
+            (det_scores[idx], p, "deterministic")
+            for idx, p in enumerate(products)
+        ]
         ranked.sort(key=lambda x: x[0], reverse=True)
         return ranked
 
@@ -156,7 +118,6 @@ class ShoppingRecommendationService:
         active_items = [i for i in accepted_items if not getattr(i, "review_required", False)]
 
         provider_status = self.discovery_service.get_status()
-        prod_slot = recommendation_ml_service.rankers["product"]
 
         if not provider_status.is_live_configured:
             return {
@@ -164,7 +125,6 @@ class ShoppingRecommendationService:
                 "recommendations": [],
                 "total_count": 0,
                 "provider_status": provider_status.model_dump(),
-                "product_ranker_status": prod_slot.to_status_dict(),
             }
 
         gap_analysis = self.gap_service.analyze_wardrobe(user_id=user_id)

@@ -605,6 +605,9 @@ OCCASION_DEFINITIONS: Dict[str, OccasionDefinition] = {
 OCCASION_ALIASES: Dict[str, str] = {
     # Everyday / Casual
     "everyday": "everyday",
+    "everyday / casual": "everyday",
+    "everyday/casual": "everyday",
+    "everyday casual": "everyday",
     "daily": "everyday",
     "casual daily": "everyday",
     "casual": "everyday",
@@ -631,6 +634,9 @@ OCCASION_ALIASES: Dict[str, str] = {
 
     # Professional & Academic
     "office": "office",
+    "office / work": "office",
+    "office/work": "office",
+    "office work": "office",
     "work": "office",
     "workwear": "office",
     "work wear": "office",
@@ -674,14 +680,24 @@ OCCASION_ALIASES: Dict[str, str] = {
 
     # Formal & Special
     "formal event": "formal_event",
+    "formal events": "formal_event",
     "formal_event": "formal_event",
+    "formal_events": "formal_event",
     "formal": "formal_event",
+    "special occasion": "formal_event",
+    "special occasions": "formal_event",
+    "special_occasion": "formal_event",
+    "special_occasions": "formal_event",
     "black tie": "gala",
     "black_tie": "gala",
     "gala": "gala",
     "gala & black tie": "gala",
     "gala_black_tie": "gala",
     "wedding": "wedding",
+    "wedding / traditional": "wedding",
+    "wedding/traditional": "wedding",
+    "wedding traditional": "wedding",
+    "traditional": "wedding",
     "ceremony": "wedding",
     "wedding reception": "wedding_reception",
     "wedding_reception": "wedding_reception",
@@ -704,6 +720,9 @@ OCCASION_ALIASES: Dict[str, str] = {
 
     # Functional & Active
     "gym": "gym",
+    "gym / workout": "gym",
+    "gym/workout": "gym",
+    "gym workout": "gym",
     "gym / sports": "gym",
     "gym & active": "gym",
     "gym & workout": "gym",
@@ -715,6 +734,8 @@ OCCASION_ALIASES: Dict[str, str] = {
     "running": "running",
     "cardio": "running",
     "sports": "sports",
+    "outdoor": "sports",
+    "outdoor activity": "sports",
     "outdoor activities": "sports",
 
     # Travel
@@ -834,3 +855,47 @@ def list_grouped_occasions() -> Dict[str, List[Dict[str, Any]]]:
                 "max_formality": occ.max_formality,
             })
     return grouped
+
+
+# Closely related occasions for principled Case C fallback (never crosses incompatible boundaries like Gym <-> Formal)
+RELATED_OCCASIONS: Dict[str, List[str]] = {
+    "everyday": ["casual_outing", "weekend_outing", "college", "travel"],
+    "home": ["everyday", "travel"],
+    "casual_outing": ["everyday", "weekend_outing", "college", "date", "dinner"],
+    "weekend_outing": ["casual_outing", "everyday", "travel", "college"],
+    "college": ["everyday", "casual_outing", "weekend_outing", "travel"],
+    "family_gathering": ["casual_outing", "dinner", "festival", "everyday"],
+    "office": ["business_meeting", "conference", "presentation", "casual_outing", "dinner"],
+    "business_meeting": ["office", "presentation", "conference", "formal_event", "interview"],
+    "presentation": ["office", "business_meeting", "conference"],
+    "interview": ["business_meeting", "office", "formal_event", "presentation"],
+    "conference": ["office", "business_meeting", "presentation", "casual_outing"],
+    "professional_event": ["business_meeting", "office", "formal_event", "dinner"],
+    "date": ["dinner", "party", "casual_outing", "weekend_outing"],
+    "dinner": ["date", "party", "casual_outing", "office", "formal_event"],
+    "party": ["date", "dinner", "weekend_outing", "casual_outing"],
+    "birthday": ["party", "dinner", "date", "casual_outing"],
+    "formal_event": ["gala", "business_meeting", "dinner", "wedding", "professional_event"],
+    "gala": ["formal_event", "wedding", "dinner"],
+    "wedding": ["wedding_reception", "festival", "cultural_event", "formal_event", "gala"],
+    "wedding_reception": ["wedding", "festival", "party", "formal_event"],
+    "engagement": ["wedding", "festival", "formal_event", "party"],
+    "festival": ["wedding", "cultural_event", "family_gathering"],
+    "cultural_event": ["festival", "wedding", "family_gathering"],
+    "gym": ["sports", "running"],
+    "running": ["gym", "sports"],
+    "sports": ["gym", "running", "everyday"],
+    "travel": ["everyday", "casual_outing", "weekend_outing", "college"],
+    "vacation": ["travel", "weekend_outing", "casual_outing", "everyday"],
+    "solemn_memorial": ["office", "formal_event"],
+}
+
+
+def get_related_occasions(occasion_id: Optional[str]) -> List[OccasionDefinition]:
+    """Return ordered list of related OccasionDefinitions for fallback evaluation."""
+    if not occasion_id:
+        return []
+    defn = normalize_occasion(occasion_id)
+    key = defn.id if defn else str(occasion_id).strip().lower()
+    related_ids = RELATED_OCCASIONS.get(key, [])
+    return [OCCASION_DEFINITIONS[rid] for rid in related_ids if rid in OCCASION_DEFINITIONS]

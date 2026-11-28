@@ -31,6 +31,35 @@ from app.services.laundry_service import LaundryService
 
 logger = logging.getLogger(__name__)
 
+# Configurable Weekly Optimization & Diversity Scoring Weights
+WEEKLY_SCORING_CONFIG: Dict[str, Any] = {
+    "weights": {
+        "occasion": 0.35,
+        "weather": 0.20,
+        "style": 0.15,
+        "color": 0.10,
+        "preference": 0.10,
+        "novelty": 0.10,
+    },
+    "penalties": {
+        "consecutive_primary_garment": 0.45,
+        "repeated_primary_top": 0.28,
+        "repeated_primary_bottom": 0.22,
+        "repeated_one_piece": 0.30,
+        "repeated_shoes": 0.08,
+        "repeated_outerwear": 0.05,
+        "high_similarity_threshold": 0.60,
+        "high_similarity": 0.25,
+        "recent_history_item": 0.12,
+        "exact_repeat_fallback": 1.00,
+    },
+    "bonuses": {
+        "underused_item_max": 0.08,
+    },
+    "beam_width": 8,
+    "candidates_per_day": 20,
+}
+
 
 class WeeklyPlannerService:
     def __init__(self, db: Session):
@@ -228,13 +257,16 @@ class WeeklyPlannerService:
         if not force_regenerate:
             existing = self.repo.get_by_week(user_id, start)
             if existing and getattr(existing, "days", None):
-                for day in existing.days:
-                    if getattr(day, "outfit", None):
-                        if not getattr(day.outfit, "season", None):
-                            day.outfit.season = "All-Season"
-                        if not getattr(day.outfit, "occasion", None):
-                            day.outfit.occasion = "Casual Daily"
-                return existing
+                current_fp = compute_wardrobe_fingerprint(self.db, user_id)
+                stored_fp = getattr(existing, "wardrobe_fingerprint", None)
+                if not stored_fp or stored_fp == current_fp:
+                    for day in existing.days:
+                        if getattr(day, "outfit", None):
+                            if not getattr(day.outfit, "season", None):
+                                day.outfit.season = "All-Season"
+                            if not getattr(day.outfit, "occasion", None):
+                                day.outfit.occasion = "Casual Daily"
+                    return existing
 
         return await self.generate_weekly_plan(
             user_id=user_id,
@@ -333,7 +365,12 @@ class WeeklyPlannerService:
         except Exception:
             pass
 
-        recent_recs = self.rec_service.rec_repo.list_history(user_id, limit=20)
+        recent_recs = self.rec_service.rec_repo.get_recent_history_window(
+            user_id=user_id,
+            window_days=7,
+            reference_date=start,
+            limit=100,
+        )
         small_wardrobe_mode = is_small_wardrobe(raw_items)
         google_calendar_connected = self._is_google_calendar_connected(user_id)
 
@@ -375,6 +412,7 @@ class WeeklyPlannerService:
         day_specs: List[Dict[str, Any]] = []
         sentiment_ms = 0.0
         candidate_gen_ms = 0.0
+        candidate_gen_errors: List[str] = []
 
         for day_idx in range(7):
             cur_date = start + timedelta(days=day_idx)
@@ -383,7 +421,22 @@ class WeeklyPlannerService:
                 continue
 
             if user_items_count < 2:
-                day_specs.append({"date": cur_date, "preserved": None, "needs_items": True, "candidates": []})
+                day_ctx = self._resolve_day_occasion_context(
+                    user_id=user_id,
+                    target_date=cur_date,
+                    google_calendar_connected=google_calendar_connected,
+                    day_events=events_by_date.get(cur_date, []) if google_calendar_connected else [],
+                    user_pref=user_pref,
+                )
+                day_specs.append({
+                    "date": cur_date,
+                    "preserved": None,
+                    "needs_items": True,
+                    "day_ctx": day_ctx,
+                    "primary_event": day_ctx.get("primary_event"),
+                    "occasion": day_ctx.get("occasion") or "Everyday",
+                    "candidates": [],
+                })
                 continue
 
             t_sent = time.perf_counter()
@@ -413,11 +466,14 @@ class WeeklyPlannerService:
                 "weather_data": weekly_weather_map.get(cur_date),
                 "skip_lazy_returns": True,
                 "skip_active_cache_check": True,
+                "skip_weekly_plan_check": True,
+                "skip_history_gate": True,
             }
 
             t_cand = time.perf_counter()
             candidates: List[Any] = []
             recs: List[Any] = []
+            gap_reason: Optional[Dict[str, Any]] = None
             try:
                 recs = await self.rec_service.generate_recommendations(
                     user_id=user_id,
@@ -428,14 +484,26 @@ class WeeklyPlannerService:
                     formality=day_ctx.get("formality"),
                     target_date=cur_date,
                     city=user_city,
-                    limit=5,
+                    limit=WEEKLY_SCORING_CONFIG["candidates_per_day"],
                     persist_recommendations=False,
                     preloaded_context=preloaded_ctx,
                 )
                 candidates = [r for r in (recs or []) if getattr(r, "outfit", None) and getattr(r, "status", None) != "no_items"]
+                if not candidates and recs and getattr(recs[0], "empty_reason", None):
+                    gap_reason = dict(recs[0].empty_reason)
             except Exception as e:
-                logger.info(f"Day {cur_date} candidate generation notice: {e}")
+                logger.exception(f"[WeeklyPlanner] Day {cur_date} candidate generation failed: {e}")
+                candidate_gen_errors.append(f"{cur_date}: {e}")
             candidate_gen_ms += (time.perf_counter() - t_cand) * 1000.0
+
+            logger.info(
+                "[WeeklyPlanner:DayCandidates] user_id=%s date=%s occasion=%s candidates=%d wardrobe_gap=%s",
+                user_id,
+                cur_date,
+                resolved_day_occasion,
+                len(candidates),
+                bool(gap_reason),
+            )
 
             day_specs.append({
                 "date": cur_date,
@@ -445,19 +513,45 @@ class WeeklyPlannerService:
                 "primary_event": primary_event,
                 "occasion": resolved_day_occasion,
                 "candidates": candidates,
-                "empty_msg": (recs[0].empty_reason.get("message") if recs and getattr(recs[0], "empty_reason", None) else None),
+                "gap_reason": gap_reason,
+                "empty_msg": (gap_reason.get("message") if gap_reason else None),
             })
 
-        # Phase 2: Bounded Beam Search (beam_width=4) over the 7-day sequence
+        # Never mark a weekly plan as completed if candidate generation failed across all non-preserved days
+        non_preserved_specs = [s for s in day_specs if s.get("preserved") is None and not s.get("needs_items")]
+        if (
+            candidate_gen_errors
+            and non_preserved_specs
+            and all(not s.get("candidates") and not s.get("gap_reason") for s in non_preserved_specs)
+        ):
+            raise RuntimeError(f"Weekly outfit candidate generation failed: {candidate_gen_errors[0]}")
+
+        # Phase 2: Global 7-Day Beam Search (BEAM_WIDTH=8) with 5-level wardrobe-aware fallback
+        # Pre-seed preserved accepted/worn days across the full week so earlier days avoid repeating
+        # outfits or garments already locked later in the week (no hindsight blind spot).
+        initial_planned_items: Dict[date, Set[UUID]] = {}
+        initial_planned_fps: Dict[date, Set[str]] = {}
+        initial_week_counts: Dict[UUID, int] = {}
+        for p_date, p_day in preserved_days.items():
+            p_items = list(p_day.outfit.clothing_items or []) if p_day.outfit else []
+            if p_items:
+                initial_planned_items[p_date] = {ci.id for ci in p_items}
+                for ci in p_items:
+                    initial_week_counts[ci.id] = initial_week_counts.get(ci.id, 0) + 1
+                p_fp = compute_outfit_fingerprint(p_items)
+                if p_fp:
+                    initial_planned_fps[p_date] = {p_fp}
+
         t_beam_start = time.perf_counter()
-        BEAM_WIDTH = 4
+        BEAM_WIDTH = int(WEEKLY_SCORING_CONFIG.get("beam_width", 8))
         beams: List[Dict[str, Any]] = [{
             "score": 0.0,
             "choices": [],
             "sim_wear": dict(sim_wear_counts),
             "sim_laundry": dict(sim_laundry_until),
-            "planned_items": {},
-            "planned_fps": {},
+            "planned_items": initial_planned_items,
+            "planned_fps": initial_planned_fps,
+            "week_item_counts": initial_week_counts,
             "repeat_limited": False,
         }]
 
@@ -480,12 +574,14 @@ class WeeklyPlannerService:
                     p_items = list(preserved.outfit.clothing_items or []) if preserved.outfit else []
                     p_planned_items = dict(beam["planned_items"])
                     p_planned_fps = dict(beam["planned_fps"])
+                    p_week_counts = dict(beam["week_item_counts"])
                     if p_items:
                         p_planned_items[cur_date] = {ci.id for ci in p_items}
                         p_fp = compute_outfit_fingerprint(p_items)
                         if p_fp:
                             p_planned_fps[cur_date] = {p_fp}
                         for ci in p_items:
+                            p_week_counts[ci.id] = p_week_counts.get(ci.id, 0) + 1
                             cur_wear[ci.id] = cur_wear.get(ci.id, 0) + 1
                             mw, wd, tl = laundry_service.get_effective_limits(ci, laundry_settings)
                             if tl and cur_wear[ci.id] >= mw:
@@ -497,6 +593,7 @@ class WeeklyPlannerService:
                         "sim_laundry": cur_laundry,
                         "planned_items": p_planned_items,
                         "planned_fps": p_planned_fps,
+                        "week_item_counts": p_week_counts,
                         "repeat_limited": beam["repeat_limited"],
                     })
                     continue
@@ -510,6 +607,7 @@ class WeeklyPlannerService:
                         "sim_laundry": cur_laundry,
                         "planned_items": dict(beam["planned_items"]),
                         "planned_fps": dict(beam["planned_fps"]),
+                        "week_item_counts": dict(beam["week_item_counts"]),
                         "repeat_limited": beam["repeat_limited"],
                     })
                     continue
@@ -530,24 +628,28 @@ class WeeklyPlannerService:
                 ]
                 pool = avail_cands if avail_cands else candidates
 
-                expanded_for_beam: List[Tuple[float, Any, List[str], bool]] = []
-                for allow_repeat in (False, True):
+                expanded_for_beam: List[Tuple[float, Any, List[str], bool, int, List[Clothing]]] = []
+                # 5-Level Wardrobe-Aware Fallback Ladder:
+                # Level 1: Unique complete outfit, no repeated tops/bottoms/shoes, no consecutive primary garment
+                # Level 2: Unique complete outfit, shoes may repeat, tops & bottoms remain unique
+                # Level 3: Unique complete outfit, one primary garment may repeat in a different combo (non-consecutive)
+                # Level 4: Unique complete outfit, limited clothing reuse allowed
+                # Level 5: Exact complete outfit repeat fallback (only if zero unique outfits exist)
+                for level in (1, 2, 3, 4, 5):
                     for cand in pool:
-                        c_items = list(cand.outfit.clothing_items or [])
-                        rot_ok, rot_pen, rot_reasons = evaluate_candidate_rotation(
-                            candidate_items=c_items,
-                            target_date=cur_date,
-                            worn_items_by_date=prior_worn_items,
-                            worn_fingerprints_by_date=prior_worn_fps,
+                        ok, day_score, reused_items, rot_reasons = self._evaluate_weekly_candidate(
+                            cand=cand,
+                            cur_date=cur_date,
+                            level=level,
                             planned_items_by_date=beam["planned_items"],
-                            planned_fingerprints_by_date=beam["planned_fps"],
-                            small_wardrobe_mode=small_wardrobe_mode,
-                            allow_exact_repeat=allow_repeat,
+                            planned_fps_by_date=beam["planned_fps"],
+                            week_item_counts=beam["week_item_counts"],
+                            prior_worn_items=prior_worn_items,
+                            prior_worn_fps=prior_worn_fps,
                         )
-                        if not rot_ok:
+                        if not ok:
                             continue
-                        day_score = float(getattr(cand, "score", 0.75) or 0.75) - rot_pen
-                        expanded_for_beam.append((day_score, cand, rot_reasons, allow_repeat))
+                        expanded_for_beam.append((day_score, cand, rot_reasons, level >= 3, level, reused_items))
                     if expanded_for_beam:
                         break
 
@@ -559,22 +661,25 @@ class WeeklyPlannerService:
                         "sim_laundry": cur_laundry,
                         "planned_items": dict(beam["planned_items"]),
                         "planned_fps": dict(beam["planned_fps"]),
+                        "week_item_counts": dict(beam["week_item_counts"]),
                         "repeat_limited": True,
                     })
                     continue
 
                 expanded_for_beam.sort(key=lambda x: x[0], reverse=True)
-                for day_score, cand, rot_reasons, used_repeat in expanded_for_beam[:BEAM_WIDTH]:
+                for day_score, cand, rot_reasons, used_repeat, fb_level, reused_items in expanded_for_beam[:BEAM_WIDTH]:
                     c_items = list(cand.outfit.clothing_items or [])
                     b_wear = dict(cur_wear)
                     b_laundry = dict(cur_laundry)
                     b_planned_items = dict(beam["planned_items"])
                     b_planned_fps = dict(beam["planned_fps"])
+                    b_week_counts = dict(beam["week_item_counts"])
                     b_planned_items[cur_date] = {ci.id for ci in c_items}
                     c_fp = compute_outfit_fingerprint(c_items)
                     if c_fp:
                         b_planned_fps[cur_date] = {c_fp}
                     for ci in c_items:
+                        b_week_counts[ci.id] = b_week_counts.get(ci.id, 0) + 1
                         b_wear[ci.id] = b_wear.get(ci.id, 0) + 1
                         mw, wd, tl = laundry_service.get_effective_limits(ci, laundry_settings)
                         if tl and b_wear[ci.id] >= mw:
@@ -588,11 +693,14 @@ class WeeklyPlannerService:
                             "rec": cand,
                             "rot_reasons": rot_reasons,
                             "used_repeat": used_repeat,
+                            "fallback_level": fb_level,
+                            "reused_items": reused_items,
                         }],
                         "sim_wear": b_wear,
                         "sim_laundry": b_laundry,
                         "planned_items": b_planned_items,
                         "planned_fps": b_planned_fps,
+                        "week_item_counts": b_week_counts,
                         "repeat_limited": beam["repeat_limited"] or used_repeat,
                     })
 
@@ -616,21 +724,45 @@ class WeeklyPlannerService:
                 existing_day = existing_by_date.get(cur_date)
 
                 if choice["type"] == "empty":
+                    occ_label = spec.get("occasion") or "Everyday"
                     if spec.get("needs_items"):
+                        partial_items = [
+                            {
+                                "id": str(it.id),
+                                "name": it.name,
+                                "category": it.category,
+                                "image_url": getattr(it, "image_url", None),
+                            }
+                            for it in raw_items
+                            if getattr(it, "id", None) is not None
+                        ]
                         expl_json = json.dumps({
+                            "status": "WARDROBE_GAP",
+                            "requested_occasion": occ_label,
+                            "missing_categories": ["top", "bottom"],
+                            "reason": "Wardrobe contains fewer than 2 items. Please add tops and bottoms.",
+                            "suggested_additions": self.rec_service._occasion_gap_suggestions(occ_label),
+                            "partial_items": partial_items,
                             "summary": "Wardrobe contains fewer than 2 items. Please add tops and bottoms.",
                             "reasons": ["Insufficient wardrobe items to formulate recommendations."],
                             "needs_items": True,
                         })
-                        cal_ev_id = None
+                        cal_ev_id = spec.get("primary_event").id if spec.get("primary_event") else None
                     else:
-                        empty_msg = spec.get("empty_msg") or "No clothes found for this day."
+                        gap_reason = spec.get("gap_reason") or {}
+                        empty_msg = spec.get("empty_msg") or f"Your wardrobe currently lacks suitable {occ_label.lower()} clothing for this occasion."
                         primary_event = spec.get("primary_event")
                         expl_json = json.dumps({
+                            "status": "WARDROBE_GAP",
+                            "requested_occasion": gap_reason.get("requested_occasion") or occ_label,
+                            "missing_categories": gap_reason.get("missing_categories") or ["top", "bottom"],
+                            "reason": gap_reason.get("reason") or empty_msg,
+                            "suggested_additions": gap_reason.get("suggested_additions") or self.rec_service._occasion_gap_suggestions(occ_label),
+                            "partial_items": gap_reason.get("partial_items") or [],
                             "summary": empty_msg,
                             "reasons": [empty_msg],
                             "needs_items": True,
-                        })
+                        }, default=str)
                         cal_ev_id = primary_event.id if primary_event else None
 
                     if existing_day:
@@ -683,6 +815,22 @@ class WeeklyPlannerService:
                     for k, v in day_ctx.items()
                     if k not in ("events", "primary_event") and not hasattr(v, "__table__")
                 }
+                reused_items_list = choice.get("reused_items") or []
+                fb_level = int(choice.get("fallback_level", 1))
+                reused_garments_payload = [
+                    {"id": str(it.id), "name": it.name, "category": it.category}
+                    for it in reused_items_list
+                    if getattr(it, "id", None) is not None
+                ]
+                wardrobe_limitation_msg = None
+                if fb_level >= 5:
+                    wardrobe_limitation_msg = "Limited wardrobe combinations required repeating an outfit."
+                elif fb_level >= 3 and reused_garments_payload:
+                    names = ", ".join(g["name"] for g in reused_garments_payload[:2])
+                    wardrobe_limitation_msg = f"Limited wardrobe variety required reusing {names}."
+                elif fb_level == 2 and reused_garments_payload:
+                    wardrobe_limitation_msg = "Footwear reused across the week due to limited shoe options."
+
                 explanation_payload = {
                     "summary": dedup_reasons[0] if dedup_reasons else day_ctx.get("rationale") or "Daily tailored outfit.",
                     "reasons": dedup_reasons[:4],
@@ -694,7 +842,9 @@ class WeeklyPlannerService:
                     "google_calendar_connected": google_calendar_connected,
                     "calendar_sentiment": sentiment_meta,
                     "routine_context": day_ctx.get("routine_entry"),
-                    "wardrobe_limitation": "Small wardrobe limited full 7-day rotation." if choice.get("used_repeat") else None,
+                    "fallback_level": fb_level,
+                    "reused_garments": reused_garments_payload,
+                    "wardrobe_limitation": wardrobe_limitation_msg,
                 }
                 expl_json = json.dumps(explanation_payload, default=str)
 
@@ -742,6 +892,169 @@ class WeeklyPlannerService:
         )
         return saved
 
+    @staticmethod
+    def _evaluate_weekly_candidate(
+        *,
+        cand: Any,
+        cur_date: date,
+        level: int,
+        planned_items_by_date: Dict[date, Set[UUID]],
+        planned_fps_by_date: Dict[date, Set[str]],
+        week_item_counts: Dict[UUID, int],
+        prior_worn_items: Dict[date, Set[UUID]],
+        prior_worn_fps: Dict[date, Set[str]],
+    ) -> Tuple[bool, float, List[Clothing], List[str]]:
+        """
+        Evaluate a candidate outfit for global 7-day beam search under a 5-level
+        wardrobe-aware fallback ladder and configurable diversity weights.
+        """
+        from app.services.rotation_policy_service import (
+            classify_rotation_role,
+            compute_outfit_fingerprint,
+        )
+
+        cfg = WEEKLY_SCORING_CONFIG
+        w = cfg["weights"]
+        pen_cfg = cfg["penalties"]
+        c_items = list(cand.outfit.clothing_items or [])
+        c_ids = {ci.id for ci in c_items if getattr(ci, "id", None) is not None}
+        fp = compute_outfit_fingerprint(c_items)
+
+        # 1. Exact complete outfit repetition across ANY day in the week (hard constraint in Levels 1-4)
+        all_week_fps: Set[str] = set()
+        for fps in planned_fps_by_date.values():
+            all_week_fps |= fps
+        if fp and fp in all_week_fps and level < 5:
+            return False, -1.0, [], []
+
+        yesterday = cur_date - timedelta(days=1)
+        tomorrow = cur_date + timedelta(days=1)
+        adjacent_ids = (
+            planned_items_by_date.get(yesterday, set())
+            | planned_items_by_date.get(tomorrow, set())
+            | prior_worn_items.get(yesterday, set())
+        )
+
+        primary_roles = {"primary_top", "primary_bottom", "one_piece"}
+        repeated_primary_count = 0
+        repeated_shoes_count = 0
+        consecutive_primary = False
+        reused_items: List[Clothing] = []
+
+        for ci in c_items:
+            cid = getattr(ci, "id", None)
+            if not cid:
+                continue
+            role = classify_rotation_role(ci)
+            used_in_week = week_item_counts.get(cid, 0) > 0
+            if used_in_week:
+                reused_items.append(ci)
+            if role in primary_roles:
+                if cid in adjacent_ids:
+                    consecutive_primary = True
+                if used_in_week:
+                    repeated_primary_count += 1
+            elif role == "footwear" and used_in_week:
+                repeated_shoes_count += 1
+
+        # Enforce 5-level wardrobe-aware constraints
+        if level == 1:
+            if consecutive_primary or repeated_primary_count > 0 or repeated_shoes_count > 0:
+                return False, -1.0, [], []
+        elif level == 2:
+            if consecutive_primary or repeated_primary_count > 0:
+                return False, -1.0, [], []
+        elif level == 3:
+            if consecutive_primary or repeated_primary_count > 1:
+                return False, -1.0, [], []
+        # Level 4 allows limited clothing reuse (never exact outfit repeat)
+        # Level 5 allows exact outfit repeat fallback only if all else fails
+
+        # 2. Compute configurable weighted base suitability score
+        sb = getattr(cand, "score_breakdown", None) or {}
+        occ_score = float(sb.get("occasion_suitability", getattr(cand, "score", 0.75) or 0.75))
+        wea_score = float(sb.get("weather_suitability", 0.75))
+        sty_score = float(sb.get("style_compatibility", 0.75))
+        col_score = float(sb.get("color_coordination", 0.75))
+        prf_score = float(sb.get("preference_score", 0.65))
+        nov_score = float(sb.get("diversity_score", 0.75))
+
+        base_score = (
+            w["occasion"] * occ_score
+            + w["weather"] * wea_score
+            + w["style"] * sty_score
+            + w["color"] * col_score
+            + w["preference"] * prf_score
+            + w["novelty"] * nov_score
+        )
+
+        # Novelty & underused item bonus
+        unused_count = sum(1 for ci in c_items if week_item_counts.get(ci.id, 0) == 0 and (getattr(ci, "wear_count", 0) or 0) <= 2)
+        if c_items:
+            base_score += cfg["bonuses"]["underused_item_max"] * (unused_count / len(c_items))
+
+        # 3. Repetition & similarity penalties
+        penalty = 0.0
+        reasons: List[str] = []
+
+        if fp and fp in all_week_fps:
+            penalty += pen_cfg["exact_repeat_fallback"]
+            reasons.append("Outfit repeated due to limited wardrobe alternatives.")
+
+        if consecutive_primary:
+            penalty += pen_cfg["consecutive_primary_garment"]
+
+        for ci in c_items:
+            cid = getattr(ci, "id", None)
+            if not cid:
+                continue
+            prior_uses = week_item_counts.get(cid, 0)
+            if prior_uses > 0:
+                role = classify_rotation_role(ci)
+                if role == "primary_top":
+                    penalty += pen_cfg["repeated_primary_top"] * prior_uses
+                elif role == "primary_bottom":
+                    penalty += pen_cfg["repeated_primary_bottom"] * prior_uses
+                elif role == "one_piece":
+                    penalty += pen_cfg["repeated_one_piece"] * prior_uses
+                elif role == "footwear":
+                    penalty += pen_cfg["repeated_shoes"] * prior_uses
+                elif role == "reusable_layer":
+                    penalty += pen_cfg["repeated_outerwear"] * prior_uses
+
+        # High outfit similarity penalty against any already-planned day in the week
+        max_sim = 0.0
+        for d_dt, d_ids in planned_items_by_date.items():
+            if d_dt == cur_date or not d_ids or not c_ids:
+                continue
+            union_len = len(c_ids | d_ids)
+            if union_len > 0:
+                sim = len(c_ids & d_ids) / union_len
+                if sim > max_sim:
+                    max_sim = sim
+        if max_sim >= pen_cfg["high_similarity_threshold"]:
+            penalty += pen_cfg["high_similarity"]
+
+        # Prior 7-day wear history penalty
+        all_prior_worn: Set[UUID] = set()
+        for w_ids in prior_worn_items.values():
+            all_prior_worn |= w_ids
+        recent_primary_hits = sum(
+            1 for ci in c_items
+            if ci.id in all_prior_worn and classify_rotation_role(ci) in primary_roles
+        )
+        if recent_primary_hits > 0:
+            penalty += pen_cfg["recent_history_item"] * recent_primary_hits
+
+        if level == 1:
+            reasons.append("Unique outfit maximizing 7-day wardrobe variety.")
+        elif level == 2:
+            reasons.append("Unique tops and bottoms; footwear reused across the week.")
+        elif level >= 3 and reused_items:
+            reasons.append("Optimized combination balancing occasion fit and limited wardrobe variety.")
+
+        return True, round(base_score - penalty, 4), reused_items, reasons
+
     async def regenerate_day(
         self,
         user_id: UUID,
@@ -756,20 +1069,33 @@ class WeeklyPlannerService:
         if not plan:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Weekly plan not found.")
 
+        from app.services.rotation_policy_service import compute_outfit_fingerprint
+
         target_day: Optional[WeeklyPlanDay] = None
         adjacent_garments: Set[UUID] = set()
+        other_planned_items: Dict[date, Set[UUID]] = {}
+        other_planned_fps: Dict[date, Set[str]] = {}
+        other_week_counts: Dict[UUID, int] = {}
+        current_day_fp: Optional[str] = None
 
-        # Find target day and garments from adjacent days
+        # Find target day, garments from adjacent days, and full-week item/outfit usage
         for idx, day in enumerate(plan.days or []):
             if day.id == day_id:
                 target_day = day
-                # Check previous day
+                if day.outfit and day.outfit.clothing_items:
+                    current_day_fp = compute_outfit_fingerprint(day.outfit.clothing_items)
                 if idx > 0 and plan.days[idx - 1].outfit and plan.days[idx - 1].outfit.clothing_items:
                     adjacent_garments.update(i.id for i in plan.days[idx - 1].outfit.clothing_items)
-                # Check next day
                 if idx < len(plan.days) - 1 and plan.days[idx + 1].outfit and plan.days[idx + 1].outfit.clothing_items:
                     adjacent_garments.update(i.id for i in plan.days[idx + 1].outfit.clothing_items)
-                break
+            elif day.outfit and day.outfit.clothing_items and getattr(day, "status", None) not in ("rejected", "needs_manual_selection"):
+                d_items = list(day.outfit.clothing_items or [])
+                other_planned_items[day.plan_date] = {i.id for i in d_items}
+                for i in d_items:
+                    other_week_counts[i.id] = other_week_counts.get(i.id, 0) + 1
+                d_fp = compute_outfit_fingerprint(d_items)
+                if d_fp:
+                    other_planned_fps[day.plan_date] = {d_fp}
 
         if not target_day:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Day not found in weekly plan.")
@@ -794,29 +1120,114 @@ class WeeklyPlannerService:
             formality=day_ctx.get("formality"),
             target_date=target_day.plan_date,
             city=user_city,
-            limit=1,
+            limit=12,
             force_regenerate=True,
             item_ids_worn_yesterday=adjacent_garments,
+            persist_recommendations=False,
+            preloaded_context={
+                "skip_history_gate": True,
+                "skip_active_cache_check": True,
+                "skip_weekly_plan_check": True,
+                "planned_items_by_date": other_planned_items,
+                "planned_fingerprints_by_date": other_planned_fps,
+            },
         )
 
-        if not recs or not recs[0].outfit:
-            raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="Could not generate alternative outfit. Please add compatible items or select manually.",
+        if not recs or getattr(recs[0], "status", None) == "no_items" or not getattr(recs[0], "outfit", None):
+            gap_reason = (getattr(recs[0], "empty_reason", None) if recs else None) or {}
+            gap_msg = gap_reason.get("message") or (
+                f"Your wardrobe currently lacks suitable {resolved_day_occasion.lower()} clothing for this occasion."
             )
+            gap_payload = {
+                "status": "WARDROBE_GAP",
+                "requested_occasion": gap_reason.get("requested_occasion") or resolved_day_occasion,
+                "missing_categories": gap_reason.get("missing_categories") or ["top", "bottom"],
+                "reason": gap_reason.get("reason") or gap_msg,
+                "suggested_additions": gap_reason.get("suggested_additions") or self.rec_service._occasion_gap_suggestions(resolved_day_occasion),
+                "partial_items": gap_reason.get("partial_items") or [],
+                "summary": gap_msg,
+                "reasons": [gap_msg],
+                "needs_items": True,
+                "occasion": resolved_day_occasion,
+                "occasion_source": day_ctx.get("occasion_source"),
+            }
+            target_day.outfit_id = None
+            target_day.outfit = None
+            target_day.calendar_event_id = primary_event.id if primary_event else None
+            target_day.status = "needs_manual_selection"
+            target_day.updated_at = datetime.now(timezone.utc)
+            target_day.recommendation_explanation = json.dumps(gap_payload, default=str)
+            self.repo.save_plan(plan)
+            logger.info(
+                "[WeeklyPlanner:RegenerateDay] plan_id=%s day_id=%s date=%s occasion=%s status=WARDROBE_GAP",
+                plan_id,
+                day_id,
+                target_day.plan_date,
+                resolved_day_occasion,
+            )
+            return target_day
 
-        rec = recs[0]
+        # Select best candidate avoiding other days' outfits AND current day's previous outfit when alternatives exist
+        valid_cands = [r for r in recs if getattr(r, "outfit", None) and getattr(r, "status", None) != "no_items"]
+        chosen_rec = valid_cands[0]
+        chosen_level = 1
+        chosen_reused: List[Clothing] = []
+        chosen_reasons: List[str] = []
+        scored_options: List[Tuple[float, Any, int, List[Clothing], List[str]]] = []
+        for level in (1, 2, 3, 4, 5):
+            for cand in valid_cands:
+                ok, sc, r_items, r_reasons = self._evaluate_weekly_candidate(
+                    cand=cand,
+                    cur_date=target_day.plan_date,
+                    level=level,
+                    planned_items_by_date=other_planned_items,
+                    planned_fps_by_date=other_planned_fps,
+                    week_item_counts=other_week_counts,
+                    prior_worn_items={},
+                    prior_worn_fps={},
+                )
+                if not ok:
+                    continue
+                cand_fp = compute_outfit_fingerprint(cand.outfit.clothing_items or [])
+                if current_day_fp and cand_fp == current_day_fp:
+                    sc -= 0.35
+                scored_options.append((sc, cand, level, r_items, r_reasons))
+            if scored_options:
+                scored_options.sort(key=lambda x: x[0], reverse=True)
+                _, chosen_rec, chosen_level, chosen_reused, chosen_reasons = scored_options[0]
+                break
+
+        rec = chosen_rec
+        reused_garments_payload = [
+            {"id": str(it.id), "name": it.name, "category": it.category}
+            for it in chosen_reused
+            if getattr(it, "id", None) is not None
+        ]
         sentiment_meta = {
             k: v for k, v in day_ctx.items() if k not in ("events", "primary_event")
         }
-        target_day.outfit_id = rec.outfit.id
-        target_day.outfit = rec.outfit
+        selected_outfit = rec.outfit
+        if not hasattr(selected_outfit, "_sa_instance_state"):
+            selected_items = list(getattr(selected_outfit, "clothing_items", None) or [])
+            selected_outfit = self.rec_service.outfit_repo.create(
+                user_id=user_id,
+                clothing_item_ids=[i.id for i in selected_items],
+                name=f"{resolved_day_occasion} Look",
+                description=getattr(selected_outfit, "description", None) or f"{resolved_day_occasion} Look",
+                occasion=resolved_day_occasion,
+                season=getattr(selected_outfit, "season", None) or "All-Season",
+                commit=False,
+            )
+
+        merged_reasons = list(chosen_reasons) + [r for r in (rec.reasons or []) if r not in chosen_reasons]
+        target_day.outfit_id = selected_outfit.id
+        target_day.outfit = selected_outfit
         target_day.calendar_event_id = primary_event.id if primary_event else None
         target_day.status = "planned"
         target_day.updated_at = datetime.now(timezone.utc)
         target_day.recommendation_explanation = json.dumps({
-            "summary": rec.reasons[0] if rec.reasons else day_ctx.get("rationale") or "Regenerated daily outfit.",
-            "reasons": rec.reasons,
+            "summary": merged_reasons[0] if merged_reasons else day_ctx.get("rationale") or "Regenerated daily outfit.",
+            "reasons": merged_reasons[:4],
             "score": round(rec.score, 2),
             "reasoning": rec.reasoning,
             "context": rec.context,
@@ -825,6 +1236,12 @@ class WeeklyPlannerService:
             "google_calendar_connected": google_calendar_connected,
             "calendar_sentiment": sentiment_meta,
             "routine_context": day_ctx.get("routine_entry"),
+            "fallback_level": chosen_level,
+            "reused_garments": reused_garments_payload,
+            "wardrobe_limitation": (
+                "Limited wardrobe variety required reusing garments across the week."
+                if chosen_level >= 3 and reused_garments_payload else None
+            ),
         })
 
         self.repo.save_plan(plan)

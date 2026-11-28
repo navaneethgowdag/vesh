@@ -104,6 +104,16 @@ class ClothingResponse(ClothingBase):
     sleeve_type: Optional[str] = None
     neckline: Optional[str] = None
     category_group: Optional[str] = None
+    article_type: Optional[str] = None
+    master_category: Optional[str] = None
+    seasons: Optional[List[str]] = None
+    usages: Optional[List[str]] = None
+    attribute_confidence: Optional[dict] = None
+    attribute_provenance: Optional[dict] = None
+    classification_status: Optional[str] = None
+    attribute_confirmation_status: Optional[str] = None
+    classifier_version: Optional[str] = None
+    feature_schema_version: Optional[str] = None
 
     # Laundry & Wear Tracking
     wear_count_since_wash: int = 0
@@ -190,9 +200,12 @@ class ClothingAttributesUpdateRequest(BaseModel):
     article_type: Optional[str] = None
     master_category: Optional[str] = None
     sub_category: Optional[str] = None
+    subcategory: Optional[str] = None
     base_colour: Optional[str] = None
+    color: Optional[str] = None
     gender: Optional[str] = None
     usage: Optional[str] = None
+    usages: Optional[List[str]] = None
     age_group: Optional[str] = None
     primary_color: Optional[str] = None
     primary_hex: Optional[str] = None
@@ -201,6 +214,7 @@ class ClothingAttributesUpdateRequest(BaseModel):
     pattern: Optional[str] = None
     style: Optional[str] = None
     season: Optional[str] = None
+    seasons: Optional[List[str]] = None
     occasion: Optional[str] = None
     formality: Optional[float] = None
     fabric: Optional[str] = None
@@ -217,6 +231,42 @@ class ClothingAttributesUpdateRequest(BaseModel):
     special_use_restriction: Optional[str] = None
     reserved_status: Optional[str] = None
     notes: Optional[str] = None
+
+    @field_validator("master_category")
+    @classmethod
+    def _validate_master_category(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        from app.core.clothing_taxonomy import CANONICAL_MASTER_CATEGORIES, clean_raw_label
+        cleaned = clean_raw_label(v)
+        if not cleaned:
+            return None
+        for c in CANONICAL_MASTER_CATEGORIES:
+            if c.lower() == cleaned.lower():
+                return c
+        raise ValueError(f"Unsupported master_category '{v}'. Allowed: {CANONICAL_MASTER_CATEGORIES}")
+
+    @field_validator("seasons")
+    @classmethod
+    def _validate_seasons(cls, v: Optional[List[str]]) -> Optional[List[str]]:
+        if v is None:
+            return v
+        from app.core.clothing_taxonomy import CANONICAL_SEASONS, normalize_seasons
+        norm = normalize_seasons(v, allow_all_seasons=True)
+        if len(norm) != len([x for x in v if str(x).strip()]):
+            raise ValueError(f"Unsupported season value in {v}. Allowed: {CANONICAL_SEASONS}")
+        return norm
+
+    @field_validator("usages")
+    @classmethod
+    def _validate_usages(cls, v: Optional[List[str]]) -> Optional[List[str]]:
+        if v is None:
+            return v
+        from app.core.clothing_taxonomy import CANONICAL_USAGES, normalize_usages
+        norm = normalize_usages(v)
+        if len(norm) != len([x for x in v if str(x).strip()]):
+            raise ValueError(f"Unsupported usage value in {v}. Allowed: {CANONICAL_USAGES}")
+        return norm
 
 
 class ClothingAttributesResponse(BaseModel):

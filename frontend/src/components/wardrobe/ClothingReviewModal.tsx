@@ -63,6 +63,8 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
   const [season, setSeason] = useState('');
   const [usage, setUsage] = useState('');
   const [ageGroup, setAgeGroup] = useState('');
+  const [seasons, setSeasons] = useState<string[]>([]);
+  const [usages, setUsages] = useState<string[]>([]);
   const [suitableOccasions, setSuitableOccasions] = useState<string[]>([]);
   const [possiblySuitableOccasions, setPossiblySuitableOccasions] = useState<string[]>([]);
   const [suitabilityStatus, setSuitabilityStatus] = useState<string>('unknown');
@@ -141,8 +143,10 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
         setSecondaryColor(cur.secondary_color || currentItem.secondaryColor || currentItem.secondary_color || '');
         setPattern(cur.pattern || currentItem.pattern || '');
         setGender(cur.gender || pred.gender || '');
-        setSeason(cur.season || currentItem.season || '');
-        setUsage(cur.usage || pred.usage || '');
+        setSeason(cur.season && String(cur.season).toLowerCase() !== 'nan' ? cur.season : '');
+        setUsage(cur.usage && String(cur.usage).toLowerCase() !== 'nan' ? cur.usage : '');
+        setSeasons(Array.isArray(cur.seasons) ? cur.seasons : (cur.season && String(cur.season).toLowerCase() !== 'nan' ? [cur.season] : []));
+        setUsages(Array.isArray(cur.usages) ? cur.usages : (cur.usage && String(cur.usage).toLowerCase() !== 'nan' ? [cur.usage] : []));
         setAgeGroup(cur.age_group || pred.age_group || '');
 
         const suitList: string[] = Array.isArray(cur.suitable_occasions)
@@ -318,8 +322,11 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
         sub_category: subCategory || undefined,
         gender: gender || undefined,
         base_colour: baseColour || undefined,
-        season: season || undefined,
-        usage: usage || undefined,
+        color: baseColour || undefined,
+        season: seasons.length > 0 ? seasons.join(', ') : (season || undefined),
+        seasons: seasons.length > 0 ? seasons : (season ? [season] : undefined),
+        usage: usages.length > 0 ? usages[0] : (usage || undefined),
+        usages: usages.length > 0 ? usages : (usage ? [usage] : undefined),
         age_group: ageGroup || undefined,
         pattern: pattern || undefined,
         // Canonical Occasion Suitability & Vault Protection
@@ -652,73 +659,65 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <SearchableCombobox
-                      label="Occasion / Usage"
-                      value={usage}
-                      options={classOptions.usage || []}
-                      onChange={(val) => {
-                        setUsage(val);
-                        markFieldEdited('usage');
-                      }}
-                      confidence={getHeadConfidence('usage')}
-                      alternatives={getHeadAlternatives('usage')}
-                      isEdited={Boolean(editedFields.usage)}
-                      isUnconfirmed={Boolean(unconfirmedHeads.usage)}
-                      onToggleUnconfirmed={() => toggleUnconfirmed('usage')}
-                      placeholder="Select occasion..."
-                      required
-                    />
+                    <div>
+                      <label className="block text-xs font-medium text-[#29202B] dark:text-[#F3EEE8] mb-1.5">
+                        Usage Suitability
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(classOptions.usage || ['Casual', 'Smart Casual', 'Formal', 'Party', 'Sports', 'Ethnic']).map((opt) => {
+                          const selected = usages.includes(opt);
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => {
+                                markFieldEdited('usage');
+                                const next = selected ? usages.filter((u) => u !== opt) : [...usages, opt];
+                                setUsages(next);
+                                setUsage(next[0] || '');
+                              }}
+                              className={`px-2 py-1 text-[11px] rounded-[2px] border transition-colors ${
+                                selected
+                                  ? 'bg-[#743C49] text-[#F3EEE8] border-[#743C49] dark:bg-[#D5A6A0] dark:text-[#29202B] font-medium'
+                                  : 'bg-white dark:bg-[#19131C] text-[#5C535E] dark:text-[#C5BAC2] border-[#DCD4CC] dark:border-[#392F3E]'
+                              }`}
+                            >
+                              {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
 
-                    <SearchableCombobox
-                      label="Season"
-                      value={season}
-                      options={classOptions.season || []}
-                      onChange={(val) => {
-                        setSeason(val);
-                        markFieldEdited('season');
-                      }}
-                      confidence={getHeadConfidence('season')}
-                      alternatives={getHeadAlternatives('season')}
-                      isEdited={Boolean(editedFields.season)}
-                      isUnconfirmed={Boolean(unconfirmedHeads.season)}
-                      onToggleUnconfirmed={() => toggleUnconfirmed('season')}
-                      placeholder="Select season..."
-                      required
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <SearchableCombobox
-                      label="Gender Fit"
-                      value={gender}
-                      options={classOptions.gender || []}
-                      onChange={(val) => {
-                        setGender(val);
-                        markFieldEdited('gender');
-                      }}
-                      confidence={getHeadConfidence('gender')}
-                      alternatives={getHeadAlternatives('gender')}
-                      isEdited={Boolean(editedFields.gender)}
-                      isUnconfirmed={Boolean(unconfirmedHeads.gender)}
-                      onToggleUnconfirmed={() => toggleUnconfirmed('gender')}
-                      placeholder="Select gender..."
-                    />
-
-                    <SearchableCombobox
-                      label="Age Group"
-                      value={ageGroup}
-                      options={classOptions.age_group || []}
-                      onChange={(val) => {
-                        setAgeGroup(val);
-                        markFieldEdited('age_group');
-                      }}
-                      confidence={getHeadConfidence('age_group')}
-                      alternatives={getHeadAlternatives('age_group')}
-                      isEdited={Boolean(editedFields.age_group)}
-                      isUnconfirmed={Boolean(unconfirmedHeads.age_group)}
-                      onToggleUnconfirmed={() => toggleUnconfirmed('age_group')}
-                      placeholder="Select age group..."
-                    />
+                    <div>
+                      <label className="block text-xs font-medium text-[#29202B] dark:text-[#F3EEE8] mb-1.5">
+                        Suitable Seasons
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(classOptions.season || ['All Seasons', 'Summer', 'Winter', 'Spring', 'Autumn']).map((opt) => {
+                          const selected = seasons.includes(opt);
+                          return (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => {
+                                markFieldEdited('season');
+                                const next = selected ? seasons.filter((s) => s !== opt) : [...seasons, opt];
+                                setSeasons(next);
+                                setSeason(next.join(', '));
+                              }}
+                              className={`px-2 py-1 text-[11px] rounded-[2px] border transition-colors ${
+                                selected
+                                  ? 'bg-[#29202B] text-[#F3EEE8] border-[#29202B] dark:bg-[#F3EEE8] dark:text-[#29202B] font-medium'
+                                  : 'bg-white dark:bg-[#19131C] text-[#5C535E] dark:text-[#C5BAC2] border-[#DCD4CC] dark:border-[#392F3E]'
+                              }`}
+                            >
+                              {opt}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
 
                   {/* Canonical Multi-Occasion Suitability Picker */}

@@ -158,6 +158,11 @@ class UserResponse(UserBase):
     model_config = {"from_attributes": True}
 
 
+class PublicUserResponse(UserResponse):
+    """Public profile view that omits private contact email unless viewing self."""
+    email: Optional[EmailStr] = None
+
+
 class UserSearchResponse(BaseModel):
     id: UUID
     username: str

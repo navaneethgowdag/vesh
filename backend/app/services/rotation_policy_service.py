@@ -36,6 +36,19 @@ def compute_outfit_fingerprint(items_or_ids: Iterable[Any]) -> str:
     return ":".join(sorted(set(ids)))
 
 
+def compute_main_garments_fingerprint(items: Iterable[Any]) -> str:
+    """Return an order-independent fingerprint of only main clothing pieces (tops, bottoms, one-pieces)."""
+    main_roles = {"primary_top", "primary_bottom", "one_piece"}
+    ids: List[str] = []
+    for entry in items or []:
+        if entry is None:
+            continue
+        raw_id = getattr(entry, "id", None)
+        if raw_id is not None and classify_rotation_role(entry) in main_roles:
+            ids.append(str(raw_id))
+    return ":".join(sorted(set(ids)))
+
+
 def classify_rotation_role(item: Any) -> str:
     """Map a clothing item into its real-world rotation role."""
     cat = str(getattr(item, "category", "") or "").lower().strip()
@@ -96,6 +109,7 @@ def evaluate_candidate_rotation(
     small_wardrobe_mode: bool = False,
     allow_exact_repeat: bool = False,
     policy: Optional[Dict[str, Dict[str, Any]]] = None,
+    min_main_gap_days: Optional[int] = None,
 ) -> Tuple[bool, float, List[str]]:
     """
     Evaluate real-world temporal wearability & repetition constraints for a candidate outfit.
@@ -144,6 +158,19 @@ def evaluate_candidate_rotation(
         | planned_items_by_date.get(two_days_ago, set())
         | planned_items_by_date.get(two_days_ahead, set())
     )
+
+    if min_main_gap_days is not None and min_main_gap_days > 0:
+        blocked_main_items: Set[UUID] = set()
+        for delta in range(1, min_main_gap_days + 1):
+            d_back = target_date - timedelta(days=delta)
+            d_fwd = target_date + timedelta(days=delta)
+            blocked_main_items |= worn_items_by_date.get(d_back, set()) | worn_items_by_date.get(d_fwd, set())
+            blocked_main_items |= planned_items_by_date.get(d_back, set()) | planned_items_by_date.get(d_fwd, set())
+        for item in candidate_items:
+            item_id = getattr(item, "id", None)
+            if item_id and classify_rotation_role(item) in ("primary_top", "primary_bottom", "one_piece"):
+                if item_id in blocked_main_items:
+                    return False, 1.0, []
 
     for item in candidate_items:
         item_id = getattr(item, "id", None)

@@ -116,6 +116,8 @@ def process_daily_recommendation_job(
 
     try:
         prev = get_async_job_state(job_id) or {}
+        if prev.get("status") == "completed" and prev.get("recommendation_id"):
+            return prev
         set_async_job_state(
             job_id,
             {
@@ -164,15 +166,22 @@ def process_daily_recommendation_job(
                 include_luxury=bool(params.get("include_luxury", False)),
                 attendee_role=params.get("attendee_role") or "guest",
                 wardrobe_group=params.get("wardrobe_group"),
+                mark_shown_on_create=False,
             )
         )
 
         primary = recs[0] if recs else None
+        primary_status = getattr(primary, "status", "active") if primary else "no_items"
         result_meta = {
             "recommendation_id": str(primary.id) if primary else None,
             "occasion": getattr(primary, "occasion", None) or params.get("occasion") or "Everyday",
             "target_date": parsed_date.isoformat(),
-            "status": getattr(primary, "status", "active") if primary else "no_items",
+            "calendar_event_id": params.get("calendar_event_id"),
+            "status": primary_status,
+            "is_reused": bool(getattr(primary, "is_reused", False)) if primary else False,
+            "reused_reason": getattr(primary, "reused_reason", None) if primary else None,
+            "empty_reason": getattr(primary, "empty_reason", None) if primary and primary_status == "no_items" else None,
+            "reasons": list(getattr(primary, "reasons", None) or getattr(primary, "_custom_reasons", None) or []) if primary and primary_status == "no_items" else None,
             "duration_seconds": round(time.time() - t0, 3),
         }
         done_state = {
@@ -187,10 +196,21 @@ def process_daily_recommendation_job(
         }
         set_async_job_state(job_id, done_state)
         _update_db_job(db, job_uuid, "completed", result=result_meta)
-        logger.info(f"[RecJobs:Completed] job_id={job_id} user={user_id} in {result_meta['duration_seconds']}s")
+        logger.info(
+            "[RecTrace:Completed] job_id=%s user_id=%s status=%s rec_id=%s total_ms=%.2f",
+            job_id,
+            user_id,
+            primary_status,
+            result_meta["recommendation_id"],
+            (time.time() - t0) * 1000.0,
+        )
         return result_meta
 
     except Exception as exc:
+        try:
+            db.rollback()
+        except Exception:
+            pass
         logger.exception(f"[RecJobs:Failed] daily recommendation job_id={job_id}: {exc}")
         err_state = {
             "job_id": job_id,
@@ -231,6 +251,8 @@ def process_weekly_plan_job(
 
     try:
         prev = get_async_job_state(job_id) or {}
+        if prev.get("status") == "completed" and prev.get("recommendation_id"):
+            return prev
         set_async_job_state(
             job_id,
             {
@@ -257,10 +279,14 @@ def process_weekly_plan_job(
             )
         )
 
+        planned_days_count = sum(1 for d in (plan.days or []) if getattr(d, "outfit_id", None) is not None)
+        gap_days_count = sum(1 for d in (plan.days or []) if getattr(d, "status", None) == "needs_manual_selection")
         result_meta = {
             "plan_id": str(plan.id),
             "week_start_date": plan.week_start_date.isoformat(),
             "days_count": len(plan.days or []),
+            "planned_days_count": planned_days_count,
+            "wardrobe_gap_days_count": gap_days_count,
             "duration_seconds": round(time.time() - t0, 3),
         }
         done_state = {

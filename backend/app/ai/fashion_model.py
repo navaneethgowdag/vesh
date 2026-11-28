@@ -574,14 +574,14 @@ class FashionModelService:
             if valid_candidates:
                 best_label, best_conf = valid_candidates[0]
                 alt_candidates = valid_candidates[1:4]
+                is_low_conf = best_conf < self.confidence_threshold
             else:
-                default_fallback = "All-Season" if snake_key == "season" else ("Casual" if snake_key == "usage" else "Standard")
-                best_label = default_fallback
+                best_label = None
                 best_conf = round(float(top_probs[0].item()), 4)
                 alt_candidates = []
+                is_low_conf = True
 
             confidences.append(best_conf)
-            is_low_conf = best_conf < self.confidence_threshold
             if is_low_conf:
                 any_review_required = True
 
@@ -656,35 +656,40 @@ class FashionModelService:
         Integrates OccasionSuitabilityService to derive grounded canonical occasion tags
         instead of passing raw `usage` directly as `occasion`.
         """
+        from app.core.clothing_taxonomy import (
+            clean_raw_label,
+            normalize_extracted_attributes,
+        )
         from app.services.occasion_suitability_service import occasion_suitability_service
 
-        def _clean_head(val: Any, fallback: str = "") -> str:
-            s = str(val or "").strip()
-            return fallback if s.lower() in ("", "nan", "none", "null") else s
+        norm = normalize_extracted_attributes(prediction_res, classifier_version=self.model_version)
 
-        article_type = _clean_head(prediction_res.get("article_type", {}).get("prediction"), "Clothing")
-        article_conf = float(prediction_res.get("article_type", {}).get("confidence", 0.5) or 0.5)
+        article_type = norm["article_type"] or "Clothing"
+        article_conf = float(norm["confidence"].get("article_type") or 0.5)
         raw_alts = prediction_res.get("article_type", {}).get("alternatives", [])
 
-        master_cat = _clean_head(prediction_res.get("master_category", {}).get("prediction"), "Apparel")
-        sub_cat = _clean_head(prediction_res.get("sub_category", {}).get("prediction"), "Topwear")
-        gender = _clean_head(prediction_res.get("gender", {}).get("prediction"), "Unisex")
-        base_colour = _clean_head(prediction_res.get("base_colour", {}).get("prediction"), "Black")
-        season = _clean_head(prediction_res.get("season", {}).get("prediction"), "All-Season")
-        usage = _clean_head(prediction_res.get("usage", {}).get("prediction"), "")
-        pattern = _clean_head(prediction_res.get("pattern", {}).get("prediction"), "Solid")
-        age_group = _clean_head(prediction_res.get("age_group", {}).get("prediction"), "Adults")
+        raw_master = clean_raw_label(prediction_res.get("master_category", {}).get("prediction")) or "Apparel"
+        raw_sub = clean_raw_label(prediction_res.get("sub_category", {}).get("prediction")) or ""
+
+        master_cat = norm["master_category"] or raw_master
+        sub_cat = norm["subcategory"] or raw_sub or article_type
+        base_colour = norm["color"]
+        season_list = norm["season"]
+        usage_list = norm["usage"]
+        season = ", ".join(season_list) if season_list else None
+        usage = usage_list[0] if usage_list else None
+        pattern = norm["pattern"]
         overall_conf = prediction_res.get("overall_confidence")
 
-        mapped_category = self.map_wardrobe_category(article_type, sub_cat, master_cat)
+        mapped_category = self.map_wardrobe_category(article_type, raw_sub or sub_cat, raw_master or master_cat)
 
         suitability = occasion_suitability_service.assess_garment(
             article_type=article_type if article_type != "Clothing" else None,
-            sub_category=sub_cat,
-            master_category=master_cat,
-            usage=usage,
-            pattern=pattern,
-            season=season,
+            sub_category=raw_sub or sub_cat,
+            master_category=raw_master or master_cat,
+            usage=usage or "",
+            pattern=pattern or "",
+            season=season or "",
             prediction_scores=prediction_res,
             overall_confidence=float(overall_conf) if overall_conf is not None else article_conf,
             classification_source="efficientnet_b0",
@@ -692,8 +697,10 @@ class FashionModelService:
 
         category_alternatives = []
         for alt in raw_alts:
-            alt_lbl = alt.get("label", "")
-            mapped_alt = self.map_wardrobe_category(alt_lbl, sub_cat, master_cat)
+            alt_lbl = clean_raw_label(alt.get("label"))
+            if not alt_lbl:
+                continue
+            mapped_alt = self.map_wardrobe_category(alt_lbl, raw_sub or sub_cat, raw_master or master_cat)
             category_alternatives.append({
                 "category": mapped_alt,
                 "display_name": alt_lbl,
@@ -703,17 +710,18 @@ class FashionModelService:
         predicted_attributes = {
             "category": mapped_category,
             "category_display": article_type,
-            "subcategory": article_type,
-            "article_type": article_type,
+            "subcategory": sub_cat,
+            "article_type": norm["article_type"],
             "master_category": master_cat,
             "sub_category": sub_cat,
-            "gender": gender,
             "base_colour": base_colour,
             "primary_color": base_colour,
             "color": base_colour,
             "season": season,
+            "seasons": season_list,
             "occasion": suitability.primary_occasion or "Unclassified",
-            "usage": usage or "Casual",
+            "usage": usage,
+            "usages": usage_list,
             "suitable_occasions": suitability.suitable_occasions,
             "possibly_suitable_occasions": suitability.possibly_suitable_occasions,
             "suitability_status": suitability.suitability_status,
@@ -722,22 +730,29 @@ class FashionModelService:
             "wear_tier": suitability.wear_tier,
             "wardrobe_groups": suitability.wardrobe_groups,
             "pattern": pattern,
-            "age_group": age_group,
-            "style": usage or "Casual",
+            "style": usage,
             "fit": None,
             "fabric": None,
             "fabric_uncertain": True,
+            "confidence": norm["confidence"],
+            "attribute_source": norm["attribute_source"],
+            "classifier_version": norm["classifier_version"],
+            "feature_schema_version": norm["feature_schema_version"],
         }
 
-        colour_hex = _BASE_COLOUR_HEX.get(base_colour.lower())
+        color_name = base_colour or "Unknown"
+        colour_hex = _BASE_COLOUR_HEX.get(color_name.lower()) if base_colour else None
         color_palette = (
-            [{"name": base_colour, "hex": colour_hex, "percentage": 85.0}]
-            if colour_hex
-            else [{"name": base_colour, "hex": "#8A8D8F", "percentage": 85.0}]
+            [{"name": base_colour, "hex": colour_hex or "#8A8D8F", "percentage": 85.0}]
+            if base_colour
+            else []
         )
 
-        needs_review = bool(prediction_res.get("review_required", False)) or (
-            suitability.suitability_status in ("requires_review", "unknown")
+        needs_review = (
+            bool(prediction_res.get("review_required", False))
+            or bool(norm["low_confidence_attributes"])
+            or not norm["is_supported"]
+            or (suitability.suitability_status in ("requires_review", "unknown"))
         )
 
         return {
@@ -749,6 +764,7 @@ class FashionModelService:
             "category_score": article_conf,
             "category_alternatives": category_alternatives,
             "predicted_attributes": predicted_attributes,
+            "normalized_attributes": norm,
             "prediction_scores": prediction_res,
             "color_palette": color_palette,
             "occasion_suitability": suitability.to_dict(),
@@ -757,10 +773,14 @@ class FashionModelService:
 
     def get_attribute_options(self) -> Dict[str, List[str]]:
         """
-        Return clean lists of all possible classes for all 9 heads,
-        excluding 'nan' and empty values.
-        Keys are snake_case (e.g. article_type, base_colour).
+        Return canonical attribute options alongside supported article types
+        from class_mappings.json, excluding 'nan', empty, and non-wardrobe classes.
         """
+        from app.core.clothing_taxonomy import (
+            get_canonical_attribute_options,
+            is_supported_wardrobe_class,
+        )
+
         if not self.class_mappings:
             mappings_path = os.path.join(self.artifacts_dir, "class_mappings.json")
             if os.path.exists(mappings_path):
@@ -769,19 +789,26 @@ class FashionModelService:
                         self.class_mappings = json.load(f)
                 except Exception as e:
                     logger.warning(f"Could not read class_mappings.json: {e}")
-            else:
-                self.load_model()
 
-        options: Dict[str, List[str]] = {}
-        for task, snake_key in TASK_SNAKE_MAP.items():
-            mapping = self.class_mappings.get(task, {})
-            classes = mapping.get("classes", [])
-            valid_classes = [
-                c for c in classes
-                if str(c).lower() not in ("nan", "none", "null", "")
-            ]
-            options[snake_key] = valid_classes
-        return options
+        canonical = get_canonical_attribute_options()
+        article_classes = (self.class_mappings or {}).get("articleType", {}).get("classes", [])
+        supported_articles = [
+            c for c in article_classes
+            if str(c).lower() not in ("nan", "none", "null", "")
+            and is_supported_wardrobe_class(str(c))[0]
+        ]
+
+        return {
+            "article_type": supported_articles,
+            "master_category": canonical["master_category"],
+            "subcategory": canonical["subcategory"],
+            "sub_category": canonical["subcategory"],
+            "color": canonical["color"],
+            "base_colour": canonical["color"],
+            "pattern": canonical["pattern"],
+            "season": canonical["season"],
+            "usage": canonical["usage"],
+        }
 
 
 # Global singleton instance

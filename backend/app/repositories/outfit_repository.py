@@ -80,7 +80,11 @@ class OutfitRepository:
                 setattr(outfit, key, value)
 
         if clothing_item_ids is not None:
-            items = self.db.query(Clothing).filter(Clothing.id.in_(clothing_item_ids)).all()
+            items = (
+                self.db.query(Clothing)
+                .filter(Clothing.id.in_(clothing_item_ids), Clothing.user_id == outfit.user_id)
+                .all()
+            )
             outfit.clothing_items = items
 
         self.db.commit()

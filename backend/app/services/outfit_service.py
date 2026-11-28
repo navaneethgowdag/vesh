@@ -70,14 +70,10 @@ class OutfitService:
         )
 
     def update_outfit(self, outfit_id: UUID, user_id: UUID, **kwargs) -> Outfit:
-        outfit = self.get_outfit(outfit_id)
-        if outfit.user_id != user_id:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+        outfit = self.get_outfit(outfit_id, user_id)
         return self.outfit_repo.update(outfit, **kwargs)
 
     def delete_outfit(self, outfit_id: UUID, user_id: UUID) -> None:
-        outfit = self.get_outfit(outfit_id)
-        if outfit.user_id != user_id:
-            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+        outfit = self.get_outfit(outfit_id, user_id)
         self.outfit_repo.delete(outfit)
 

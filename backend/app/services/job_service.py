@@ -23,6 +23,8 @@ _IN_MEMORY_JOBS: Dict[str, BackgroundJob] = {}
 _MAX_IN_MEMORY_JOBS = 250
 _WORKER_CHECK_CACHE: Dict[str, tuple[float, bool]] = {}
 _WORKER_CHECK_TTL_SECONDS = 5.0
+# Bound concurrent fallback CPU threads so burst uploads/retries cannot exhaust worker RAM/CPU
+_FALLBACK_THREAD_SEMAPHORE = threading.BoundedSemaphore(value=4)
 
 
 def _cache_in_memory_job(job_id: str, job: BackgroundJob) -> None:
@@ -214,17 +216,18 @@ class JobService:
             except Exception as e:
                 logger.warning(f"[JobService] Failed to enqueue job {job_id_str} into Redis ({e}). Routing to fallback.")
 
-        # 2. Resilient background execution fallback (ensures items are never stranded when no RQ worker is active)
+        # 2. Resilient background execution fallback (bounded concurrency so bursts don't exhaust CPU/RAM)
         def _run_worker():
-            try:
-                logger.info(f"[JobService] Executing garment job {job_id_str} via background daemon thread (clothing_id={clothing_id_str}).")
-                process_garment_image_job(
-                    job_id=job_id_str,
-                    user_id=user_id_str,
-                    clothing_id=clothing_id_str,
-                )
-            except Exception as exc:
-                logger.error(f"[JobService] Background thread execution error for {job_id_str}: {exc}")
+            with _FALLBACK_THREAD_SEMAPHORE:
+                try:
+                    logger.info(f"[JobService] Executing garment job {job_id_str} via background daemon thread (clothing_id={clothing_id_str}).")
+                    process_garment_image_job(
+                        job_id=job_id_str,
+                        user_id=user_id_str,
+                        clothing_id=clothing_id_str,
+                    )
+                except Exception as exc:
+                    logger.error(f"[JobService] Background thread execution error for {job_id_str}: {exc}")
 
         worker_thread = threading.Thread(
             target=_run_worker,
@@ -394,11 +397,11 @@ class JobService:
         job_id_str = str(job_id)
         user_id_str = str(user_id)
 
-        # Attempt Redis RQ enqueue
+        # Attempt Redis RQ enqueue only if Redis is enabled AND workers are active
         enqueued_to_redis = False
         try:
-            r = get_rq_redis_client()
-            if r is not None:
+            r = get_rq_redis_client() if settings.REDIS_ENABLED else None
+            if r is not None and self._has_active_workers(r, DEFAULT_QUEUE_NAME):
                 q = Queue(DEFAULT_QUEUE_NAME, connection=r)
                 q.enqueue(
                     execute_personal_training_job,
@@ -553,9 +556,12 @@ class JobService:
             set_async_job_state,
         )
 
-        # Deduplicate equivalent pending/queued recommendation jobs (prevent repeated RQ enqueueing)
+        # Deduplicate equivalent pending/queued recommendation jobs across full parameter signature
+        import hashlib, json as _json
         req_params = dict(request_params or {})
-        dedup_sig = f"{user_id}:{req_params.get('occasion') or 'Everyday'}:{req_params.get('target_date') or 'today'}:{bool(req_params.get('force_regenerate'))}"
+        canonical_sig_payload = _json.dumps(req_params, sort_keys=True, default=str)
+        sig_hash = hashlib.sha256(canonical_sig_payload.encode("utf-8")).hexdigest()[:24]
+        dedup_sig = f"{user_id}:{sig_hash}"
         dedup_cache_key = f"_rec_dedup:{dedup_sig}"
         existing_job_id = _WORKER_CHECK_CACHE.get(dedup_cache_key)
         if existing_job_id and isinstance(existing_job_id, tuple):
@@ -565,6 +571,46 @@ class JobService:
                 prev_state = get_async_job_state(prev_jid)
                 if prev_state and prev_state.get("status") in ("queued", "processing"):
                     return prev_state
+
+        if self._has_table:
+            try:
+                from datetime import datetime, timezone, timedelta
+                cutoff = datetime.now(timezone.utc) - timedelta(seconds=120)
+                active_rec_jobs = (
+                    self.db.query(BackgroundJob)
+                    .filter(
+                        BackgroundJob.user_id == user_id,
+                        BackgroundJob.job_type == "daily_recommendation",
+                        BackgroundJob.status.in_(["queued", "processing"]),
+                    )
+                    .order_by(BackgroundJob.created_at.desc())
+                    .limit(5)
+                    .all()
+                )
+                for aj in active_rec_jobs:
+                    updated_ts = aj.updated_at or aj.created_at
+                    if updated_ts and updated_ts.tzinfo is None:
+                        updated_ts = updated_ts.replace(tzinfo=timezone.utc)
+                    if updated_ts and updated_ts < cutoff:
+                        continue
+                    if _json.dumps(aj.payload_ref or {}, sort_keys=True, default=str) == canonical_sig_payload:
+                        reused = get_async_job_state(str(aj.id)) or {
+                            "job_id": str(aj.id),
+                            "user_id": str(aj.user_id),
+                            "job_type": aj.job_type,
+                            "status": aj.status,
+                            "queue_backend": "database",
+                            "result": aj.result,
+                            "error_message": aj.error_message,
+                        }
+                        import time as _time
+                        _WORKER_CHECK_CACHE[dedup_cache_key] = (_time.monotonic(), str(aj.id))
+                        return reused
+            except Exception:
+                try:
+                    self.db.rollback()
+                except Exception:
+                    pass
 
         job_id = str(uuid.uuid4())
         user_id_str = str(user_id)

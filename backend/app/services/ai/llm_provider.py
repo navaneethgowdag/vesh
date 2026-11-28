@@ -91,9 +91,11 @@ class GroqLLMAdapter:
                         logger.info("Model '%s' not found on Groq, trying next candidate...", candidate_model)
                         continue
                     else:
-                        logger.warning("Groq API returned status %d: %s.", resp.status_code, resp.text)
+                        logger.warning("Groq API returned status %d; failing over immediately.", resp.status_code)
+                        break
             except Exception as e:
-                logger.warning("Groq API connection error: %s.", str(e))
+                logger.warning("Groq API connection error (%s); failing over immediately.", e.__class__.__name__)
+                break
 
         logger.warning("Groq API calls exhausted. Delegating to Fallback adapter.")
         return self._fallback.generate(system_prompt, user_prompt, temperature, max_tokens, response_format)

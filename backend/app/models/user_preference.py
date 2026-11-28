@@ -72,7 +72,15 @@ class UserPreference(Base):
     @property
     def comfort_priority(self) -> float:
         if isinstance(self.preferred_fits, dict):
-            return float(self.preferred_fits.get("comfort_priority", 0.5))
+            raw = self.preferred_fits.get("comfort_priority", 0.5)
+            try:
+                return float(raw)
+            except (TypeError, ValueError):
+                raw_s = str(raw).lower()
+                if "comfort" in raw_s:
+                    return 0.8
+                if "appearance" in raw_s or "style" in raw_s:
+                    return 0.3
         return 0.5
 
     @property

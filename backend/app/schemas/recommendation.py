@@ -25,8 +25,13 @@ class RecommendationResponse(BaseModel):
     worn_status: str = "suggested"
     created_at: Optional[datetime] = None
 
-    # Empty & Partial Outfit states (Rule 4.4a)
-    status: str = "active"  # active | no_items | partial_outfit | stale
+    # Empty & Partial & Reuse states (Rule 4.4a + 7-day freshness tracking)
+    status: str = "active"  # active | reused | limited | no_fresh_combinations | no_items | partial_outfit | stale
+    is_reused: bool = False
+    reused_reason: Optional[str] = None
+    fresh_alternatives_available: bool = True
+    history_window_days: int = 7
+    shown_to_user: bool = False
     empty_reason: Optional[Dict[str, Any]] = None
     missing_slots: Optional[List[str]] = None
     missing_components: Optional[List[Dict[str, Any]]] = None

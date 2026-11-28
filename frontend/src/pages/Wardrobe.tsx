@@ -42,9 +42,27 @@ type CategoryFilter = typeof CATEGORIES[number];
 type WardrobeSection = 'accepted' | 'pending' | 'all';
 
 export const Wardrobe: React.FC = () => {
-  const { wardrobe, refreshData, refreshWardrobe, showToast } = useApp();
+  const {
+    currentUser,
+    isBootstrapping,
+    wardrobe,
+    wardrobeLoading,
+    wardrobeLoaded,
+    wardrobeError,
+    wardrobeAuthError,
+    refreshData,
+    refreshWardrobe,
+    showToast,
+  } = useApp();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+
+  // Trigger recovery fetch if user is authenticated and wardrobe hasn't loaded yet
+  useEffect(() => {
+    if (currentUser?.id && !isBootstrapping && !wardrobeLoaded && !wardrobeLoading) {
+      refreshWardrobe();
+    }
+  }, [currentUser?.id, isBootstrapping, wardrobeLoaded, wardrobeLoading, refreshWardrobe]);
 
   // Section Tab: default to URL param or 'accepted' (or 'pending' if items exist and param set)
   const initialSection = (searchParams.get('tab') as WardrobeSection) || 'accepted';
@@ -53,11 +71,14 @@ export const Wardrobe: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('All');
   const [selectedWardrobeGroup, setSelectedWardrobeGroup] = useState<string>('all');
   const [laundryFilter, setLaundryFilter] = useState<'all' | 'clean' | 'in_laundry' | 'unavailable'>('all');
+  const [colorFilter, setColorFilter] = useState<string>('all');
+  const [seasonFilter, setSeasonFilter] = useState<string>('all');
+  const [usageFilter, setUsageFilter] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [batchModalOpen, setBatchModalOpen] = useState(false);
-  const [sortBy, setSortBy] = useState<'recent' | 'wears' | 'name'>('recent');
+  const [sortBy, setSortBy] = useState<'recent' | 'wears' | 'last_worn' | 'name'>('recent');
 
   // Review Modal State
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
@@ -222,6 +243,30 @@ export const Wardrobe: React.FC = () => {
 
         const cat = (item.category || '').toLowerCase();
 
+        if (wardrobeSection !== 'pending' && colorFilter !== 'all') {
+          if ((item.color || '').toLowerCase() !== colorFilter.toLowerCase()) {
+            return false;
+          }
+        }
+
+        if (wardrobeSection !== 'pending' && seasonFilter !== 'all') {
+          const itemSeasons = Array.isArray(item.seasons) && item.seasons.length > 0
+            ? item.seasons.map((s) => s.toLowerCase())
+            : (item.season ? [item.season.toLowerCase()] : []);
+          if (!itemSeasons.some((s) => s.includes(seasonFilter.toLowerCase()))) {
+            return false;
+          }
+        }
+
+        if (wardrobeSection !== 'pending' && usageFilter !== 'all') {
+          const itemUsages = Array.isArray(item.usages) && item.usages.length > 0
+            ? item.usages.map((u) => u.toLowerCase())
+            : (item.style ? [item.style.toLowerCase()] : []);
+          if (!itemUsages.some((u) => u === usageFilter.toLowerCase())) {
+            return false;
+          }
+        }
+
         // Category filter matching (applies to accepted and all tabs)
         if (wardrobeSection !== 'pending' && activeCategory !== 'All') {
           if (
@@ -302,10 +347,29 @@ export const Wardrobe: React.FC = () => {
       })
       .sort((a, b) => {
         if (sortBy === 'wears') return (b.timesWorn || 0) - (a.timesWorn || 0);
+        if (sortBy === 'last_worn') {
+          const da = new Date(a.lastWornOn || a.last_worn_on || a.lastWorn || 0).getTime();
+          const db = new Date(b.lastWornOn || b.last_worn_on || b.lastWorn || 0).getTime();
+          return db - da;
+        }
         if (sortBy === 'name') return a.name.localeCompare(b.name);
         return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
       });
-  }, [wardrobeSection, pendingItems, acceptedItems, wardrobe, activeCategory, searchQuery, sortBy]);
+  }, [
+    wardrobeSection,
+    pendingItems,
+    acceptedItems,
+    wardrobe,
+    activeCategory,
+    searchQuery,
+    sortBy,
+    favoritesOnly,
+    laundryFilter,
+    selectedWardrobeGroup,
+    colorFilter,
+    seasonFilter,
+    usageFilter,
+  ]);
 
   // Handle opening review modal for an item
   const handleOpenReview = (item: ClothingItem) => {
@@ -551,6 +615,7 @@ export const Wardrobe: React.FC = () => {
                 className="bg-transparent border-none text-[#29202B] dark:text-[#F3EEE8] text-xs py-2 pr-3 pl-1 focus:outline-none cursor-pointer font-medium uppercase tracking-[0.08em]"
               >
                 <option value="recent">Recently Added</option>
+                <option value="last_worn">Last Worn</option>
                 <option value="wears">Most Worn</option>
                 <option value="name">Alphabetical</option>
               </select>
@@ -592,6 +657,42 @@ export const Wardrobe: React.FC = () => {
                   {pill.label}
                 </button>
               ))}
+
+              <select
+                aria-label="Filter by color"
+                value={colorFilter}
+                onChange={(e) => setColorFilter(e.target.value)}
+                className="ml-2 bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] text-[10px] uppercase tracking-[0.1em] px-2.5 py-1.5 text-[#29202B] dark:text-[#F3EEE8] cursor-pointer"
+              >
+                <option value="all">All Colors</option>
+                {Array.from(new Set(acceptedItems.map((i) => i.color).filter((c) => Boolean(c) && String(c) !== 'Unknown'))).sort().map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by season"
+                value={seasonFilter}
+                onChange={(e) => setSeasonFilter(e.target.value)}
+                className="bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] text-[10px] uppercase tracking-[0.1em] px-2.5 py-1.5 text-[#29202B] dark:text-[#F3EEE8] cursor-pointer"
+              >
+                <option value="all">All Seasons</option>
+                {['All Seasons', 'Summer', 'Winter', 'Spring', 'Autumn'].map((s) => (
+                  <option key={s} value={s}>{s}</option>
+                ))}
+              </select>
+
+              <select
+                aria-label="Filter by usage"
+                value={usageFilter}
+                onChange={(e) => setUsageFilter(e.target.value)}
+                className="bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] text-[10px] uppercase tracking-[0.1em] px-2.5 py-1.5 text-[#29202B] dark:text-[#F3EEE8] cursor-pointer"
+              >
+                <option value="all">All Usages</option>
+                {['Casual', 'Smart Casual', 'Formal', 'Party', 'Sports', 'Ethnic'].map((u) => (
+                  <option key={u} value={u}>{u}</option>
+                ))}
+              </select>
             </div>
           )}
 
@@ -672,8 +773,82 @@ export const Wardrobe: React.FC = () => {
           )}
         </div>
 
-        {/* Empty States and Garment Grids */}
-        {wardrobeSection === 'pending' ? (
+        {/* Error / Unauthorized Notice (when cached items still exist) */}
+        {wardrobeError && wardrobe.length > 0 && (
+          <div className="mb-6 p-4 rounded-[3px] bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-rose-800 dark:text-rose-200 text-xs font-sans">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{wardrobeError}</span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => (wardrobeAuthError ? navigate('/login') : refreshWardrobe())}
+              className="rounded-[2px] text-xs uppercase tracking-[0.1em] shrink-0"
+            >
+              {wardrobeAuthError ? 'Sign In' : 'Retry'}
+            </Button>
+          </div>
+        )}
+
+        {/* Loading / Unauthorized / Error / Empty States and Garment Grids */}
+        {isBootstrapping || (wardrobeLoading && wardrobe.length === 0) ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+            {Array.from({ length: 8 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] overflow-hidden animate-pulse"
+              >
+                <div className="aspect-[3/4] bg-[#FAF6F0] dark:bg-[#241D27]" />
+                <div className="p-4 space-y-2">
+                  <div className="h-3 w-1/3 bg-[#EAE3D8] dark:bg-[#2E2532] rounded" />
+                  <div className="h-4 w-3/4 bg-[#EAE3D8] dark:bg-[#2E2532] rounded" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : wardrobeAuthError && wardrobe.length === 0 ? (
+          <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] p-8 shadow-xs">
+            <AlertCircle className="w-10 h-10 text-[#743C49] dark:text-[#D5A6A0] mx-auto mb-3" />
+            <h3 className="font-serif text-2xl font-normal text-[#29202B] dark:text-[#F3EEE8]">
+              Session Verification Required
+            </h3>
+            <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-2 max-w-sm mx-auto font-sans leading-relaxed">
+              {wardrobeError || 'Your session expired. Please sign in again to access your wardrobe.'}
+            </p>
+            <div className="flex items-center justify-center gap-2 mt-6">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigate('/login')}
+                className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+              >
+                Sign In
+              </Button>
+            </div>
+          </div>
+        ) : wardrobeError && wardrobe.length === 0 ? (
+          <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-rose-200 dark:border-rose-900 p-8 shadow-xs">
+            <AlertCircle className="w-10 h-10 text-rose-600 dark:text-rose-400 mx-auto mb-3" />
+            <h3 className="font-serif text-2xl font-normal text-[#29202B] dark:text-[#F3EEE8]">
+              Could Not Load Wardrobe
+            </h3>
+            <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-2 max-w-sm mx-auto font-sans leading-relaxed">
+              {wardrobeError}
+            </p>
+            <div className="flex items-center justify-center gap-2 mt-6">
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => refreshWardrobe()}
+                className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                icon={<RefreshCw className="w-4 h-4" />}
+              >
+                Retry Loading
+              </Button>
+            </div>
+          </div>
+        ) : wardrobeSection === 'pending' ? (
           displayItems.length === 0 ? (
             <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] p-8 shadow-xs">
               <div className="w-12 h-12 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-3">
@@ -721,12 +896,29 @@ export const Wardrobe: React.FC = () => {
           <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] p-8 shadow-xs">
             <Shirt className="w-10 h-10 text-[#743C49] dark:text-[#D5A6A0] mx-auto mb-3 opacity-60" />
             <h3 className="font-serif text-2xl font-normal text-[#29202B] dark:text-[#F3EEE8]">
-              {searchQuery ? `No garments matching "${searchQuery}"` : 'Your Capsule Closet is Empty'}
+              {searchQuery
+                ? `No garments matching "${searchQuery}"`
+                : wardrobeSection === 'accepted' && pendingItems.length > 0
+                  ? `${pendingItems.length} Garment${pendingItems.length === 1 ? '' : 's'} Pending Review`
+                  : 'Your Capsule Closet is Empty'}
             </h3>
             <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-2 max-w-sm mx-auto font-sans leading-relaxed">
-              Add your clothing pieces via camera capture, device gallery, or image upload to unlock AI Daily Fits and outfit intelligence.
+              {wardrobeSection === 'accepted' && pendingItems.length > 0
+                ? 'Review and accept your uploaded pieces in Pending Review to add them to your active closet.'
+                : 'Add your clothing pieces via camera capture, device gallery, or image upload to unlock AI Daily Fits and outfit intelligence.'}
             </p>
             <div className="flex items-center justify-center gap-2 mt-6">
+              {wardrobeSection === 'accepted' && pendingItems.length > 0 && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => handleTabChange('pending')}
+                  className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                  icon={<Sparkles className="w-4 h-4" />}
+                >
+                  Review Pending ({pendingItems.length})
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"

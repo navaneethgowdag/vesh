@@ -123,6 +123,11 @@ async def generate_recommendations_async(
             fast_cache_only=True,
         )
         if cached_rec is not None:
+            if getattr(cached_rec, "id", None):
+                try:
+                    svc.rec_repo.mark_shown(cached_rec.id, current_user.id)
+                except Exception:
+                    pass
             return {
                 "job_id": "cached",
                 "status": "completed",
@@ -184,13 +189,48 @@ def get_recommendation_job_status(
             except ValueError:
                 parsed_dt = None
         svc = RecommendationService(db)
-        rec = svc.get_active_recommendation(user_id=current_user.id, occasion=occ, target_date=parsed_dt)
-        if not rec and res_meta.get("recommendation_id"):
+        rec = None
+        if res_meta.get("recommendation_id"):
             try:
                 rec = svc.get_recommendation(recommendation_id=UUID(res_meta["recommendation_id"]), user_id=current_user.id)
             except Exception:
                 rec = None
+        if rec is None:
+            raw_cal_id = res_meta.get("calendar_event_id")
+            cal_uuid = None
+            if raw_cal_id:
+                try:
+                    cal_uuid = UUID(str(raw_cal_id))
+                except Exception:
+                    cal_uuid = None
+            rec = svc.get_active_recommendation(
+                user_id=current_user.id,
+                occasion=occ,
+                target_date=parsed_dt,
+                calendar_event_id=cal_uuid,
+            )
+        if rec is None and res_meta.get("status") == "no_items":
+            from app.services.recommendation_service import _build_readonly_recommendation_dto
+            rec = _build_readonly_recommendation_dto(
+                rec_id=UUID(res_meta["recommendation_id"]) if res_meta.get("recommendation_id") else current_user.id,
+                user_id=current_user.id,
+                outfit=None,
+                occasion=occ,
+                recommendation_score=0.0,
+                status_val="no_items",
+                can_wear=False,
+                empty_reason=res_meta.get("empty_reason") or {
+                    "message": "No suitable outfit is currently available from your wardrobe. Check your laundry status or add more clothing items to receive recommendations.",
+                    "action": "gap_analysis",
+                },
+                reasons=res_meta.get("reasons") or ["No suitable outfit is currently available from your wardrobe."],
+                context={"occasion": occ, "status": "no_items"},
+            )
         if rec is not None:
+            # Mark persisted recommendation as shown once retrieved by the authenticated user
+            if res_meta.get("recommendation_id") and res_meta.get("status") != "no_items":
+                svc.rec_repo.mark_shown(UUID(res_meta["recommendation_id"]), current_user.id)
+                rec.shown_to_user = True
             try:
                 rec_payload = RecommendationResponse.model_validate(rec)
             except Exception as val_err:
@@ -241,12 +281,22 @@ def get_active_recommendation(
     Returns 200 with recommendation payload or 200 with null when no active recommendation exists.
     """
     service = RecommendationService(db)
+    resolved_occ = occasion
+    try:
+        from app.core.taxonomy import normalize_occasion
+        canon = normalize_occasion(occasion)
+        if canon and occasion.strip().lower() not in ("everyday", "general", "casual daily"):
+            resolved_occ = canon.display_name
+    except Exception:
+        pass
     rec = service.get_active_recommendation(
         user_id=current_user.id,
-        occasion=occasion,
+        occasion=resolved_occ,
         target_date=target_date,
         calendar_event_id=calendar_event_id,
     )
+    if rec and getattr(rec, "id", None) and getattr(rec, "status", None) != "no_items":
+        service.rec_repo.mark_shown(rec.id, current_user.id)
     return rec
 
 

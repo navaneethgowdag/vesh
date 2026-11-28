@@ -14,6 +14,7 @@ import {
 } from '../types';
 import { api, ApiError, tokenStorage, apiCache } from '../services/api';
 import { recommendationCache } from '../utils/recommendationCache';
+import { clearSignedUrlCache } from '../utils/mediaDelivery';
 
 export type WeatherStatus =
   | 'idle'
@@ -41,6 +42,10 @@ interface AppContextType {
   googleCalendarStatus: GoogleCalendarStatus | null;
   refreshGoogleCalendarStatus: () => Promise<GoogleCalendarStatus | null>;
   wardrobe: ClothingItem[];
+  wardrobeLoading: boolean;
+  wardrobeLoaded: boolean;
+  wardrobeError: string | null;
+  wardrobeAuthError: boolean;
   posts: Post[];
   collections: Collection[];
   notifications: Notification[];
@@ -187,6 +192,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [isBootstrapping, setIsBootstrapping] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [wardrobe, setWardrobe] = useState<ClothingItem[]>([]);
+  const [wardrobeLoading, setWardrobeLoading] = useState<boolean>(false);
+  const [wardrobeLoaded, setWardrobeLoaded] = useState<boolean>(false);
+  const [wardrobeError, setWardrobeError] = useState<string | null>(null);
+  const [wardrobeAuthError, setWardrobeAuthError] = useState<boolean>(false);
   const [posts, setPosts] = useState<Post[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
@@ -212,7 +221,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [activeOccasion, setActiveOccasionState] = useState<string>('Everyday');
   const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
   const [googleCalendarStatus, setGoogleCalendarStatus] = useState<GoogleCalendarStatus | null>(null);
-  const refreshDataPromiseRef = React.useRef<Promise<void> | null>(null);
+  const refreshDataPromiseRef = React.useRef<{ epoch: number; promise: Promise<void> } | null>(null);
+  const authEpochRef = React.useRef<number>(0);
 
   const refreshGoogleCalendarStatus = useCallback(async (): Promise<GoogleCalendarStatus | null> => {
     try {
@@ -569,30 +579,60 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // Fetch all persistent state from the backend (Neon via FastAPI).
   const refreshData = useCallback(async (bypassCache: boolean = false) => {
     if (bypassCache) {
+      authEpochRef.current += 1;
       apiCache.invalidate('wardrobe');
       apiCache.invalidate('post');
       apiCache.invalidate('saved');
       apiCache.invalidate('notification');
+      apiCache.invalidate('/auth/me');
     }
-    if (refreshDataPromiseRef.current) {
-      return refreshDataPromiseRef.current;
+    const currentEpoch = authEpochRef.current;
+    if (!bypassCache && refreshDataPromiseRef.current && refreshDataPromiseRef.current.epoch === currentEpoch) {
+      return refreshDataPromiseRef.current.promise;
     }
+
     const p = (async () => {
+      setWardrobeLoading(true);
+      setWardrobeError(null);
+      setWardrobeAuthError(false);
       try {
         const user = await api.auth.getMe();
+        if (authEpochRef.current !== currentEpoch) return;
         setCurrentUserState(user);
         syncSettingsFromUser(user);
         setAuthError(null);
 
-        const [items, feedPosts, cols, notifs, followingUsers, gcalStatus] = await Promise.all([
-          api.wardrobe.list(undefined, { bypassCache }).catch(() => []),
+        const [wardrobeRes, feedPosts, cols, notifs, followingUsers, gcalStatus] = await Promise.all([
+          api.wardrobe
+            .list(undefined, { bypassCache })
+            .then((items) => ({ ok: true as const, items }))
+            .catch((err) => ({ ok: false as const, err })),
           api.posts.listFeed().catch(() => []),
           api.saved.listCollections().catch(() => []),
           api.notifications.list().catch(() => []),
           api.social.getFollowing(user.id).catch(() => []),
           api.calendar.getGoogleCalendarStatus().catch(() => null),
         ]);
-        setWardrobe(items);
+
+        if (authEpochRef.current !== currentEpoch) return;
+
+        if (wardrobeRes.ok) {
+          setWardrobe(wardrobeRes.items);
+          setWardrobeLoaded(true);
+          setWardrobeError(null);
+          setWardrobeAuthError(false);
+        } else {
+          const wErr = wardrobeRes.err;
+          const isAuthFail = wErr instanceof ApiError && (wErr.status === 401 || wErr.status === 403);
+          setWardrobeAuthError(isAuthFail);
+          setWardrobeError(
+            isAuthFail
+              ? 'Your session expired. Please sign in again to load your wardrobe.'
+              : wErr?.message || 'Could not load your wardrobe items. Please retry.'
+          );
+          setWardrobeLoaded(true);
+        }
+
         setPosts(feedPosts);
         setCollections(cols);
         setNotifications(notifs);
@@ -601,30 +641,58 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           setGoogleCalendarStatus(gcalStatus);
         }
       } catch (err) {
+        if (authEpochRef.current !== currentEpoch) return;
         if (err instanceof ApiError && err.status === 401) {
           setCurrentUserState(null);
           setWardrobe([]);
+          setWardrobeLoaded(false);
+          setWardrobeAuthError(true);
           setPosts([]);
           setCollections([]);
           setNotifications([]);
           setDailyFit(null);
         } else {
+          setWardrobeError('Could not reach TailorBird API server. Please retry.');
           showToast('Could not reach the TailorBird backend. Check that FastAPI is running.', 'info');
         }
       } finally {
-        setIsBootstrapping(false);
-        refreshDataPromiseRef.current = null;
+        if (authEpochRef.current === currentEpoch) {
+          setWardrobeLoading(false);
+          setIsBootstrapping(false);
+          refreshDataPromiseRef.current = null;
+        }
       }
     })();
-    refreshDataPromiseRef.current = p;
+    refreshDataPromiseRef.current = { epoch: currentEpoch, promise: p };
     return p;
   }, [showToast, syncSettingsFromUser]);
 
   const refreshWardrobe = useCallback(async () => {
+    const currentEpoch = authEpochRef.current;
+    setWardrobeLoading(true);
+    setWardrobeError(null);
+    setWardrobeAuthError(false);
     try {
       const items = await api.wardrobe.list(undefined, { bypassCache: true });
+      if (authEpochRef.current !== currentEpoch) return;
       setWardrobe(items);
-    } catch {}
+      setWardrobeLoaded(true);
+      setWardrobeError(null);
+    } catch (err: any) {
+      if (authEpochRef.current !== currentEpoch) return;
+      const isAuthFail = err instanceof ApiError && (err.status === 401 || err.status === 403);
+      setWardrobeAuthError(isAuthFail);
+      setWardrobeError(
+        isAuthFail
+          ? 'Your session expired. Please sign in again to view your wardrobe.'
+          : err?.message || 'Failed to load wardrobe items. Please retry.'
+      );
+      setWardrobeLoaded(true);
+    } finally {
+      if (authEpochRef.current === currentEpoch) {
+        setWardrobeLoading(false);
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -864,24 +932,62 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // --- Auth ---------------------------------------------------------------
   const login = async (emailOrUsername: string, password: string) => {
+    authEpochRef.current += 1;
+    const loginEpoch = authEpochRef.current;
+    refreshDataPromiseRef.current = null;
+    activeDailyFitPromiseRef.current = null;
+    weatherAutoFetchedRef.current = null;
+    weatherCacheRef.current = null;
+
     setAuthError(null);
+    setWardrobe([]);
+    setWardrobeLoaded(false);
+    setWardrobeError(null);
+    setWardrobeAuthError(false);
+    setPosts([]);
+    setCollections([]);
+    setNotifications([]);
+    setDailyFit(null);
+    setDailyFitHistory([]);
+    apiCache.clear();
+    recommendationCache.clearAll();
+    clearSignedUrlCache();
+
     try {
       sessionStorage.removeItem('tailorbird_onboarding_session');
     } catch {}
     try {
       await api.auth.login({ username_or_email: emailOrUsername.trim(), password });
       const user = await api.auth.getMe();
+      if (authEpochRef.current !== loginEpoch) return;
       setCurrentUserState(user);
       syncSettingsFromUser(user);
 
-      Promise.allSettled([
-        api.wardrobe.list().then(setWardrobe),
-        api.posts.listFeed().then(setPosts),
-        api.saved.listCollections().then(setCollections),
-        api.notifications.list().then(setNotifications),
-        api.social.getFollowing(user.id).then((users) => setFollowingIds(users.map((u) => u.id))),
-      ]).catch(() => {});
+      setWardrobeLoading(true);
+      const [wardrobeRes] = await Promise.all([
+        api.wardrobe
+          .list(undefined, { bypassCache: true })
+          .then((items) => ({ ok: true as const, items }))
+          .catch((err) => ({ ok: false as const, err })),
+        api.posts.listFeed().then(setPosts).catch(() => {}),
+        api.saved.listCollections().then(setCollections).catch(() => {}),
+        api.notifications.list().then(setNotifications).catch(() => {}),
+        api.social.getFollowing(user.id).then((users) => setFollowingIds(users.map((u) => u.id))).catch(() => {}),
+      ]);
+
+      if (authEpochRef.current !== loginEpoch) return;
+      if (wardrobeRes.ok) {
+        setWardrobe(wardrobeRes.items);
+        setWardrobeError(null);
+        setWardrobeAuthError(false);
+      } else {
+        setWardrobeError(wardrobeRes.err?.message || 'Failed to load your wardrobe. Please retry.');
+      }
+      setWardrobeLoaded(true);
+      setWardrobeLoading(false);
+      setIsBootstrapping(false);
     } catch (err) {
+      setWardrobeLoading(false);
       const message = err instanceof Error ? err.message : 'Login failed';
       setAuthError(message);
       throw err;
@@ -889,7 +995,27 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const register = async (data: { name: string; username: string; email: string; password: string }) => {
+    authEpochRef.current += 1;
+    const regEpoch = authEpochRef.current;
+    refreshDataPromiseRef.current = null;
+    activeDailyFitPromiseRef.current = null;
+    weatherAutoFetchedRef.current = null;
+    weatherCacheRef.current = null;
+
     setAuthError(null);
+    setWardrobe([]);
+    setWardrobeLoaded(false);
+    setWardrobeError(null);
+    setWardrobeAuthError(false);
+    setPosts([]);
+    setCollections([]);
+    setNotifications([]);
+    setDailyFit(null);
+    setDailyFitHistory([]);
+    apiCache.clear();
+    recommendationCache.clearAll();
+    clearSignedUrlCache();
+
     try {
       await api.auth.register({
         username: data.username.trim(),
@@ -901,17 +1027,34 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         sessionStorage.setItem('tailorbird_onboarding_session', 'true');
       } catch {}
       const user = await api.auth.getMe();
+      if (authEpochRef.current !== regEpoch) return;
       setCurrentUserState(user);
       syncSettingsFromUser(user);
 
-      Promise.allSettled([
-        api.wardrobe.list().then(setWardrobe),
-        api.posts.listFeed().then(setPosts),
-        api.saved.listCollections().then(setCollections),
-        api.notifications.list().then(setNotifications),
-        api.social.getFollowing(user.id).then((users) => setFollowingIds(users.map((u) => u.id))),
-      ]).catch(() => {});
+      setWardrobeLoading(true);
+      const [wardrobeRes] = await Promise.all([
+        api.wardrobe
+          .list(undefined, { bypassCache: true })
+          .then((items) => ({ ok: true as const, items }))
+          .catch((err) => ({ ok: false as const, err })),
+        api.posts.listFeed().then(setPosts).catch(() => {}),
+        api.saved.listCollections().then(setCollections).catch(() => {}),
+        api.notifications.list().then(setNotifications).catch(() => {}),
+        api.social.getFollowing(user.id).then((users) => setFollowingIds(users.map((u) => u.id))).catch(() => {}),
+      ]);
+
+      if (authEpochRef.current !== regEpoch) return;
+      if (wardrobeRes.ok) {
+        setWardrobe(wardrobeRes.items);
+        setWardrobeError(null);
+      } else {
+        setWardrobeError(wardrobeRes.err?.message || 'Failed to load wardrobe.');
+      }
+      setWardrobeLoaded(true);
+      setWardrobeLoading(false);
+      setIsBootstrapping(false);
     } catch (err) {
+      setWardrobeLoading(false);
       const message = err instanceof Error ? err.message : 'Signup failed';
       setAuthError(message);
       throw err;
@@ -919,6 +1062,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const logout = async () => {
+    authEpochRef.current += 1;
+    refreshDataPromiseRef.current = null;
+    activeDailyFitPromiseRef.current = null;
+    weatherAutoFetchedRef.current = null;
+    weatherCacheRef.current = null;
     try {
       await api.auth.logout();
     } catch {
@@ -930,9 +1078,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     tokenStorage.clear();
     apiCache.clear();
     recommendationCache.clearAll();
+    clearSignedUrlCache();
     setCurrentUserState(null);
     setGoogleCalendarStatus(null);
     setWardrobe([]);
+    setWardrobeLoaded(false);
+    setWardrobeLoading(false);
+    setWardrobeError(null);
+    setWardrobeAuthError(false);
     setPosts([]);
     setCollections([]);
     setNotifications([]);
@@ -1194,21 +1347,24 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return followingIds.includes(userId);
   };
 
-  // Daily fit actions (feedback persisted in Neon; wear counts and laundry updated server-side)
+  // Daily fit actions (persists WearHistory + LearnedPreference + WearLog + laundry server-side)
   const wearDailyFit = async () => {
     if (!dailyFit) return;
     try {
-      const wearRes = await api.laundry.recordWear({
-        outfit_id: dailyFit.outfit?.id,
-        date: new Date().toISOString().split('T')[0],
-        source: 'daily_fit',
-      });
+      const wearRes = await api.recommendations.markWorn(dailyFit.id);
       if (wearRes?.laundry_notifications?.length) {
-        wearRes.laundry_notifications.forEach((note) => showToast(note, 'info'));
+        wearRes.laundry_notifications.forEach((note: string) => showToast(note, 'info'));
       }
     } catch {
       try {
-        await api.recommendations.sendFeedback(dailyFit.id, 'wear');
+        const wearRes = await api.laundry.recordWear({
+          outfit_id: dailyFit.outfit?.id,
+          date: new Date().toISOString().split('T')[0],
+          source: 'daily_fit',
+        });
+        if (wearRes?.laundry_notifications?.length) {
+          wearRes.laundry_notifications.forEach((note: string) => showToast(note, 'info'));
+        }
       } catch {
         // quiet fallback
       }
@@ -1372,6 +1528,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         googleCalendarStatus,
         refreshGoogleCalendarStatus,
         wardrobe,
+        wardrobeLoading,
+        wardrobeLoaded,
+        wardrobeError,
+        wardrobeAuthError,
         posts,
         collections,
         notifications,

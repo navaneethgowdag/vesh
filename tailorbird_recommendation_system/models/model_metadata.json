@@ -1,0 +1,7 @@
+{
+  "model_type": "ExtraTreesRegressor",
+  "target": "synthetic heuristic outfit score",
+  "feature_version": "1.0",
+  "synthetic_training_data": true,
+  "training_rows": 70000
+}

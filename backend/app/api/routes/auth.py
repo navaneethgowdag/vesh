@@ -144,18 +144,19 @@ def get_me(current_user: User = Depends(get_current_user), db: Session = Depends
 async def logout(
     response: Response,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: Optional[User] = Depends(get_current_user_optional),
 ):
     """
-    Logs out the authenticated user, clearing the session cookie and disconnecting
-    the active Google Calendar link bound to this login session.
+    Logs out the user, always clearing the session cookie even if the JWT expired,
+    and disconnecting the active Google Calendar link when a user context is present.
     """
-    try:
-        from app.services.google_calendar_service import GoogleCalendarService
-        cal_service = GoogleCalendarService(db)
-        await cal_service.disconnect(user_id=current_user.id)
-    except Exception as exc:
-        logger.warning(f"[Logout] Non-fatal Google Calendar disconnect notice for user {current_user.id}: {exc}")
+    if current_user is not None:
+        try:
+            from app.services.google_calendar_service import GoogleCalendarService
+            cal_service = GoogleCalendarService(db)
+            await cal_service.disconnect(user_id=current_user.id)
+        except Exception as exc:
+            logger.warning(f"[Logout] Non-fatal Google Calendar disconnect notice for user {current_user.id}: {exc}")
 
     _clear_session_cookie(response)
     return {"message": "Successfully logged out"}

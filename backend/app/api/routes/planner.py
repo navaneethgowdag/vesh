@@ -60,12 +60,16 @@ async def generate_weekly_plan_async(
     if not req.force_regenerate:
         existing = service.repo.get_by_week(current_user.id, start)
         if existing and getattr(existing, "days", None):
-            return {
-                "job_id": "cached",
-                "status": "completed",
-                "queue_backend": "database_cache",
-                "plan": WeeklyPlanResponse.model_validate(existing),
-            }
+            from app.repositories.suggestion_cache_repository import compute_wardrobe_fingerprint
+            current_fp = compute_wardrobe_fingerprint(db, current_user.id)
+            stored_fp = getattr(existing, "wardrobe_fingerprint", None)
+            if not stored_fp or stored_fp == current_fp:
+                return {
+                    "job_id": "cached",
+                    "status": "completed",
+                    "queue_backend": "database_cache",
+                    "plan": WeeklyPlanResponse.model_validate(existing),
+                }
 
     job_info = JobService(db).enqueue_weekly_plan_job(
         user_id=current_user.id,

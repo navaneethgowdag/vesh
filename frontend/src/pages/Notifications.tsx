@@ -29,13 +29,18 @@ export const Notifications: React.FC = () => {
   } = useApp();
   const navigate = useNavigate();
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
+    setRefreshError(null);
     try {
       apiCache.invalidate('notification');
       await api.notifications.list();
       await refreshData(false);
+    } catch (err) {
+      console.error('[Notifications] Refresh failed:', err);
+      setRefreshError('Could not refresh activity log. Please try again.');
     } finally {
       setIsRefreshing(false);
     }
@@ -105,6 +110,19 @@ export const Notifications: React.FC = () => {
               </div>
             }
           />
+
+          {/* Error banner */}
+          {refreshError && (
+            <div className="mb-4 px-4 py-2.5 rounded-[3px] border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-700 dark:text-rose-300 flex items-center justify-between">
+              <span>{refreshError}</span>
+              <button
+                onClick={handleRefresh}
+                className="font-mono text-[10px] uppercase tracking-wider underline ml-3 cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          )}
 
           {/* Empty state */}
           {!hasAnyNotifications && (

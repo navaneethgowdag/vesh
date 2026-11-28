@@ -53,11 +53,14 @@ class WardrobeGapService:
             and getattr(i, "processing_status", "completed") not in ("queued", "processing", "ready_for_review", "manual_review_required", "failed")
         ]
         item_count = len(items)
+        wardrobe_sig = "|".join(
+            sorted(f"{i.id}:{getattr(i, 'category', '')}:{getattr(i, 'color', '')}:{getattr(i, 'updated_at', '')}" for i in items)
+        )
 
-        # 2. Check cache
+        # 2. Check cache (invalidate on count OR item metadata/color/category mutation)
         if not force_refresh and user_key in self._CACHE:
-            cached_time, cached_count, cached_data = self._CACHE[user_key]
-            if cached_count == item_count and (datetime.now(timezone.utc) - cached_time) < timedelta(hours=6):
+            cached_time, cached_sig, cached_data = self._CACHE[user_key]
+            if cached_sig == wardrobe_sig and (datetime.now(timezone.utc) - cached_time) < timedelta(hours=6):
                 return cached_data
 
         # 3. Handle Empty Wardrobe
@@ -483,5 +486,5 @@ class WardrobeGapService:
             "is_balanced": len(gaps) == 0,
         }
 
-        self._CACHE[user_key] = (datetime.now(timezone.utc), item_count, result)
+        self._CACHE[user_key] = (datetime.now(timezone.utc), wardrobe_sig, result)
         return result

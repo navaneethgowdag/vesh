@@ -111,15 +111,25 @@ def get_current_admin_user(
     request: Request,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    bearer_token: Optional[str] = Depends(oauth2_scheme),
 ) -> User:
     """
     Enforces administrator role verification on protected admin endpoints.
-    Rejects ordinary users with HTTP 403 Forbidden.
+    Rejects ordinary users or non-admin token role claims with HTTP 403 Forbidden.
     """
     if not getattr(current_user, "is_admin", False):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Access forbidden: Administrator privileges required.",
         )
+    token = _extract_token(request, bearer_token)
+    if token:
+        payload = decode_access_token(token)
+        token_role = payload.get("role") if isinstance(payload, dict) else None
+        if token_role is not None and token_role != "admin":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access forbidden: Administrator session token required.",
+            )
     return current_user
 

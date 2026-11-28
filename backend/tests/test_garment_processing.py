@@ -258,8 +258,8 @@ def test_end_to_end_garment_upload_and_pipeline(client, test_user, other_user):
     other_status_res = client.get(f"/api/v1/clothing/{item_id}/processing-status", headers=other_headers)
     assert other_status_res.status_code == 403
 
-    # 4. Fetch original binary image
-    orig_img_res = client.get(f"/api/v1/clothing/{item_id}/image/original")
+    # 4. Fetch original binary image (authenticated owner)
+    orig_img_res = client.get(f"/api/v1/clothing/{item_id}/image/original", headers=headers)
     assert orig_img_res.status_code == 200
     assert orig_img_res.headers["content-type"].startswith("image/")
     assert len(orig_img_res.content) == len(img_bytes)
@@ -280,8 +280,8 @@ def test_end_to_end_garment_upload_and_pipeline(client, test_user, other_user):
     assert u_data["stage"] == "ready_for_review"
     assert u_data["is_processed_available"] is True
 
-    # 7. Fetch processed catalog binary image
-    proc_img_res = client.get(f"/api/v1/clothing/{item_id}/image/processed")
+    # 7. Fetch processed catalog binary image (authenticated owner)
+    proc_img_res = client.get(f"/api/v1/clothing/{item_id}/image/processed", headers=headers)
     assert proc_img_res.status_code == 200
     assert proc_img_res.headers["content-type"] == "image/webp"
     assert len(proc_img_res.content) > 0

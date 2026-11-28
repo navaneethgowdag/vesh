@@ -15,7 +15,6 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import get_current_admin_user
 from app.models.user import User
-from app.services.recommendation_ml_service import recommendation_ml_service
 from app.services.recommendation_training_service import recommendation_training_service
 from app.services.model_version_service import model_version_service
 from app.ai.fashion_model import fashion_model_service

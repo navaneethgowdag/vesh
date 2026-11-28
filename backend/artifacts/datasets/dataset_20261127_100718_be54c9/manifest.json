@@ -1,0 +1,73 @@
+{
+  "dataset_id": "dataset_20261127_100718_be54c9",
+  "created_at": "2026-11-27T10:07:20.261257+00:00",
+  "user_id": "30a11892-4545-4254-b6ff-9ea2cbbd427f",
+  "random_seed": 42,
+  "counts": {
+    "total": 2,
+    "train": 1,
+    "val": 1,
+    "test": 0
+  },
+  "train": [
+    {
+      "clothing_id": "884a2438-1e7d-409d-aa2b-f1e0b5328e4b",
+      "image_hash": "32d6a8bf93c635e63645069ed8df430b613f9592cfb13aa6ba02387216da6c18",
+      "model_version": "1.0.0",
+      "confirmed_labels": {
+        "article_type": "Shirts",
+        "master_category": null,
+        "sub_category": null,
+        "gender": null,
+        "base_colour": "Blue",
+        "season": null,
+        "usage": null,
+        "pattern": null,
+        "age_group": null
+      },
+      "label_indices": {
+        "article_type": 104,
+        "master_category": null,
+        "sub_category": null,
+        "gender": null,
+        "base_colour": 2,
+        "season": null,
+        "usage": null,
+        "pattern": null,
+        "age_group": null
+      },
+      "reviewed_at": "2026-11-27T10:07:11.588788+00:00"
+    }
+  ],
+  "val": [
+    {
+      "clothing_id": "2fde7e64-173d-4d82-97a4-5f787332ed9e",
+      "image_hash": "8a2a4029021b21eb57ee11698ffbd486b006d869062d836640251eca1bf3c706",
+      "model_version": "1.0.0",
+      "confirmed_labels": {
+        "article_type": "Shirts",
+        "master_category": null,
+        "sub_category": null,
+        "gender": null,
+        "base_colour": "Blue",
+        "season": null,
+        "usage": null,
+        "pattern": null,
+        "age_group": null
+      },
+      "label_indices": {
+        "article_type": 104,
+        "master_category": null,
+        "sub_category": null,
+        "gender": null,
+        "base_colour": 2,
+        "season": null,
+        "usage": null,
+        "pattern": null,
+        "age_group": null
+      },
+      "reviewed_at": "2026-11-27T10:07:10.671435+00:00"
+    }
+  ],
+  "test": []
+}

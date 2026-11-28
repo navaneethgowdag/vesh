@@ -1,9 +1,9 @@
 """
 Daily Suggestions Enrichment Service.
 Separates responsibilities for:
-1. Complementary wardrobe items & styling suggestions (using `tailorbird_complement_ranker.joblib`)
+1. Complementary wardrobe items & styling suggestions (deterministic compatibility & harmony)
 2. Weather-aware optional essentials (using real weather data & wardrobe existence checks)
-3. Contextual wardrobe gaps & real external product discovery (using `tailorbird_product_ranker.joblib`)
+3. Contextual wardrobe gaps & real external product discovery
 
 Strictly enforces:
 - Accessories/perfumes are optional enhancements, NEVER mandatory outfit parts.
@@ -15,18 +15,37 @@ Strictly enforces:
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from uuid import UUID
 
 from sqlalchemy.orm import Session
 
 from app.models.clothing import Clothing
 from app.services.color_coordination_service import ColorCoordinationService
-from app.services.recommendation_ml_service import recommendation_ml_service
+from app.services.extratrees_ranker_service import extratrees_ranker_service
+from app.services.rotation_policy_service import classify_rotation_role
 from app.services.shopping.shopping_service import ShoppingRecommendationService
 from app.services.wardrobe_gap_service import WardrobeGapService
 
 logger = logging.getLogger("tailorbird.daily_suggestions")
+
+
+def _classify_item_type_and_role(item: Clothing) -> Tuple[str, str]:
+    atype = extratrees_ranker_service._map_article_type(item)
+    role = classify_rotation_role(item)
+    combined = f"{getattr(item, 'name', '') or ''} {getattr(item, 'category', '') or ''} {getattr(item, 'subcategory', '') or ''}".lower()
+    if any(k in combined for k in ("perfume", "fragrance", "cologne", "mist")):
+        return "Perfume and Body Mist", "personal_care"
+    if role == "accessory":
+        return atype, "accessory_complement"
+    return atype, role
+
+
+def _normalize_occasion_key(occasion: Optional[str]) -> str:
+    raw = (occasion or "everyday").strip().lower().replace(" ", "_").replace("-", "_")
+    if raw in ("casual_daily", "daily", "casual"):
+        return "everyday"
+    return raw
 
 # Complement taxonomy pools keyed by normalized occasion style
 CANONICAL_COMPLEMENT_TYPES = [
@@ -59,7 +78,7 @@ class DailySuggestionsService:
 
     @staticmethod
     def _item_matches_article_type(item: Clothing, target_article_type: str) -> bool:
-        mapped_type, _ = recommendation_ml_service.map_item_to_article_type(item)
+        mapped_type, _ = _classify_item_type_and_role(item)
         if mapped_type.lower() == target_article_type.lower():
             return True
         combined = f"{item.name or ''} {item.category or ''} {item.subcategory or ''}".lower()
@@ -81,14 +100,14 @@ class DailySuggestionsService:
         weather: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """
-        Use `tailorbird_complement_ranker.joblib` (with deterministic compatibility fallback)
-        to rank complementary accessories & contextual styling additions for the outfit.
+        Rank complementary accessories & contextual styling additions for the outfit
+        using deterministic color harmony, occasion suitability, and user affinity.
         Distinguishes between owned wardrobe accessories and missing accessory alerts.
         """
         if not outfit_items:
             return {"items": [], "ml_active": False, "scoring_method": "none"}
 
-        norm_occ = recommendation_ml_service.normalize_occasion(target_occasion)
+        norm_occ = _normalize_occasion_key(target_occasion)
         outfit_ids = {it.id for it in outfit_items if getattr(it, "id", None)}
         outfit_colors = [(getattr(it, "color", None) or "neutral").lower() for it in outfit_items]
         recommended_accent = self._best_complement_color(outfit_items, target_occasion)
@@ -99,7 +118,7 @@ class DailySuggestionsService:
         for item in user_wardrobe:
             if item.id in outfit_ids:
                 continue
-            _, role = recommendation_ml_service.map_item_to_article_type(item)
+            _, role = _classify_item_type_and_role(item)
             cat_l = (item.category or "").lower()
             if role in ("accessory_complement", "personal_care") or "accessor" in cat_l or "bag" in cat_l or "watch" in cat_l or "belt" in cat_l:
                 owned_accessories.append(item)
@@ -109,7 +128,7 @@ class DailySuggestionsService:
 
         # First evaluate owned accessory items directly
         for acc in owned_accessories:
-            atype, role = recommendation_ml_service.map_item_to_article_type(acc)
+            atype, role = _classify_item_type_and_role(acc)
             if atype in seen_types:
                 continue
             seen_types.add(atype)
@@ -187,35 +206,12 @@ class DailySuggestionsService:
         if not candidates:
             return {"items": [], "ml_active": False, "scoring_method": "none"}
 
-        # 2. Score candidates using Complement Ranker ML or deterministic fallback
-        comp_slot = recommendation_ml_service.rankers["complement"]
-        ml_scores: Optional[List[float]] = None
-        if comp_slot.is_loaded:
-            feature_rows = [
-                recommendation_ml_service.construct_complement_features(
-                    outfit_items=outfit_items,
-                    candidate_article_type=c["article_type"],
-                    candidate_role=c["role"],
-                    candidate_colour=c["color"],
-                    candidate_style=c["style"],
-                    user=user,
-                    user_pref=user_pref,
-                    target_occasion=target_occasion,
-                    colour_compat=c["colour_compat"],
-                    style_compat=c["style_compat"],
-                    occasion_compat=c["occasion_compat"],
-                    formality_compat=c["formality_compat"],
-                    user_affinity=c["user_affinity"],
-                )
-                for c in candidates
-            ]
-            ml_scores = recommendation_ml_service.predict_complement_scores(feature_rows)
-
+        # 2. Score candidates deterministically by harmony, occasion, formality & ownership
         scored_complements: List[Dict[str, Any]] = []
-        ml_used = ml_scores is not None
+        ml_used = False
 
         for idx, c in enumerate(candidates):
-            det_score = round(
+            final_score = round(
                 0.30 * c["colour_compat"]
                 + 0.25 * c["occasion_compat"]
                 + 0.20 * c["formality_compat"]
@@ -224,11 +220,6 @@ class DailySuggestionsService:
                 + (0.08 if c["is_owned"] else 0.0),
                 4,
             )
-            if ml_scores is not None and idx < len(ml_scores):
-                # Blend ML complement score with ownership priority
-                final_score = round(0.65 * ml_scores[idx] + 0.35 * det_score + (0.06 if c["is_owned"] else 0.0), 4)
-            else:
-                final_score = det_score
 
             atype = c["article_type"]
             if c["is_owned"] and c["wardrobe_item"] is not None:
@@ -314,7 +305,7 @@ class DailySuggestionsService:
             for item in user_wardrobe:
                 if item.id in outfit_ids:
                     continue
-                atype, _ = recommendation_ml_service.map_item_to_article_type(item)
+                atype, _ = _classify_item_type_and_role(item)
                 if atype in article_types:
                     return item
                 txt = f"{item.name or ''} {item.category or ''} {item.subcategory or ''}".lower()
@@ -410,7 +401,7 @@ class DailySuggestionsService:
         is_windy = wind_speed >= 20.0
         if is_cold or is_windy:
             has_outerwear_in_outfit = any(
-                recommendation_ml_service.map_item_to_article_type(i)[0] in ("Jackets", "Blazers", "Sweaters", "Sweatshirts", "Rain Jacket")
+                _classify_item_type_and_role(i)[0] in ("Jackets", "Blazers", "Sweaters", "Sweatshirts", "Rain Jacket")
                 for i in (outfit_items or [])
             )
             if not has_outerwear_in_outfit:
@@ -449,7 +440,7 @@ class DailySuggestionsService:
     ) -> Dict[str, Any]:
         """
         Gathers concise wardrobe-gap alerts and live external product recommendations
-        (ranked with `tailorbird_product_ranker.joblib` ONLY when external provider is configured).
+        3. Contextual wardrobe gaps & real external product discovery (deterministic ranking).
         """
         gaps_out: List[Dict[str, Any]] = []
         if gap_warning:

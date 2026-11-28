@@ -65,6 +65,12 @@ const ADMIN_TOKEN_KEY = 'tailorbird_admin_token';
 
 let memoryToken: string | null = null;
 let memoryAdminToken: string | null = null;
+let sessionEpoch = 0;
+
+function bumpSessionEpoch(): number {
+  sessionEpoch += 1;
+  return sessionEpoch;
+}
 
 try {
   if (typeof window !== 'undefined' && window.localStorage) {
@@ -119,6 +125,8 @@ export const tokenStorage = {
   },
   set: (token: string | null) => {
     memoryToken = token;
+    bumpSessionEpoch();
+    apiCache.clear();
     if (typeof window !== 'undefined' && window.localStorage) {
       try {
         if (token) {
@@ -133,6 +141,7 @@ export const tokenStorage = {
   },
   clear: () => {
     memoryToken = null;
+    bumpSessionEpoch();
     apiCache.clear();
     if (typeof window !== 'undefined' && window.localStorage) {
       try {
@@ -163,6 +172,7 @@ interface CacheEntry {
   data: any;
   expiresAt: number;
   token: string | null;
+  epoch: number;
 }
 
 const inFlightRequests = new Map<string, Promise<any>>();
@@ -196,19 +206,20 @@ export const apiCache = {
       responseCache.delete(key);
       return null;
     }
-    // Strict isolation: Never share cached user data across different sessions
-    if (entry.token !== token) {
+    // Strict isolation: Never share cached user data across different tokens or session epochs
+    if (entry.token !== token || entry.epoch !== sessionEpoch) {
       responseCache.delete(key);
       return null;
     }
     return entry.data as T;
   },
-  set: (key: string, data: any, ttlMs: number, token: string | null) => {
-    if (ttlMs <= 0) return;
+  set: (key: string, data: any, ttlMs: number, token: string | null, entryEpoch: number = sessionEpoch) => {
+    if (ttlMs <= 0 || entryEpoch !== sessionEpoch) return;
     responseCache.set(key, {
       data,
       expiresAt: Date.now() + ttlMs,
       token,
+      epoch: entryEpoch,
     });
   },
   invalidate: (pattern?: string | RegExp) => {
@@ -230,8 +241,45 @@ export const apiCache = {
   },
 };
 
+function invalidateMutationCaches(endpoint: string) {
+  if (endpoint.startsWith('/clothing') || endpoint.startsWith('/wardrobe')) {
+    apiCache.invalidate('clothing');
+    apiCache.invalidate('wardrobe');
+    apiCache.invalidate('gap-analysis');
+    apiCache.invalidate('planner');
+    apiCache.invalidate('recommendations');
+  } else if (endpoint.startsWith('/laundry')) {
+    apiCache.invalidate('recommendations');
+    apiCache.invalidate('planner');
+    apiCache.invalidate('wardrobe');
+  } else if (endpoint.startsWith('/recommendations')) {
+    apiCache.invalidate('recommendations');
+    if (endpoint.includes('/wear') || endpoint.includes('/accept') || endpoint.includes('/schedule')) {
+      apiCache.invalidate('planner');
+    }
+  } else if (endpoint.startsWith('/calendar')) {
+    apiCache.invalidate('calendar');
+    apiCache.invalidate('planner');
+  } else if (endpoint.startsWith('/planner')) {
+    apiCache.invalidate('planner');
+  } else if (endpoint.startsWith('/posts')) {
+    apiCache.invalidate('posts');
+    apiCache.invalidate('feed');
+  } else if (endpoint.startsWith('/moments')) {
+    apiCache.invalidate('moments');
+    apiCache.invalidate('feed');
+  } else if (endpoint.startsWith('/messages')) {
+    apiCache.invalidate('messages');
+  } else if (endpoint.startsWith('/notifications')) {
+    apiCache.invalidate('notifications');
+  } else if (endpoint.startsWith('/saved')) {
+    apiCache.invalidate('saved');
+  }
+}
+
 async function request<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const method = (options.method || 'GET').toUpperCase();
+  const reqEpoch = sessionEpoch;
   const token = endpoint.startsWith('/admin')
     ? (adminTokenStorage.get() || tokenStorage.get())
     : tokenStorage.get();
@@ -259,49 +307,12 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     }
   }
 
-  // 2. In-Flight Request Deduplication for GET
-  const dedupeKey = `${method}:${endpoint}:${token || 'anon'}`;
+  // 2. In-Flight Request Deduplication for GET (scoped by session epoch + token)
+  const dedupeKey = `${method}:${endpoint}:e${reqEpoch}:${token || 'cookie'}`;
   if (isGet && options.deduplicate !== false) {
     const existing = inFlightRequests.get(dedupeKey);
     if (existing) {
       return existing as Promise<T>;
-    }
-  }
-
-  // 3. Automatic Targeted Mutation Cache Invalidation
-  if (!isGet) {
-    if (endpoint.startsWith('/clothing') || endpoint.startsWith('/wardrobe')) {
-      apiCache.invalidate('clothing');
-      apiCache.invalidate('wardrobe');
-      apiCache.invalidate('gap-analysis');
-      apiCache.invalidate('planner');
-      apiCache.invalidate('recommendations');
-    } else if (endpoint.startsWith('/laundry')) {
-      apiCache.invalidate('recommendations');
-      apiCache.invalidate('planner');
-      apiCache.invalidate('wardrobe');
-    } else if (endpoint.startsWith('/recommendations')) {
-      apiCache.invalidate('recommendations');
-      if (endpoint.includes('/wear') || endpoint.includes('/accept') || endpoint.includes('/schedule')) {
-        apiCache.invalidate('planner');
-      }
-    } else if (endpoint.startsWith('/calendar')) {
-      apiCache.invalidate('calendar');
-      apiCache.invalidate('planner');
-    } else if (endpoint.startsWith('/planner')) {
-      apiCache.invalidate('planner');
-    } else if (endpoint.startsWith('/posts')) {
-      apiCache.invalidate('posts');
-      apiCache.invalidate('feed');
-    } else if (endpoint.startsWith('/moments')) {
-      apiCache.invalidate('moments');
-      apiCache.invalidate('feed');
-    } else if (endpoint.startsWith('/messages')) {
-      apiCache.invalidate('messages');
-    } else if (endpoint.startsWith('/notifications')) {
-      apiCache.invalidate('notifications');
-    } else if (endpoint.startsWith('/saved')) {
-      apiCache.invalidate('saved');
     }
   }
 
@@ -347,7 +358,10 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
         response.status === 401 &&
         endpoint !== '/auth/login' &&
         endpoint !== '/auth/register' &&
-        !endpoint.startsWith('/calendar/google')
+        endpoint !== '/auth/logout' &&
+        !endpoint.startsWith('/calendar/google') &&
+        reqEpoch === sessionEpoch &&
+        tokenStorage.get() === token
       ) {
         tokenStorage.clear();
         apiCache.clear();
@@ -365,15 +379,19 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
       throw new ApiError(response.status, String(errorDetail));
     }
 
+    if (!isGet) {
+      invalidateMutationCaches(endpoint);
+    }
+
     if (response.status === 204) {
       return {} as T;
     }
 
     const data = await response.json();
 
-    // Cache successful GET payload if TTL configured
-    if (isGet && effectiveTTL && effectiveTTL > 0) {
-      apiCache.set(cacheKey, data, effectiveTTL, token);
+    // Cache successful GET payload only if session epoch has not rotated
+    if (isGet && effectiveTTL && effectiveTTL > 0 && reqEpoch === sessionEpoch) {
+      apiCache.set(cacheKey, data, effectiveTTL, token, reqEpoch);
     }
 
     return data;
@@ -624,6 +642,10 @@ function mapApiRecommendation(rec: any): Recommendation {
     wornStatus: rec.worn_status || 'suggested',
     recommendedAt: rec.created_at || new Date().toISOString(),
     status,
+    isReused: Boolean(rec.is_reused || status === 'reused' || status === 'limited' || status === 'no_fresh_combinations'),
+    reusedReason: rec.reused_reason || null,
+    freshAlternativesAvailable: rec.fresh_alternatives_available !== undefined ? Boolean(rec.fresh_alternatives_available) : (status === 'active'),
+    historyWindowDays: rec.history_window_days ?? 7,
     emptyReason,
     empty_reason: emptyReason,
     canWear,
@@ -774,8 +796,8 @@ export const api = {
       reservedStatus?: string;
     }, options?: { bypassCache?: boolean }): Promise<ClothingItem[]> {
       let endpoint = '/wardrobe';
+      const p = new URLSearchParams();
       if (filters) {
-        const p = new URLSearchParams();
         if (filters.category) p.append('category', filters.category);
         if (filters.style) p.append('style', filters.style);
         if (filters.color) p.append('color', filters.color);
@@ -789,9 +811,10 @@ export const api = {
         if (filters.wearTier) p.append('wear_tier', filters.wearTier);
         if (filters.isLuxury !== undefined) p.append('is_luxury', String(filters.isLuxury));
         if (filters.reservedStatus) p.append('reserved_status', filters.reservedStatus);
-        const qs = p.toString();
-        if (qs) endpoint += '?' + qs;
       }
+      p.append('limit', '500');
+      const qs = p.toString();
+      if (qs) endpoint += '?' + qs;
       const items = await request<any[]>(endpoint, {
         cacheTTL: options?.bypassCache ? 0 : 30000,
         bypassCache: options?.bypassCache,
@@ -804,16 +827,28 @@ export const api = {
           (item.is_processed_available && item.processing_status !== 'rejected_original_kept')
             ? `/api/v1/clothing/${item.id}/image/processed`
             : (item.image_url || `/api/v1/clothing/${item.id}/image/original`);
+        const cleanAttr = (v: any): string | undefined => {
+          if (v === null || v === undefined) return undefined;
+          const s = String(v).trim();
+          return ['nan', 'none', 'null', ''].includes(s.toLowerCase()) ? undefined : s;
+        };
         return {
         id: String(item.id),
         name: item.name,
-        category: item.category,
-        color: item.color,
-        secondaryColor: item.secondary_color,
-        pattern: item.pattern,
-        style: item.occasion || 'Casual',
-        season: item.season || 'All-Season',
-        brand: item.brand,
+        category: cleanAttr(item.category) || item.category,
+        color: (cleanAttr(item.color) || 'Unknown') as any,
+        secondaryColor: cleanAttr(item.secondary_color),
+        pattern: cleanAttr(item.pattern),
+        style: (cleanAttr(item.occasion) || 'Casual') as any,
+        season: cleanAttr(item.season) || (Array.isArray(item.seasons) && item.seasons[0]) || 'Unknown',
+        seasons: Array.isArray(item.seasons) ? item.seasons : undefined,
+        usages: Array.isArray(item.usages) ? item.usages : undefined,
+        articleType: cleanAttr(item.article_type),
+        masterCategory: cleanAttr(item.master_category),
+        attributeConfidence: item.attribute_confidence || undefined,
+        attributeProvenance: item.attribute_provenance || undefined,
+        attributeConfirmationStatus: item.attribute_confirmation_status || undefined,
+        brand: cleanAttr(item.brand),
         image: resolveImageUrl(preferredRaw, item.media_asset_id, item.signed_image_url),
         mediaAssetId: item.media_asset_id ? String(item.media_asset_id) : undefined,
         signedImageUrl: item.signed_image_url || undefined,
@@ -983,6 +1018,10 @@ export const api = {
             body: formData,
           });
           if (!res.ok) {
+            if (res.status === 401 && tokenStorage.get() === (token || null)) {
+              tokenStorage.clear();
+              apiCache.clear();
+            }
             let detail = `${res.status} ${res.statusText}`;
             try {
               const errJson = await res.json();
@@ -1097,6 +1136,10 @@ export const api = {
       });
 
       if (!res.ok) {
+        if (res.status === 401 && tokenStorage.get() === (token || null)) {
+          tokenStorage.clear();
+          apiCache.clear();
+        }
         let msg = `${res.status} ${res.statusText}`;
         try {
           const err = await res.json();
@@ -1105,6 +1148,7 @@ export const api = {
         throw new ApiError(res.status, msg);
       }
 
+      invalidateMutationCaches('/clothing/upload');
       const data = await res.json();
       if (data.media_asset_id && data.signed_image_url) {
         registerSignedUrl(data.media_asset_id, data.signed_image_url, data.signed_url_expires_at);
@@ -1166,6 +1210,10 @@ export const api = {
       });
 
       if (!res.ok) {
+        if (res.status === 401 && tokenStorage.get() === (token || null)) {
+          tokenStorage.clear();
+          apiCache.clear();
+        }
         let msg = `${res.status} ${res.statusText}`;
         try {
           const err = await res.json();
@@ -1174,6 +1222,7 @@ export const api = {
         throw new ApiError(res.status, msg);
       }
 
+      invalidateMutationCaches('/clothing/batch-upload');
       const data = await res.json();
       return {
         batchId: String(data.batch_id),
@@ -1355,16 +1404,28 @@ export const api = {
           (item.is_processed_available && item.processing_status !== 'rejected_original_kept')
             ? `/api/v1/clothing/${item.id}/image/processed`
             : (item.image_url || `/api/v1/clothing/${item.id}/image/original`);
+        const cleanAttr = (v: any): string | undefined => {
+          if (v === null || v === undefined) return undefined;
+          const s = String(v).trim();
+          return ['nan', 'none', 'null', ''].includes(s.toLowerCase()) ? undefined : s;
+        };
         return {
         id: String(item.id),
         name: item.name,
-        category: item.category,
-        color: item.color,
-        secondaryColor: item.secondary_color,
-        pattern: item.pattern,
-        style: item.occasion || 'Casual',
-        season: item.season || 'All-Season',
-        brand: item.brand,
+        category: cleanAttr(item.category) || item.category,
+        color: (cleanAttr(item.color) || 'Unknown') as any,
+        secondaryColor: cleanAttr(item.secondary_color),
+        pattern: cleanAttr(item.pattern),
+        style: (cleanAttr(item.occasion) || 'Casual') as any,
+        season: cleanAttr(item.season) || (Array.isArray(item.seasons) && item.seasons[0]) || 'Unknown',
+        seasons: Array.isArray(item.seasons) ? item.seasons : undefined,
+        usages: Array.isArray(item.usages) ? item.usages : undefined,
+        articleType: cleanAttr(item.article_type),
+        masterCategory: cleanAttr(item.master_category),
+        attributeConfidence: item.attribute_confidence || undefined,
+        attributeProvenance: item.attribute_provenance || undefined,
+        attributeConfirmationStatus: item.attribute_confirmation_status || undefined,
+        brand: cleanAttr(item.brand),
         image: resolveImageUrl(preferredRaw, item.media_asset_id, item.signed_image_url),
         mediaAssetId: item.media_asset_id ? String(item.media_asset_id) : undefined,
         signedImageUrl: item.signed_image_url || undefined,
@@ -2298,8 +2359,15 @@ export const api = {
           bypassCache: true,
           deduplicate: false,
         });
-        if (jobState?.status === 'completed' && jobState?.recommendation) {
-          return [mapApiRecommendation(jobState.recommendation)];
+        if (jobState?.status === 'completed') {
+          if (jobState?.recommendation) {
+            return [mapApiRecommendation(jobState.recommendation)];
+          }
+          const fallbackActive = await this.getActive(params.occasion, params.targetDate, params.calendarEventId);
+          if (fallbackActive) {
+            return [fallbackActive];
+          }
+          throw new Error('Completed recommendation could not be retrieved. Please retry.');
         }
         if (jobState?.status === 'failed') {
           throw new Error(jobState?.error_message || 'Recommendation worker job failed.');

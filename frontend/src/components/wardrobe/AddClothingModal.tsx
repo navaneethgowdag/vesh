@@ -71,11 +71,9 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
   const [baseColour, setBaseColour] = useState('Black');
   const [pattern, setPattern] = useState('Solid');
 
-  // 3. Catalog context
-  const [gender, setGender] = useState('Unisex');
-  const [season, setSeason] = useState('Summer');
-  const [usage, setUsage] = useState('Casual');
-  const [ageGroup, setAgeGroup] = useState('Adults-Unisex');
+  // 3. Catalog context (multi-value canonical season & usage)
+  const [seasons, setSeasons] = useState<string[]>([]);
+  const [usages, setUsages] = useState<string[]>([]);
 
   // Raw AI Prediction and Confidence Map
   const [rawPrediction, setRawPrediction] = useState<ClothingPrediction | null>(null);
@@ -116,13 +114,11 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
       setBrand('');
       setArticleType('Shirts');
       setMasterCategory('Apparel');
-      setSubCategory('Topwear');
+      setSubCategory('Shirts');
       setBaseColour('Black');
       setPattern('Solid');
-      setGender('Unisex');
-      setSeason('Summer');
-      setUsage('Casual');
-      setAgeGroup('Adults-Unisex');
+      setSeasons([]);
+      setUsages([]);
       setRawPrediction(null);
       setEditedFields(new Set());
     }
@@ -152,36 +148,54 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
   const populateAttributesFromPrediction = (pred: any, resolvedName?: string) => {
     setRawPrediction(pred);
     const attrs = pred.predicted_attributes || {};
-    const scores = pred.prediction_scores || {};
+    const norm = pred.normalized_attributes || {};
+    const cleanVal = (v: any): string | undefined => {
+      if (v === null || v === undefined) return undefined;
+      const s = String(v).trim();
+      return ['nan', 'none', 'null', ''].includes(s.toLowerCase()) ? undefined : s;
+    };
 
     // 1. Garment identification
-    if (attrs.article_type) setArticleType(attrs.article_type);
-    else if (pred.predicted_category) setArticleType(pred.predicted_category);
+    const art = cleanVal(norm.article_type) || cleanVal(attrs.article_type) || cleanVal(pred.predicted_category);
+    if (art) setArticleType(art);
 
-    if (attrs.master_category) setMasterCategory(attrs.master_category);
-    else if (pred.category_group) setMasterCategory(pred.category_group);
+    const mast = cleanVal(norm.master_category) || cleanVal(attrs.master_category) || cleanVal(pred.category_group);
+    if (mast) setMasterCategory(mast);
 
-    if (attrs.sub_category) setSubCategory(attrs.sub_category);
+    const sub = cleanVal(norm.subcategory) || cleanVal(attrs.subcategory) || cleanVal(attrs.sub_category);
+    if (sub) setSubCategory(sub);
 
     // 2. Appearance
-    if (attrs.base_colour) setBaseColour(attrs.base_colour);
-    else if (attrs.primary_color) setBaseColour(attrs.primary_color);
-    else if (attrs.color) setBaseColour(attrs.color);
+    const col = cleanVal(norm.color) || cleanVal(attrs.base_colour) || cleanVal(attrs.primary_color) || cleanVal(attrs.color);
+    if (col) setBaseColour(col);
 
-    if (attrs.pattern) setPattern(attrs.pattern);
+    const pat = cleanVal(norm.pattern) || cleanVal(attrs.pattern);
+    if (pat) setPattern(pat);
 
-    // 3. Catalog context
-    if (attrs.gender) setGender(attrs.gender);
-    if (attrs.season) setSeason(attrs.season);
-    if (attrs.usage) setUsage(attrs.usage);
-    else if (attrs.occasion) setUsage(attrs.occasion);
-    if (attrs.age_group) setAgeGroup(attrs.age_group);
+    // 3. Multi-value season & usage (preserve empty [] when unknown — never fabricate)
+    if (Array.isArray(norm.season)) {
+      setSeasons(norm.season);
+    } else if (Array.isArray(attrs.seasons)) {
+      setSeasons(attrs.seasons);
+    } else {
+      const s = cleanVal(attrs.season);
+      setSeasons(s ? [s] : []);
+    }
+
+    if (Array.isArray(norm.usage)) {
+      setUsages(norm.usage);
+    } else if (Array.isArray(attrs.usages)) {
+      setUsages(attrs.usages);
+    } else {
+      const u = cleanVal(attrs.usage) || cleanVal(attrs.occasion);
+      setUsages(u && u !== 'Unclassified' ? [u] : []);
+    }
 
     // Default item name if empty
     if (!name.trim()) {
-      const art = attrs.article_type || pred.predicted_category || 'Garment';
-      const col = attrs.base_colour || attrs.primary_color || '';
-      setName(resolvedName || `${col} ${art}`.trim());
+      const artName = art || 'Garment';
+      const colName = col || '';
+      setName(resolvedName || `${colName} ${artName}`.trim());
     }
   };
 
@@ -258,16 +272,17 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
           article_type: articleType,
           master_category: masterCategory,
           sub_category: subCategory,
+          subcategory: subCategory,
           base_colour: baseColour,
+          color: baseColour,
           pattern: pattern,
-          gender: gender,
-          season: season,
-          usage: usage,
-          age_group: ageGroup,
+          seasons: seasons,
+          usages: usages,
+          season: seasons.length > 0 ? seasons.join(', ') : null,
+          usage: usages.length > 0 ? usages[0] : null,
           brand: brand.trim() || null,
-          // Sync primary color and occasion for backwards compatibility
           primary_color: baseColour,
-          occasion: usage,
+          occasion: usages.length > 0 ? usages[0] : 'Unclassified',
         };
 
         await api.clothing.finalize(activeItemId, verifiedAttributes);
@@ -720,72 +735,82 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {/* Gender (5 classes) */}
-                  <SearchableCombobox
-                    label="Gender"
-                    value={gender}
-                    options={classOptions.gender || []}
-                    onChange={(val) => {
-                      setGender(val);
-                      markEdited('gender');
-                    }}
-                    confidence={getFieldMeta('gender').confidence}
-                    reviewRequired={getFieldMeta('gender').reviewRequired}
-                    isEdited={editedFields.has('gender')}
-                    alternatives={getFieldMeta('gender').alternatives}
-                    placeholder="Select gender..."
-                  />
+                <div className="space-y-4">
+                  {/* Multi-select Season */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-medium text-[#29202B] dark:text-[#F3EEE8]">
+                        Suitable Seasons
+                      </label>
+                      {seasons.length === 0 && (
+                        <span className="text-[10px] font-mono text-amber-700 dark:text-amber-300">
+                          Unknown — please confirm
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(classOptions.season || ['All Seasons', 'Summer', 'Winter', 'Spring', 'Autumn']).map((opt) => {
+                        const selected = seasons.includes(opt);
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => {
+                              markEdited('seasons');
+                              setSeasons((prev) =>
+                                prev.includes(opt) ? prev.filter((x) => x !== opt) : [...prev, opt]
+                              );
+                            }}
+                            className={`px-2.5 py-1 text-xs rounded-[2px] border transition-colors ${
+                              selected
+                                ? 'bg-[#29202B] text-[#F3EEE8] border-[#29202B] dark:bg-[#F3EEE8] dark:text-[#29202B] dark:border-[#F3EEE8] font-medium'
+                                : 'bg-white dark:bg-[#19131C] text-[#5C535E] dark:text-[#C5BAC2] border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49]'
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-                  {/* Age Group (6 classes) */}
-                  <SearchableCombobox
-                    label="Age Group"
-                    value={ageGroup}
-                    options={classOptions.age_group || []}
-                    onChange={(val) => {
-                      setAgeGroup(val);
-                      markEdited('age_group');
-                    }}
-                    confidence={getFieldMeta('age_group').confidence}
-                    reviewRequired={getFieldMeta('age_group').reviewRequired}
-                    isEdited={editedFields.has('age_group')}
-                    alternatives={getFieldMeta('age_group').alternatives}
-                    placeholder="Select age group..."
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {/* Season (4 classes) */}
-                  <SearchableCombobox
-                    label="Season"
-                    value={season}
-                    options={classOptions.season || []}
-                    onChange={(val) => {
-                      setSeason(val);
-                      markEdited('season');
-                    }}
-                    confidence={getFieldMeta('season').confidence}
-                    reviewRequired={getFieldMeta('season').reviewRequired}
-                    isEdited={editedFields.has('season')}
-                    alternatives={getFieldMeta('season').alternatives}
-                    placeholder="Select season..."
-                  />
-
-                  {/* Usage (8 classes) */}
-                  <SearchableCombobox
-                    label="Usage"
-                    value={usage}
-                    options={classOptions.usage || []}
-                    onChange={(val) => {
-                      setUsage(val);
-                      markEdited('usage');
-                    }}
-                    confidence={getFieldMeta('usage').confidence}
-                    reviewRequired={getFieldMeta('usage').reviewRequired}
-                    isEdited={editedFields.has('usage')}
-                    alternatives={getFieldMeta('usage').alternatives}
-                    placeholder="Select usage..."
-                  />
+                  {/* Multi-select Usage */}
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-medium text-[#29202B] dark:text-[#F3EEE8]">
+                        Usage Suitability
+                      </label>
+                      {usages.length === 0 && (
+                        <span className="text-[10px] font-mono text-amber-700 dark:text-amber-300">
+                          Unknown — select one or more
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(classOptions.usage || ['Casual', 'Smart Casual', 'Formal', 'Party', 'Sports', 'Ethnic']).map((opt) => {
+                        const selected = usages.includes(opt);
+                        return (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() => {
+                              markEdited('usages');
+                              setUsages((prev) =>
+                                prev.includes(opt) ? prev.filter((x) => x !== opt) : [...prev, opt]
+                              );
+                            }}
+                            className={`px-2.5 py-1 text-xs rounded-[2px] border transition-colors ${
+                              selected
+                                ? 'bg-[#743C49] text-[#F3EEE8] border-[#743C49] dark:bg-[#D5A6A0] dark:text-[#29202B] dark:border-[#D5A6A0] font-medium'
+                                : 'bg-white dark:bg-[#19131C] text-[#5C535E] dark:text-[#C5BAC2] border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49]'
+                            }`}
+                          >
+                            {opt}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               </div>
 

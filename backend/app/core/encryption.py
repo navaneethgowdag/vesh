@@ -14,7 +14,9 @@ def _get_fernet() -> Fernet:
     Derives a 32-byte URL-safe base64 key from the application secret
     to instantiate a Fernet symmetric encryption cipher.
     """
-    raw_key = getattr(settings, "CALENDAR_ENCRYPTION_KEY", None) or settings.JWT_SECRET_KEY
+    raw_key = (getattr(settings, "CALENDAR_ENCRYPTION_KEY", None) or settings.JWT_SECRET_KEY or "").strip()
+    if not raw_key:
+        raise ValueError("CALENDAR_ENCRYPTION_KEY or JWT_SECRET_KEY must be configured for token encryption.")
     digest = hashlib.sha256(raw_key.encode("utf-8")).digest()
     b64_key = base64.urlsafe_b64encode(digest)
     return Fernet(b64_key)

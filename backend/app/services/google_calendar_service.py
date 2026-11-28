@@ -21,7 +21,7 @@ from app.models.learned_preference import LearnedPreference
 from app.repositories.calendar_repository import CalendarRepository
 from app.services.event_context_service import EventContextService
 
-from app.services.google_oauth_service import resolve_oauth_redirect_uri
+from app.services.google_oauth_service import resolve_oauth_redirect_uri, is_allowed_frontend_origin
 
 logger = logging.getLogger(__name__)
 
@@ -34,22 +34,7 @@ CALENDAR_OAUTH_SCOPES = f"{CALENDAR_READONLY_SCOPE} openid email"
 
 
 def _is_allowed_frontend_origin(origin: Optional[str]) -> bool:
-    if not origin or not isinstance(origin, str):
-        return False
-    clean = origin.rstrip("/").lower()
-    if clean in (
-        "https://tailorbird.tech",
-        "https://www.tailorbird.tech",
-        "https://vesh.onrender.com",
-    ):
-        return True
-    if clean.startswith("http://localhost:") or clean.startswith("http://127.0.0.1:"):
-        return True
-    if clean.endswith(".onrender.com"):
-        return True
-    if settings.FRONTEND_URL and clean == settings.FRONTEND_URL.rstrip("/").lower():
-        return True
-    return False
+    return is_allowed_frontend_origin(origin)
 
 
 class GoogleCalendarService:

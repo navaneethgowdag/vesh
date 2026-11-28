@@ -1,0 +1,225 @@
+{
+  "version_tag": "v1.1.0-candidate_20261127_100746",
+  "checkpoint_path": "C:\\Users\\user 2\\Desktop\\ai-wardrobe\\backend\\artifacts\\models\\v1.1.0-candidate_20261127_100746\\checkpoint.pt",
+  "base_version": "v1.1.0-test-prom_45e690",
+  "status": "candidate",
+  "training_config": {
+    "epochs": 1,
+    "batch_size": 4,
+    "learning_rate": 0.0001
+  },
+  "evaluation_metrics": {
+    "comparison": {
+      "candidate_overall_accuracy": 0.0,
+      "production_overall_accuracy": 0.0,
+      "delta_overall_accuracy": 0.0,
+      "candidate_overall_macro_f1": 0.0,
+      "production_overall_macro_f1": 0.0,
+      "delta_overall_macro_f1": 0.0,
+      "test_sample_count": 0,
+      "promotion_eligible": true,
+      "eligibility_summary": "Candidate passes all promotion criteria (improvements achieved without unacceptable regressions).",
+      "heads": {
+        "article_type": {
+          "candidate": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "production": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "delta_accuracy": 0.0,
+          "delta_macro_f1": 0.0
+        },
+        "master_category": {
+          "candidate": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "production": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "delta_accuracy": 0.0,
+          "delta_macro_f1": 0.0
+        },
+        "sub_category": {
+          "candidate": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "production": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "delta_accuracy": 0.0,
+          "delta_macro_f1": 0.0
+        },
+        "gender": {
+          "candidate": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "production": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "delta_accuracy": 0.0,
+          "delta_macro_f1": 0.0
+        },
+        "base_colour": {
+          "candidate": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "production": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "delta_accuracy": 0.0,
+          "delta_macro_f1": 0.0
+        },
+        "season": {
+          "candidate": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "production": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "delta_accuracy": 0.0,
+          "delta_macro_f1": 0.0
+        },
+        "usage": {
+          "candidate": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "production": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "delta_accuracy": 0.0,
+          "delta_macro_f1": 0.0
+        },
+        "pattern": {
+          "candidate": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "production": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "delta_accuracy": 0.0,
+          "delta_macro_f1": 0.0
+        },
+        "age_group": {
+          "candidate": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "production": {
+            "accuracy": 0.0,
+            "macro_f1": 0.0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "support": 0,
+            "per_class": {}
+          },
+          "delta_accuracy": 0.0,
+          "delta_macro_f1": 0.0
+        }
+      }
+    },
+    "training_history": [
+      {
+        "epoch": 1,
+        "train_loss": 3.5752,
+        "val_loss": 8.5283
+      }
+    ],
+    "best_val_loss": 8.5283,
+    "dataset_counts": {
+      "success": true,
+      "dataset_id": "dataset_20261127_100735_873647",
+      "manifest_path": "C:\\Users\\user 2\\Desktop\\ai-wardrobe\\backend\\artifacts\\datasets\\dataset_20261127_100735_873647\\manifest.json",
+      "total_samples": 2,
+      "train_samples": 1,
+      "val_samples": 1,
+      "test_samples": 0,
+      "dataset_dir": "C:\\Users\\user 2\\Desktop\\ai-wardrobe\\backend\\artifacts\\datasets\\dataset_20261127_100735_873647"
+    }
+  },
+  "created_at": "2026-11-27T10:10:35.708517+00:00"
+}

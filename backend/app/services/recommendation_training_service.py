@@ -1,18 +1,12 @@
 """
-Recommendation Model Training & Lifecycle Management Service.
+Recommendation Model Lifecycle & Diagnostics Service.
 Reports live metadata, evaluation metrics, and dataset diagnostics for TailorBird's
-3-Ranker Recommendation Architecture (`recommendation_engine/models/`):
-- TailorBird Outfit Ranker (`tailorbird_outfit_ranker.joblib`, 43 features)
-- TailorBird Complement Ranker (`tailorbird_complement_ranker.joblib`, 36 features)
-- TailorBird Product Ranker (`tailorbird_product_ranker.joblib`, 35 features)
-
-No legacy `artifacts/recommendation/` models are referenced or created.
+unified outfit ranking model (`tailorbird_recommendation_system/models/recommendation_model.joblib`).
 """
 
 import json
 import logging
 import os
-import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -21,10 +15,10 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.services.recommendation_ml_service import (
-    OUTFIT_FEATURES,
-    PROFILE_CATEGORICAL_FEATURES,
-    recommendation_ml_service,
+from app.services.extratrees_ranker_service import (
+    CATEGORICAL_COLUMNS,
+    NUMERIC_COLUMNS,
+    extratrees_ranker_service,
 )
 
 logger = logging.getLogger("tailorbird.ml.recommendation_training")
@@ -34,148 +28,120 @@ _RECOMMENDATION_JOBS: Dict[str, Dict[str, Any]] = {}
 
 class RecommendationTrainingService:
     def __init__(self):
-        self.model_dir = Path(recommendation_ml_service.model_dir)
-        self.engine_root = self.model_dir.parent
-        self.history_file = self.engine_root / "data" / "reports" / "training_history.json"
+        repo_root = Path(__file__).resolve().parents[3]
+        self.rec_sys_root = repo_root / "tailorbird_recommendation_system"
+        self.model_dir = self.rec_sys_root / "models"
+        self.reports_dir = self.rec_sys_root / "reports"
+        self.data_dir = self.rec_sys_root / "data"
+
+    def _read_json(self, path: Path) -> Dict[str, Any]:
+        if not path.exists():
+            return {}
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            return {}
 
     def get_model_info(self) -> Dict[str, Any]:
-        """Return complete model metadata, active version status, and feature list from the 3-ranker service."""
-        outfit_status = recommendation_ml_service.rankers["outfit"].to_status_dict()
-        comp_status = recommendation_ml_service.rankers["complement"].to_status_dict()
-        prod_status = recommendation_ml_service.rankers["product"].to_status_dict()
+        """Return complete model metadata, active version status, and feature schema for the unified ExtraTrees ranker."""
+        health = extratrees_ranker_service.health()
+        meta = self._read_json(self.model_dir / "model_metadata.json")
+        eval_rep = self._read_json(self.reports_dir / "evaluation.json")
 
-        model_path = outfit_status.get("model_path") or ""
+        model_path = extratrees_ranker_service.model_path or str(self.model_dir / "recommendation_model.joblib")
         file_exists = bool(model_path and os.path.exists(model_path))
         file_size_mb = round(os.path.getsize(model_path) / (1024 * 1024), 2) if file_exists else 0.0
-
-        metrics = outfit_status.get("metrics") or {}
-        test_metrics = metrics.get("test", metrics)
+        prepared_feature_count = len(CATEGORICAL_COLUMNS) - 4 + len(NUMERIC_COLUMNS) + 24
 
         return {
-            "model_name": outfit_status.get("model_name", "TailorBird Outfit Ranker"),
-            "algorithm": "HistGradientBoostingRegressor",
-            "version": outfit_status.get("model_version", "1.0.0"),
-            "status": outfit_status.get("status", "unavailable"),
-            "is_loaded": bool(outfit_status.get("is_loaded")),
+            "model_name": "TailorBird Unified Outfit Ranker",
+            "algorithm": str(meta.get("model_type") or "ExtraTreesRegressor"),
+            "version": health.get("model_version", "extratrees-v1.0"),
+            "status": health.get("status", "unavailable"),
+            "is_loaded": bool(health.get("is_loaded")),
             "artifact_size_mb": file_size_mb,
             "artifact_exists": file_exists,
             "model_path": model_path,
-            "feature_count": outfit_status.get("feature_count") or len(OUTFIT_FEATURES),
-            "target": outfit_status.get("target", "synthetic_preference_score"),
+            "feature_count": prepared_feature_count,
+            "feature_version": str(meta.get("feature_version") or "1.0"),
+            "target": str(meta.get("target") or "synthetic heuristic outfit score"),
             "data_type": "synthetic",
-            "training_rows": outfit_status.get("train_rows", 160390),
-            "testing_rows": outfit_status.get("test_rows", 20045),
-            "validation_rows": outfit_status.get("validation_rows", 19565),
-            "training_users": recommendation_ml_service.rankers["outfit"].metadata.get("train_users", 13856),
-            "testing_users": recommendation_ml_service.rankers["outfit"].metadata.get("test_users", 1718),
+            "synthetic_training_data": bool(meta.get("synthetic_training_data", True)),
+            "training_rows": int(meta.get("training_rows", 70000)),
+            "testing_rows": int(eval_rep.get("test_rows", 15000)),
+            "validation_rows": int(eval_rep.get("validation_rows", 15000)),
             "metrics": {
-                "mae": test_metrics.get("mae", 0.0442),
-                "rmse": test_metrics.get("rmse", 0.0554),
-                "r2": test_metrics.get("r2", 0.7405),
-                "ndcg_at_5": metrics.get("ndcg_at_5", 0.9900),
-                "hit_rate_at_5": metrics.get("hit_rate_at_5", 0.8631),
+                "mae": float(eval_rep.get("mae", 0.0419)),
+                "rmse": float(eval_rep.get("rmse", 0.0529)),
+                "r2": float(eval_rep.get("r2", 0.5832)),
+                "ndcg_at_10": float(eval_rep.get("ndcg_at_10_global", 0.8403)),
             },
-            "promoted_at": outfit_status.get("trained_at"),
+            "promoted_at": None,
             "promoted_by": "system",
-            "sklearn_version": outfit_status.get("sklearn_version", "1.8.0"),
             "notes": (
-                "Active 3-ranker HistGradientBoostingRegressor architecture "
-                "(outfit, complement, product) loaded from recommendation_engine/models/."
+                "Unified ExtraTreesRegressor outfit ranker loaded from "
+                "tailorbird_recommendation_system/models/recommendation_model.joblib."
             ),
-            "warning": (
-                "This model was trained on synthetic preference labels. "
-                "Its evaluation metrics do not establish real-world user recommendation quality."
+            "warning": str(
+                eval_rep.get("warning")
+                or "These metrics measure imitation of synthetic heuristic labels, not real-world user satisfaction."
             ),
             "rankers": {
-                "outfit": outfit_status,
-                "complement": comp_status,
-                "product": prod_status,
+                "outfit": health,
             },
             "features_breakdown": {
-                "user_profile_features": PROFILE_CATEGORICAL_FEATURES,
-                "garment_features": [
-                    "top_article_type",
-                    "top_colour",
-                    "top_style_tag",
-                    "bottom_article_type",
-                    "bottom_colour",
-                    "bottom_style_tag",
-                    "footwear_article_type",
-                    "footwear_colour",
-                    "footwear_style_tag",
-                ],
-                "outfit_composition_features": [
-                    "target_occasion",
-                    "outfit_style",
-                    "outfit_fit",
-                    "target_formality",
-                    "outfit_formality",
-                    "color_harmony_score",
-                    "fit_match",
-                    "style_match_score",
-                    "color_preference_affinity",
-                    "occasion_score",
-                    "comfort_match",
-                ],
+                "categorical_columns": CATEGORICAL_COLUMNS,
+                "numeric_columns": NUMERIC_COLUMNS,
             },
         }
 
+    def get_version_history(self) -> List[Dict[str, Any]]:
+        info = self.get_model_info()
+        return [
+            {
+                "version": info["version"],
+                "model_name": info["model_name"],
+                "algorithm": info["algorithm"],
+                "status": "active" if info["is_loaded"] else "unavailable",
+                "metrics": info["metrics"],
+                "created_at": info["promoted_at"],
+            }
+        ]
+
     def get_feedback_statistics(self, db: Session) -> Dict[str, Any]:
-        """Query live PostgreSQL database for recommendation feedback and impressions."""
+        """Compute live PostgreSQL feedback and impression statistics."""
         try:
-            feedback_counts = {"like": 0, "reject": 0, "save": 0, "wear": 0, "replace": 0}
-            rows = db.execute(
-                text("SELECT action, count(*) FROM recommendation_feedback GROUP BY action")
-            ).fetchall()
-            for row in rows:
-                k = (row[0] or "").lower()
-                if k in feedback_counts:
-                    feedback_counts[k] = int(row[1])
-
-            imp_row = db.execute(text("SELECT count(*) FROM recommendations")).fetchone()
-            total_impressions = int(imp_row[0]) if imp_row else 0
-
-            users_row = db.execute(
-                text("SELECT count(DISTINCT user_id) FROM recommendation_feedback")
-            ).fetchone()
-            distinct_users = int(users_row[0]) if users_row else 0
-
-            total_feedback = sum(feedback_counts.values())
-
+            total_impressions = db.execute(
+                text("SELECT COUNT(*) FROM recommendations WHERE shown_to_user = TRUE")
+            ).scalar() or 0
+            total_feedback = db.execute(
+                text("SELECT COUNT(*) FROM recommendation_feedback")
+            ).scalar() or 0
+            distinct_users = db.execute(
+                text("SELECT COUNT(DISTINCT user_id) FROM recommendation_feedback")
+            ).scalar() or 0
             return {
-                "total_impressions": total_impressions,
-                "likes": feedback_counts["like"],
-                "rejections": feedback_counts["reject"],
-                "saves": feedback_counts["save"],
-                "wears": feedback_counts["wear"],
-                "replacements": feedback_counts["replace"],
-                "total_recorded_feedback": total_feedback,
-                "distinct_users_with_feedback": distinct_users,
-                "available_training_records": total_feedback,
-                "feedback_records_since_last_training": total_feedback,
-                "synthetic_examples_available": 500000,
-                "is_feedback_sufficient": total_feedback >= 100,
+                "total_impressions": int(total_impressions),
+                "total_recorded_feedback": int(total_feedback),
+                "distinct_users_with_feedback": int(distinct_users),
+                "available_training_records": int(total_feedback),
+                "feedback_records_since_last_training": int(total_feedback),
+                "synthetic_examples_available": 100000,
+                "is_feedback_sufficient": int(total_feedback) >= 200,
                 "status_note": (
-                    f"Recorded {total_feedback} live user interactions across {distinct_users} users. "
-                    "Minimum recommended for standalone retraining is 100 interactions."
-                    if total_feedback < 100
-                    else "Sufficient real interaction volume available for fine-tuning."
+                    "Sufficient real user feedback for fine-tuning."
+                    if int(total_feedback) >= 200
+                    else "Insufficient real user feedback; using unified ExtraTrees synthetic outfit ranker + deterministic rules."
                 ),
             }
-        except Exception as e:
-            logger.error(f"[RecommendationTraining] Failed to retrieve feedback stats: {e}")
+        except Exception:
             return {
                 "total_impressions": 0,
-                "likes": 0,
-                "rejections": 0,
-                "saves": 0,
-                "wears": 0,
-                "replacements": 0,
                 "total_recorded_feedback": 0,
                 "distinct_users_with_feedback": 0,
                 "available_training_records": 0,
                 "feedback_records_since_last_training": 0,
-                "synthetic_examples_available": 500000,
+                "synthetic_examples_available": 100000,
                 "is_feedback_sufficient": False,
                 "status_note": "Database feedback stats unavailable.",
             }
@@ -183,14 +149,14 @@ class RecommendationTrainingService:
     def preview_training_dataset(self, db: Session) -> Dict[str, Any]:
         """Inspect and preview recommendation training dataset composition."""
         stats = self.get_feedback_statistics(db)
-        dataset_path = self.engine_root / "data" / "generated" / "outfit_interactions.csv.gz"
-        synthetic_rows = 200000 if dataset_path.exists() else 0
+        dataset_meta = self._read_json(self.data_dir / "dataset_metadata.json")
+        synthetic_rows = int(dataset_meta.get("rows", 0))
 
         return {
             "real_feedback_records": stats["total_recorded_feedback"],
             "synthetic_records_available": synthetic_rows,
-            "target_variable": "synthetic_preference_score",
-            "feature_schema_columns": len(OUTFIT_FEATURES),
+            "target_variable": "synthetic heuristic outfit score",
+            "feature_schema_columns": self.get_model_info()["feature_count"],
             "distinct_users_in_feedback": stats["distinct_users_with_feedback"],
             "signal_weights": {
                 "wear": 1.0,
@@ -200,15 +166,13 @@ class RecommendationTrainingService:
                 "reject": 0.0,
             },
             "validation_checks": {
-                "outfit_43_features_defined": True,
-                "complement_36_features_defined": True,
-                "product_35_features_defined": True,
+                "extratrees_schema_valid": bool(extratrees_ranker_service.is_loaded),
                 "group_column_available": True,
                 "zero_cross_user_leakage": True,
                 "user_level_splitting_ready": True,
             },
             "recommendation": (
-                "Use recommendation_engine/src/training/train_all.py for full 500,000-row 3-ranker retraining."
+                "Retrain via tailorbird_recommendation_system/src/train.py once sufficient real user feedback is collected."
             ),
         }
 
@@ -217,22 +181,23 @@ class RecommendationTrainingService:
         db: Session,
         admin_user: Any,
         use_synthetic_data: bool = True,
-        n_estimators: int = 160,
-        max_depth: int = 18,
+        n_estimators: int = 50,
+        max_depth: Optional[int] = None,
     ) -> Dict[str, Any]:
-        """Dispatch background reload / verification job for the 3-ranker pipeline."""
+        """Verify and reload the unified ExtraTrees outfit ranker."""
         job_id = str(uuid.uuid4())
+        loaded = extratrees_ranker_service.load()
         job_record = {
             "job_id": job_id,
             "model_type": "recommendation",
-            "status": "completed",
-            "progress_percent": 100,
+            "status": "completed" if loaded else "failed",
+            "progress_percent": 100 if loaded else 0,
             "created_at": datetime.now(timezone.utc).isoformat(),
             "started_at": datetime.now(timezone.utc).isoformat(),
             "completed_at": datetime.now(timezone.utc).isoformat(),
-            "error": None,
+            "error": None if loaded else extratrees_ranker_service.load_error,
             "logs": [
-                "Triggered 3-ranker verification and hot-reload from recommendation_engine/models/."
+                "Verified unified ExtraTreesRegressor artifact at tailorbird_recommendation_system/models/recommendation_model.joblib."
             ],
             "config": {
                 "use_synthetic_data": use_synthetic_data,
@@ -241,16 +206,15 @@ class RecommendationTrainingService:
             },
             "metrics": self.get_model_info().get("metrics", {}),
         }
-        recommendation_ml_service.load_all_models()
         _RECOMMENDATION_JOBS[job_id] = job_record
         return job_record
 
     def promote_candidate_version(self, version_tag: str, admin_username: str) -> Dict[str, Any]:
-        recommendation_ml_service.load_all_models()
+        extratrees_ranker_service.load()
         return self.get_model_info()
 
     def rollback_production(self, admin_username: str) -> Dict[str, Any]:
-        recommendation_ml_service.load_all_models()
+        extratrees_ranker_service.load()
         return self.get_model_info()
 
     def list_jobs(self) -> List[Dict[str, Any]]:

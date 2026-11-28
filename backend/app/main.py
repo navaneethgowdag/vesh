@@ -113,7 +113,6 @@ for entry in raw_origins:
 app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
-    allow_origin_regex=r"^https://.*\.onrender\.com$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -125,11 +124,15 @@ perf_logger = logging.getLogger("tailorbird.perf")
 
 @app.middleware("http")
 async def timing_observability_middleware(request: Request, call_next):
-    """Add X-Process-Time-Ms header and log slow endpoints (>= 500ms) without sensitive payloads."""
+    """Add security headers, X-Process-Time-Ms header, and log slow endpoints (>= 500ms)."""
     start = time.perf_counter()
     response = await call_next(request)
     duration_ms = (time.perf_counter() - start) * 1000.0
     response.headers["X-Process-Time-Ms"] = f"{duration_ms:.1f}"
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
     if duration_ms >= 500.0 and not request.url.path.startswith("/static"):
         perf_logger.warning(
             f"[SlowRequest] method={request.method} path={request.url.path} "
@@ -222,9 +225,11 @@ def readiness_check(response: Response):
         "app": "TailorBird",
         "database": "Neon PostgreSQL" if db_ok else "disconnected",
         "redis": redis_health.get("status", "unknown"),
+        "image_classifier": ai_status,
         "ai_model": ai_status,
         "ai_model_details": model_readiness,
-        "recommendation_models": model_manager.get_status(),
+        "recommendation_models": model_manager.get_public_status(),
+        "background_worker": bg_status,
         "background_jobs": bg_status,
     }
 

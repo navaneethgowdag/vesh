@@ -1,0 +1,106 @@
+{
+  "season": [
+    "All Seasons",
+    "Summer",
+    "Winter",
+    "Spring",
+    "Autumn",
+    "Unknown"
+  ],
+  "usage": [
+    "Casual",
+    "Ethnic",
+    "Formal",
+    "Party",
+    "Sports",
+    "Smart Casual"
+  ],
+  "patterns": [
+    "Solid",
+    "Checked",
+    "Striped",
+    "Printed",
+    "Embroidered",
+    "Textured",
+    "Washed",
+    "Other",
+    "Unknown"
+  ],
+  "colors": [
+    "White",
+    "Black",
+    "Navy",
+    "Blue",
+    "Grey",
+    "Beige",
+    "Brown",
+    "Olive",
+    "Green",
+    "Red",
+    "Pink",
+    "Yellow",
+    "Purple"
+  ],
+  "article_types": {
+    "top": [
+      "Shirt",
+      "T-Shirt",
+      "Polo",
+      "Blouse",
+      "Kurta",
+      "Sweater",
+      "Hoodie"
+    ],
+    "bottom": [
+      "Trousers",
+      "Jeans",
+      "Chinos",
+      "Skirt",
+      "Shorts",
+      "Ethnic Bottom"
+    ],
+    "footwear": [
+      "Sneakers",
+      "Loafers",
+      "Formal Shoes",
+      "Sandals",
+      "Boots",
+      "Sports Shoes"
+    ],
+    "outerwear": [
+      "Jacket",
+      "Blazer",
+      "Cardigan",
+      "Coat"
+    ]
+  },
+  "context": {
+    "occasion": [
+      "Casual",
+      "Ethnic",
+      "Formal",
+      "Party",
+      "Sports",
+      "Smart Casual"
+    ],
+    "weather": [
+      "Hot",
+      "Mild",
+      "Cold",
+      "Rainy"
+    ],
+    "style": [
+      "Minimal",
+      "Classic",
+      "Streetwear",
+      "Traditional",
+      "Sporty",
+      "Experimental"
+    ],
+    "comfort": [
+      "Comfort",
+      "Balanced",
+      "Style"
+    ]
+  }
+}

@@ -11,7 +11,8 @@ import {
 } from 'lucide-react';
 import { ClothingItem } from '../../types';
 import { Button } from '../ui/Button';
-import { resolveImageUrl, FALLBACK_POST_IMAGE } from '../../utils/imageUrl';
+import { FALLBACK_POST_IMAGE } from '../../utils/imageUrl';
+import { useSignedMediaUrl } from '../../utils/mediaDelivery';
 import { getOccasionDisplayName } from '../../constants/occasions';
 import { api } from '../../services/api';
 import { useApp } from '../../context/AppContext';
@@ -50,9 +51,12 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
       item.processingStage === 'analyzing_clothing' ||
       item.processingStage === 'claimed_by_worker');
 
-  const imgUrl = resolveImageUrl(
-    item.originalImageUrl || item.preferredImageUrl || item.image
-  ) || FALLBACK_POST_IMAGE;
+  const { src: imgUrl, handleImageError } = useSignedMediaUrl(
+    item.originalImageUrl || item.preferredImageUrl || item.image,
+    FALLBACK_POST_IMAGE,
+    item.mediaAssetId,
+    item.signedImageUrl
+  );
 
   // Quick direct acceptance using current/predicted attributes
   const handleQuickAccept = (e: React.MouseEvent) => {
@@ -108,11 +112,7 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
         <img
           src={imgUrl}
           alt={item.name}
-          onError={(e) => {
-            if (e.currentTarget.src !== FALLBACK_POST_IMAGE) {
-              e.currentTarget.src = FALLBACK_POST_IMAGE;
-            }
-          }}
+          onError={handleImageError}
           className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           loading="lazy"
         />

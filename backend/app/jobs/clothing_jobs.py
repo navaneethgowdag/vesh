@@ -87,11 +87,12 @@ def process_clothing_analysis_job(
             if clothing_item and clothing_item.image_url:
                 target_url = clothing_item.image_url
 
-        if target_url:
+        if target_url and not str(target_url).startswith(("/api/", "/static/")):
             try:
-                resp = httpx.get(target_url, timeout=10.0)
-                if resp.status_code == 200:
-                    img = Image.open(io.BytesIO(resp.content)).convert("RGB")
+                from app.core.url_safety import safe_fetch_image_bytes_sync
+                raw_bytes = safe_fetch_image_bytes_sync(str(target_url), timeout=10.0)
+                if raw_bytes:
+                    img = Image.open(io.BytesIO(raw_bytes)).convert("RGB")
             except Exception as e:
                 logger.warning(f"[Worker] Could not download image from '{target_url}': {e}. Using neutral fallback.")
 

@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 import redis
 import redis.asyncio as aioredis
 from redis.retry import Retry
+from redis.asyncio.retry import Retry as AsyncRetry
 from redis.backoff import ExponentialBackoff
 
 from app.core.config import settings
@@ -18,10 +19,12 @@ _rq_client: Optional[redis.Redis] = None
 _sync_pool: Optional[redis.ConnectionPool] = None
 _async_pool: Optional[aioredis.ConnectionPool] = None
 _rq_pool: Optional[redis.ConnectionPool] = None
+_last_fail_ts: float = 0.0
+_FAIL_COOLDOWN_SECONDS: float = 30.0
 
 
-def get_redis_connection_kwargs() -> Dict[str, Any]:
-    """Extract connection parameters with bounded timeouts and TLS config."""
+def get_redis_connection_kwargs(is_async: bool = False) -> Dict[str, Any]:
+    """Extract connection parameters with bounded timeouts, client-matched Retry, and TLS config."""
     kwargs: Dict[str, Any] = {
         "socket_connect_timeout": settings.REDIS_CONNECT_TIMEOUT,
         "socket_timeout": settings.REDIS_SOCKET_TIMEOUT,
@@ -30,7 +33,8 @@ def get_redis_connection_kwargs() -> Dict[str, Any]:
     }
     if settings.REDIS_RETRY_ON_TIMEOUT:
         kwargs["retry_on_timeout"] = True
-        kwargs["retry"] = Retry(ExponentialBackoff(cap=2.0, base=0.2), retries=2)
+        retry_cls = AsyncRetry if is_async else Retry
+        kwargs["retry"] = retry_cls(ExponentialBackoff(cap=2.0, base=0.2), retries=2)
 
     url = settings.redis_connection_url
     if url:
@@ -41,41 +45,50 @@ def get_redis_connection_kwargs() -> Dict[str, Any]:
     return kwargs
 
 
-def init_redis() -> Optional[redis.Redis]:
+def init_redis(force: bool = False) -> Optional[redis.Redis]:
     """
-    Initialize Redis connection pools.
-    Safe: does not crash if Redis is unavailable or disabled.
+    Initialize Redis connection pools with bounded fail-cooldown.
+    Safe: does not crash or stall requests if Redis is unavailable or disabled.
     """
-    global _sync_client, _async_client, _sync_pool, _async_pool
+    global _sync_client, _async_client, _sync_pool, _async_pool, _last_fail_ts
 
     url = settings.redis_connection_url
     if not settings.REDIS_ENABLED or not url:
         logger.info("Redis is disabled (REDIS_ENABLED=false). Caching and rate limiting will run in fallback mode.")
         return None
 
+    now = time.monotonic()
+    if not force and _last_fail_ts > 0 and (now - _last_fail_ts) < _FAIL_COOLDOWN_SECONDS:
+        return None
+
     try:
         settings.validate_redis_settings()
-        kwargs = get_redis_connection_kwargs()
+        sync_kwargs = get_redis_connection_kwargs(is_async=False)
+        async_kwargs = get_redis_connection_kwargs(is_async=True)
 
         # Sync pool
-        _sync_pool = redis.ConnectionPool.from_url(url, **kwargs)
+        _sync_pool = redis.ConnectionPool.from_url(url, **sync_kwargs)
         _sync_client = redis.Redis(connection_pool=_sync_pool)
 
         # Async pool
-        _async_pool = aioredis.ConnectionPool.from_url(url, **kwargs)
+        _async_pool = aioredis.ConnectionPool.from_url(url, **async_kwargs)
         _async_client = aioredis.Redis(connection_pool=_async_pool)
 
         # Test ping with bounded timeout
         _sync_client.ping()
+        _last_fail_ts = 0.0
         logger.info("Successfully connected to Upstash / Redis.")
         return _sync_client
     except Exception as e:
+        _last_fail_ts = time.monotonic()
         logger.warning(
-            f"Redis connection failed during startup ({e.__class__.__name__}: {e}). "
-            "Continuing with Redis disabled for this process."
+            f"Redis connection failed ({e.__class__.__name__}: {e}). "
+            f"Backing off for {_FAIL_COOLDOWN_SECONDS:.0f}s before retry."
         )
         _sync_client = None
         _async_client = None
+        _sync_pool = None
+        _async_pool = None
         return None
 
 
@@ -114,7 +127,7 @@ def get_rq_redis_client() -> Optional[redis.Redis]:
 
     try:
         url = settings.redis_connection_url
-        kwargs = get_redis_connection_kwargs()
+        kwargs = get_redis_connection_kwargs(is_async=False)
         kwargs["decode_responses"] = False  # Enforce raw binary for RQ
 
         _rq_pool = redis.ConnectionPool.from_url(url, **kwargs)
@@ -156,18 +169,26 @@ def close_redis() -> None:
         if _async_client is not None:
             try:
                 import asyncio
-                loop = asyncio.get_event_loop()
-                if not loop.is_running():
-                    loop.run_until_complete(_async_client.aclose())
+                try:
+                    running_loop = asyncio.get_running_loop()
+                    running_loop.create_task(_async_client.aclose())
+                except RuntimeError:
+                    loop = asyncio.get_event_loop()
+                    if not loop.is_running():
+                        loop.run_until_complete(_async_client.aclose())
             except Exception:
                 pass
             _async_client = None
         if _async_pool is not None:
             try:
                 import asyncio
-                loop = asyncio.get_event_loop()
-                if not loop.is_running():
-                    loop.run_until_complete(_async_pool.disconnect())
+                try:
+                    running_loop = asyncio.get_running_loop()
+                    running_loop.create_task(_async_pool.disconnect())
+                except RuntimeError:
+                    loop = asyncio.get_event_loop()
+                    if not loop.is_running():
+                        loop.run_until_complete(_async_pool.disconnect())
             except Exception:
                 pass
             _async_pool = None

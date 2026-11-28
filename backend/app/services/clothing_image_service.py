@@ -72,6 +72,16 @@ class ClothingImageService:
         if image_type == "original" or not clothing.media_asset_id:
             clothing.media_asset_id = asset.id
             clothing.image_url = f"/api/v1/media/{asset.id}"
+        elif image_type == "processed":
+            analysis = (
+                self.db.query(ClothingAnalysis)
+                .filter(ClothingAnalysis.clothing_id == clothing_id)
+                .first()
+            )
+            if analysis:
+                fv = dict(analysis.feature_vector) if isinstance(analysis.feature_vector, dict) else {}
+                fv["processed_media_asset_id"] = str(asset.id)
+                analysis.feature_vector = fv
 
         if commit:
             self.db.commit()
@@ -80,6 +90,23 @@ class ClothingImageService:
             self.db.flush()
 
         return asset
+
+    def _resolve_media_asset_id(self, clothing: Clothing, image_type: str) -> Optional[UUID]:
+        if image_type == "processed":
+            analysis = (
+                self.db.query(ClothingAnalysis)
+                .filter(ClothingAnalysis.clothing_id == clothing.id)
+                .first()
+            )
+            if analysis and isinstance(analysis.feature_vector, dict):
+                raw_proc_id = analysis.feature_vector.get("processed_media_asset_id")
+                if raw_proc_id:
+                    try:
+                        return UUID(str(raw_proc_id))
+                    except (ValueError, TypeError):
+                        return None
+            return None
+        return clothing.media_asset_id
 
     def get_image(
         self,
@@ -90,17 +117,24 @@ class ClothingImageService:
         """
         Retrieve image bytes for backend processing (e.g., AI classifier / reanalysis / segmentation).
         Prioritizes Backblaze B2 `media_asset_id`, with read fallback to legacy BYTEA rows.
+        Requires authenticated owner `user_id`.
         """
+        if user_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required to access garment images",
+            )
         clothing = self.db.query(Clothing).filter(Clothing.id == clothing_id).first()
         if not clothing:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clothing item not found")
-        if user_id is not None and clothing.user_id != user_id:
+        if clothing.user_id != user_id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this clothing item")
 
-        # 1. Primary path: fetch from Backblaze B2 via media_asset_id
-        if clothing.media_asset_id:
+        # 1. Primary path: fetch from Backblaze B2 via role-specific media_asset_id
+        target_asset_id = self._resolve_media_asset_id(clothing, image_type)
+        if target_asset_id:
             b2_res = self.media_service.get_object_bytes(
-                media_id=clothing.media_asset_id,
+                media_id=target_asset_id,
                 user_id=clothing.user_id,
             )
             if b2_res:
@@ -129,17 +163,26 @@ class ClothingImageService:
         self,
         clothing_id: UUID,
         user_id: Optional[UUID] = None,
+        image_type: str = "original",
     ) -> Optional[Dict[str, Any]]:
         """
         Generate a short-lived signed GET URL for an owned garment stored in Backblaze B2.
         """
+        if user_id is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required to access garment images",
+            )
         clothing = self.db.query(Clothing).filter(Clothing.id == clothing_id).first()
         if not clothing:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clothing item not found")
-        if not clothing.media_asset_id:
+        if clothing.user_id != user_id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this clothing item")
+        target_asset_id = self._resolve_media_asset_id(clothing, image_type)
+        if not target_asset_id:
             return None
         return self.media_service.authorize_and_sign_get(
-            media_id=clothing.media_asset_id,
+            media_id=target_asset_id,
             viewer_id=user_id,
         )
 
@@ -148,7 +191,11 @@ class ClothingImageService:
         Check if a garment image exists without loading binary payloads.
         """
         clothing = self.db.query(Clothing).filter(Clothing.id == clothing_id).first()
-        if clothing and clothing.user_id == user_id and clothing.media_asset_id and image_type == "original":
+        if not clothing or clothing.user_id != user_id:
+            return False
+        if image_type == "original" and clothing.media_asset_id:
+            return True
+        if image_type == "processed" and self._resolve_media_asset_id(clothing, "processed"):
             return True
 
         if self._has_table:
@@ -161,7 +208,7 @@ class ClothingImageService:
         else:
             analysis = self.db.query(ClothingAnalysis).filter(ClothingAnalysis.clothing_id == clothing_id).first()
             if analysis and isinstance(analysis.feature_vector, dict):
-                return bool(analysis.feature_vector.get(f"{image_type}_data"))
+                return bool(analysis.feature_vector.get(f"{image_type}_data") or analysis.feature_vector.get("processed_media_asset_id"))
             return False
 
     def delete_images_for_clothing(self, clothing_id: UUID, user_id: UUID) -> None:

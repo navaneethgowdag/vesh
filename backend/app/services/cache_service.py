@@ -18,6 +18,7 @@ TTL_WEATHER = 600       # 10 minutes (weather changes slowly; saves external Ope
 TTL_STORIES = 120       # 2 minutes (frequent updates)
 TTL_FEED = 60           # 1 minute (high-traffic home feed)
 TTL_USER_PROFILE = 300  # 5 minutes (invalidated on user update)
+TTL_WARDROBE = 120      # 2 minutes (user-scoped wardrobe list; invalidated on mutations)
 
 
 class CacheMetrics:
@@ -224,6 +225,12 @@ class CacheService:
     def invalidate_weather(self, identifier: str) -> None:
         """Invalidate weather cache for a city or coordinate key."""
         self.delete(self.build_key("weather", identifier))
+
+    def invalidate_wardrobe(self, user_id: Any) -> int:
+        """Invalidate user-scoped cached wardrobe listings."""
+        if not user_id:
+            return 0
+        return self.delete_pattern(f"wardrobe:{str(user_id).strip().lower()}:*")
 
     @staticmethod
     def get_metrics() -> Dict[str, Any]:

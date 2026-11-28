@@ -11,6 +11,7 @@ Security guarantees:
 6. Server-side role enforcement preventing regular users from accessing admin routes.
 """
 
+import hmac
 import time
 import logging
 import uuid
@@ -35,6 +36,18 @@ ADMIN_COOKIE_NAME = "tailorbird_admin_session"
 _LOGIN_ATTEMPTS: Dict[str, Tuple[int, float]] = {}
 MAX_FAILED_ATTEMPTS = 5
 LOCKOUT_DURATION_SECONDS = 900  # 15 minutes
+_MAX_THROTTLE_ENTRIES = 2048
+
+
+def _prune_throttle_cache(now: float) -> None:
+    if len(_LOGIN_ATTEMPTS) < _MAX_THROTTLE_ENTRIES:
+        return
+    expired = [k for k, (attempts, until) in _LOGIN_ATTEMPTS.items() if until > 0 and now >= until]
+    for k in expired:
+        _LOGIN_ATTEMPTS.pop(k, None)
+    while len(_LOGIN_ATTEMPTS) >= _MAX_THROTTLE_ENTRIES:
+        oldest_key = next(iter(_LOGIN_ATTEMPTS))
+        _LOGIN_ATTEMPTS.pop(oldest_key, None)
 
 
 class AdminLoginRequest(BaseModel):
@@ -73,6 +86,7 @@ def _check_throttling(key: str) -> None:
 
 def _record_failed_attempt(key: str) -> None:
     now = time.time()
+    _prune_throttle_cache(now)
     attempts, _ = _LOGIN_ATTEMPTS.get(key, (0, 0.0))
     attempts += 1
     lockout_until = now + LOCKOUT_DURATION_SECONDS if attempts >= MAX_FAILED_ATTEMPTS else 0.0
@@ -93,10 +107,16 @@ def get_or_provision_admin_user(db: Session) -> User:
         (User.username == admin_username) | (User.email == admin_email)
     ).first()
 
-    admin_pwd = settings.ADMIN_PASSWORD
+    admin_pwd = (settings.ADMIN_PASSWORD or "").strip()
     if not admin_pwd:
-        logger.warning("[AdminAuth] Warning: ADMIN_PASSWORD is not set in environment!")
-        admin_pwd = "AdminSecure2026!"  # Safe fallback for development only
+        if settings.APP_ENV.lower() == "production":
+            logger.error("[AdminAuth] ADMIN_PASSWORD is not configured in production; failing closed.")
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail="Administrator authentication is not configured in this environment.",
+            )
+        logger.warning("[AdminAuth] Warning: ADMIN_PASSWORD is not set; using development-only fallback.")
+        admin_pwd = "AdminSecure2026!"  # Development-only fallback
 
     if user is None:
         logger.info(f"[AdminAuth] Provisioning initial administrator account '{admin_username}'...")
@@ -152,7 +172,6 @@ def admin_login(
     is_user_match = (
         supplied_user == configured_admin_user
         or supplied_user == f"{configured_admin_user}@tailorbird.internal"
-        or supplied_user == "admin"
     )
 
     if not is_user_match:
@@ -162,13 +181,15 @@ def admin_login(
             detail="Invalid administrator credentials.",
         )
 
-    # Provision / retrieve admin user in DB
+    # Provision / retrieve admin user in DB (enforces fail-closed in production)
     admin_user = get_or_provision_admin_user(db)
 
-    # Verify password
-    configured_pwd = settings.ADMIN_PASSWORD or "AdminSecure2026!"
-    password_valid = (
-        payload.password == configured_pwd
+    # Constant-time check against configured admin password (when present) + bcrypt verification
+    configured_pwd = (settings.ADMIN_PASSWORD or "").strip()
+    if not configured_pwd and settings.APP_ENV.lower() != "production":
+        configured_pwd = "AdminSecure2026!"
+    password_valid = bool(
+        (configured_pwd and hmac.compare_digest(payload.password.encode("utf-8"), configured_pwd.encode("utf-8")))
         or verify_password(payload.password, admin_user.password_hash)
     )
 
@@ -229,8 +250,9 @@ def admin_login(
 @router.post("/logout")
 def admin_logout(response: Response):
     """Log out administrator and clear session cookies."""
-    response.delete_cookie(ADMIN_COOKIE_NAME)
-    response.delete_cookie(AUTH_COOKIE_NAME)
+    is_prod = settings.APP_ENV.lower() == "production"
+    response.delete_cookie(ADMIN_COOKIE_NAME, httponly=True, secure=is_prod, samesite="lax")
+    response.delete_cookie(AUTH_COOKIE_NAME, httponly=True, secure=is_prod, samesite="lax")
     return {"success": True, "message": "Administrator logged out successfully."}
 
 

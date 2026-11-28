@@ -145,6 +145,11 @@ class SuggestionCacheRepository:
             "outfit_season": getattr(outfit, "season", None) or getattr(rec, "season", "All-Season"),
             "score": float(getattr(rec, "recommendation_score", None) or getattr(rec, "score", 0.9) or 0.9),
             "status": getattr(rec, "status", "active"),
+            "is_reused": bool(getattr(rec, "is_reused", False)),
+            "reused_reason": getattr(rec, "reused_reason", None),
+            "fresh_alternatives_available": bool(getattr(rec, "fresh_alternatives_available", True)),
+            "history_window_days": int(getattr(rec, "history_window_days", 7) or 7),
+            "shown_to_user": bool(getattr(rec, "shown_to_user", False)),
             "can_wear": bool(getattr(rec, "can_wear", True)),
             "worn_status": getattr(rec, "worn_status", "suggested"),
             "temperature": getattr(rec, "temperature", None),
@@ -423,7 +428,12 @@ class SuggestionCacheRepository:
             self.db.rollback()
 
     def invalidate_user_caches(self, user_id: UUID) -> None:
-        """Mark cached daily suggestions stale on garment add/edit/delete/feedback/laundry change."""
+        """Mark cached daily suggestions stale and invalidate user-scoped Redis wardrobe cache."""
+        try:
+            from app.services.cache_service import cache_service
+            cache_service.invalidate_wardrobe(user_id)
+        except Exception:
+            pass
         now_ts = datetime.now(timezone.utc)
         if self._has_physical_table():
             try:

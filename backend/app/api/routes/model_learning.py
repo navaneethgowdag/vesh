@@ -18,7 +18,7 @@ from app.core.database import get_db
 from app.models.user import User
 from app.models.clothing import Clothing
 from app.models.background_job import BackgroundJob
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_current_admin_user
 from app.services.training_dataset_service import training_dataset_service
 from app.services.model_training_service import model_training_service
 from app.services.model_version_service import model_version_service
@@ -212,40 +212,40 @@ def promote_candidate_version(
     version_tag: str,
     request: PromoteCandidateRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_admin: User = Depends(get_current_admin_user),
 ):
     """
-    Explicitly promote candidate model to active production.
+    Explicitly promote candidate model to active production (admin-only).
     Requires confirm=True. Hot-reloads live inference service.
     """
     if not request.confirm:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Explicit confirmation required.")
-    return model_version_service.promote_candidate(db, current_user.id, version_tag)
+    return model_version_service.promote_candidate(db, current_admin.id, version_tag)
 
 
 @router.post("/versions/{version_tag}/reject")
 def reject_candidate_version(
     version_tag: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_admin: User = Depends(get_current_admin_user),
 ):
-    """Reject candidate model version."""
-    return model_version_service.reject_candidate(db, current_user.id, version_tag)
+    """Reject candidate model version (admin-only)."""
+    return model_version_service.reject_candidate(db, current_admin.id, version_tag)
 
 
 @router.post("/rollback")
 def rollback_production_model(
     request: RollbackRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_admin: User = Depends(get_current_admin_user),
 ):
     """
-    Roll back active production model to previous production checkpoint or baseline v1.0.0.
+    Roll back active production model to previous production checkpoint or baseline v1.0.0 (admin-only).
     Requires confirm=True. Hot-reloads live inference service.
     """
     if not request.confirm:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Explicit confirmation required.")
-    return model_version_service.rollback_production(db, current_user.id, request.target_version)
+    return model_version_service.rollback_production(db, current_admin.id, request.target_version)
 
 
 # --- Clothing Review & Training Eligibility Endpoints ---

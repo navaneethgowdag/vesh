@@ -607,9 +607,15 @@ export const WeeklyPlanner: React.FC = () => {
                                 alt={topPiece?.name || 'Garment'}
                                 className="w-full h-full object-cover"
                               />
-                              {items.length > 1 && (
-                                <span className="absolute bottom-1 right-1 bg-black/70 text-white font-mono text-[9px] px-1.5 py-0.5 rounded-[1px]">
-                                  +{items.length - 1}
+                              <span className="absolute bottom-1 right-1 bg-black/70 text-white font-mono text-[9px] px-1.5 py-0.5 rounded-[1px]">
+                                {items.length} {items.length === 1 ? 'pc' : 'pcs'}
+                              </span>
+                              {((Array.isArray(exp.reused_garments) && exp.reused_garments.length > 0) || exp.wardrobe_limitation) && (
+                                <span
+                                  className="absolute top-1 left-1 bg-amber-900/80 text-amber-100 font-mono text-[8px] uppercase tracking-wider px-1.5 py-0.5 rounded-[1px]"
+                                  title={exp.wardrobe_limitation || 'Includes reused garment'}
+                                >
+                                  Reused
                                 </span>
                               )}
                             </div>
@@ -621,7 +627,9 @@ export const WeeklyPlanner: React.FC = () => {
                         ) : (
                           <div className="aspect-[4/5] rounded-[2px] border border-dashed border-[#DCD4CC] dark:border-[#392F3E] flex flex-col items-center justify-center text-center p-2 text-[#6D7068] dark:text-[#A89E9B]">
                             <Shirt className="w-5 h-5 mb-1 opacity-40" />
-                            <span className="text-[10px] font-mono">Unassigned</span>
+                            <span className="text-[10px] font-mono">
+                              {exp.status === 'WARDROBE_GAP' || day.status === 'needs_manual_selection' ? 'Wardrobe Gap' : 'Unassigned'}
+                            </span>
                           </div>
                         )}
 
@@ -779,6 +787,11 @@ export const WeeklyPlanner: React.FC = () => {
                             <span>{reason}</span>
                           </div>
                         ))}
+                        {selectedDayObj.explanation_data?.wardrobe_limitation && (
+                          <div className="mt-2 pt-2 border-t border-[#DCD4CC] dark:border-[#392F3E] text-[11px] text-amber-800 dark:text-amber-300">
+                            {selectedDayObj.explanation_data.wardrobe_limitation}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -791,11 +804,21 @@ export const WeeklyPlanner: React.FC = () => {
                     </div>
 
                     {!selectedDayObj.outfit || !selectedDayObj.outfit.clothing_items || selectedDayObj.outfit.clothing_items.length === 0 ? (
-                      <div className="p-10 text-center rounded-[2px] border border-dashed border-[#DCD4CC] dark:border-[#392F3E] space-y-3">
-                        <Shirt className="w-8 h-8 mx-auto text-[#6D7068] opacity-40" />
-                        <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] font-sans">
-                          No ensemble assigned to this date yet.
+                      <div className="p-8 text-center rounded-[2px] border border-dashed border-[#DCD4CC] dark:border-[#392F3E] space-y-3">
+                        <AlertCircle className="w-8 h-8 mx-auto text-[#743C49] opacity-70" />
+                        <p className="text-xs font-semibold text-[#29202B] dark:text-[#F3EEE8] font-sans">
+                          {selectedDayObj.explanation_data?.status === 'WARDROBE_GAP'
+                            ? `Wardrobe Gap (${selectedDayObj.explanation_data?.requested_occasion || 'Selected Occasion'})`
+                            : 'No ensemble assigned to this date yet.'}
                         </p>
+                        <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] font-sans max-w-md mx-auto">
+                          {selectedDayObj.explanation_data?.reason || selectedDayObj.explanation_data?.summary || 'Select garments manually or add items to your wardrobe for this occasion.'}
+                        </p>
+                        {Array.isArray(selectedDayObj.explanation_data?.suggested_additions) && selectedDayObj.explanation_data.suggested_additions.length > 0 && (
+                          <p className="text-[11px] text-[#743C49] dark:text-[#D5A6A0] font-mono">
+                            Suggested additions: {selectedDayObj.explanation_data.suggested_additions.join(', ')}
+                          </p>
+                        )}
                         <Button
                           variant="outline"
                           size="sm"
@@ -807,29 +830,40 @@ export const WeeklyPlanner: React.FC = () => {
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                        {selectedDayObj.outfit.clothing_items.map((item) => (
-                          <div
-                            key={item.id}
-                            className="bg-[#FAF6F0] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] overflow-hidden group shadow-2xs"
-                          >
-                            <div className="aspect-[4/5] bg-white dark:bg-[#1A151C] overflow-hidden relative">
-                              <img
-                                src={resolveImageUrl(item.preferred_image_url || item.image_url)}
-                                alt={item.name}
-                                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                              />
-                            </div>
-                            <div className="p-3.5 space-y-1">
-                              <p className="text-xs font-serif font-bold text-[#29202B] dark:text-[#F3EEE8] truncate">
-                                {item.name}
-                              </p>
-                              <div className="flex items-center justify-between text-[11px] text-[#6D7068] dark:text-[#A89E9B] font-sans">
-                                <span>{item.category}</span>
-                                <span>{item.color}</span>
+                        {selectedDayObj.outfit.clothing_items.map((item) => {
+                          const reusedIds = new Set(
+                            (selectedDayObj.explanation_data?.reused_garments || []).map((g: any) => String(g.id))
+                          );
+                          const isReusedPiece = reusedIds.has(String(item.id));
+                          return (
+                            <div
+                              key={item.id}
+                              className="bg-[#FAF6F0] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] overflow-hidden group shadow-2xs"
+                            >
+                              <div className="aspect-[4/5] bg-white dark:bg-[#1A151C] overflow-hidden relative">
+                                <img
+                                  src={resolveImageUrl(item.preferred_image_url || item.image_url)}
+                                  alt={item.name}
+                                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                />
+                                {isReusedPiece && (
+                                  <span className="absolute top-2 left-2 bg-amber-900/85 text-amber-100 font-mono text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-[1px]">
+                                    Reused
+                                  </span>
+                                )}
+                              </div>
+                              <div className="p-3.5 space-y-1">
+                                <p className="text-xs font-serif font-bold text-[#29202B] dark:text-[#F3EEE8] truncate">
+                                  {item.name}
+                                </p>
+                                <div className="flex items-center justify-between text-[11px] text-[#6D7068] dark:text-[#A89E9B] font-sans">
+                                  <span>{item.category}</span>
+                                  <span>{item.color}</span>
+                                </div>
                               </div>
                             </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </div>

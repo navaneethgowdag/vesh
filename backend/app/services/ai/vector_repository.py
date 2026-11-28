@@ -34,6 +34,23 @@ def cosine_similarity(v1: List[float], v2: List[float]) -> float:
     return max(-1.0, min(1.0, dot / (norm1 * norm2)))
 
 
+def _keyword_overlap_boost(query: str, title: str, content: str, metadata: Optional[Dict[str, Any]]) -> float:
+    """Compute a small bounded lexical/metadata tie-breaker boost in [0.0, 0.15]."""
+    q_tokens = {w for w in query.lower().split() if len(w) > 3}
+    if not q_tokens:
+        return 0.0
+    haystack_parts = [title.lower(), content.lower()]
+    if isinstance(metadata, dict):
+        for v in metadata.values():
+            if isinstance(v, list):
+                haystack_parts.extend(str(item).lower() for item in v)
+            elif isinstance(v, str):
+                haystack_parts.append(v.lower())
+    haystack = " ".join(haystack_parts)
+    hits = sum(1 for tok in q_tokens if tok in haystack)
+    return min(0.15, (hits / max(len(q_tokens), 1)) * 0.15)
+
+
 class VectorRepository:
     # Class-level cache of embedded chunks: List[Dict[str, Any]]
     _IN_MEMORY_CHUNKS: Optional[List[Dict[str, Any]]] = None
@@ -97,20 +114,29 @@ class VectorRepository:
 
         query_embedding = self.embedder.embed_text(query)
 
-        # 1. Try DB retrieval if table exists and has rows
+        # 1. Try DB retrieval if table exists and has rows (auto-seeding once if empty)
         if self._has_db_table():
             try:
                 q = self.db.query(FashionKnowledgeChunk).join(FashionKnowledgeDocument)
                 if category:
                     q = q.filter(FashionKnowledgeChunk.category == category)
                 db_chunks = q.all()
+                if not db_chunks and not category:
+                    try:
+                        from app.services.ai.knowledge_ingestion_service import KnowledgeIngestionService
+                        KnowledgeIngestionService(self.db).sync_curated_knowledge()
+                        db_chunks = self.db.query(FashionKnowledgeChunk).join(FashionKnowledgeDocument).all()
+                    except Exception:
+                        db_chunks = []
                 if db_chunks:
                     scored_db: List[Dict[str, Any]] = []
                     for c in db_chunks:
-                        if not c.embedding:
+                        if not c.embedding or len(c.embedding) != len(query_embedding):
                             continue
-                        score = cosine_similarity(query_embedding, c.embedding)
-                        if score >= similarity_threshold:
+                        sim = cosine_similarity(query_embedding, c.embedding)
+                        boost = _keyword_overlap_boost(query, c.title or "", c.content or "", c.chunk_metadata)
+                        score = min(1.0, sim + boost)
+                        if sim >= similarity_threshold or (sim >= similarity_threshold * 0.7 and boost >= 0.06):
                             source = c.document.source if c.document else "TailorBird Guild"
                             scored_db.append({
                                 "id": str(c.id),
@@ -123,21 +149,24 @@ class VectorRepository:
                                 "score": round(score, 4),
                                 "citation": f"[{source} — {c.title}]",
                             })
-                    scored_db.sort(key=lambda x: x["score"], reverse=True)
-                    return scored_db[:top_k]
+                    if scored_db:
+                        scored_db.sort(key=lambda x: x["score"], reverse=True)
+                        return scored_db[:top_k]
             except Exception as e:
                 logger.warning("DB chunk query error, falling back to memory: %s", str(e))
 
-        # 2. Resilient In-Memory Vector Search
+        # 2. Resilient In-Memory Vector Search (with lexical/metadata tie-breaking & dim match)
         scored_memory: List[Dict[str, Any]] = []
         for ch in (VectorRepository._IN_MEMORY_CHUNKS or []):
             if category and ch.get("category") != category:
                 continue
             emb = ch.get("embedding")
-            if not emb:
+            if not emb or len(emb) != len(query_embedding):
                 continue
-            score = cosine_similarity(query_embedding, emb)
-            if score >= similarity_threshold:
+            sim = cosine_similarity(query_embedding, emb)
+            boost = _keyword_overlap_boost(query, ch.get("title", ""), ch.get("content", ""), ch.get("metadata"))
+            score = min(1.0, sim + boost)
+            if sim >= similarity_threshold or (sim >= similarity_threshold * 0.7 and boost >= 0.06):
                 scored_memory.append({
                     "id": ch["id"],
                     "document_title": ch["document_title"],

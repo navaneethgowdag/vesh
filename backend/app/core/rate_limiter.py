@@ -1,6 +1,7 @@
 import hashlib
 import logging
 import time
+import uuid
 from typing import Optional, Tuple
 from fastapi import Request, HTTPException, status, Depends
 from app.core.config import settings
@@ -50,8 +51,8 @@ async def check_rate_limit(
         pipe.zremrangebyscore(key, 0, window_start)
         # 2. Count requests in current window
         pipe.zcard(key)
-        # 3. Add current timestamp
-        member = f"{now}"
+        # 3. Add unique member for current request timestamp (prevents same-microsecond collision)
+        member = f"{now:.6f}:{uuid.uuid4().hex[:8]}"
         pipe.zadd(key, {member: now})
         # 4. Set TTL on set
         pipe.expire(key, window_seconds * 2)

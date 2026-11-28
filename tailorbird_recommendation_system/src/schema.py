@@ -1,0 +1,12 @@
+SEASONS = ["All Seasons", "Summer", "Winter", "Spring", "Autumn", "Unknown"]
+USAGES = ["Casual", "Ethnic", "Formal", "Party", "Sports", "Smart Casual"]
+PATTERNS = ["Solid", "Checked", "Striped", "Printed", "Embroidered", "Textured", "Washed", "Other", "Unknown"]
+COLORS = ["White", "Black", "Navy", "Blue", "Grey", "Beige", "Brown", "Olive", "Green", "Red", "Pink", "Yellow", "Purple"]
+TOPS = ["Shirt", "T-Shirt", "Polo", "Blouse", "Kurta", "Sweater", "Hoodie"]
+BOTTOMS = ["Trousers", "Jeans", "Chinos", "Skirt", "Shorts", "Ethnic Bottom"]
+FOOTWEAR = ["Sneakers", "Loafers", "Formal Shoes", "Sandals", "Boots", "Sports Shoes"]
+OUTERWEAR = ["Jacket", "Blazer", "Cardigan", "Coat"]
+OCCASIONS = USAGES
+WEATHERS = ["Hot", "Mild", "Cold", "Rainy"]
+STYLES = ["Minimal", "Classic", "Streetwear", "Traditional", "Sporty", "Experimental"]
+COMFORTS = ["Comfort", "Balanced", "Style"]

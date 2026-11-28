@@ -1,0 +1,7 @@
+{
+  "rows": 100000,
+  "seed": 42,
+  "target": "target_score",
+  "synthetic": true,
+  "warning": "Heuristic-generated labels; performance does not establish real-world recommendation quality."
+}

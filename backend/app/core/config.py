@@ -152,12 +152,14 @@ class Settings(BaseSettings):
     AI_MODEL_PATH: str = "./ai_models"
     FASHION_MODEL_PATH: Optional[str] = None
     ARTIFACTS_DIR: Optional[str] = None
-    RECOMMENDATION_MODEL_DIR: Optional[str] = None
+    EXTRATREES_MODEL_PATH: Optional[str] = None
+    EXTRATREES_METADATA_PATH: Optional[str] = None
     FASHION_MODEL_DOWNLOAD_URL: Optional[str] = None
     FASHION_MODEL_EXPECTED_SIZE: Optional[int] = None
     FASHION_MODEL_SHA256: Optional[str] = None
     ALLOW_BACKGROUND_THREAD_FALLBACK: bool = True
     ENABLE_DNS_PINNING: bool = False
+    RECOMMENDATION_HISTORY_WINDOW_DAYS: int = 7
     AI_ENABLE_ML: bool = True
     AI_ENABLE_IMAGE_ANALYSIS: bool = True
     
@@ -176,6 +178,7 @@ class Settings(BaseSettings):
     # Administrator credentials (securely provisioned from environment)
     ADMIN_USERNAME: str = "admin"
     ADMIN_PASSWORD: str = ""
+    CALENDAR_ENCRYPTION_KEY: Optional[str] = None
 
     # LLM & RAG Configuration (Provider-Agnostic)
     LLM_PROVIDER: str = "groq"  # "groq" | "xai" | "openai" | "fallback"

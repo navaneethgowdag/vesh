@@ -145,6 +145,13 @@ export interface ClothingItem {
   sleeveType?: string;
   neckline?: string;
   categoryGroup?: string;
+  articleType?: string;
+  masterCategory?: string;
+  seasons?: string[];
+  usages?: string[];
+  attributeConfidence?: Record<string, number | null>;
+  attributeProvenance?: Record<string, string>;
+  attributeConfirmationStatus?: string;
   wearCountSinceWash?: number;
   wear_count_since_wash?: number;
   lastWornOn?: string;
@@ -535,7 +542,11 @@ export interface Recommendation {
   reasons: string[];
   recommendedAt: string;
   wornStatus?: 'suggested' | 'worn' | 'skipped';
-  status?: 'active' | 'no_items' | 'partial_outfit' | 'stale';
+  status?: 'active' | 'reused' | 'limited' | 'no_fresh_combinations' | 'no_items' | 'partial_outfit' | 'stale';
+  isReused?: boolean;
+  reusedReason?: string | null;
+  freshAlternativesAvailable?: boolean;
+  historyWindowDays?: number;
   emptyReason?: {
     message: string;
     action?: string;
@@ -554,8 +565,8 @@ export interface Recommendation {
   can_wear?: boolean;
   missingSlots?: string[];
   missing_slots?: string[];
-  missingComponents?: Array<{ slot: string; reason: string; suggested_type?: string }>;
-  missing_components?: Array<{ slot: string; reason: string; suggested_type?: string }>;
+  missingComponents?: Array<{ slot: string; reason?: string; message?: string; severity?: string; suggested_type?: string }>;
+  missing_components?: Array<{ slot: string; reason?: string; message?: string; severity?: string; suggested_type?: string }>;
   filterCounts?: Record<string, any>;
   filter_counts?: Record<string, any>;
   reasoning?: Record<string, any>;

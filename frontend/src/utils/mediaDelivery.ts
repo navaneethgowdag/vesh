@@ -71,6 +71,11 @@ export function invalidateSignedUrl(mediaId?: string | null): void {
   signedUrlCache.delete(String(mediaId));
 }
 
+export function clearSignedUrlCache(): void {
+  signedUrlCache.clear();
+  inflightRequests.clear();
+}
+
 export async function refreshSignedUrl(mediaId: string): Promise<string | null> {
   if (!mediaId) return null;
 

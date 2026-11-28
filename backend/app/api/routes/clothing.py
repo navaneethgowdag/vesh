@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.config import settings
 from app.core.redis import get_rq_redis_client
 from app.api.deps import get_db, get_current_user, get_current_user_optional
+from app.core.rate_limiter import RateLimit
 from app.models.user import User
 from app.models.clothing import Clothing
 from app.models.clothing_analysis import ClothingAnalysis
@@ -60,6 +61,7 @@ MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB limit
     "/upload",
     response_model=ClothingUploadResponse,
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(RateLimit(requests=20, window=60, scope="clothing_upload"))],
 )
 async def upload_clothing_image(
     file: UploadFile = File(...),
@@ -144,6 +146,26 @@ async def upload_clothing_image(
         code = status.HTTP_413_REQUEST_ENTITY_TOO_LARGE if "exceeds maximum input limit" in str(img_err) else status.HTTP_400_BAD_REQUEST
         raise HTTPException(status_code=code, detail=str(img_err))
 
+    # 1b. Pre-flight non-wardrobe class rejection (prevents orphan DB/B2 objects for cosmetics/vouchers/home items)
+    from app.ai.fashion_model import fashion_model_service
+    from app.core.clothing_taxonomy import is_supported_wardrobe_class
+    if fashion_model_service.is_loaded:
+        try:
+            pre_pred = fashion_model_service.predict(image_bytes)
+            art_lbl = (pre_pred.get("article_type") or {}).get("prediction")
+            sub_lbl = (pre_pred.get("sub_category") or {}).get("prediction")
+            mst_lbl = (pre_pred.get("master_category") or {}).get("prediction")
+            supported, rejection_reason = is_supported_wardrobe_class(art_lbl, sub_lbl, mst_lbl)
+            if not supported:
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=rejection_reason or "Unsupported non-wardrobe item.",
+                )
+        except HTTPException:
+            raise
+        except Exception:
+            pass
+
     # 2. Create Clothing record in Neon PostgreSQL
     resolved_name = (name or "").strip()
     if not resolved_name:
@@ -215,6 +237,7 @@ async def upload_clothing_image(
     "/batch-upload",
     response_model=BatchUploadResponse,
     status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(RateLimit(requests=6, window=60, scope="clothing_batch_upload"))],
 )
 async def batch_upload_clothing_images(
     files: List[UploadFile] = File(...),
@@ -366,28 +389,28 @@ async def batch_upload_clothing_images(
         else:
             error_reason = "Image exceeds 10MB limit"
 
-            analysis = db.query(ClothingAnalysis).filter(ClothingAnalysis.clothing_id == clothing.id).first()
-            if not analysis:
-                analysis = ClothingAnalysis(
-                    clothing_id=clothing.id,
-                    detected_category=clothing.category,
-                    feature_vector={},
-                )
-                db.add(analysis)
+        analysis = db.query(ClothingAnalysis).filter(ClothingAnalysis.clothing_id == clothing.id).first()
+        if not analysis:
+            analysis = ClothingAnalysis(
+                clothing_id=clothing.id,
+                detected_category=clothing.category,
+                feature_vector={},
+            )
+            db.add(analysis)
 
-            fv = dict(analysis.feature_vector) if isinstance(analysis.feature_vector, dict) else {}
-            fv.update({
-                "batch_id": str(batch_id),
-                "sequence_order": idx,
-                "filename": raw_fn,
-                "image_hash": img_hash,
-                "processing_status": "failed",
-                "processing_stage": "failed",
-                "error_message": error_reason,
-                "review_required": False,
-                "has_processed": False,
-            })
-            analysis.feature_vector = fv
+        fv = dict(analysis.feature_vector) if isinstance(analysis.feature_vector, dict) else {}
+        fv.update({
+            "batch_id": str(batch_id),
+            "sequence_order": idx,
+            "filename": raw_fn,
+            "image_hash": img_hash,
+            "processing_status": "failed",
+            "processing_stage": "failed",
+            "error_message": error_reason,
+            "review_required": False,
+            "has_processed": False,
+        })
+        analysis.feature_vector = fv
 
     # Single transactional commit for all clothing records and BYTEA payloads in the batch
     db.commit()
@@ -492,10 +515,19 @@ def retry_failed_batch_items(
     except PermissionError:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this batch.")
 
+    retried_items = retry_res.get("retried_items") or []
     retried_ids = retry_res.get("retried_clothing_ids") or []
-    if retried_ids:
+    if retried_items or retried_ids:
         job_service = JobService(db)
         items_payload = [
+            {
+                "user_id": current_user.id,
+                "clothing_id": item["clothing_id"],
+                "batch_id": batch_id,
+                "sequence_order": item["sequence_order"],
+            }
+            for item in retried_items
+        ] if retried_items else [
             {
                 "user_id": current_user.id,
                 "clothing_id": cid,
@@ -505,7 +537,7 @@ def retry_failed_batch_items(
             for seq_idx, cid in enumerate(retried_ids)
         ]
         job_service.enqueue_garment_processing_batch(items_payload)
-        logger.info(f"[BatchUpload] Retrying batch {batch_id}: enqueued {len(retried_ids)} items.")
+        logger.info(f"[BatchUpload] Retrying batch {batch_id}: enqueued {len(items_payload)} items.")
 
     return BatchStatusResponse(**retry_res["batch_status"])
 
@@ -645,13 +677,15 @@ def get_processing_status(
     if clothing.user_id != current_user.id:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this clothing item")
 
-    # Auto-heal: if job has been queued for >15s without worker claiming it, trigger fallback processing
+    # Auto-heal: if single upload (or long-stalled batch item >120s) has been queued without worker claiming it
     if clothing.processing_status == "queued" and clothing.created_at:
         now = datetime.now(timezone.utc)
         created_time = clothing.created_at.replace(
             tzinfo=timezone.utc if clothing.created_at.tzinfo is None else clothing.created_at.tzinfo
         )
-        if (now - created_time).total_seconds() > 15:
+        fv_check = (clothing.analysis.feature_vector or {}) if clothing.analysis and isinstance(clothing.analysis.feature_vector, dict) else {}
+        stale_threshold_sec = 120 if fv_check.get("batch_id") else 15
+        if (now - created_time).total_seconds() > stale_threshold_sec:
             logger.info(
                 f"[AutoHeal] Garment {item_id} has been queued for {round((now - created_time).total_seconds(), 1)}s. "
                 "Triggering background processing fallback."
@@ -763,7 +797,7 @@ def retry_processing(
 def get_original_image(
     item_id: UUID,
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional),
+    current_user: User = Depends(get_current_user),
 ):
     """
     Authorize requester and return a 307 Redirect to the signed Backblaze B2 URL
@@ -771,8 +805,8 @@ def get_original_image(
     Falls back to legacy PostgreSQL BYTEA stream for older records.
     """
     image_service = ClothingImageService(db)
-    user_id = current_user.id if current_user else None
-    signed = image_service.get_signed_delivery(clothing_id=item_id, user_id=user_id)
+    user_id = current_user.id
+    signed = image_service.get_signed_delivery(clothing_id=item_id, user_id=user_id, image_type="original")
     if signed:
         return RedirectResponse(
             url=signed["signed_url"],
@@ -789,8 +823,7 @@ def get_original_image(
         content=image_bytes,
         media_type=mime_type,
         headers={
-            "Cache-Control": "public, max-age=86400",
-            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "private, max-age=240",
         },
     )
 
@@ -799,13 +832,21 @@ def get_original_image(
 def get_processed_image(
     item_id: UUID,
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional),
+    current_user: User = Depends(get_current_user),
 ):
     """
-    Serve processed catalog image binary stream from Neon PostgreSQL BYTEA.
+    Serve processed catalog image binary or signed B2 redirect to the authenticated owner.
     """
     image_service = ClothingImageService(db)
-    user_id = current_user.id if current_user else None
+    user_id = current_user.id
+    signed = image_service.get_signed_delivery(clothing_id=item_id, user_id=user_id, image_type="processed")
+    if signed:
+        return RedirectResponse(
+            url=signed["signed_url"],
+            status_code=status.HTTP_307_TEMPORARY_REDIRECT,
+            headers={"Cache-Control": "private, max-age=240"},
+        )
+
     res = image_service.get_image(clothing_id=item_id, user_id=user_id, image_type="processed")
     if not res:
         raise HTTPException(
@@ -818,8 +859,7 @@ def get_processed_image(
         content=image_bytes,
         media_type=mime_type,
         headers={
-            "Cache-Control": "public, max-age=86400",
-            "Access-Control-Allow-Origin": "*",
+            "Cache-Control": "private, max-age=240",
         },
     )
 
@@ -828,15 +868,15 @@ def get_processed_image(
 def get_thumbnail_image(
     item_id: UUID,
     db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional),
+    current_user: User = Depends(get_current_user),
 ):
     """
     For B2-backed garments, redirect directly to the single optimized signed B2 URL.
     Falls back to legacy PostgreSQL BYTEA thumbnails only for pre-B2 historical items.
     """
     image_service = ClothingImageService(db)
-    user_id = current_user.id if current_user else None
-    signed = image_service.get_signed_delivery(clothing_id=item_id, user_id=user_id)
+    user_id = current_user.id
+    signed = image_service.get_signed_delivery(clothing_id=item_id, user_id=user_id, image_type="original")
     if signed:
         return RedirectResponse(
             url=signed["signed_url"],
@@ -858,9 +898,8 @@ def get_thumbnail_image(
         content=image_bytes,
         media_type=mime_type,
         headers={
-            "Cache-Control": "public, max-age=604800, immutable",
+            "Cache-Control": "private, max-age=240",
             "ETag": etag,
-            "Access-Control-Allow-Origin": "*",
         },
     )
 

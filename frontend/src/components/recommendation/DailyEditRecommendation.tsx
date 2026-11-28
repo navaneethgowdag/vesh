@@ -11,6 +11,7 @@ import {
   ArrowLeftRight,
   Layers,
   RotateCcw,
+  AlertCircle,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { Recommendation, Weather } from '../../types';
@@ -21,11 +22,13 @@ import { DailySuggestionsSections } from './DailySuggestionsSections';
 
 interface DailyEditRecommendationProps {
   dailyFit: Recommendation | null;
+  dailyFitError?: string | null;
   weather: Weather | null;
   activeOccasion: string;
   isGenerating: boolean;
   wardrobeCount: number;
   onRegenerate: () => Promise<void>;
+  onRetry?: () => Promise<any>;
   onWear: () => Promise<void>;
   onUndoWear?: () => Promise<void>;
   showToast: (message: string, type: 'success' | 'error' | 'info') => void;
@@ -33,11 +36,13 @@ interface DailyEditRecommendationProps {
 
 export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = ({
   dailyFit,
+  dailyFitError,
   weather,
   activeOccasion,
   isGenerating,
   wardrobeCount,
   onRegenerate,
+  onRetry,
   onWear,
   onUndoWear,
   showToast,
@@ -187,6 +192,32 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
                 Curating your personal ensemble...
               </p>
             </div>
+          ) : dailyFitError && !dailyFit ? (
+            // FAILED STATE WITH RETRY ACTION
+            <div className="text-center py-12 space-y-4">
+              <div className="w-12 h-12 rounded-[2px] bg-[#FAF6F0] dark:bg-[#181614] border border-[#EAE3D8] dark:border-[#36322D] flex items-center justify-center mx-auto text-[#75624D] dark:text-[#C2AB95]">
+                <AlertCircle className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-serif text-2xl text-[#25231F] dark:text-[#F8F6F1]">
+                  Could Not Generate Outfit
+                </h3>
+                <p className="text-xs sm:text-sm text-[#A68B72] dark:text-[#B8A99A] max-w-sm mx-auto font-sans leading-relaxed">
+                  {dailyFitError}
+                </p>
+              </div>
+              <div className="flex items-center justify-center gap-2.5 pt-1">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => (onRetry ? onRetry() : onRegenerate())}
+                  className="font-sans uppercase tracking-[0.14em] text-xs !bg-[#25231F] hover:!bg-[#75624D] !text-white"
+                  icon={<RefreshCw className="w-3.5 h-3.5" />}
+                >
+                  Retry Recommendation
+                </Button>
+              </div>
+            </div>
           ) : dailyFit?.status === 'no_items' ? (
             // EMPTY STATE 2: NO SUITABLE PIECES FOR OCCASION
             <div className="text-center py-12 space-y-4">
@@ -246,6 +277,25 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
           ) : outfit && pieces.length > 0 ? (
             // SUCCESSFUL RECOMMENDATION VIEW
             <>
+              {(dailyFit?.status === 'no_fresh_combinations' || dailyFit?.status === 'reused' || dailyFit?.status === 'limited' || dailyFit?.isReused) && (
+                <div className="p-3.5 rounded-[3px] bg-[#FAF6F0] dark:bg-[#181614] border border-[#C2AB95]/60 dark:border-[#4A443E] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+                  <div className="flex items-start gap-2.5 text-[#25231F] dark:text-[#F8F6F1]">
+                    <AlertCircle className="w-4 h-4 text-[#75624D] dark:text-[#C2AB95] shrink-0 mt-0.5" />
+                    <span>
+                      {dailyFit?.reusedReason ||
+                        dailyFit?.emptyReason?.message ||
+                        'Some clothing items had to be reused because fresh combinations in your current wardrobe are limited.'}
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => navigate('/wardrobe')}
+                    className="text-xs font-semibold uppercase tracking-[0.1em] text-[#75624D] dark:text-[#C2AB95] hover:underline shrink-0 self-start sm:self-auto cursor-pointer"
+                  >
+                    Add Pieces →
+                  </button>
+                </div>
+              )}
+
               {/* Look Header & Stylist Note */}
               <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2">
                 <div>

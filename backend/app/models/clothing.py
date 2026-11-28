@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime, timezone
 from typing import Optional, Dict, Any, List
-from sqlalchemy import Column, String, Boolean, DateTime, ForeignKey, Integer, Text, Float, Index
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Column, String, Boolean, DateTime, ForeignKey, Integer, Text, Float, Index, JSON
+from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 
@@ -15,6 +15,8 @@ class Clothing(Base):
     name = Column(String(100), nullable=False)
     category = Column(String(50), nullable=True, index=True)
     subcategory = Column(String(50), nullable=True)
+    article_type = Column(String(80), nullable=True)
+    master_category = Column(String(50), nullable=True)
     color = Column(String(50), nullable=True, index=True)
     secondary_color = Column(String(50), nullable=True)
     pattern = Column(String(50), default="Solid", nullable=True)
@@ -23,7 +25,15 @@ class Clothing(Base):
     brand = Column(String(100), nullable=True)
     size = Column(String(30), nullable=True)
     season = Column(String(50), default="All-Season", nullable=True)
+    seasons = Column(JSON().with_variant(JSONB(), "postgresql"), nullable=True)
     occasion = Column(String(50), default="Casual Daily", nullable=True)
+    usages = Column(JSON().with_variant(JSONB(), "postgresql"), nullable=True)
+    attribute_confidence = Column(JSON().with_variant(JSONB(), "postgresql"), nullable=True)
+    attribute_provenance = Column(JSON().with_variant(JSONB(), "postgresql"), nullable=True)
+    classification_status = Column(String(40), default="pending", nullable=True)
+    attribute_confirmation_status = Column(String(40), default="pending", nullable=True)
+    classifier_version = Column(String(50), nullable=True)
+    feature_schema_version = Column(String(50), nullable=True)
     image_url = Column(String(1024), nullable=True)
     media_asset_id = Column(UUID(as_uuid=True), ForeignKey("media_assets.id", ondelete="SET NULL"), nullable=True, index=True)
     description = Column(Text, nullable=True)
@@ -55,6 +65,41 @@ class Clothing(Base):
             return self.analysis.feature_vector.get("laundry", {})
         return getattr(self, "_laundry_dict", {})
 
+    @staticmethod
+    def _parse_date_safe(raw: Any):
+        if not raw:
+            return None
+        from datetime import date, datetime as _dt
+        if isinstance(raw, _dt):
+            return raw.date()
+        if isinstance(raw, date):
+            return raw
+        if isinstance(raw, str):
+            try:
+                return date.fromisoformat(raw.strip()[:10])
+            except Exception:
+                return None
+        return None
+
+    def _update_feature_vector_key(self, key: str, val: Any):
+        """Persist processing/finalization flags at top-level feature_vector cleanly."""
+        if not self.analysis:
+            from app.models.clothing_analysis import ClothingAnalysis
+            self.analysis = ClothingAnalysis(
+                clothing_id=self.id,
+                feature_vector={key: val},
+            )
+        elif isinstance(self.analysis.feature_vector, dict):
+            fv = dict(self.analysis.feature_vector)
+            fv[key] = val
+            self.analysis.feature_vector = fv
+        else:
+            self.analysis.feature_vector = {key: val}
+
+        if not hasattr(self, "_meta_dict"):
+            self._meta_dict = {}
+        self._meta_dict[key] = val
+
     def _update_laundry_data(self, key: str, val: Any):
         if not self.analysis:
             from app.models.clothing_analysis import ClothingAnalysis
@@ -85,11 +130,7 @@ class Clothing(Base):
 
     @property
     def last_worn_on(self):
-        raw = self.laundry_data.get("last_worn_on")
-        if raw:
-            from datetime import date
-            return date.fromisoformat(raw) if isinstance(raw, str) else raw
-        return None
+        return self._parse_date_safe(self.laundry_data.get("last_worn_on"))
 
     @last_worn_on.setter
     def last_worn_on(self, val):
@@ -106,11 +147,7 @@ class Clothing(Base):
 
     @property
     def laundry_started_on(self):
-        raw = self.laundry_data.get("laundry_started_on")
-        if raw:
-            from datetime import date
-            return date.fromisoformat(raw) if isinstance(raw, str) else raw
-        return None
+        return self._parse_date_safe(self.laundry_data.get("laundry_started_on"))
 
     @laundry_started_on.setter
     def laundry_started_on(self, val):
@@ -119,11 +156,7 @@ class Clothing(Base):
 
     @property
     def available_from(self):
-        raw = self.laundry_data.get("available_from")
-        if raw:
-            from datetime import date
-            return date.fromisoformat(raw) if isinstance(raw, str) else raw
-        return None
+        return self._parse_date_safe(self.laundry_data.get("available_from"))
 
     @available_from.setter
     def available_from(self, val):
@@ -164,23 +197,29 @@ class Clothing(Base):
     def track_laundry(self, val: bool):
         self._update_laundry_data("track_laundry", bool(val))
 
-    # Processing metadata properties (backed by ClothingAnalysis or in-memory metadata)
+    # Processing metadata properties (backed by top-level ClothingAnalysis.feature_vector)
     @property
     def processing_status(self) -> str:
         if self.analysis and isinstance(self.analysis.feature_vector, dict):
             fv = self.analysis.feature_vector
             if "processing_status" in fv:
                 return fv["processing_status"]
+            laundry = fv.get("laundry")
+            if isinstance(laundry, dict) and "processing_status" in laundry:
+                return laundry["processing_status"]
             if "ai_predictions" in fv:
                 return "completed" if fv.get("is_finalized") else "ready_for_review"
-            return "queued" if self.image_url else "uploaded"
+            if fv.get("is_finalized"):
+                return "completed"
+        if hasattr(self, "_meta_dict") and "processing_status" in self._meta_dict:
+            return self._meta_dict["processing_status"]
         if hasattr(self, "_laundry_dict") and "processing_status" in self._laundry_dict:
             return self._laundry_dict["processing_status"]
         return "queued" if self.image_url else "uploaded"
 
     @processing_status.setter
     def processing_status(self, val: str):
-        self._update_laundry_data("processing_status", str(val))
+        self._update_feature_vector_key("processing_status", str(val))
 
     @property
     def processing_stage(self) -> str:
@@ -188,16 +227,22 @@ class Clothing(Base):
             fv = self.analysis.feature_vector
             if "processing_stage" in fv:
                 return fv["processing_stage"]
+            laundry = fv.get("laundry")
+            if isinstance(laundry, dict) and "processing_stage" in laundry:
+                return laundry["processing_stage"]
             if "ai_predictions" in fv:
                 return "completed" if fv.get("is_finalized") else "analysis_completed"
-            return "queued" if self.image_url else "uploaded"
+            if fv.get("is_finalized"):
+                return "completed"
+        if hasattr(self, "_meta_dict") and "processing_stage" in self._meta_dict:
+            return self._meta_dict["processing_stage"]
         if hasattr(self, "_laundry_dict") and "processing_stage" in self._laundry_dict:
             return self._laundry_dict["processing_stage"]
         return "queued" if self.image_url else "uploaded"
 
     @processing_stage.setter
     def processing_stage(self, val: str):
-        self._update_laundry_data("processing_stage", str(val))
+        self._update_feature_vector_key("processing_stage", str(val))
 
     @property
     def review_required(self) -> bool:
@@ -205,19 +250,23 @@ class Clothing(Base):
             fv = self.analysis.feature_vector
             if "review_required" in fv:
                 return bool(fv["review_required"])
+            laundry = fv.get("laundry")
+            if isinstance(laundry, dict) and "review_required" in laundry:
+                return bool(laundry["review_required"])
             if fv.get("is_finalized"):
                 return False
             # If predictions exist but item not finalized, review is required
             if "ai_predictions" in fv:
                 return True
-            return False
+        if hasattr(self, "_meta_dict") and "review_required" in self._meta_dict:
+            return bool(self._meta_dict["review_required"])
         if hasattr(self, "_laundry_dict") and "review_required" in self._laundry_dict:
             return bool(self._laundry_dict["review_required"])
         return False
 
     @review_required.setter
     def review_required(self, val: bool):
-        self._update_laundry_data("review_required", bool(val))
+        self._update_feature_vector_key("review_required", bool(val))
 
     @property
     def is_processed_available(self) -> bool:
@@ -243,18 +292,22 @@ class Clothing(Base):
             fv = self.analysis.feature_vector
             if "is_finalized" in fv:
                 return bool(fv["is_finalized"])
+            laundry = fv.get("laundry")
+            if isinstance(laundry, dict) and "is_finalized" in laundry:
+                return bool(laundry["is_finalized"])
             if fv.get("review_required") or fv.get("processing_status") in ("predictions_ready", "ready_for_review", "manual_review_required", "queued", "processing", "failed"):
                 return False
-            if "ai_predictions" not in fv:
-                return False
-            return True
+            if "ai_predictions" in fv:
+                return True
+        if hasattr(self, "_meta_dict") and "is_finalized" in self._meta_dict:
+            return bool(self._meta_dict["is_finalized"])
         if hasattr(self, "_laundry_dict") and "is_finalized" in self._laundry_dict:
             return bool(self._laundry_dict["is_finalized"])
         return False
 
     @is_finalized.setter
     def is_finalized(self, val: bool):
-        self._update_laundry_data("is_finalized", bool(val))
+        self._update_feature_vector_key("is_finalized", bool(val))
 
     @property
     def style(self) -> str:
@@ -520,18 +573,22 @@ class Clothing(Base):
         return f"/api/v1/clothing/{self.id}/image/thumbnail" if self.id else None
 
     def _sign_media_asset(self) -> Optional[dict]:
-        cached = getattr(self, "_signed_media_cache", None)
-        if cached is not None:
-            return cached
+        if getattr(self, "_signed_media_resolved", False):
+            return getattr(self, "_signed_media_cache", None)
         asset = getattr(self, "media_asset", None)
         if not asset or getattr(asset, "status", None) != "ready" or getattr(asset, "deleted_at", None) is not None:
+            self._signed_media_cache = None
+            self._signed_media_resolved = True
             return None
         try:
             from app.services.storage_service import storage_service
             res = storage_service.generate_signed_get_url(asset.object_key)
             self._signed_media_cache = res
+            self._signed_media_resolved = True
             return res
         except Exception:
+            self._signed_media_cache = None
+            self._signed_media_resolved = True
             return None
 
     @property

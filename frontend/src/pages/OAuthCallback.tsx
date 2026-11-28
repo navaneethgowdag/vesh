@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
-import { api } from '../services/api';
+import { api, apiCache, tokenStorage } from '../services/api';
+import { clearSignedUrlCache } from '../utils/mediaDelivery';
 
 export const OAuthCallback: React.FC = () => {
   const navigate = useNavigate();
@@ -26,6 +27,11 @@ export const OAuthCallback: React.FC = () => {
 
     const completeAuth = async () => {
       try {
+        // Clear any previous user session/cache before exchanging new Google OAuth ticket
+        tokenStorage.clear();
+        apiCache.clear();
+        clearSignedUrlCache();
+
         setStatusMessage('Exchanging secure authentication credentials...');
         const res = await api.auth.exchangeGoogleTicket(ticket);
 
@@ -39,7 +45,7 @@ export const OAuthCallback: React.FC = () => {
         } catch {}
 
         setStatusMessage('Loading your capsule wardrobe...');
-        await refreshData();
+        await refreshData(true);
 
         showToast('Welcome to TailorBird! Signed in with Google.', 'success');
         const target = isNewAccount

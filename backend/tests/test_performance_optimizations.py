@@ -18,7 +18,7 @@ from app.models.follow import Follow
 from app.models.post import Post
 from app.models.user import User
 from app.repositories.messaging_repository import MessagingRepository
-from app.services.recommendation_ml_service import recommendation_ml_service
+from app.services.extratrees_ranker_service import extratrees_ranker_service
 from app.services.user_service import UserService
 
 
@@ -147,11 +147,12 @@ def test_messaging_unread_count_uses_single_aggregate_query(sqlite_db):
 
 
 def test_ml_ranker_idempotent_reload_and_batch_scoring():
+    extratrees_ranker_service.load()
     t0 = time.perf_counter()
-    statuses = recommendation_ml_service.load_all_models(force=False)
+    loaded = extratrees_ranker_service.load()
     reload_ms = (time.perf_counter() - t0) * 1000.0
-    assert isinstance(statuses, dict)
-    # Already loaded at import time -> idempotent check completes in < 15ms
+    assert loaded is True
+    # Already loaded in singleton -> idempotent check completes in < 50ms
     assert reload_ms < 50.0
 
 

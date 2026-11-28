@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, DateTime, ForeignKey, Float, Index
-from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy import Column, String, Date, DateTime, ForeignKey, Float, Boolean, Index
+from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 
@@ -23,9 +23,18 @@ class Recommendation(Base):
     recommendation_score = Column(Float, nullable=True)
     model_version = Column(String(100), default="deterministic-v1", nullable=True)
 
+    # 7-day history tracking & visibility metadata
+    target_date = Column(Date, nullable=True, index=True)
+    shown_to_user = Column(Boolean, default=False, nullable=False)
+    viewed_at = Column(DateTime(timezone=True), nullable=True)
+    outfit_fingerprint = Column(String(256), nullable=True, index=True)
+    item_ids = Column(JSONB, nullable=True)
+    db_status = Column("status", String(30), default="active", nullable=True)
+
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
 
     __table_args__ = (
+        Index("idx_recommendations_user_created", "user_id", "created_at"),
         Index("idx_recommendations_user_occasion_created", "user_id", "occasion", "created_at"),
         Index("idx_recommendations_outfit_id", "outfit_id"),
     )
@@ -93,11 +102,12 @@ class Recommendation(Base):
 
     @property
     def status(self) -> str:
-        return getattr(self, "_status", "active")
+        return getattr(self, "_status", None) or getattr(self, "db_status", None) or "active"
 
     @status.setter
     def status(self, val: str):
         self._status = val
+        self.db_status = val
 
     @property
     def empty_reason(self):
