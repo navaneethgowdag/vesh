@@ -9,7 +9,8 @@ Provides:
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+import re
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 from uuid import UUID
 
@@ -49,6 +50,13 @@ def compute_main_garments_fingerprint(items: Iterable[Any]) -> str:
     return ":".join(sorted(set(ids)))
 
 
+def _contains_token(text: str, tokens: Tuple[str, ...]) -> bool:
+    """Word-boundary match so e.g. 'baggy' never falsely matches 'bag'."""
+    if not text:
+        return False
+    return any(re.search(rf"(?<![a-z0-9]){re.escape(t)}(?![a-z0-9])", text) for t in tokens)
+
+
 def classify_rotation_role(item: Any) -> str:
     """Map a clothing item into its real-world rotation role."""
     cat = str(getattr(item, "category", "") or "").lower().strip()
@@ -59,15 +67,21 @@ def classify_rotation_role(item: Any) -> str:
 
     if any(k in cat_sub for k in ("shoe", "shoes", "footwear", "sneaker", "loafer", "boot", "heel", "sandal", "flat", "jutti", "mojari")) or (
         not any(k in cat_sub for k in ("shirt", "top", "blouse", "pant", "trouser", "jean", "dress", "kurta", "skirt"))
-        and any(k in name for k in ("shoe", "shoes", "sneaker", "loafer", "oxford", "derby", "boot", "heel", "heels", "sandal", "trainer", "slipper"))
+        and _contains_token(name, ("shoe", "shoes", "sneaker", "sneakers", "loafer", "loafers", "oxford", "derby", "boot", "boots", "heel", "heels", "sandal", "sandals", "trainer", "slipper"))
     ):
         return "footwear"
 
-    if any(k in combined for k in (
-        "watch", "belt", "bag", "handbag", "backpack", "tote", "sunglass",
-        "glasses", "scarf", "tie", "hat", "cap", "jewel", "earring", "necklace",
-        "bracelet", "ring", "accessory", "accessories",
-    )):
+    acc_tokens = (
+        "watch", "watches", "belt", "belts", "bag", "bags", "handbag", "backpack",
+        "tote", "sunglass", "sunglasses", "glasses", "eyewear", "scarf", "scarves",
+        "tie", "ties", "necktie", "hat", "hats", "cap", "caps", "jewel", "jewellery",
+        "jewelry", "earring", "earrings", "necklace", "bracelet", "ring", "rings",
+        "accessory", "accessories", "cufflink", "cufflinks", "wallet", "gloves",
+    )
+    if _contains_token(cat_sub, acc_tokens) or (
+        not any(k in cat_sub for k in ("shirt", "top", "blouse", "pant", "trouser", "jean", "short", "skirt", "dress", "kurta", "jacket", "blazer", "sweater", "hoodie"))
+        and _contains_token(name, acc_tokens)
+    ):
         return "accessory"
 
     if any(k in combined for k in (
@@ -89,6 +103,47 @@ def classify_rotation_role(item: Any) -> str:
         return "primary_bottom"
 
     return "primary_top"
+
+
+def preload_last_worn_cache(items: Iterable[Any], recent_wears: Iterable[Any]) -> None:
+    """Attach transient `_cached_last_worn_at` timestamps to eliminate N+1 lazy DB loads."""
+    last_worn_lookup: Dict[UUID, datetime] = {}
+    for w in (recent_wears or []):
+        w_dt = getattr(w, "worn_at", None)
+        if not w_dt:
+            continue
+        if not w_dt.tzinfo:
+            w_dt = w_dt.replace(tzinfo=timezone.utc)
+        outfit = getattr(w, "outfit", None)
+        if outfit and getattr(outfit, "clothing_items", None):
+            for ci in outfit.clothing_items:
+                if getattr(ci, "id", None) is not None:
+                    if ci.id not in last_worn_lookup or w_dt > last_worn_lookup[ci.id]:
+                        last_worn_lookup[ci.id] = w_dt
+    for ci in (items or []):
+        if ci is None:
+            continue
+        try:
+            lw_val = last_worn_lookup.get(ci.id)
+            if lw_val is None and getattr(ci, "last_worn_on", None):
+                lw_val = datetime.combine(ci.last_worn_on, datetime.min.time(), tzinfo=timezone.utc)
+            setattr(ci, "_cached_last_worn_at", lw_val)
+            setattr(ci, "_cached_last_worn_resolved", True)
+        except Exception:
+            pass
+
+
+def clear_last_worn_cache(items: Iterable[Any]) -> None:
+    """Remove transient `_cached_last_worn_*` attributes after recommendation scoring."""
+    for ci in (items or []):
+        if ci is None:
+            continue
+        for attr in ("_cached_last_worn_at", "_cached_last_worn_resolved"):
+            if hasattr(ci, attr):
+                try:
+                    delattr(ci, attr)
+                except Exception:
+                    pass
 
 
 def is_small_wardrobe(eligible_items: List[Any]) -> bool:

@@ -25,6 +25,22 @@ function generate404Plugin() {
 
 export default defineConfig({
   plugins: [react(), generate404Plugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          const p = id.replace(/\\/g, '/');
+          if (
+            p.includes('/node_modules/react/') ||
+            p.includes('/node_modules/react-dom/') ||
+            p.includes('/node_modules/react-router')
+          ) {
+            return 'vendor-react';
+          }
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

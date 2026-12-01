@@ -10,11 +10,13 @@ import { Landing } from './pages/Landing';
 import { Login } from './pages/Login';
 import { Signup } from './pages/Signup';
 import { Home } from './pages/Home';
-import { Wardrobe } from './pages/Wardrobe';
-import { CreatePost } from './pages/CreatePost';
-import { DailyFit } from './pages/DailyFit';
 import { OAuthCallback } from './pages/OAuthCallback';
 import { NotFound } from './pages/NotFound';
+
+// Code-split heavy and secondary feature routes (loaded on-demand as separate chunks)
+const Wardrobe = lazy(() => import('./pages/Wardrobe').then((m) => ({ default: m.Wardrobe })));
+const CreatePost = lazy(() => import('./pages/CreatePost').then((m) => ({ default: m.CreatePost })));
+const DailyFit = lazy(() => import('./pages/DailyFit').then((m) => ({ default: m.DailyFit })));
 
 // Code-split auxiliary feature routes (loaded on-demand as separate chunks)
 const Onboarding = lazy(() => import('./pages/Onboarding').then((m) => ({ default: m.Onboarding })));

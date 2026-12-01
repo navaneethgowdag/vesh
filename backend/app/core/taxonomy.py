@@ -899,3 +899,171 @@ def get_related_occasions(occasion_id: Optional[str]) -> List[OccasionDefinition
     key = defn.id if defn else str(occasion_id).strip().lower()
     related_ids = RELATED_OCCASIONS.get(key, [])
     return [OCCASION_DEFINITIONS[rid] for rid in related_ids if rid in OCCASION_DEFINITIONS]
+
+
+def _canonicalize_occasion_tokens(raw_values: Any) -> List[str]:
+    """Normalize arbitrary strings/iterables of occasions into deduplicated canonical IDs."""
+    if not raw_values:
+        return []
+    if isinstance(raw_values, str):
+        tokens = [raw_values]
+    elif isinstance(raw_values, (list, tuple, set)):
+        tokens = list(raw_values)
+    else:
+        return []
+
+    seen: Set[str] = set()
+    out: List[str] = []
+    for raw in tokens:
+        if not isinstance(raw, str):
+            continue
+        cleaned = raw.strip()
+        if not cleaned or cleaned.lower() in ("nan", "none", "null", "unclassified", "unknown"):
+            continue
+        occ_def = normalize_occasion(cleaned)
+        canon = occ_def.id if occ_def else cleaned.lower().replace(" ", "_")
+        if canon not in seen:
+            seen.add(canon)
+            out.append(canon)
+    return out
+
+
+# Precomputed map: lowercased usage label -> ordered canonical occasion IDs (derived from OCCASION_DEFINITIONS)
+_USAGE_COMPAT_OCCASIONS: Dict[str, List[str]] = {}
+for _occ_id, _occ_def in OCCASION_DEFINITIONS.items():
+    for _u in _occ_def.compatible_usages:
+        _u_key = _u.strip().lower()
+        _USAGE_COMPAT_OCCASIONS.setdefault(_u_key, [])
+        if _occ_id not in _USAGE_COMPAT_OCCASIONS[_u_key]:
+            _USAGE_COMPAT_OCCASIONS[_u_key].append(_occ_id)
+
+
+def build_cached_occasion_profiles(items: Any) -> None:
+    """Precompute and attach transient `_cached_occ_profile` per garment for multi-day scoring."""
+    for item in (items or []):
+        if item is not None:
+            try:
+                setattr(item, "_cached_occ_profile", None)
+                setattr(item, "_cached_occ_profile", extract_garment_occasion_profile(item))
+            except Exception:
+                pass
+
+
+def clear_cached_occasion_profiles(items: Any) -> None:
+    """Clear transient `_cached_occ_profile` attributes so subsequent mutations stay fresh."""
+    for item in (items or []):
+        if item is not None and hasattr(item, "_cached_occ_profile"):
+            try:
+                delattr(item, "_cached_occ_profile")
+            except Exception:
+                try:
+                    setattr(item, "_cached_occ_profile", None)
+                except Exception:
+                    pass
+
+
+def extract_garment_occasion_profile(item: Any) -> Dict[str, Any]:
+    """
+    Aggregate all predefined upload/edit occasion metadata from a garment item
+    (`suitable_occasions`, `analysis.occasion_tags`, `occasion_suitability`,
+    `possibly_suitable_occasions`, `usages`, and multi-value `occasion`).
+
+    Returns canonical sets for strict whitelist gating, full multi-occasion scoring,
+    borderline Case-C fallback matching, upload-time per-occasion evaluation scores,
+    and versatility counts.
+    """
+    cached = getattr(item, "_cached_occ_profile", None)
+    if isinstance(cached, dict):
+        return cached
+    analysis = getattr(item, "analysis", None)
+    vault_data = getattr(item, "vault_data", None)
+    if not isinstance(vault_data, dict):
+        fv = getattr(analysis, "feature_vector", None) if analysis else None
+        vault_data = fv.get("vault", {}) if isinstance(fv, dict) else {}
+
+    occ_suit = vault_data.get("occasion_suitability") if isinstance(vault_data, dict) else None
+    if not isinstance(occ_suit, dict):
+        occ_suit = {}
+
+    suit_occs = _canonicalize_occasion_tokens(getattr(item, "suitable_occasions", None))
+    if not suit_occs and isinstance(occ_suit.get("suitable_occasions"), list):
+        suit_occs = _canonicalize_occasion_tokens(occ_suit.get("suitable_occasions"))
+
+    tag_occs = _canonicalize_occasion_tokens(getattr(analysis, "occasion_tags", None) if analysis else None)
+
+    possible_raw: List[Any] = []
+    if isinstance(vault_data, dict) and isinstance(vault_data.get("possibly_suitable_occasions"), list):
+        possible_raw.extend(vault_data.get("possibly_suitable_occasions") or [])
+    if isinstance(occ_suit.get("possibly_suitable_occasions"), list):
+        possible_raw.extend(occ_suit.get("possibly_suitable_occasions") or [])
+    possible_occs = _canonicalize_occasion_tokens(possible_raw)
+
+    # Parse legacy single or comma/slash/semicolon separated occasion string
+    raw_legacy = getattr(item, "occasion", None)
+    legacy_parts: List[str] = []
+    if isinstance(raw_legacy, str) and raw_legacy.strip():
+        for sep in (",", "/", "|", ";"):
+            if sep in raw_legacy:
+                legacy_parts = [p.strip() for p in raw_legacy.split(sep) if p.strip()]
+                break
+        else:
+            legacy_parts = [raw_legacy.strip()]
+    legacy_occs = _canonicalize_occasion_tokens(legacy_parts)
+
+    # Expand uploaded usage tags via OCCASION_DEFINITIONS.compatible_usages
+    raw_usages = getattr(item, "usages", None) or []
+    usage_occs: List[str] = []
+    seen_u: Set[str] = set()
+    if isinstance(raw_usages, (list, tuple, set)):
+        for u in raw_usages:
+            if not isinstance(u, str):
+                continue
+            for oid in _USAGE_COMPAT_OCCASIONS.get(u.strip().lower(), []):
+                if oid not in seen_u:
+                    seen_u.add(oid)
+                    usage_occs.append(oid)
+
+    # Collect upload-time per-occasion evaluation scores when stored
+    occasion_evals: Dict[str, Dict[str, Any]] = {}
+    raw_evals = occ_suit.get("occasion_evaluations")
+    if isinstance(raw_evals, dict):
+        for k, v in raw_evals.items():
+            if not isinstance(v, dict):
+                continue
+            k_def = normalize_occasion(str(k))
+            k_canon = k_def.id if k_def else str(k).strip().lower()
+            occasion_evals[k_canon] = v
+            ev_status = str(v.get("status") or "").lower()
+            if ev_status == "possibly_suitable" and k_canon not in possible_occs:
+                possible_occs.append(k_canon)
+
+    # Merge explicit whitelist safely:
+    # - Prefer explicit vault suitable_occasions whenever populated.
+    # - Include occasion_tags when suitable_occasions is empty UNLESS legacy occasion
+    #   explicitly names an unrelated specialist domain (e.g. legacy fixture with stale tags).
+    explicit_whitelist: List[str] = list(suit_occs)
+    if suit_occs:
+        if tag_occs and (set(suit_occs) & set(tag_occs)):
+            for t in tag_occs:
+                if t not in explicit_whitelist:
+                    explicit_whitelist.append(t)
+    elif tag_occs:
+        if not legacy_occs or (set(legacy_occs) & set(tag_occs)):
+            explicit_whitelist = list(tag_occs)
+
+    if explicit_whitelist:
+        all_exact: Set[str] = set(explicit_whitelist)
+    else:
+        all_exact = set(legacy_occs) | set(usage_occs)
+
+    versatility_count = len(all_exact)
+    return {
+        "explicit_whitelist": set(explicit_whitelist),
+        "all_exact_occasions": all_exact,
+        "possible_occasions": set(possible_occs),
+        "usage_occasions": set(usage_occs),
+        "legacy_occasions": set(legacy_occs),
+        "occasion_evals": occasion_evals,
+        "versatility_count": versatility_count,
+        "is_multi_occasion": versatility_count >= 2,
+    }

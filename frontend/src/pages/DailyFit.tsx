@@ -775,6 +775,8 @@ export const DailyFit: React.FC = () => {
                                 <img
                                   src={pieceImg}
                                   alt={piece.name}
+                                  loading="lazy"
+                                  decoding="async"
                                   onError={(e) => {
                                     if (e.currentTarget.src !== FALLBACK_POST_IMAGE) {
                                       e.currentTarget.src = FALLBACK_POST_IMAGE;
@@ -1044,6 +1046,8 @@ export const DailyFit: React.FC = () => {
                         <img
                           src={candImg}
                           alt={cand.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-12 h-12 object-cover rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC]"
                         />
                         <div className="flex-1 min-w-0 text-xs">

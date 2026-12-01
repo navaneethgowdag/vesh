@@ -2352,9 +2352,9 @@ export const api = {
         return this.generate(params);
       }
 
-      // Poll async RQ job with bounded attempts and gradual interval
+      // Poll async RQ job with responsive initial checks
       for (let attempt = 0; attempt < 30; attempt++) {
-        await new Promise((r) => setTimeout(r, attempt < 6 ? 450 : 900));
+        await new Promise((r) => setTimeout(r, attempt === 0 ? 220 : attempt < 6 ? 450 : 850));
         const jobState = await request<any>(`/recommendations/jobs/${encodeURIComponent(jobId)}`, {
           bypassCache: true,
           deduplicate: false,
@@ -3111,7 +3111,7 @@ export const api = {
           if (options?.signal?.aborted) {
             throw new DOMException('Polling aborted', 'AbortError');
           }
-          const delayMs = attempt < 5 ? 600 : attempt < 30 ? 1200 : 2000;
+          const delayMs = attempt === 0 ? 250 : attempt < 5 ? 500 : attempt < 25 ? 1000 : 1800;
           await new Promise<void>((resolve, reject) => {
             const timer = setTimeout(resolve, delayMs);
             if (options?.signal) {

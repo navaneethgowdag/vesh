@@ -132,8 +132,54 @@ class UserService:
             cache_service.set(cache_key, result, ttl_seconds=TTL_USER_PROFILE)
         return self._attach_signed_avatar(result, user=user)
 
+    @staticmethod
+    def _map_gender_to_defaults(gender_raw: str) -> dict:
+        g_low = (gender_raw or "").lower().strip()
+        if "female" in g_low or g_low == "woman":
+            return {
+                "avatar_style": "feminine",
+                "styles": ["Minimal", "Smart Casual"],
+                "preferred_categories": ["Tops & Shirts", "Dresses", "Bottoms & Jeans", "Footwear"],
+            }
+        if "male" in g_low or g_low == "man":
+            return {
+                "avatar_style": "masculine",
+                "styles": ["Minimal", "Smart Casual"],
+                "preferred_categories": ["Tops & Shirts", "Bottoms & Jeans", "Outerwear", "Footwear"],
+            }
+        if "non-binary" in g_low or "androgynous" in g_low:
+            return {
+                "avatar_style": "androgynous",
+                "styles": ["Minimal", "Casual"],
+                "preferred_categories": ["Tops & Shirts", "Bottoms & Jeans", "Outerwear", "Footwear"],
+            }
+        return {
+            "avatar_style": "neutral",
+            "styles": ["Minimal", "Casual"],
+            "preferred_categories": ["Tops & Shirts", "Bottoms & Jeans", "Footwear"],
+        }
+
     def update_profile(self, user: User, **kwargs) -> User:
-        updated = self.user_repo.update(user, **kwargs)
+        gender_val = kwargs.pop("gender", None)
+        avatar_style_val = kwargs.pop("avatar_style", None)
+        updated = self.user_repo.update(user, **kwargs) if kwargs else user
+        if gender_val is not None or avatar_style_val is not None:
+            pref = self.get_preferences(user.id)
+            pref_updates = {}
+            if gender_val is not None:
+                clean_gender = str(gender_val).strip() or "prefer-not-to-say"
+                defaults = self._map_gender_to_defaults(clean_gender)
+                pref_updates["gender"] = clean_gender
+                pref_updates["avatar_style"] = avatar_style_val or defaults["avatar_style"]
+                if not getattr(pref, "styles", None):
+                    pref_updates["styles"] = defaults["styles"]
+                    pref_updates["preferred_styles"] = defaults["styles"]
+                if not getattr(pref, "preferred_categories", None):
+                    pref_updates["preferred_categories"] = defaults["preferred_categories"]
+            elif avatar_style_val is not None:
+                pref_updates["avatar_style"] = avatar_style_val
+            if pref_updates:
+                self.update_preferences(user.id, **pref_updates)
         cache_service.invalidate_user_profile(user.username)
         return updated
 

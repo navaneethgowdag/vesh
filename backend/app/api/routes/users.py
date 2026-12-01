@@ -185,8 +185,9 @@ def complete_onboarding(
     if data.display_name and data.display_name.strip():
         service.update_profile(current_user, display_name=data.display_name.strip())
 
-    # 2. Update preferences
-    gender_input = data.gender_preference or data.gender or "prefer-not-to-say"
+    # 2. Update preferences (preserve existing gender from signup if omitted)
+    existing_pref = service.get_preferences(current_user.id)
+    gender_input = data.gender_preference or data.gender or (existing_pref.gender if existing_pref else None) or "prefer-not-to-say"
     gender_clean = gender_input.strip() if isinstance(gender_input, str) else "prefer-not-to-say"
     
     # Map avatar_style based on gender if avatar_style not explicitly provided

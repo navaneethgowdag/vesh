@@ -43,21 +43,28 @@ WEEKLY_SCORING_CONFIG: Dict[str, Any] = {
     },
     "penalties": {
         "consecutive_primary_garment": 0.45,
-        "repeated_primary_top": 0.28,
-        "repeated_primary_bottom": 0.22,
-        "repeated_one_piece": 0.30,
-        "repeated_shoes": 0.08,
+        "consecutive_top": 0.65,
+        "short_gap_shirt_repeat": 0.22,
+        "repeated_primary_top": 0.42,
+        "repeated_primary_bottom": 0.16,
+        "repeated_one_piece": 0.42,
+        "repeated_shoes": 0.06,
         "repeated_outerwear": 0.05,
         "high_similarity_threshold": 0.60,
         "high_similarity": 0.25,
         "recent_history_item": 0.12,
+        "recent_rec_item": 0.10,
+        "yesterday_rec_carryover": 0.18,
+        "prior_worn_outfit": 0.45,
+        "prior_rec_outfit": 0.35,
         "exact_repeat_fallback": 1.00,
     },
     "bonuses": {
         "underused_item_max": 0.08,
+        "shirt_scarcity_max": 0.25,
     },
-    "beam_width": 8,
-    "candidates_per_day": 20,
+    "beam_width": 10,
+    "candidates_per_day": 24,
 }
 
 
@@ -76,6 +83,114 @@ class WeeklyPlannerService:
             return bool(conn and getattr(conn, "is_connected", False))
         except Exception:
             return False
+
+    def _load_prior_history_context(
+        self,
+        user_id: UUID,
+        reference_date: date,
+        existing_plan: Optional[WeeklyPlan] = None,
+        force_regenerate: bool = False,
+    ) -> Dict[str, Any]:
+        """
+        Load recent WearHistory (14d), shown Recommendation history (7d), and previous
+        week's planned outfits so weekly planning avoids repeating recent looks over time.
+        """
+        from app.models.wear_history import WearHistory
+        from app.services.rotation_policy_service import (
+            classify_rotation_role,
+            compute_outfit_fingerprint,
+        )
+
+        primary_roles = {"primary_top", "primary_bottom", "one_piece"}
+        recent_wears: List[WearHistory] = []
+        prior_worn_items: Dict[date, Set[UUID]] = {}
+        prior_worn_fps: Dict[date, Set[str]] = {}
+        try:
+            cutoff_dt = datetime.now(timezone.utc) - timedelta(days=14)
+            recent_wears = (
+                self.db.query(WearHistory)
+                .options(joinedload(WearHistory.outfit).joinedload(Outfit.clothing_items))
+                .filter(WearHistory.user_id == user_id, WearHistory.worn_at >= cutoff_dt)
+                .all()
+            )
+            for w in recent_wears:
+                if w.worn_at and w.outfit and w.outfit.clothing_items:
+                    wd = w.worn_at.date()
+                    prior_worn_items.setdefault(wd, set()).update(ci.id for ci in w.outfit.clothing_items)
+                    fp = compute_outfit_fingerprint(w.outfit.clothing_items)
+                    if fp:
+                        prior_worn_fps.setdefault(wd, set()).add(fp)
+        except Exception:
+            pass
+
+        recent_recs = self.rec_service.rec_repo.get_recent_history_window(
+            user_id=user_id,
+            window_days=7,
+            reference_date=reference_date,
+            limit=100,
+        )
+
+        prior_rec_items: Set[UUID] = set()
+        prior_rec_fps: Set[str] = set()
+        prior_rec_items_by_date: Dict[date, Set[UUID]] = {}
+        week_start, week_end = self.get_week_boundaries(reference_date)
+
+        for rec in (recent_recs or []):
+            feedback_entries = list(getattr(rec, "feedback", None) or [])
+            actions = {str(getattr(fb, "action", "") or "").lower() for fb in feedback_entries}
+            was_shown = bool(getattr(rec, "shown_to_user", False)) or bool(actions & {"view", "like", "save", "wear", "reject", "skip"})
+            if not was_shown:
+                continue
+            r_items = list(getattr(getattr(rec, "outfit", None), "clothing_items", None) or [])
+            fp = getattr(rec, "outfit_fingerprint", None) or compute_outfit_fingerprint(r_items)
+            if fp:
+                prior_rec_fps.add(fp)
+            rec_dt = getattr(rec, "target_date", None)
+            if rec_dt is None and getattr(rec, "created_at", None):
+                rec_dt = rec.created_at.date()
+            for ci in r_items:
+                if getattr(ci, "id", None) and classify_rotation_role(ci) in primary_roles:
+                    prior_rec_items.add(ci.id)
+                    if rec_dt:
+                        prior_rec_items_by_date.setdefault(rec_dt, set()).add(ci.id)
+
+        # Include previous week's active/accepted/worn days and (when regenerating) prior plan days
+        plans_to_check: List[WeeklyPlan] = []
+        try:
+            prev_plan = self.repo.get_by_week(user_id, week_start - timedelta(days=7))
+            if prev_plan:
+                plans_to_check.append(prev_plan)
+        except Exception:
+            pass
+        if force_regenerate and existing_plan:
+            plans_to_check.append(existing_plan)
+
+        for pl in plans_to_check:
+            is_prev_week = (pl is not existing_plan)
+            for day in (getattr(pl, "days", None) or []):
+                if getattr(day, "status", None) not in ("planned", "accepted", "worn"):
+                    continue
+                if not getattr(day, "outfit", None) or not getattr(day.outfit, "clothing_items", None):
+                    continue
+                d_items = list(day.outfit.clothing_items)
+                fp = compute_outfit_fingerprint(d_items)
+                if fp:
+                    prior_rec_fps.add(fp)
+                if is_prev_week and day.plan_date and (week_start - day.plan_date).days <= 7:
+                    for ci in d_items:
+                        if getattr(ci, "id", None) and classify_rotation_role(ci) in primary_roles:
+                            prior_rec_items.add(ci.id)
+                            prior_rec_items_by_date.setdefault(day.plan_date, set()).add(ci.id)
+
+        return {
+            "recent_wears": recent_wears,
+            "prior_worn_items": prior_worn_items,
+            "prior_worn_fps": prior_worn_fps,
+            "recent_recs": recent_recs,
+            "prior_rec_items": prior_rec_items,
+            "prior_rec_fps": prior_rec_fps,
+            "prior_rec_items_by_date": prior_rec_items_by_date,
+        }
 
     def _resolve_routine_context(
         self,
@@ -110,7 +225,7 @@ class WeeklyPlannerService:
             if any(k in act_low for k in ("work", "office", "meeting", "corporate")):
                 resolved_occ = "Office"
                 resolved_dc = resolved_dc if dc_raw else "smart_casual"
-                resolved_formality = 0.72
+                resolved_formality = 0.64 if (dc_raw and "casual" in dc_raw.lower() and "smart" not in dc_raw.lower() and "business" not in dc_raw.lower()) else 0.72
             elif any(k in act_low for k in ("college", "study", "class", "university", "campus")):
                 resolved_occ = "College"
                 resolved_dc = resolved_dc if dc_raw else "casual"
@@ -119,7 +234,20 @@ class WeeklyPlannerService:
                 resolved_occ = "Gym"
                 resolved_dc = resolved_dc if dc_raw else "athletic"
                 resolved_formality = 0.15
-            elif any(k in act_low for k in ("outing", "party", "dinner", "social", "date")):
+            elif any(k in act_low for k in ("date", "anniversary")):
+                resolved_occ = "Date Night"
+                resolved_dc = resolved_dc if dc_raw else "smart_casual"
+                resolved_formality = 0.62
+            elif any(k in act_low for k in ("party", "dinner", "celebration")):
+                canon_act = normalize_occasion(act)
+                resolved_occ = canon_act.display_name if canon_act else "Party"
+                resolved_dc = resolved_dc if dc_raw else "party"
+                resolved_formality = 0.65
+            elif any(k in act_low for k in ("travel", "flight", "airport", "trip")):
+                resolved_occ = "Travel"
+                resolved_dc = resolved_dc if dc_raw else "casual"
+                resolved_formality = 0.35
+            elif any(k in act_low for k in ("outing", "social")):
                 resolved_occ = "Casual Outing"
                 resolved_dc = resolved_dc if dc_raw else "casual"
                 resolved_formality = 0.48
@@ -188,33 +316,28 @@ class WeeklyPlannerService:
     ) -> Dict[str, Any]:
         """
         Rule for weekly recommendation occasion selection:
-        1. If Google Calendar is connected AND a calendar plan exists on target_date ->
-           run Groq/RAG sentiment analysis on the events to select occasion & formality.
-        2. If Google Calendar is connected but NO plan exists on target_date ->
-           use the user's daily routine for that weekday.
-        3. If Google Calendar is NOT connected ->
-           use the user's daily routine directly.
+        1. Always check calendar events on target_date (Google Calendar or TailorBird Calendar) ->
+           resolve event occasion/dress code & formality (invoking LLM only when needed).
+        2. If NO calendar events exist on target_date -> fall back to user's daily routine.
         """
-        if google_calendar_connected:
-            events = (
-                day_events
-                if day_events is not None
-                else self.calendar_repo.list_by_user_and_date_range(user_id, target_date, target_date)
-            )
-            if events:
-                from app.services.calendar_sentiment_service import CalendarSentimentService
-                day_sentiment = CalendarSentimentService(self.db).analyze_day_events(events, use_llm=True)
-                day_sentiment["occasion_source"] = "google_calendar_sentiment"
-                day_sentiment["google_calendar_connected"] = True
-                day_sentiment["events"] = events
-                day_sentiment["primary_event"] = events[0]
-                return day_sentiment
-            return self._resolve_routine_context(
-                user_id, target_date, google_calendar_connected=True, user_pref=user_pref
-            )
+        events = (
+            day_events
+            if day_events is not None
+            else self.calendar_repo.list_by_user_and_date_range(user_id, target_date, target_date)
+        )
+        if events:
+            from app.services.calendar_sentiment_service import CalendarSentimentService
+            # Use LLM sentiment only when Google Calendar is connected and events lack explicit occasion tags
+            needs_llm = bool(google_calendar_connected and not any(getattr(ev, "occasion", None) for ev in events))
+            day_sentiment = CalendarSentimentService(self.db).analyze_day_events(events, use_llm=needs_llm)
+            day_sentiment["occasion_source"] = "google_calendar_sentiment" if google_calendar_connected else "calendar_event"
+            day_sentiment["google_calendar_connected"] = google_calendar_connected
+            day_sentiment["events"] = events
+            day_sentiment["primary_event"] = events[0]
+            return day_sentiment
 
         return self._resolve_routine_context(
-            user_id, target_date, google_calendar_connected=False, user_pref=user_pref
+            user_id, target_date, google_calendar_connected=google_calendar_connected, user_pref=user_pref
         )
 
     @staticmethod
@@ -241,6 +364,42 @@ class WeeklyPlannerService:
                         day.outfit.occasion = "Casual Daily"
         return plan
 
+    def _plan_has_avoidable_consecutive_shirt_repeat(self, user_id: UUID, plan: Optional[WeeklyPlan]) -> bool:
+        """
+        Detects cached plans where two consecutive auto-planned days reuse the exact same
+        shirt/top despite the user owning multiple clean eligible tops (self-heals stale plans).
+        """
+        if not plan or not getattr(plan, "days", None):
+            return False
+        from app.services.rotation_policy_service import classify_rotation_role
+
+        ordered_days = sorted(plan.days, key=lambda d: d.plan_date)
+        has_consecutive_top_repeat = False
+        prev_tops: Set[UUID] = set()
+        prev_auto = False
+
+        for d in ordered_days:
+            cur_auto = getattr(d, "status", None) == "planned"
+            items = list(getattr(getattr(d, "outfit", None), "clothing_items", None) or [])
+            cur_tops = {ci.id for ci in items if classify_rotation_role(ci) in ("primary_top", "one_piece")}
+            if prev_auto and cur_auto and prev_tops and cur_tops and not prev_tops.isdisjoint(cur_tops):
+                has_consecutive_top_repeat = True
+                break
+            prev_tops = cur_tops
+            prev_auto = cur_auto
+
+        if not has_consecutive_top_repeat:
+            return False
+
+        raw_items = self.rec_service.wardrobe_repo.list_for_user(user_id, limit=150) or []
+        clean_tops = [
+            it for it in raw_items
+            if classify_rotation_role(it) in ("primary_top", "one_piece")
+            and not getattr(it, "review_required", False)
+            and getattr(it, "laundry_status", "clean") == "clean"
+        ]
+        return len(clean_tops) >= 2
+
     async def get_or_generate_plan(
         self,
         user_id: UUID,
@@ -250,16 +409,17 @@ class WeeklyPlannerService:
         """
         Database-first Weekly Cloth Planner:
         1. If the week's plan is available in the database weekly table -> fetch & return it directly.
-        2. Else -> generate 7-day plan (using RAG Calendar Sentiment per day, or default when no plan),
+        2. Else -> generate 7-day plan (using Calendar Events first, falling back to daily routine),
            save into the database, and return it.
         """
         start, _ = self.get_week_boundaries(week_start_date)
+        effective_regen = force_regenerate
         if not force_regenerate:
             existing = self.repo.get_by_week(user_id, start)
             if existing and getattr(existing, "days", None):
                 current_fp = compute_wardrobe_fingerprint(self.db, user_id)
                 stored_fp = getattr(existing, "wardrobe_fingerprint", None)
-                if not stored_fp or stored_fp == current_fp:
+                if (not stored_fp or stored_fp == current_fp) and not self._plan_has_avoidable_consecutive_shirt_repeat(user_id, existing):
                     for day in existing.days:
                         if getattr(day, "outfit", None):
                             if not getattr(day.outfit, "season", None):
@@ -267,11 +427,13 @@ class WeeklyPlannerService:
                             if not getattr(day.outfit, "occasion", None):
                                 day.outfit.occasion = "Casual Daily"
                     return existing
+                if (not stored_fp or stored_fp == current_fp):
+                    effective_regen = True
 
         return await self.generate_weekly_plan(
             user_id=user_id,
             week_start_date=start,
-            force_regenerate=force_regenerate,
+            force_regenerate=effective_regen,
         )
 
     async def generate_weekly_plan(
@@ -300,7 +462,7 @@ class WeeklyPlannerService:
         existing_plan = self.repo.get_by_week(user_id, start)
         if existing_plan and not force_regenerate:
             stored_fp = getattr(existing_plan, "wardrobe_fingerprint", None)
-            if not stored_fp or stored_fp == wardrobe_fp:
+            if (not stored_fp or stored_fp == wardrobe_fp) and not self._plan_has_avoidable_consecutive_shirt_repeat(user_id, existing_plan):
                 return existing_plan
 
         # Map of existing accepted/worn days to preserve and existing rows for idempotent in-place update
@@ -336,54 +498,54 @@ class WeeklyPlannerService:
             for i in raw_items
         }
 
-        from app.models.wear_history import WearHistory
         from app.services.rotation_policy_service import (
             compute_outfit_fingerprint,
             evaluate_candidate_rotation,
             is_small_wardrobe,
         )
 
-        # Load recent wear history once for both prior-week rotation & per-day scoring
-        recent_wears: List[WearHistory] = []
-        prior_worn_items: Dict[date, Set[UUID]] = {}
-        prior_worn_fps: Dict[date, Set[str]] = {}
-        try:
-            cutoff_dt = datetime.now(timezone.utc) - timedelta(days=14)
-            recent_wears = (
-                self.db.query(WearHistory)
-                .options(joinedload(WearHistory.outfit).joinedload(Outfit.clothing_items))
-                .filter(WearHistory.user_id == user_id, WearHistory.worn_at >= cutoff_dt)
-                .all()
-            )
-            for w in recent_wears:
-                if w.worn_at and w.outfit and w.outfit.clothing_items:
-                    wd = w.worn_at.date()
-                    prior_worn_items.setdefault(wd, set()).update(ci.id for ci in w.outfit.clothing_items)
-                    fp = compute_outfit_fingerprint(w.outfit.clothing_items)
-                    if fp:
-                        prior_worn_fps.setdefault(wd, set()).add(fp)
-        except Exception:
-            pass
-
-        recent_recs = self.rec_service.rec_repo.get_recent_history_window(
+        hist_ctx = self._load_prior_history_context(
             user_id=user_id,
-            window_days=7,
             reference_date=start,
-            limit=100,
+            existing_plan=existing_plan,
+            force_regenerate=force_regenerate,
         )
+        recent_wears = hist_ctx["recent_wears"]
+        prior_worn_items = hist_ctx["prior_worn_items"]
+        prior_worn_fps = hist_ctx["prior_worn_fps"]
+        recent_recs = hist_ctx["recent_recs"]
+        prior_rec_items = hist_ctx["prior_rec_items"]
+        prior_rec_fps = hist_ctx["prior_rec_fps"]
+        prior_rec_items_by_date = hist_ctx["prior_rec_items_by_date"]
         small_wardrobe_mode = is_small_wardrobe(raw_items)
         google_calendar_connected = self._is_google_calendar_connected(user_id)
 
         events_by_date: Dict[date, List[CalendarEvent]] = {}
-        if google_calendar_connected:
-            try:
-                week_events = self.calendar_repo.list_by_user_and_date_range(user_id, start, end)
-                for ev in week_events:
-                    ev_dt = getattr(ev, "event_date", None)
-                    if ev_dt:
-                        events_by_date.setdefault(ev_dt, []).append(ev)
-            except Exception as cal_err:
-                logger.warning(f"[WeeklyPlanner] Failed to batch calendar events: {cal_err}")
+        try:
+            week_events = self.calendar_repo.list_by_user_and_date_range(user_id, start, end)
+            for ev in week_events:
+                ev_dt = getattr(ev, "event_date", None)
+                if ev_dt:
+                    events_by_date.setdefault(ev_dt, []).append(ev)
+        except Exception as cal_err:
+            logger.warning(f"[WeeklyPlanner] Failed to batch calendar events: {cal_err}")
+
+        # Precompute multi-occasion profiles & last-worn cache ONCE across all 7 days (eliminates N+1 queries)
+        from app.core.taxonomy import build_cached_occasion_profiles, clear_cached_occasion_profiles
+        from app.services.rotation_policy_service import (
+            classify_rotation_role,
+            preload_last_worn_cache,
+            clear_last_worn_cache,
+        )
+
+        build_cached_occasion_profiles(raw_items)
+        preload_last_worn_cache(raw_items, recent_wears)
+        # Release any read-only idle transaction snapshot before ML inference
+        try:
+            if not self.db.new and not self.db.dirty and not self.db.deleted:
+                self.db.rollback()
+        except Exception:
+            pass
 
         db_load_ms = round((time.perf_counter() - t_db_start) * 1000.0, 2)
 
@@ -414,108 +576,115 @@ class WeeklyPlannerService:
         candidate_gen_ms = 0.0
         candidate_gen_errors: List[str] = []
 
-        for day_idx in range(7):
-            cur_date = start + timedelta(days=day_idx)
-            if cur_date in preserved_days:
-                day_specs.append({"date": cur_date, "preserved": preserved_days[cur_date], "candidates": []})
-                continue
+        try:
+            for day_idx in range(7):
+                cur_date = start + timedelta(days=day_idx)
+                if cur_date in preserved_days:
+                    day_specs.append({"date": cur_date, "preserved": preserved_days[cur_date], "candidates": []})
+                    continue
 
-            if user_items_count < 2:
+                if user_items_count < 2:
+                    day_ctx = self._resolve_day_occasion_context(
+                        user_id=user_id,
+                        target_date=cur_date,
+                        google_calendar_connected=google_calendar_connected,
+                        day_events=events_by_date.get(cur_date, []),
+                        user_pref=user_pref,
+                    )
+                    day_specs.append({
+                        "date": cur_date,
+                        "preserved": None,
+                        "needs_items": True,
+                        "day_ctx": day_ctx,
+                        "primary_event": day_ctx.get("primary_event"),
+                        "occasion": day_ctx.get("occasion") or "Everyday",
+                        "candidates": [],
+                    })
+                    continue
+
+                t_sent = time.perf_counter()
                 day_ctx = self._resolve_day_occasion_context(
                     user_id=user_id,
                     target_date=cur_date,
                     google_calendar_connected=google_calendar_connected,
-                    day_events=events_by_date.get(cur_date, []) if google_calendar_connected else [],
+                    day_events=events_by_date.get(cur_date, []),
                     user_pref=user_pref,
                 )
+                sentiment_ms += (time.perf_counter() - t_sent) * 1000.0
+
+                primary_event: Optional[CalendarEvent] = day_ctx.get("primary_event")
+                resolved_day_occasion = day_ctx.get("occasion") or "Everyday"
+
+                preloaded_ctx = {
+                    "pre_resolved_sentiment": day_ctx if day_ctx.get("has_calendar_plan") else {"has_calendar_plan": False},
+                    "preloaded_day_events": day_ctx.get("events") or [],
+                    "user": user_obj,
+                    "user_pref": user_pref,
+                    "learned_pref": learned_pref,
+                    "laundry_settings": laundry_settings,
+                    "wardrobe_fp": wardrobe_fp,
+                    "raw_wardrobe": raw_items,
+                    "recent_wears": recent_wears,
+                    "recent_recs": recent_recs,
+                    "weather_data": weekly_weather_map.get(cur_date),
+                    "skip_lazy_returns": True,
+                    "skip_active_cache_check": True,
+                    "skip_weekly_plan_check": True,
+                    "skip_history_gate": True,
+                    "weekly_fast_mode": True,
+                    "preloaded_occ_profiles": True,
+                    "preloaded_last_worn_resolved": True,
+                }
+
+                t_cand = time.perf_counter()
+                candidates: List[Any] = []
+                recs: List[Any] = []
+                gap_reason: Optional[Dict[str, Any]] = None
+                try:
+                    recs = await self.rec_service.generate_recommendations(
+                        user_id=user_id,
+                        calendar_event_id=primary_event.id if primary_event else None,
+                        recommendation_mode="calendar" if primary_event else "general",
+                        occasion=resolved_day_occasion,
+                        dress_code=day_ctx.get("dress_code"),
+                        formality=day_ctx.get("formality"),
+                        target_date=cur_date,
+                        city=user_city,
+                        limit=WEEKLY_SCORING_CONFIG["candidates_per_day"],
+                        persist_recommendations=False,
+                        preloaded_context=preloaded_ctx,
+                    )
+                    candidates = [r for r in (recs or []) if getattr(r, "outfit", None) and getattr(r, "status", None) != "no_items"]
+                    if not candidates and recs and getattr(recs[0], "empty_reason", None):
+                        gap_reason = dict(recs[0].empty_reason)
+                except Exception as e:
+                    logger.exception(f"[WeeklyPlanner] Day {cur_date} candidate generation failed: {e}")
+                    candidate_gen_errors.append(f"{cur_date}: {e}")
+                candidate_gen_ms += (time.perf_counter() - t_cand) * 1000.0
+
+                logger.info(
+                    "[WeeklyPlanner:DayCandidates] user_id=%s date=%s occasion=%s candidates=%d wardrobe_gap=%s",
+                    user_id,
+                    cur_date,
+                    resolved_day_occasion,
+                    len(candidates),
+                    bool(gap_reason),
+                )
+
                 day_specs.append({
                     "date": cur_date,
                     "preserved": None,
-                    "needs_items": True,
+                    "needs_items": False,
                     "day_ctx": day_ctx,
-                    "primary_event": day_ctx.get("primary_event"),
-                    "occasion": day_ctx.get("occasion") or "Everyday",
-                    "candidates": [],
+                    "primary_event": primary_event,
+                    "occasion": resolved_day_occasion,
+                    "candidates": candidates,
+                    "gap_reason": gap_reason,
+                    "empty_msg": (gap_reason.get("message") if gap_reason else None),
                 })
-                continue
-
-            t_sent = time.perf_counter()
-            day_ctx = self._resolve_day_occasion_context(
-                user_id=user_id,
-                target_date=cur_date,
-                google_calendar_connected=google_calendar_connected,
-                day_events=events_by_date.get(cur_date, []) if google_calendar_connected else [],
-                user_pref=user_pref,
-            )
-            sentiment_ms += (time.perf_counter() - t_sent) * 1000.0
-
-            primary_event: Optional[CalendarEvent] = day_ctx.get("primary_event")
-            resolved_day_occasion = day_ctx.get("occasion") or "Everyday"
-
-            preloaded_ctx = {
-                "pre_resolved_sentiment": day_ctx if day_ctx.get("has_calendar_plan") else {"has_calendar_plan": False},
-                "preloaded_day_events": day_ctx.get("events") or [],
-                "user": user_obj,
-                "user_pref": user_pref,
-                "learned_pref": learned_pref,
-                "laundry_settings": laundry_settings,
-                "wardrobe_fp": wardrobe_fp,
-                "raw_wardrobe": raw_items,
-                "recent_wears": recent_wears,
-                "recent_recs": recent_recs,
-                "weather_data": weekly_weather_map.get(cur_date),
-                "skip_lazy_returns": True,
-                "skip_active_cache_check": True,
-                "skip_weekly_plan_check": True,
-                "skip_history_gate": True,
-            }
-
-            t_cand = time.perf_counter()
-            candidates: List[Any] = []
-            recs: List[Any] = []
-            gap_reason: Optional[Dict[str, Any]] = None
-            try:
-                recs = await self.rec_service.generate_recommendations(
-                    user_id=user_id,
-                    calendar_event_id=primary_event.id if primary_event else None,
-                    recommendation_mode="calendar" if primary_event else "general",
-                    occasion=resolved_day_occasion,
-                    dress_code=day_ctx.get("dress_code"),
-                    formality=day_ctx.get("formality"),
-                    target_date=cur_date,
-                    city=user_city,
-                    limit=WEEKLY_SCORING_CONFIG["candidates_per_day"],
-                    persist_recommendations=False,
-                    preloaded_context=preloaded_ctx,
-                )
-                candidates = [r for r in (recs or []) if getattr(r, "outfit", None) and getattr(r, "status", None) != "no_items"]
-                if not candidates and recs and getattr(recs[0], "empty_reason", None):
-                    gap_reason = dict(recs[0].empty_reason)
-            except Exception as e:
-                logger.exception(f"[WeeklyPlanner] Day {cur_date} candidate generation failed: {e}")
-                candidate_gen_errors.append(f"{cur_date}: {e}")
-            candidate_gen_ms += (time.perf_counter() - t_cand) * 1000.0
-
-            logger.info(
-                "[WeeklyPlanner:DayCandidates] user_id=%s date=%s occasion=%s candidates=%d wardrobe_gap=%s",
-                user_id,
-                cur_date,
-                resolved_day_occasion,
-                len(candidates),
-                bool(gap_reason),
-            )
-
-            day_specs.append({
-                "date": cur_date,
-                "preserved": None,
-                "needs_items": False,
-                "day_ctx": day_ctx,
-                "primary_event": primary_event,
-                "occasion": resolved_day_occasion,
-                "candidates": candidates,
-                "gap_reason": gap_reason,
-                "empty_msg": (gap_reason.get("message") if gap_reason else None),
-            })
+        finally:
+            clear_cached_occasion_profiles(raw_items)
+            clear_last_worn_cache(raw_items)
 
         # Never mark a weekly plan as completed if candidate generation failed across all non-preserved days
         non_preserved_specs = [s for s in day_specs if s.get("preserved") is None and not s.get("needs_items")]
@@ -541,6 +710,20 @@ class WeeklyPlannerService:
                 p_fp = compute_outfit_fingerprint(p_items)
                 if p_fp:
                     initial_planned_fps[p_date] = {p_fp}
+
+        # Compute per-shirt flexibility across all 7 days (how many days each shirt fits)
+        # so global optimization schedules constrained shirts on their matching days first
+        # and keeps versatile multi-day shirts fresh for remaining days.
+        shirt_day_flexibility: Dict[UUID, int] = {}
+        total_plan_days = max(1, sum(1 for s in day_specs if s.get("candidates")))
+        for spec in day_specs:
+            day_shirts: Set[UUID] = set()
+            for cand in (spec.get("candidates") or []):
+                for ci in (getattr(getattr(cand, "outfit", None), "clothing_items", None) or []):
+                    if getattr(ci, "id", None) is not None and classify_rotation_role(ci) in ("primary_top", "one_piece"):
+                        day_shirts.add(ci.id)
+            for sid in day_shirts:
+                shirt_day_flexibility[sid] = shirt_day_flexibility.get(sid, 0) + 1
 
         t_beam_start = time.perf_counter()
         BEAM_WIDTH = int(WEEKLY_SCORING_CONFIG.get("beam_width", 8))
@@ -646,6 +829,11 @@ class WeeklyPlannerService:
                             week_item_counts=beam["week_item_counts"],
                             prior_worn_items=prior_worn_items,
                             prior_worn_fps=prior_worn_fps,
+                            prior_rec_items=prior_rec_items,
+                            prior_rec_fps=prior_rec_fps,
+                            prior_rec_items_by_date=prior_rec_items_by_date,
+                            shirt_day_flexibility=shirt_day_flexibility,
+                            total_plan_days=total_plan_days,
                         )
                         if not ok:
                             continue
@@ -903,6 +1091,11 @@ class WeeklyPlannerService:
         week_item_counts: Dict[UUID, int],
         prior_worn_items: Dict[date, Set[UUID]],
         prior_worn_fps: Dict[date, Set[str]],
+        prior_rec_items: Optional[Set[UUID]] = None,
+        prior_rec_fps: Optional[Set[str]] = None,
+        prior_rec_items_by_date: Optional[Dict[date, Set[UUID]]] = None,
+        shirt_day_flexibility: Optional[Dict[UUID, int]] = None,
+        total_plan_days: int = 7,
     ) -> Tuple[bool, float, List[Clothing], List[str]]:
         """
         Evaluate a candidate outfit for global 7-day beam search under a 5-level
@@ -933,12 +1126,16 @@ class WeeklyPlannerService:
             planned_items_by_date.get(yesterday, set())
             | planned_items_by_date.get(tomorrow, set())
             | prior_worn_items.get(yesterday, set())
+            | (prior_rec_items_by_date.get(yesterday, set()) if prior_rec_items_by_date else set())
         )
 
+        top_roles = {"primary_top", "one_piece"}
         primary_roles = {"primary_top", "primary_bottom", "one_piece"}
-        repeated_primary_count = 0
+        repeated_tops_count = 0
+        repeated_bottoms_count = 0
         repeated_shoes_count = 0
-        consecutive_primary = False
+        consecutive_top = False
+        consecutive_bottom = False
         reused_items: List[Clothing] = []
 
         for ci in c_items:
@@ -949,23 +1146,38 @@ class WeeklyPlannerService:
             used_in_week = week_item_counts.get(cid, 0) > 0
             if used_in_week:
                 reused_items.append(ci)
-            if role in primary_roles:
+            if role in top_roles:
                 if cid in adjacent_ids:
-                    consecutive_primary = True
+                    consecutive_top = True
                 if used_in_week:
-                    repeated_primary_count += 1
+                    repeated_tops_count += 1
+            elif role == "primary_bottom":
+                if cid in adjacent_ids:
+                    consecutive_bottom = True
+                if used_in_week:
+                    repeated_bottoms_count += 1
             elif role == "footwear" and used_in_week:
                 repeated_shoes_count += 1
 
-        # Enforce 5-level wardrobe-aware constraints
+        consecutive_primary = consecutive_top or consecutive_bottom
+
+        # Enforce strict 5-level rotation architecture:
+        # Level 1: All tops, bottoms & footwear unique across 7 days; no consecutive repeats.
+        # Level 2: Footwear may repeat; all tops & bottoms remain unique; no consecutive repeats.
+        # Level 3: Pants/trousers & footwear may repeat; SHIRTS/TOPS strictly unique (0 repeats).
+        # Level 4: Limited-shirt alternating-days fallback (no consecutive tops; shirts alternate days).
+        # Level 5: Last-resort fallback only if fewer than 2 tops exist for this occasion.
         if level == 1:
-            if consecutive_primary or repeated_primary_count > 0 or repeated_shoes_count > 0:
+            if consecutive_primary or repeated_tops_count > 0 or repeated_bottoms_count > 0 or repeated_shoes_count > 0:
                 return False, -1.0, [], []
         elif level == 2:
-            if consecutive_primary or repeated_primary_count > 0:
+            if consecutive_primary or repeated_tops_count > 0 or repeated_bottoms_count > 0:
                 return False, -1.0, [], []
         elif level == 3:
-            if consecutive_primary or repeated_primary_count > 1:
+            if consecutive_primary or repeated_tops_count > 0:
+                return False, -1.0, [], []
+        elif level == 4:
+            if consecutive_top:
                 return False, -1.0, [], []
         # Level 4 allows limited clothing reuse (never exact outfit repeat)
         # Level 5 allows exact outfit repeat fallback only if all else fails
@@ -988,10 +1200,24 @@ class WeeklyPlannerService:
             + w["novelty"] * nov_score
         )
 
-        # Novelty & underused item bonus
+        # Novelty & underused item bonus + global constrained-shirt scheduling lookahead
         unused_count = sum(1 for ci in c_items if week_item_counts.get(ci.id, 0) == 0 and (getattr(ci, "wear_count", 0) or 0) <= 2)
         if c_items:
             base_score += cfg["bonuses"]["underused_item_max"] * (unused_count / len(c_items))
+
+        scarcity_max = float(cfg["bonuses"].get("shirt_scarcity_max", 0.25))
+        if shirt_day_flexibility and scarcity_max > 0 and total_plan_days > 1:
+            top_flex_vals = [
+                shirt_day_flexibility[ci.id]
+                for ci in c_items
+                if getattr(ci, "id", None) in shirt_day_flexibility
+                and week_item_counts.get(ci.id, 0) == 0
+                and classify_rotation_role(ci) in top_roles
+            ]
+            if top_flex_vals:
+                min_flex = min(top_flex_vals)
+                scarcity_ratio = max(0.0, 1.0 - (min_flex / float(total_plan_days)))
+                base_score += scarcity_max * scarcity_ratio
 
         # 3. Repetition & similarity penalties
         penalty = 0.0
@@ -1001,8 +1227,19 @@ class WeeklyPlannerService:
             penalty += pen_cfg["exact_repeat_fallback"]
             reasons.append("Outfit repeated due to limited wardrobe alternatives.")
 
-        if consecutive_primary:
+        if consecutive_top:
+            penalty += pen_cfg.get("consecutive_top", 0.65)
+        elif consecutive_primary:
             penalty += pen_cfg["consecutive_primary_garment"]
+
+        # Spread shirt repetition as evenly as possible (avoid 2-day shirt gap when alternating)
+        two_days_ago = cur_date - timedelta(days=2)
+        two_days_ahead = cur_date + timedelta(days=2)
+        near_shirt_ids = planned_items_by_date.get(two_days_ago, set()) | planned_items_by_date.get(two_days_ahead, set())
+        if near_shirt_ids and any(
+            ci.id in near_shirt_ids and classify_rotation_role(ci) in top_roles for ci in c_items
+        ):
+            penalty += pen_cfg.get("short_gap_shirt_repeat", 0.22)
 
         for ci in c_items:
             cid = getattr(ci, "id", None)
@@ -1035,10 +1272,19 @@ class WeeklyPlannerService:
         if max_sim >= pen_cfg["high_similarity_threshold"]:
             penalty += pen_cfg["high_similarity"]
 
-        # Prior 7-day wear history penalty
+        # Prior 7-day wear & recommendation history penalties (avoid repeating recent daily/weekly looks)
         all_prior_worn: Set[UUID] = set()
         for w_ids in prior_worn_items.values():
             all_prior_worn |= w_ids
+        all_prior_worn_fps: Set[str] = set()
+        for w_fps in prior_worn_fps.values():
+            all_prior_worn_fps |= w_fps
+
+        if fp and fp in all_prior_worn_fps:
+            penalty += pen_cfg.get("prior_worn_outfit", 0.45)
+        elif fp and prior_rec_fps and fp in prior_rec_fps:
+            penalty += pen_cfg.get("prior_rec_outfit", 0.35)
+
         recent_primary_hits = sum(
             1 for ci in c_items
             if ci.id in all_prior_worn and classify_rotation_role(ci) in primary_roles
@@ -1046,11 +1292,30 @@ class WeeklyPlannerService:
         if recent_primary_hits > 0:
             penalty += pen_cfg["recent_history_item"] * recent_primary_hits
 
+        if prior_rec_items:
+            recent_rec_hits = sum(
+                1 for ci in c_items
+                if ci.id in prior_rec_items and ci.id not in all_prior_worn and classify_rotation_role(ci) in primary_roles
+            )
+            if recent_rec_hits > 0:
+                penalty += pen_cfg.get("recent_rec_item", 0.10) * recent_rec_hits
+
+        if prior_rec_items_by_date:
+            yest_rec_ids = prior_rec_items_by_date.get(yesterday, set())
+            if yest_rec_ids and any(
+                ci.id in yest_rec_ids and classify_rotation_role(ci) in primary_roles for ci in c_items
+            ):
+                penalty += pen_cfg.get("yesterday_rec_carryover", 0.15)
+
         if level == 1:
             reasons.append("Unique outfit maximizing 7-day wardrobe variety.")
         elif level == 2:
-            reasons.append("Unique tops and bottoms; footwear reused across the week.")
-        elif level >= 3 and reused_items:
+            reasons.append("Unique shirts and bottoms; footwear reused across the week.")
+        elif level == 3:
+            reasons.append("Unique shirt guaranteed; trousers and footwear rotated across the week.")
+        elif level == 4 and reused_items:
+            reasons.append("Limited shirts in wardrobe; scheduled on alternating days without back-to-back repeats.")
+        elif level >= 5 and reused_items:
             reasons.append("Optimized combination balancing occasion fit and limited wardrobe variety.")
 
         return True, round(base_score - penalty, 4), reused_items, reasons
@@ -1130,6 +1395,7 @@ class WeeklyPlannerService:
                 "skip_weekly_plan_check": True,
                 "planned_items_by_date": other_planned_items,
                 "planned_fingerprints_by_date": other_planned_fps,
+                "weekly_fast_mode": True,
             },
         )
 
@@ -1167,7 +1433,13 @@ class WeeklyPlannerService:
             )
             return target_day
 
-        # Select best candidate avoiding other days' outfits AND current day's previous outfit when alternatives exist
+        # Select best candidate avoiding other days' outfits, recent history, AND current day's previous outfit
+        hist_ctx = self._load_prior_history_context(
+            user_id=user_id,
+            reference_date=target_day.plan_date,
+            existing_plan=None,
+            force_regenerate=False,
+        )
         valid_cands = [r for r in recs if getattr(r, "outfit", None) and getattr(r, "status", None) != "no_items"]
         chosen_rec = valid_cands[0]
         chosen_level = 1
@@ -1183,8 +1455,11 @@ class WeeklyPlannerService:
                     planned_items_by_date=other_planned_items,
                     planned_fps_by_date=other_planned_fps,
                     week_item_counts=other_week_counts,
-                    prior_worn_items={},
-                    prior_worn_fps={},
+                    prior_worn_items=hist_ctx["prior_worn_items"],
+                    prior_worn_fps=hist_ctx["prior_worn_fps"],
+                    prior_rec_items=hist_ctx["prior_rec_items"],
+                    prior_rec_fps=hist_ctx["prior_rec_fps"],
+                    prior_rec_items_by_date=hist_ctx["prior_rec_items_by_date"],
                 )
                 if not ok:
                     continue

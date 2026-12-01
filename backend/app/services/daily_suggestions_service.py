@@ -20,6 +20,7 @@ from uuid import UUID
 
 from sqlalchemy.orm import Session
 
+from app.core.taxonomy import extract_garment_occasion_profile, normalize_occasion
 from app.models.clothing import Clothing
 from app.services.color_coordination_service import ColorCoordinationService
 from app.services.extratrees_ranker_service import extratrees_ranker_service
@@ -137,10 +138,20 @@ class DailySuggestionsService:
                 (ColorCoordinationService.get_harmony_score(acc_col, oc) for oc in outfit_colors),
                 default=0.78,
             )
-            occ_compat = 0.88 if any(
+            occ_profile = extract_garment_occasion_profile(acc)
+            target_def = normalize_occasion(target_occasion)
+            target_canon = target_def.id if target_def else norm_occ
+            if target_canon in occ_profile["all_exact_occasions"]:
+                occ_compat = 0.90
+            elif target_canon in occ_profile["possible_occasions"]:
+                occ_compat = 0.80
+            elif any(
                 norm_occ in (s.lower() if isinstance(s, str) else "")
                 for s in (getattr(acc, "suitable_occasions", None) or [acc.occasion or ""])
-            ) else 0.72
+            ):
+                occ_compat = 0.88
+            else:
+                occ_compat = 0.72
             user_aff = 0.88 if acc_col in pref_colors else 0.70
 
             candidates.append({
@@ -428,6 +439,33 @@ class DailySuggestionsService:
                         "image_url": None,
                         "message": f"Ambient temperature is {int(temp)}°C. Consider adding a warm jacket or scarf; no extra outer layer is available.",
                     })
+
+        # 4. Hot / High-Humidity Check
+        humidity = float(weather.get("humidity") or 0.0)
+        if float(temp) >= 28.0:
+            owned_cap = _find_owned(["cap", "hat", "bucket"], ["Caps", "Hats"])
+            if owned_cap:
+                suggestions.append({
+                    "id": str(owned_cap.id),
+                    "clothing_id": str(owned_cap.id),
+                    "type": "sun_hat",
+                    "title": owned_cap.name,
+                    "weather_trigger": f"Warm sun ({int(temp)}°C)",
+                    "is_owned": True,
+                    "image_url": getattr(owned_cap, "preferred_image_url", None) or owned_cap.image_url,
+                    "message": f"High temperatures ({int(temp)}°C) expected. Pair your {owned_cap.name} for shade.",
+                })
+        elif humidity >= 75.0 and not is_rainy:
+            suggestions.append({
+                "id": "weather-humidity-tip",
+                "clothing_id": None,
+                "type": "breathable_tip",
+                "title": "Breathable Cotton / Linen",
+                "weather_trigger": f"High humidity ({int(humidity)}%)",
+                "is_owned": False,
+                "image_url": None,
+                "message": f"Humidity is {int(humidity)}%. Lightweight cotton or linen pieces will keep you comfortable.",
+            })
 
         return suggestions
 

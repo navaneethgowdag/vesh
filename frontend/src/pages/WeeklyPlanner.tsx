@@ -655,6 +655,8 @@ export const WeeklyPlanner: React.FC = () => {
                                     <img
                                       src={resolveImageUrl(item.preferred_image_url || item.image_url)}
                                       alt={item.name}
+                                      loading="lazy"
+                                      decoding="async"
                                       className="w-full h-full object-cover"
                                     />
                                   </div>
@@ -923,6 +925,8 @@ export const WeeklyPlanner: React.FC = () => {
                                 <img
                                   src={resolveImageUrl(item.preferred_image_url || item.image_url)}
                                   alt={item.name}
+                                  loading="lazy"
+                                  decoding="async"
                                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                                 />
                                 {isReusedPiece && (

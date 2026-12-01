@@ -364,8 +364,10 @@ class PersonalizationService:
 
         for it in items:
             last_worn = getattr(it, "last_worn_at", None)
-            if last_worn and last_worn >= threshold_dt:
-                recently_worn_penalty += 0.25
+            if last_worn:
+                lw_cmp = last_worn if getattr(last_worn, "tzinfo", None) else last_worn.replace(tzinfo=timezone.utc)
+                if lw_cmp >= threshold_dt:
+                    recently_worn_penalty += 0.25
 
         base_div = 0.70 + underused_bonus - recently_worn_penalty
         s_div = round(max(0.0, min(1.0, base_div)), 3)

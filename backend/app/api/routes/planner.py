@@ -63,7 +63,7 @@ async def generate_weekly_plan_async(
             from app.repositories.suggestion_cache_repository import compute_wardrobe_fingerprint
             current_fp = compute_wardrobe_fingerprint(db, current_user.id)
             stored_fp = getattr(existing, "wardrobe_fingerprint", None)
-            if not stored_fp or stored_fp == current_fp:
+            if (not stored_fp or stored_fp == current_fp) and not service._plan_has_avoidable_consecutive_shirt_repeat(current_user.id, existing):
                 return {
                     "job_id": "cached",
                     "status": "completed",
@@ -71,10 +71,14 @@ async def generate_weekly_plan_async(
                     "plan": WeeklyPlanResponse.model_validate(existing),
                 }
 
+    effective_force_regen = bool(
+        req.force_regenerate
+        or (service.repo.get_by_week(current_user.id, start) is not None)
+    )
     job_info = JobService(db).enqueue_weekly_plan_job(
         user_id=current_user.id,
         week_start_date=start.isoformat(),
-        force_regenerate=req.force_regenerate,
+        force_regenerate=effective_force_regen,
     )
     return {
         **job_info,

@@ -549,6 +549,8 @@ class Clothing(Base):
 
     @property
     def last_worn_at(self) -> Optional[datetime]:
+        if getattr(self, "_cached_last_worn_resolved", False):
+            return getattr(self, "_cached_last_worn_at", None)
         dates = []
         if self.outfits:
             for o in self.outfits:

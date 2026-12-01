@@ -603,3 +603,474 @@ def test_weekly_regenerate_day_avoids_duplicating_other_days(db_session):
     regen_fp = frozenset(i.id for i in regen_day.outfit.clothing_items)
     assert regen_fp not in other_fps
 
+
+# =========================================================================
+# MULTI-OCCASION GARMENT UTILIZATION & DAILY/WEEKLY NON-REPETITION
+# =========================================================================
+
+def test_multi_occasion_metadata_drives_daily_and_borderline_matching(db_session):
+    """
+    One garment matching multiple upload-time occasions (`suitable_occasions`,
+    `analysis.occasion_tags`, `usages`, and `possibly_suitable_occasions`)
+    must qualify across all of its predefined occasions and power Case C smart fallback.
+    """
+    from app.models.clothing_analysis import ClothingAnalysis
+
+    user = _create_user(db_session, "multi_occ_daily")
+    # Shirt matches Everyday, Office, Date, Casual Outing via explicit upload suitable_occasions
+    multi_shirt = _make_item(
+        user.id,
+        "Versatile Knit Linen Top",
+        "Tops",
+        "Tops",
+        "Olive",
+        occasion="Everyday",
+        suitable_occasions=["Everyday", "Office", "Date Night", "Casual Outing"],
+        formality=0.58,
+    )
+    # Bottom matches via analysis.occasion_tags + usages (without setting vault suitable_occasions)
+    multi_trouser = Clothing(
+        id=uuid.uuid4(),
+        user_id=user.id,
+        name="Tailored Navy Bottoms",
+        category="Bottoms",
+        subcategory="Trousers",
+        color="Navy",
+        occasion="Office",
+        usages=["Smart Casual", "Formal"],
+        formality=0.72,
+        review_required=False,
+        is_finalized=True,
+        processing_status="completed",
+        laundry_status="clean",
+        image_url="https://example.com/wardrobe/navytrouser.jpg",
+    )
+    multi_trouser.analysis = ClothingAnalysis(
+        clothing_id=multi_trouser.id,
+        occasion_tags=["office", "date", "casual_outing"],
+        feature_vector={"is_finalized": True},
+    )
+    loafers = _make_item(
+        user.id,
+        "Brown Leather Loafers",
+        "Footwear",
+        "Loafers",
+        "Brown",
+        occasion="Office",
+        suitable_occasions=["Everyday", "Office", "Date Night", "Casual Outing"],
+        formality=0.68,
+    )
+    db_session.add_all([multi_shirt, multi_trouser, loafers])
+    db_session.commit()
+
+    svc = RecommendationService(db_session)
+    for req_occ in ("Office / Work", "Date Night", "Casual Outing"):
+        recs = asyncio.run(
+            svc.generate_recommendations(
+                user_id=user.id,
+                occasion=req_occ,
+                target_date=date.today(),
+                limit=1,
+                force_regenerate=True,
+            )
+        )
+        assert recs and recs[0].outfit is not None, f"Expected valid outfit for {req_occ}"
+        chosen = {ci.id for ci in recs[0].outfit.clothing_items}
+        assert multi_shirt.id in chosen and multi_trouser.id in chosen
+
+    # Test possibly_suitable_occasions Case C smart fallback:
+    # Remove trousers from user2 so only dark denim with possibly_suitable_occasions=['office'] remains
+    user2 = _create_user(db_session, "multi_occ_possible")
+    office_shirt = _make_item(user2.id, "White Crisp Shirt", "Tops", "Formal Shirt", "White", "Office", ["Office"], 0.75)
+    smart_jeans = Clothing(
+        id=uuid.uuid4(),
+        user_id=user2.id,
+        name="Dark Selvedge Denim",
+        category="Bottoms",
+        subcategory="Jeans",
+        color="Navy",
+        occasion="Casual Outing",
+        suitable_occasions=["everyday", "casual_outing"],
+        formality=0.52,
+        review_required=False,
+        is_finalized=True,
+        processing_status="completed",
+        laundry_status="clean",
+        image_url="https://example.com/wardrobe/darkjeans.jpg",
+    )
+    smart_jeans.analysis = ClothingAnalysis(
+        clothing_id=smart_jeans.id,
+        occasion_tags=["everyday", "casual_outing"],
+        feature_vector={
+            "is_finalized": True,
+            "vault": {
+                "suitable_occasions": ["everyday", "casual_outing"],
+                "possibly_suitable_occasions": ["office", "date"],
+            },
+        },
+    )
+    office_shoe = _make_item(user2.id, "Black Oxford Shoes", "Footwear", "Oxford", "Black", "Office", ["Office", "Casual Outing"], 0.80)
+    db_session.add_all([office_shirt, smart_jeans, office_shoe])
+    db_session.commit()
+
+    svc2 = RecommendationService(db_session)
+    recs_case_c = asyncio.run(
+        svc2.generate_recommendations(
+            user_id=user2.id,
+            occasion="Office / Work",
+            target_date=date.today(),
+            limit=1,
+            force_regenerate=True,
+        )
+    )
+    assert recs_case_c and recs_case_c[0].outfit is not None
+    chosen_c = {ci.id for ci in recs_case_c[0].outfit.clothing_items}
+    assert smart_jeans.id in chosen_c and office_shirt.id in chosen_c
+    assert recs_case_c[0].context.get("is_alternative") is True
+
+
+def test_daily_async_and_sync_regenerations_never_repeat_outfits(db_session):
+    """Consecutive daily generations and async force_regenerate runs must rotate without repeating."""
+    user = _create_user(db_session, "daily_norepeat_multi")
+    tops = [
+        _make_item(user.id, "White Casual Shirt", "Tops", "Shirt", "White", "Everyday", ["Everyday", "Office", "Casual Outing"], 0.48),
+        _make_item(user.id, "Olive Polo Shirt", "Tops", "Polo", "Olive", "Everyday", ["Everyday", "Casual Outing"], 0.40),
+        _make_item(user.id, "Sky Blue Oxford", "Tops", "Shirt", "Blue", "Everyday", ["Everyday", "Office", "Casual Outing"], 0.55),
+    ]
+    bots = [
+        _make_item(user.id, "Navy Chinos", "Bottoms", "Chinos", "Navy", "Everyday", ["Everyday", "Office"], 0.50),
+        _make_item(user.id, "Khaki Chinos", "Bottoms", "Chinos", "Khaki", "Everyday", ["Everyday", "Casual Outing"], 0.45),
+        _make_item(user.id, "Charcoal Trousers", "Bottoms", "Trousers", "Grey", "Everyday", ["Everyday", "Office"], 0.55),
+    ]
+    shoes = [
+        _make_item(user.id, "White Sneakers", "Footwear", "Sneakers", "White", "Everyday", ["Everyday", "Casual Outing"], 0.35),
+        _make_item(user.id, "Brown Loafers", "Footwear", "Loafers", "Brown", "Everyday", ["Everyday", "Office", "Casual Outing"], 0.60),
+    ]
+    db_session.add_all(tops + bots + shoes)
+    db_session.commit()
+
+    # Step 1: initial async job creates a recommendation (before poll marks shown_to_user=True)
+    res1 = process_daily_recommendation_job(
+        job_id=str(uuid.uuid4()),
+        user_id=str(user.id),
+        request_params={"occasion": "Everyday", "target_date": date.today().isoformat(), "force_regenerate": False},
+        db=db_session,
+    )
+    svc = RecommendationService(db_session)
+    rec1 = svc.get_recommendation(uuid.UUID(res1["recommendation_id"]), user.id)
+    seen_fps = {frozenset(i.id for i in rec1.outfit.clothing_items)}
+
+    # Step 2..4: consecutive force_regenerate calls (both async and sync) must produce distinct outfits
+    res2 = process_daily_recommendation_job(
+        job_id=str(uuid.uuid4()),
+        user_id=str(user.id),
+        request_params={"occasion": "Everyday", "target_date": date.today().isoformat(), "force_regenerate": True},
+        db=db_session,
+    )
+    rec2 = svc.get_recommendation(uuid.UUID(res2["recommendation_id"]), user.id)
+    fp2 = frozenset(i.id for i in rec2.outfit.clothing_items)
+    assert fp2 not in seen_fps
+    seen_fps.add(fp2)
+
+    for _ in range(2):
+        recs = asyncio.run(
+            svc.generate_recommendations(
+                user_id=user.id,
+                occasion="Everyday",
+                target_date=date.today(),
+                force_regenerate=True,
+                limit=1,
+            )
+        )
+        fp = frozenset(i.id for i in recs[0].outfit.clothing_items)
+        assert fp not in seen_fps, "Repeated outfit fingerprint during daily regeneration"
+        seen_fps.add(fp)
+
+
+def test_weekly_planner_rotates_multi_occasion_items_and_avoids_prior_daily_rec(db_session):
+    """
+    Weekly planner must leverage multi-occasion predefined garment metadata to achieve
+    7 distinct outfits AND avoid repeating recent shown daily recommendations or prior week outfits.
+    """
+    from app.models.outfit import Outfit
+    from app.models.recommendation import Recommendation
+    from app.services.rotation_policy_service import compute_outfit_fingerprint
+
+    user = _create_user(db_session, "weekly_multi_occ_hist")
+    t_spec_office = _make_item(user.id, "White Formal Shirt", "Tops", "Formal Shirt", "White", "Office", ["Office"], 0.75)
+    t_multi_1 = _make_item(user.id, "Blue Oxford Shirt", "Tops", "Shirt", "Blue", "Everyday", ["Everyday", "Office", "Date Night", "Casual Outing", "Travel"], 0.55)
+    t_multi_2 = _make_item(user.id, "Olive Merino Polo", "Tops", "Polo", "Olive", "Everyday", ["Everyday", "Office", "Casual Outing", "College", "Travel"], 0.50)
+    t_multi_3 = _make_item(user.id, "Beige Linen Shirt", "Tops", "Shirt", "Beige", "Casual Outing", ["Everyday", "Casual Outing", "Date Night", "College", "Travel"], 0.48)
+    t_multi_4 = _make_item(user.id, "Grey Knit Sweater", "Tops", "Sweater", "Grey", "Everyday", ["Everyday", "Office", "College", "Travel"], 0.50)
+    t_casual_1 = _make_item(user.id, "Navy Crew Tee", "Tops", "T-Shirt", "Navy", "Everyday", ["Everyday", "College", "Travel"], 0.30)
+    t_casual_2 = _make_item(user.id, "Black Henley Tee", "Tops", "T-Shirt", "Black", "Everyday", ["Everyday", "Casual Outing", "College"], 0.35)
+    t_date_extra = _make_item(user.id, "Charcoal Tailored Shirt", "Tops", "Shirt", "Charcoal", "Date Night", ["Office", "Date Night", "Casual Outing"], 0.65)
+
+    b_office_1 = _make_item(user.id, "Charcoal Trousers", "Bottoms", "Trousers", "Charcoal", "Office", ["Office", "Date Night"], 0.78)
+    b_office_2 = _make_item(user.id, "Navy Trousers", "Bottoms", "Trousers", "Navy", "Office", ["Office", "Date Night", "Casual Outing"], 0.72)
+    b_multi_1 = _make_item(user.id, "Khaki Chinos", "Bottoms", "Chinos", "Khaki", "Everyday", ["Everyday", "Office", "Casual Outing", "College", "Travel"], 0.52)
+    b_multi_2 = _make_item(user.id, "Stone Chinos", "Bottoms", "Chinos", "Beige", "Everyday", ["Everyday", "Office", "Casual Outing", "College"], 0.50)
+    b_multi_3 = _make_item(user.id, "Olive Chinos", "Bottoms", "Chinos", "Olive", "Everyday", ["Everyday", "Casual Outing", "College", "Travel"], 0.48)
+    b_casual_1 = _make_item(user.id, "Dark Jeans", "Bottoms", "Jeans", "Denim Blue", "Everyday", ["Everyday", "College", "Casual Outing", "Date Night", "Travel"], 0.40)
+    b_casual_2 = _make_item(user.id, "Black Jeans", "Bottoms", "Jeans", "Black", "Everyday", ["Everyday", "Casual Outing", "Date Night", "College"], 0.45)
+
+    s_office = _make_item(user.id, "Black Derbies", "Footwear", "Formal Shoes", "Black", "Office", ["Office", "Date Night"], 0.80)
+    s_loafer = _make_item(user.id, "Brown Loafers", "Footwear", "Loafers", "Brown", "Everyday", ["Everyday", "Office", "Casual Outing", "Date Night"], 0.62)
+    s_sneaker = _make_item(user.id, "White Sneakers", "Footwear", "Sneakers", "White", "Everyday", ["Everyday", "College", "Casual Outing", "Travel"], 0.35)
+
+    all_items = [
+        t_spec_office, t_multi_1, t_multi_2, t_multi_3, t_multi_4, t_casual_1, t_casual_2, t_date_extra,
+        b_office_1, b_office_2, b_multi_1, b_multi_2, b_multi_3, b_casual_1, b_casual_2,
+        s_office, s_loafer, s_sneaker,
+    ]
+    pref = UserPreference(
+        user_id=user.id,
+        weekly_routine=[
+            {"day": "Monday", "activity": "Office", "dress_code": "smart_casual"},
+            {"day": "Tuesday", "activity": "Office", "dress_code": "smart_casual"},
+            {"day": "Wednesday", "activity": "College", "dress_code": "casual"},
+            {"day": "Thursday", "activity": "Date Night", "dress_code": "smart_casual"},
+            {"day": "Friday", "activity": "Office", "dress_code": "smart_casual"},
+            {"day": "Saturday", "activity": "Outing", "dress_code": "casual"},
+            {"day": "Sunday", "activity": "Travel", "dress_code": "casual"},
+        ],
+    )
+    db_session.add_all(all_items + [pref])
+    db_session.flush()
+
+    # Simulate a daily recommendation already shown yesterday using t_spec_office + b_office_1 + s_office
+    prior_items = [t_spec_office, b_office_1, s_office]
+    prior_fp = compute_outfit_fingerprint(prior_items)
+    prior_outfit = Outfit(id=uuid.uuid4(), user_id=user.id, name="Recent Daily Look", occasion="Office", season="All-Season")
+    prior_outfit.clothing_items = prior_items
+    db_session.add(prior_outfit)
+    db_session.flush()
+    db_session.add(
+        Recommendation(
+            id=uuid.uuid4(),
+            user_id=user.id,
+            outfit_id=prior_outfit.id,
+            occasion="Office",
+            shown_to_user=True,
+            target_date=date.today() - timedelta(days=1),
+            outfit_fingerprint=prior_fp,
+            item_ids=[str(i.id) for i in prior_items],
+            created_at=datetime.now(timezone.utc) - timedelta(days=1),
+        )
+    )
+    db_session.commit()
+
+    planner = WeeklyPlannerService(db_session)
+    plan1 = asyncio.run(planner.generate_weekly_plan(user.id, week_start_date=date.today(), force_regenerate=True))
+    assert len(plan1.days) == 7
+    assert all(d.status == "planned" and d.outfit is not None for d in plan1.days)
+
+    fps_week1 = [compute_outfit_fingerprint(d.outfit.clothing_items) for d in plan1.days]
+    assert len(set(fps_week1)) == 7, "All 7 days must have completely distinct outfits"
+    assert prior_fp not in fps_week1, "Weekly plan should avoid repeating yesterday's shown daily outfit when alternatives exist"
+
+    # Regenerating the same week should stay diverse across all 7 days without exact outfit repeats
+    plan1_regen = asyncio.run(planner.generate_weekly_plan(user.id, week_start_date=date.today(), force_regenerate=True))
+    fps_week1_regen = [compute_outfit_fingerprint(d.outfit.clothing_items) for d in plan1_regen.days]
+    assert len(set(fps_week1_regen)) == 7
+
+
+def test_weekly_calendar_events_override_routine_and_fallback_when_empty(db_session):
+    """
+    Calendar events stored in DB must drive that day's weekly occasion (even without Google OAuth),
+    while days with no calendar event fall back to the user's daily routine.
+    """
+    user = _create_user(db_session, "weekly_cal_fallback")
+    items = _add_rich_wardrobe(db_session, user.id)
+    monday = date.today() - timedelta(days=date.today().weekday())
+    next_week = monday + timedelta(days=7)
+
+    # Routine defaults ALL days to Everyday, EXCEPT Wednesday Gym
+    pref = UserPreference(
+        user_id=user.id,
+        weekly_routine=[
+            {"day": "Monday", "activity": "Rest", "dress_code": "casual"},
+            {"day": "Tuesday", "activity": "Rest", "dress_code": "casual"},
+            {"day": "Wednesday", "activity": "Rest", "dress_code": "casual"},
+            {"day": "Thursday", "activity": "Rest", "dress_code": "casual"},
+            {"day": "Friday", "activity": "Rest", "dress_code": "casual"},
+            {"day": "Saturday", "activity": "Rest", "dress_code": "casual"},
+            {"day": "Sunday", "activity": "Rest", "dress_code": "casual"},
+        ],
+    )
+    # Local CalendarEvent on Monday = Gym Session (no Google Calendar connection!)
+    ev_mon = CalendarEvent(
+        id=uuid.uuid4(),
+        user_id=user.id,
+        title="Morning Gym Session",
+        event_date=next_week,
+        occasion="Gym",
+        status="scheduled",
+    )
+    db_session.add_all([pref, ev_mon])
+    db_session.commit()
+
+    planner = WeeklyPlannerService(db_session)
+    plan = asyncio.run(planner.generate_weekly_plan(user.id, week_start_date=next_week, force_regenerate=True))
+    assert len(plan.days) == 7
+
+    mon_day = next(d for d in plan.days if d.plan_date == next_week)
+    tue_day = next(d for d in plan.days if d.plan_date == next_week + timedelta(days=1))
+    mon_ids = {ci.id for ci in mon_day.outfit.clothing_items}
+    assert items["gym_top"].id in mon_ids, "Calendar event day must resolve from CalendarEvent even without Google OAuth"
+    tue_ids = {ci.id for ci in tue_day.outfit.clothing_items}
+    assert items["gym_top"].id not in tue_ids, "Day without calendar event must fall back to daily routine"
+
+
+def test_weekly_repeats_pants_and_shoes_while_keeping_shirts_strictly_unique(db_session):
+    """
+    With 7 multi-occasion shirts/tops but only 2 trousers and 1 pair of sneakers,
+    Level 3 must reuse pants and footwear while keeping ALL 7 shirts strictly unique.
+    """
+    user = _create_user(db_session, "weekly_shirt_strict")
+    shirts = [
+        _make_item(
+            user.id,
+            f"Multi-Occasion Shirt {i}",
+            "Tops",
+            "Shirt" if i % 2 == 0 else "Polo",
+            ["White", "Blue", "Olive", "Grey", "Navy", "Beige", "Black"][i],
+            "Everyday",
+            ["Everyday", "Office", "Casual Outing", "College", "Date Night"],
+            0.55,
+        )
+        for i in range(7)
+    ]
+    pants = [
+        _make_item(user.id, "Charcoal Trousers", "Bottoms", "Trousers", "Charcoal", "Everyday", ["Everyday", "Office", "Casual Outing", "College"], 0.60),
+        _make_item(user.id, "Navy Chinos", "Bottoms", "Chinos", "Navy", "Everyday", ["Everyday", "Office", "Casual Outing", "College"], 0.55),
+    ]
+    shoe = _make_item(user.id, "Clean Sneakers", "Footwear", "Sneakers", "White", "Everyday", ["Everyday", "Office", "Casual Outing", "College"], 0.45)
+
+    pref = UserPreference(
+        user_id=user.id,
+        weekly_routine=[
+            {"day": "Monday", "activity": "Office", "dress_code": "smart_casual"},
+            {"day": "Tuesday", "activity": "Casual Outing", "dress_code": "casual"},
+            {"day": "Wednesday", "activity": "College", "dress_code": "casual"},
+            {"day": "Thursday", "activity": "Office", "dress_code": "smart_casual"},
+            {"day": "Friday", "activity": "Casual Outing", "dress_code": "casual"},
+            {"day": "Saturday", "activity": "Rest", "dress_code": "casual"},
+            {"day": "Sunday", "activity": "Rest", "dress_code": "casual"},
+        ],
+    )
+    db_session.add_all(shirts + pants + [shoe, pref])
+    db_session.commit()
+
+    planner = WeeklyPlannerService(db_session)
+    plan = asyncio.run(planner.generate_weekly_plan(user.id, force_regenerate=True))
+    assert len(plan.days) == 7
+
+    used_shirt_ids = []
+    for d in plan.days:
+        assert d.status == "planned" and d.outfit is not None
+        day_shirts = [ci.id for ci in d.outfit.clothing_items if ci.category == "Tops"]
+        assert len(day_shirts) == 1
+        used_shirt_ids.append(day_shirts[0])
+
+    assert len(set(used_shirt_ids)) == 7, f"All 7 days must use strictly unique shirts; got {used_shirt_ids}"
+
+
+def test_limited_shirts_alternate_days_and_today_cloth_excluded_tomorrow(db_session):
+    """
+    When wardrobe has fewer shirts than days (3 shirts total), weekly plan must schedule
+    them on alternating days (never consecutive today -> tomorrow), and DailyFit must not
+    repeat today's shirt for tomorrow when alternatives exist.
+    """
+    user = _create_user(db_session, "alt_days_tomorrow")
+    t1 = _make_item(user.id, "White Shirt", "Tops", "Shirt", "White", "Everyday", ["Everyday", "Casual Outing"], 0.40)
+    t2 = _make_item(user.id, "Blue Polo", "Tops", "Polo", "Blue", "Everyday", ["Everyday", "Casual Outing"], 0.40)
+    t3 = _make_item(user.id, "Olive Shirt", "Tops", "Shirt", "Olive", "Everyday", ["Everyday", "Casual Outing"], 0.40)
+    bots = [
+        _make_item(user.id, "Navy Chinos", "Bottoms", "Chinos", "Navy", "Everyday", ["Everyday", "Casual Outing"], 0.45),
+        _make_item(user.id, "Grey Trousers", "Bottoms", "Trousers", "Grey", "Everyday", ["Everyday", "Casual Outing"], 0.45),
+        _make_item(user.id, "Khaki Chinos", "Bottoms", "Chinos", "Khaki", "Everyday", ["Everyday", "Casual Outing"], 0.45),
+    ]
+    shoe = _make_item(user.id, "White Sneakers", "Footwear", "Sneakers", "White", "Everyday", ["Everyday", "Casual Outing"], 0.35)
+    db_session.add_all([t1, t2, t3] + bots + [shoe])
+    db_session.commit()
+
+    # Daily today -> tomorrow guard
+    svc = RecommendationService(db_session)
+    today = date.today()
+    tomorrow = today + timedelta(days=1)
+    rec_today = asyncio.run(svc.generate_recommendations(user_id=user.id, occasion="Everyday", target_date=today, limit=1, force_regenerate=True))
+    today_tops = {c.id for c in rec_today[0].outfit.clothing_items if c.category == "Tops"}
+    assert len(today_tops) == 1
+
+    rec_tomorrow = asyncio.run(svc.generate_recommendations(user_id=user.id, occasion="Everyday", target_date=tomorrow, limit=1, force_regenerate=True))
+    tomorrow_tops = {c.id for c in rec_tomorrow[0].outfit.clothing_items if c.category == "Tops"}
+    assert today_tops.isdisjoint(tomorrow_tops), "Today's shirt must not be recommended tomorrow when alternatives exist"
+
+    # Weekly alternating days with only 3 shirts
+    planner = WeeklyPlannerService(db_session)
+    plan = asyncio.run(planner.generate_weekly_plan(user.id, week_start_date=tomorrow + timedelta(days=7), force_regenerate=True))
+    assert len(plan.days) == 7
+    day_shirts = [
+        next(c.id for c in d.outfit.clothing_items if c.category == "Tops")
+        for d in plan.days
+    ]
+    for i in range(len(day_shirts) - 1):
+        assert day_shirts[i] != day_shirts[i + 1], f"Consecutive shirt repeat on day {i} and {i+1}: {day_shirts}"
+
+
+def test_weekly_smart_casual_office_and_baggy_jeans_classification(db_session):
+    """
+    Verify Smart Casual / Business Casual / Work-Casual weekdays never reject normal
+    office shirts (formality 0.64-0.77), and garments named '...BaggyFitJeans' classify as
+    primary_bottom rather than accessory ('bag' substring regression).
+    """
+    from app.services.rotation_policy_service import classify_rotation_role
+
+    baggy_jeans = _make_item(uuid.uuid4(), "SmokeGreyBaggyFitJeans", "Jeans", "Jeans", "Grey", "Everyday", ["Everyday", "Casual Outing"], 0.38)
+    assert classify_rotation_role(baggy_jeans) == "primary_bottom"
+
+    user = _create_user(db_session, "weekly_smart_cas_fix")
+    shirts = [
+        _make_item(user.id, f"Office Multi Shirt {i}", "Tops", "Shirts", ["White", "Blue", "Brown", "Black", "Beige", "Orange", "Peach"][i], "Casual", ["Everyday", "Office", "Business Meeting", "Casual Outing"], 0.64 + (i % 2) * 0.13)
+        for i in range(7)
+    ]
+    pants = [
+        _make_item(user.id, "Brown Formal Trousers", "Bottoms", "Trousers", "Brown", "Office", ["Office", "Business Meeting", "Everyday", "Casual Outing"], 0.77),
+        _make_item(user.id, "Grey Khaki Trousers", "Bottoms", "Trousers", "Grey", "Office", ["Office", "Business Meeting", "Everyday", "Casual Outing"], 0.77),
+        _make_item(user.id, "White Formal Pants", "Bottoms", "Trousers", "Grey", "Office", ["Office", "Business Meeting", "Everyday", "Casual Outing"], 0.77),
+        _make_item(user.id, "SmokeGreyBaggyFitJeans", "Jeans", "Jeans", "Grey", "Everyday", ["Everyday", "Casual Outing"], 0.38),
+    ]
+    shoes = [
+        _make_item(user.id, "Brown Formal Shoes", "Footwear", "Formal Shoes", "Brown", "Business Meeting", ["Office", "Business Meeting", "Formal Event"], 0.83),
+        _make_item(user.id, "Brown Casual Shoes", "Footwear", "Casual Shoes", "Brown", "Everyday", ["Everyday", "Casual Outing"], 0.32),
+    ]
+    pref = UserPreference(
+        user_id=user.id,
+        weekly_routine=[
+            {"day": "Monday", "activity": "Work", "dress_code": "Smart Casual"},
+            {"day": "Tuesday", "activity": "Work", "dress_code": "Business Casual"},
+            {"day": "Wednesday", "activity": "Work", "dress_code": "Smart Casual"},
+            {"day": "Thursday", "activity": "Work", "dress_code": "Smart Casual"},
+            {"day": "Friday", "activity": "Work", "dress_code": "Casual"},
+            {"day": "Saturday", "activity": "Outing", "dress_code": "Casual"},
+            {"day": "Sunday", "activity": "Rest", "dress_code": "Casual"},
+        ],
+    )
+    db_session.add_all(shirts + pants + shoes + [pref])
+    db_session.commit()
+
+    planner = WeeklyPlannerService(db_session)
+    plan = asyncio.run(planner.generate_weekly_plan(user.id, force_regenerate=True))
+    assert len(plan.days) == 7
+    shirt_ids = []
+    for d in sorted(plan.days, key=lambda x: x.plan_date):
+        assert d.status == "planned"
+        tops = [c.id for c in d.outfit.clothing_items if classify_rotation_role(c) in ("primary_top", "one_piece")]
+        assert len(tops) == 1
+        shirt_ids.append(tops[0])
+    assert len(set(shirt_ids)) == 7, f"All 7 Work/Outing/Rest days must use 7 unique shirts; got {shirt_ids}"
+
+
+
+

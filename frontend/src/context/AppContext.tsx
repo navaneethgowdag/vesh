@@ -601,28 +601,36 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setCurrentUserState(user);
         syncSettingsFromUser(user);
         setAuthError(null);
+        // Unblock shell immediately once authenticated user is known
+        setIsBootstrapping(false);
 
-        const [wardrobeRes, feedPosts, cols, notifs, followingUsers, gcalStatus] = await Promise.all([
-          api.wardrobe
-            .list(undefined, { bypassCache })
-            .then((items) => ({ ok: true as const, items }))
-            .catch((err) => ({ ok: false as const, err })),
-          api.posts.listFeed().catch(() => []),
-          api.saved.listCollections().catch(() => []),
-          api.notifications.list().catch(() => []),
-          api.social.getFollowing(user.id).catch(() => []),
-          api.calendar.getGoogleCalendarStatus().catch(() => null),
-        ]);
+        // Fire non-critical social/notification/calendar hydration in background Wave 2
+        // without blocking wardrobe, Daily Fit, or Weekly Planner page rendering
+        Promise.allSettled([
+          api.posts.listFeed(),
+          api.saved.listCollections(),
+          api.notifications.list(),
+          api.social.getFollowing(user.id),
+          api.calendar.getGoogleCalendarStatus(),
+        ]).then(([feedRes, colsRes, notifsRes, followingRes, gcalRes]) => {
+          if (authEpochRef.current !== currentEpoch) return;
+          if (feedRes.status === 'fulfilled') setPosts(feedRes.value);
+          if (colsRes.status === 'fulfilled') setCollections(colsRes.value);
+          if (notifsRes.status === 'fulfilled') setNotifications(notifsRes.value);
+          if (followingRes.status === 'fulfilled') setFollowingIds(followingRes.value.map((u) => u.id));
+          if (gcalRes.status === 'fulfilled' && gcalRes.value) setGoogleCalendarStatus(gcalRes.value);
+        });
 
-        if (authEpochRef.current !== currentEpoch) return;
-
-        if (wardrobeRes.ok) {
-          setWardrobe(wardrobeRes.items);
+        // Critical Wave 1: Load wardrobe immediately for recommendation & closet pages
+        try {
+          const items = await api.wardrobe.list(undefined, { bypassCache });
+          if (authEpochRef.current !== currentEpoch) return;
+          setWardrobe(items);
           setWardrobeLoaded(true);
           setWardrobeError(null);
           setWardrobeAuthError(false);
-        } else {
-          const wErr = wardrobeRes.err;
+        } catch (wErr: any) {
+          if (authEpochRef.current !== currentEpoch) return;
           const isAuthFail = wErr instanceof ApiError && (wErr.status === 401 || wErr.status === 403);
           setWardrobeAuthError(isAuthFail);
           setWardrobeError(
@@ -631,14 +639,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               : wErr?.message || 'Could not load your wardrobe items. Please retry.'
           );
           setWardrobeLoaded(true);
-        }
-
-        setPosts(feedPosts);
-        setCollections(cols);
-        setNotifications(notifs);
-        setFollowingIds(followingUsers.map((u) => u.id));
-        if (gcalStatus) {
-          setGoogleCalendarStatus(gcalStatus);
         }
       } catch (err) {
         if (authEpochRef.current !== currentEpoch) return;
