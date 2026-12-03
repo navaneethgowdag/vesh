@@ -37,6 +37,16 @@ def _classify_item_type_and_role(item: Clothing) -> Tuple[str, str]:
     combined = f"{getattr(item, 'name', '') or ''} {getattr(item, 'category', '') or ''} {getattr(item, 'subcategory', '') or ''}".lower()
     if any(k in combined for k in ("perfume", "fragrance", "cologne", "mist")):
         return "Perfume and Body Mist", "personal_care"
+    if any(k in combined for k in ("chain", "necklace", "pendant", "locket", "choker")):
+        return "Chains", "accessory_complement"
+    if any(k in combined for k in ("watch", "wristwatch", "smartwatch", "timepiece")):
+        return "Watches", "accessory_complement"
+    if any(k in combined for k in ("backpack", "handbag", "tote", "crossbody", "satchel", "sling", "messenger", "duffel", "purse", "clutch", "briefcase", "bag")):
+        return "Bags", "accessory_complement"
+    if any(k in combined for k in ("umbrella", "parasol")):
+        return "Umbrellas", "accessory_complement"
+    if any(k in combined for k in ("raincoat", "rain jacket", "windbreaker", "waterproof")):
+        return "Rain Jacket", "outerwear"
     if role == "accessory":
         return atype, "accessory_complement"
     return atype, role
@@ -44,20 +54,54 @@ def _classify_item_type_and_role(item: Clothing) -> Tuple[str, str]:
 
 def _normalize_occasion_key(occasion: Optional[str]) -> str:
     raw = (occasion or "everyday").strip().lower().replace(" ", "_").replace("-", "_")
-    if raw in ("casual_daily", "daily", "casual"):
-        return "everyday"
-    return raw
+    canon = normalize_occasion(occasion)
+    if canon and canon.id:
+        raw = canon.id
+    alias_map = {
+        "casual_daily": "everyday",
+        "daily": "everyday",
+        "casual": "everyday",
+        "casual_outing": "weekend_outing",
+        "office": "work",
+        "office_work": "work",
+        "workday": "work",
+        "presentation": "business_meeting",
+        "date": "date_night",
+        "dinner": "date_night",
+        "travel_trip": "travel",
+        "gym": "sports",
+        "workout": "sports",
+        "gym_workout": "sports",
+    }
+    return alias_map.get(raw, raw)
 
-# Complement taxonomy pools keyed by normalized occasion style
+
+def _contextual_bag_label(norm_occ: str) -> str:
+    if norm_occ in ("work", "business_meeting", "conference"):
+        return "Structured Work Bag / Briefcase"
+    if norm_occ in ("college", "travel", "sports", "outdoor"):
+        return "Everyday Backpack"
+    if norm_occ in ("date_night", "party", "gala", "wedding", "wedding_reception", "cultural_event", "festival"):
+        return "Slim Crossbody / Clutch Bag"
+    return "Crossbody or Canvas Tote Bag"
+
+
+def _contextual_chain_label(norm_occ: str) -> str:
+    if norm_occ in ("wedding", "wedding_reception", "cultural_event", "festival", "gala"):
+        return "Statement Chain / Necklace"
+    return "Minimal Pendant Chain"
+
+
+# Complement taxonomy pools keyed by normalized occasion style (always prioritizes Watch, Chain, Bag)
 CANONICAL_COMPLEMENT_TYPES = [
-    {"article_type": "Watches", "role": "accessory_complement", "label": "Classic Wristwatch", "occasions": {"everyday", "work", "business_meeting", "conference", "weekend_outing", "date_night", "party", "wedding", "gala"}},
-    {"article_type": "Belts", "role": "accessory_complement", "label": "Leather Belt", "occasions": {"everyday", "work", "business_meeting", "conference", "weekend_outing", "date_night", "party"}},
-    {"article_type": "Handbags", "role": "accessory_complement", "label": "Structured Tote / Handbag", "occasions": {"everyday", "work", "business_meeting", "weekend_outing", "date_night", "party", "travel"}},
-    {"article_type": "Backpacks", "role": "accessory_complement", "label": "Everyday Backpack", "occasions": {"everyday", "work", "travel", "weekend_outing", "sports"}},
-    {"article_type": "Sunglasses", "role": "accessory_complement", "label": "UV Sunglasses", "occasions": {"everyday", "weekend_outing", "travel", "date_night"}},
+    {"article_type": "Watches", "role": "accessory_complement", "label": "Classic Wristwatch", "occasions": {"everyday", "work", "business_meeting", "conference", "college", "weekend_outing", "date_night", "party", "wedding", "wedding_reception", "cultural_event", "festival", "gala", "travel"}},
+    {"article_type": "Chains", "role": "accessory_complement", "label": "Minimal Pendant Chain", "occasions": {"everyday", "college", "weekend_outing", "date_night", "party", "wedding", "wedding_reception", "cultural_event", "festival", "gala", "travel", "work"}},
+    {"article_type": "Bags", "role": "accessory_complement", "label": "Crossbody or Tote Bag", "occasions": {"everyday", "work", "business_meeting", "conference", "college", "weekend_outing", "date_night", "party", "wedding", "travel", "sports", "outdoor"}},
+    {"article_type": "Belts", "role": "accessory_complement", "label": "Leather Belt", "occasions": {"everyday", "work", "business_meeting", "conference", "college", "weekend_outing", "date_night", "party"}},
+    {"article_type": "Sunglasses", "role": "accessory_complement", "label": "UV Sunglasses", "occasions": {"everyday", "college", "weekend_outing", "travel", "date_night"}},
     {"article_type": "Perfume and Body Mist", "role": "personal_care", "label": "Signature Fragrance", "occasions": {"everyday", "work", "business_meeting", "date_night", "party", "wedding", "wedding_reception", "gala", "cultural_event"}},
     {"article_type": "Ties", "role": "accessory_complement", "label": "Silk Necktie", "occasions": {"work", "business_meeting", "conference", "gala", "wedding"}},
-    {"article_type": "Jewellery Set", "role": "accessory_complement", "label": "Statement Jewellery", "occasions": {"wedding", "wedding_reception", "cultural_event", "party", "gala", "date_night"}},
+    {"article_type": "Jewellery Set", "role": "accessory_complement", "label": "Statement Jewellery", "occasions": {"wedding", "wedding_reception", "cultural_event", "festival", "gala"}},
     {"article_type": "Scarves", "role": "accessory_complement", "label": "Woven Scarf / Stole", "occasions": {"everyday", "work", "weekend_outing", "travel", "cultural_event"}},
 ]
 
@@ -114,14 +158,20 @@ class DailySuggestionsService:
         recommended_accent = self._best_complement_color(outfit_items, target_occasion)
         pref_colors = [c.lower() for c in (getattr(user_pref, "preferred_colors", None) or [])]
 
-        # 1. Identify eligible owned accessories (excluding items already in the outfit)
+        # 1. Identify eligible owned accessories (excluding items already in the outfit & weather-only gear)
         owned_accessories: List[Clothing] = []
         for item in user_wardrobe:
             if item.id in outfit_ids:
                 continue
-            _, role = _classify_item_type_and_role(item)
+            atype, role = _classify_item_type_and_role(item)
+            if atype in ("Umbrellas", "Rain Jacket"):
+                continue
             cat_l = (item.category or "").lower()
-            if role in ("accessory_complement", "personal_care") or "accessor" in cat_l or "bag" in cat_l or "watch" in cat_l or "belt" in cat_l:
+            name_l = (item.name or "").lower()
+            if (
+                role in ("accessory_complement", "personal_care")
+                or any(k in cat_l or k in name_l for k in ("accessor", "bag", "watch", "belt", "chain", "necklace", "pendant", "jewel"))
+            ):
                 owned_accessories.append(item)
 
         candidates: List[Dict[str, Any]] = []
@@ -183,7 +233,7 @@ class DailySuggestionsService:
             if is_wet_w or is_strict_cloudy_w:
                 skip_sunglasses_complement = True
 
-        # Also add canonical complements that are NOT yet owned for occasion gap/styling advice
+        # Also add canonical complements that are NOT yet owned for occasion finishing touches
         for entry in CANONICAL_COMPLEMENT_TYPES:
             atype = entry["article_type"]
             if atype in seen_types:
@@ -199,19 +249,30 @@ class DailySuggestionsService:
 
             seen_types.add(atype)
             is_personal_care = entry["role"] == "personal_care"
+            custom_label = entry["label"]
+            occ_boost = 0.86
+            if atype == "Bags":
+                custom_label = _contextual_bag_label(norm_occ)
+                occ_boost = 0.94
+            elif atype == "Chains":
+                custom_label = _contextual_chain_label(norm_occ)
+                occ_boost = 0.93
+            elif atype == "Watches":
+                occ_boost = 0.96
+
             candidates.append({
                 "is_owned": False,
                 "wardrobe_item": None,
                 "article_type": atype,
                 "role": entry["role"],
-                "label": entry["label"],
+                "label": custom_label,
                 "color": recommended_accent if not is_personal_care else "Fresh",
                 "style": "Classic",
-                "colour_compat": 0.55 if is_personal_care else 0.82,
-                "style_compat": 0.76,
-                "occasion_compat": 0.86,
-                "formality_compat": 0.80,
-                "user_affinity": 0.75,
+                "colour_compat": 0.55 if is_personal_care else 0.84,
+                "style_compat": 0.80,
+                "occasion_compat": occ_boost,
+                "formality_compat": 0.82,
+                "user_affinity": 0.78,
             })
 
         if not candidates:
@@ -254,12 +315,15 @@ class DailySuggestionsService:
             else:
                 is_perfume = c["role"] == "personal_care" or atype == "Perfume and Body Mist"
                 if is_perfume:
-                    msg = "A subtle fresh fragrance would complement this look. Consider adding one to your collection."
+                    msg = "A fresh signature scent finishes the outfit."
+                elif atype == "Chains":
+                    msg = f"Adds a subtle neckline finish for this {target_occasion} look."
+                elif atype == "Watches":
+                    msg = f"A {recommended_accent.lower()} or metallic wristwatch sharpens your {target_occasion} outfit."
+                elif atype == "Bags":
+                    msg = f"Practical everyday carry matched to {target_occasion}."
                 else:
-                    msg = (
-                        f"Your outfit would pair well with a {recommended_accent.lower()} {c.get('label', atype).lower()}. "
-                        f"You don't currently have one in your wardrobe."
-                    )
+                    msg = f"Pairs well in {recommended_accent.lower()} with today's {target_occasion} outfit."
                 scored_complements.append({
                     "id": f"missing-{atype.lower().replace(' ', '-')}",
                     "clothing_id": None,
@@ -313,21 +377,22 @@ class DailySuggestionsService:
         suggestions: List[Dict[str, Any]] = []
 
         def _find_owned(keywords: List[str], article_types: List[str]) -> Optional[Clothing]:
+            atype_targets = {a.lower() for a in article_types}
             for item in user_wardrobe:
                 if item.id in outfit_ids:
                     continue
                 atype, _ = _classify_item_type_and_role(item)
-                if atype in article_types:
+                if atype.lower() in atype_targets:
                     return item
                 txt = f"{item.name or ''} {item.category or ''} {item.subcategory or ''}".lower()
                 if any(k in txt for k in keywords):
                     return item
             return None
 
-        # 1. Rain Check (Umbrella / Raincoat)
-        is_rainy = rain_prob >= 45 or precip > 0.2 or any(k in condition for k in ["rain", "drizzle", "storm", "shower"])
+        # 1. Rain Check (Umbrella + Raincoat)
+        is_rainy = rain_prob >= 40 or precip > 0.2 or any(k in condition for k in ["rain", "drizzle", "storm", "shower"])
         if is_rainy:
-            owned_umbrella = _find_owned(["umbrella"], ["Umbrellas"])
+            owned_umbrella = _find_owned(["umbrella", "parasol"], ["Umbrellas", "Umbrella"])
             if owned_umbrella:
                 suggestions.append({
                     "id": str(owned_umbrella.id),
@@ -337,32 +402,51 @@ class DailySuggestionsService:
                     "weather_trigger": f"Rain expected ({rain_prob}% chance)",
                     "is_owned": True,
                     "image_url": getattr(owned_umbrella, "preferred_image_url", None) or owned_umbrella.image_url,
-                    "message": f"Rain is expected today ({rain_prob}% probability). Carry your {owned_umbrella.name}.",
+                    "message": f"Rain expected ({rain_prob}% chance). Bring your {owned_umbrella.name}.",
                 })
             else:
                 suggestions.append({
                     "id": "weather-umbrella-alert",
                     "clothing_id": None,
                     "type": "umbrella",
-                    "title": "Umbrella",
+                    "title": "Compact Umbrella",
                     "weather_trigger": f"Rain expected ({rain_prob}% chance)",
                     "is_owned": False,
                     "image_url": None,
-                    "message": "Rain is expected today. You may want to carry an umbrella. This item is not currently in your wardrobe.",
+                    "message": "Carry an umbrella to stay dry in today's rain.",
                 })
 
-            owned_raincoat = _find_owned(["raincoat", "rain jacket", "waterproof", "trench"], ["Rain Jacket"])
-            if not owned_raincoat and not any("jacket" in (i.category or "").lower() or "trench" in (i.name or "").lower() for i in (outfit_items or [])):
-                suggestions.append({
-                    "id": "weather-raincoat-alert",
-                    "clothing_id": None,
-                    "type": "raincoat",
-                    "title": "Water-Resistant Raincoat",
-                    "weather_trigger": "Wet weather protection",
-                    "is_owned": False,
-                    "image_url": None,
-                    "message": "A water-resistant outer shell or raincoat is advised for wet conditions. Not found in your wardrobe.",
-                })
+            owned_raincoat = _find_owned(
+                ["raincoat", "rain jacket", "waterproof", "windbreaker", "trench"],
+                ["Rain Jacket", "Jackets", "Jacket", "Coat", "Coats"],
+            )
+            has_rain_shell_in_outfit = any(
+                any(k in f"{i.name or ''} {i.category or ''} {i.subcategory or ''}".lower() for k in ("raincoat", "rain jacket", "waterproof", "trench", "windbreaker"))
+                for i in (outfit_items or [])
+            )
+            if not has_rain_shell_in_outfit:
+                if owned_raincoat:
+                    suggestions.append({
+                        "id": str(owned_raincoat.id),
+                        "clothing_id": str(owned_raincoat.id),
+                        "type": "raincoat",
+                        "title": owned_raincoat.name,
+                        "weather_trigger": "Wet weather protection",
+                        "is_owned": True,
+                        "image_url": getattr(owned_raincoat, "preferred_image_url", None) or owned_raincoat.image_url,
+                        "message": f"Layer your {owned_raincoat.name} for water-resistant cover.",
+                    })
+                else:
+                    suggestions.append({
+                        "id": "weather-raincoat-alert",
+                        "clothing_id": None,
+                        "type": "raincoat",
+                        "title": "Waterproof Raincoat",
+                        "weather_trigger": "Wet weather protection",
+                        "is_owned": False,
+                        "image_url": None,
+                        "message": "A lightweight waterproof raincoat or shell helps block rain and wind.",
+                    })
 
         # 2. Sunlight / Bright Sky Check (NEVER suggest sunglasses on Cloudy, Overcast, Foggy, Rainy, or Snowy days!)
         is_partly_cloudy = "partly cloudy" in condition
@@ -390,70 +474,94 @@ class DailySuggestionsService:
                     "clothing_id": str(owned_shades.id),
                     "type": "sunglasses",
                     "title": owned_shades.name,
-                    "weather_trigger": f"Sunny skies ({int(temp)}°C)",
+                    "weather_trigger": f"Sunny ({int(temp)}°C)",
                     "is_owned": True,
                     "image_url": getattr(owned_shades, "preferred_image_url", None) or owned_shades.image_url,
-                    "message": f"Bright sun and {int(temp)}°C warmth expected. Pair with your {owned_shades.name}.",
+                    "message": f"Bright skies ({int(temp)}°C). Pair with your {owned_shades.name}.",
                 })
             else:
                 suggestions.append({
                     "id": "weather-sunglasses-alert",
                     "clothing_id": None,
                     "type": "sunglasses",
-                    "title": "UV-Protective Sunglasses",
-                    "weather_trigger": f"Bright sun / {int(temp)}°C",
+                    "title": "UV Sunglasses",
+                    "weather_trigger": f"Sunny ({int(temp)}°C)",
                     "is_owned": False,
                     "image_url": None,
-                    "message": "Sunny and clear weather today. Sunglasses are recommended; none are currently cataloged in your wardrobe.",
+                    "message": "Clear bright daylight today; carry UV sunglasses.",
                 })
 
-        # 3. Cold / Windy Check
-        is_cold = float(temp) <= 15.0 or (feels_like is not None and float(feels_like) <= 14.0)
+        # 3. Cool / Cold / Windy Check -> Sweater / Knit Layer / Warm Coat
+        is_cold = float(temp) <= 18.0 or (feels_like is not None and float(feels_like) <= 17.0)
         is_windy = wind_speed >= 20.0
         if is_cold or is_windy:
-            has_outerwear_in_outfit = any(
-                _classify_item_type_and_role(i)[0] in ("Jackets", "Blazers", "Sweaters", "Sweatshirts", "Rain Jacket")
+            has_warm_layer_in_outfit = any(
+                _classify_item_type_and_role(i)[0] in (
+                    "Jacket", "Jackets", "Blazer", "Blazers", "Sweater", "Sweaters",
+                    "Cardigan", "Cardigans", "Coat", "Coats", "Hoodie", "Hoodies", "Sweatshirts", "Rain Jacket"
+                )
                 for i in (outfit_items or [])
             )
-            if not has_outerwear_in_outfit:
-                owned_layer = _find_owned(["jacket", "coat", "sweater", "cardigan", "scarf"], ["Jackets", "Sweaters", "Scarves"])
+            if not has_warm_layer_in_outfit:
+                owned_layer = _find_owned(
+                    ["sweater", "cardigan", "pullover", "hoodie", "sweatshirt", "jacket", "coat", "scarf"],
+                    ["Sweater", "Sweaters", "Cardigan", "Cardigans", "Hoodie", "Hoodies", "Sweatshirts", "Jacket", "Jackets", "Coat", "Coats", "Scarves"],
+                )
                 if owned_layer:
+                    layer_txt = f"{owned_layer.name or ''} {owned_layer.category or ''}".lower()
+                    w_type = "sweater" if any(k in layer_txt for k in ("sweater", "knit", "cardigan", "pullover", "hoodie", "sweatshirt")) else "outerwear"
                     suggestions.append({
                         "id": str(owned_layer.id),
                         "clothing_id": str(owned_layer.id),
-                        "type": "outerwear",
+                        "type": w_type,
                         "title": owned_layer.name,
-                        "weather_trigger": f"Cool/windy ({int(temp)}°C, {int(wind_speed)} km/h wind)" if is_windy else f"Cool weather ({int(temp)}°C)",
+                        "weather_trigger": f"Cool/windy ({int(temp)}°C, {int(wind_speed)} km/h wind)" if is_windy else f"Cool ({int(temp)}°C)",
                         "is_owned": True,
                         "image_url": getattr(owned_layer, "preferred_image_url", None) or owned_layer.image_url,
-                        "message": f"Temperatures are cool ({int(temp)}°C). Add your {owned_layer.name} for warmth.",
+                        "message": f"At {int(temp)}°C, layer with your {owned_layer.name}.",
                     })
                 else:
+                    heavy = float(temp) <= 12.0
                     suggestions.append({
                         "id": "weather-layer-alert",
                         "clothing_id": None,
-                        "type": "outerwear",
-                        "title": "Warm Coat or Knit Layer",
-                        "weather_trigger": f"Cool weather ({int(temp)}°C)",
+                        "type": "sweater",
+                        "title": "Warm Sweater or Coat" if heavy else "Light Sweater / Cardigan",
+                        "weather_trigger": f"Cool ({int(temp)}°C)",
                         "is_owned": False,
                         "image_url": None,
-                        "message": f"Ambient temperature is {int(temp)}°C. Consider adding a warm jacket or scarf; no extra outer layer is available.",
+                        "message": (
+                            f"Temperatures are cool at {int(temp)}°C; bring a warm sweater or outer layer."
+                            if not is_windy
+                            else f"Breezy {int(temp)}°C weather ({int(wind_speed)} km/h wind); add a sweater or jacket."
+                        ),
                     })
 
         # 4. Hot / High-Humidity Check
         humidity = float(weather.get("humidity") or 0.0)
         if float(temp) >= 28.0:
-            owned_cap = _find_owned(["cap", "hat", "bucket"], ["Caps", "Hats"])
+            owned_cap = _find_owned(["cap", "hat", "bucket"], ["Caps", "Hats", "Cap", "Hat"])
             if owned_cap:
                 suggestions.append({
                     "id": str(owned_cap.id),
                     "clothing_id": str(owned_cap.id),
                     "type": "sun_hat",
                     "title": owned_cap.name,
-                    "weather_trigger": f"Warm sun ({int(temp)}°C)",
+                    "weather_trigger": f"Warm ({int(temp)}°C)",
                     "is_owned": True,
                     "image_url": getattr(owned_cap, "preferred_image_url", None) or owned_cap.image_url,
-                    "message": f"High temperatures ({int(temp)}°C) expected. Pair your {owned_cap.name} for shade.",
+                    "message": f"Warm at {int(temp)}°C. Bring your {owned_cap.name} for shade.",
+                })
+            elif not is_rainy:
+                suggestions.append({
+                    "id": "weather-cap-alert",
+                    "clothing_id": None,
+                    "type": "sun_hat",
+                    "title": "Lightweight Cap / Hat",
+                    "weather_trigger": f"Warm ({int(temp)}°C)",
+                    "is_owned": False,
+                    "image_url": None,
+                    "message": f"Warm {int(temp)}°C afternoon; a cap or sun hat adds comfortable shade.",
                 })
         elif humidity >= 75.0 and not is_rainy:
             suggestions.append({
@@ -461,10 +569,10 @@ class DailySuggestionsService:
                 "clothing_id": None,
                 "type": "breathable_tip",
                 "title": "Breathable Cotton / Linen",
-                "weather_trigger": f"High humidity ({int(humidity)}%)",
+                "weather_trigger": f"Humid ({int(humidity)}%)",
                 "is_owned": False,
                 "image_url": None,
-                "message": f"Humidity is {int(humidity)}%. Lightweight cotton or linen pieces will keep you comfortable.",
+                "message": f"Humidity is {int(humidity)}%; breathable cotton or linen stays comfortable.",
             })
 
         return suggestions
@@ -475,10 +583,10 @@ class DailySuggestionsService:
         target_occasion: str,
         gap_warning: Optional[str] = None,
         suggested_gap_category: Optional[str] = None,
+        preloaded_wardrobe: Optional[List[Clothing]] = None,
     ) -> Dict[str, Any]:
         """
-        Gathers concise wardrobe-gap alerts and live external product recommendations
-        3. Contextual wardrobe gaps & real external product discovery (deterministic ranking).
+        Gathers concise wardrobe-gap alerts cleanly without blocking on unconfigured shopping queries.
         """
         gaps_out: List[Dict[str, Any]] = []
         if gap_warning:
@@ -492,7 +600,7 @@ class DailySuggestionsService:
 
         try:
             gap_service = WardrobeGapService(self.db)
-            analysis = gap_service.analyze_wardrobe(user_id=user_id)
+            analysis = gap_service.analyze_wardrobe(user_id=user_id, preloaded_items=preloaded_wardrobe)
             for g in analysis.get("gaps", [])[:2]:
                 gaps_out.append({
                     "gap_id": g.get("gap_id") or g.get("title"),
@@ -512,10 +620,13 @@ class DailySuggestionsService:
             "message": "External product catalogue is not configured.",
         }
         try:
-            shop_service = ShoppingRecommendationService(self.db)
-            shop_res = shop_service.get_gap_recommendations(user_id=user_id, limit=4)
-            discover_products = shop_res.get("recommendations", [])
-            provider_status = shop_res.get("provider_status", provider_status)
+            from app.core.config import settings
+            has_live_shopping = bool(getattr(settings, "SHOPPING_API_KEY", None) or getattr(settings, "SERPAPI_API_KEY", None))
+            if has_live_shopping:
+                shop_service = ShoppingRecommendationService(self.db)
+                shop_res = shop_service.get_gap_recommendations(user_id=user_id, limit=4)
+                discover_products = shop_res.get("recommendations", [])
+                provider_status = shop_res.get("provider_status", provider_status)
         except Exception as exc:
             logger.debug(f"[DailySuggestions] Product discovery notice: {exc}")
 

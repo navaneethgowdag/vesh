@@ -170,6 +170,7 @@ class SuggestionCacheRepository:
             "discover_products": getattr(rec, "discover_products", []) or [],
             "product_discovery_status": getattr(rec, "product_discovery_status", None),
             "weather_status": getattr(rec, "weather_status", None),
+            "suggestions_version": 2,
             "item_ids": [str(it.id) for it in (outfit_items or []) if getattr(it, "id", None)],
         }
 

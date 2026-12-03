@@ -15,6 +15,7 @@ from datetime import datetime, timezone, timedelta, date
 import logging
 from typing import Dict, Any, List, Optional, Tuple
 from uuid import UUID
+from sqlalchemy import func as sa_func
 from sqlalchemy.orm import Session
 
 from app.models.clothing import Clothing
@@ -27,41 +28,89 @@ logger = logging.getLogger(__name__)
 
 
 class WardrobeGapService:
-    # In-memory cache: user_id -> (timestamp, item_count, result_dict)
-    _CACHE: Dict[str, Tuple[datetime, int, Dict[str, Any]]] = {}
+    # In-memory cache: user_id -> (timestamp, wardrobe_sig, result_dict)
+    _CACHE: Dict[str, Tuple[datetime, str, Dict[str, Any]]] = {}
 
     def __init__(self, db: Session):
         self.db = db
         self.calendar_repo = CalendarRepository(db)
 
-    def analyze_wardrobe(self, user_id: UUID, force_refresh: bool = False) -> Dict[str, Any]:
+    def analyze_wardrobe(
+        self,
+        user_id: UUID,
+        force_refresh: bool = False,
+        preloaded_items: Optional[List[Clothing]] = None,
+    ) -> Dict[str, Any]:
         """
         Performs comprehensive wardrobe gap analysis for authenticated user.
         Uses cached results if wardrobe has not changed and analysis is < 6 hours old.
+        Reuses `preloaded_items` when provided to avoid duplicate DB scans during Daily Fit generation.
         """
         user_key = str(user_id)
+        excluded_statuses = ("queued", "processing", "ready_for_review", "manual_review_required", "failed")
 
-        # 1. Fetch user's active accepted clothing items (excluding pending AI review items)
-        raw_items = (
-            self.db.query(Clothing)
-            .filter(Clothing.user_id == user_id)
-            .all()
-        )
-        items = [
-            i for i in raw_items
-            if not getattr(i, "review_required", False)
-            and getattr(i, "processing_status", "completed") not in ("queued", "processing", "ready_for_review", "manual_review_required", "failed")
-        ]
+        items: Optional[List[Clothing]] = None
+        if preloaded_items is not None:
+            items = [
+                i for i in preloaded_items
+                if not getattr(i, "review_required", False)
+                and getattr(i, "processing_status", "completed") not in excluded_statuses
+            ]
+            wardrobe_sig = "|".join(
+                sorted(f"{i.id}:{getattr(i, 'category', '')}:{getattr(i, 'color', '')}:{getattr(i, 'updated_at', '')}" for i in items)
+            )
+            if not force_refresh and user_key in self._CACHE:
+                cached_time, cached_sig, cached_data = self._CACHE[user_key]
+                if cached_sig == wardrobe_sig and (datetime.now(timezone.utc) - cached_time) < timedelta(hours=6):
+                    return cached_data
+        else:
+            # Fast lightweight signature check before full ORM hydration when cache exists
+            if not force_refresh and user_key in self._CACHE:
+                try:
+                    sig_rows = (
+                        self.db.query(
+                            Clothing.id,
+                            Clothing.category,
+                            Clothing.color,
+                            Clothing.updated_at,
+                            Clothing.review_required,
+                            Clothing.processing_status,
+                        )
+                        .filter(Clothing.user_id == user_id)
+                        .all()
+                    )
+                    wardrobe_sig_fast = "|".join(
+                        sorted(
+                            f"{r[0]}:{r[1] or ''}:{r[2] or ''}:{r[3] or ''}"
+                            for r in sig_rows
+                            if not bool(r[4]) and (r[5] or "completed") not in excluded_statuses
+                        )
+                    )
+                    cached_time, cached_sig, cached_data = self._CACHE[user_key]
+                    if cached_sig == wardrobe_sig_fast and (datetime.now(timezone.utc) - cached_time) < timedelta(hours=6):
+                        return cached_data
+                except Exception:
+                    pass
+
+            raw_items = (
+                self.db.query(Clothing)
+                .filter(Clothing.user_id == user_id)
+                .all()
+            )
+            items = [
+                i for i in raw_items
+                if not getattr(i, "review_required", False)
+                and getattr(i, "processing_status", "completed") not in excluded_statuses
+            ]
+            wardrobe_sig = "|".join(
+                sorted(f"{i.id}:{getattr(i, 'category', '')}:{getattr(i, 'color', '')}:{getattr(i, 'updated_at', '')}" for i in items)
+            )
+            if not force_refresh and user_key in self._CACHE:
+                cached_time, cached_sig, cached_data = self._CACHE[user_key]
+                if cached_sig == wardrobe_sig and (datetime.now(timezone.utc) - cached_time) < timedelta(hours=6):
+                    return cached_data
+
         item_count = len(items)
-        wardrobe_sig = "|".join(
-            sorted(f"{i.id}:{getattr(i, 'category', '')}:{getattr(i, 'color', '')}:{getattr(i, 'updated_at', '')}" for i in items)
-        )
-
-        # 2. Check cache (invalidate on count OR item metadata/color/category mutation)
-        if not force_refresh and user_key in self._CACHE:
-            cached_time, cached_sig, cached_data = self._CACHE[user_key]
-            if cached_sig == wardrobe_sig and (datetime.now(timezone.utc) - cached_time) < timedelta(hours=6):
-                return cached_data
 
         # 3. Handle Empty Wardrobe
         if item_count == 0:
@@ -91,7 +140,7 @@ class WardrobeGapService:
                 "last_analyzed_at": datetime.now(timezone.utc).isoformat(),
                 "is_balanced": False,
             }
-            self._CACHE[user_key] = (datetime.now(timezone.utc), item_count, result)
+            self._CACHE[user_key] = (datetime.now(timezone.utc), wardrobe_sig, result)
             return result
 
         # 4. Attribute Breakdown & Taxonomy Counting

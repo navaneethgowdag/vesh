@@ -2870,6 +2870,7 @@ class RecommendationService:
                     target_occasion=target_occasion,
                     gap_warning=gap_warning,
                     suggested_gap_category=suggested_gap_cat,
+                    preloaded_wardrobe=eligible_wardrobe,
                 )
                 rec.wardrobe_gaps = gap_prod["wardrobe_gaps"]
                 rec.discover_products = gap_prod["discover_products"]
@@ -4205,10 +4206,13 @@ class RecommendationService:
         user_id: UUID,
         occasion: str,
         outfit_items: List[Clothing],
+        include_gaps: bool = True,
+        include_weather_if_missing: bool = False,
     ) -> Recommendation:
-        """Attach complements, weather essentials (when real weather recorded), gaps, and diagnostics."""
+        """Attach complements, weather essentials (when real/cached weather available), gaps, and diagnostics."""
         try:
             from app.services.daily_suggestions_service import DailySuggestionsService
+            from app.services.weather_service import weather_service
 
             daily_sug = DailySuggestionsService(self.db)
             user_wardrobe = self.wardrobe_repo.list_for_user(user_id, limit=250) or []
@@ -4233,6 +4237,32 @@ class RecommendationService:
                     outfit_items=outfit_items,
                 )
                 rec.weather_status = {"available": True, "temp": rec.temperature, "condition": rec.weather_condition, "status": "live"}
+            elif include_weather_if_missing:
+                pref_city = getattr(user_pref, "location", None) or getattr(user_pref, "city", None)
+                cached_w = weather_service.get_cached_weather_sync(pref_city) if pref_city else None
+                if cached_w:
+                    weather_dict = dict(cached_w)
+                    weather_dict["available"] = True
+                    rec.temperature = cached_w.get("temp")
+                    rec.feels_like_temperature = cached_w.get("feels_like", cached_w.get("temp"))
+                    rec.humidity = cached_w.get("humidity")
+                    rec.weather_condition = cached_w.get("weather_condition") or cached_w.get("condition")
+                    rec.rain_probability = cached_w.get("rain_probability", 0)
+                    rec.weather_suggestions = daily_sug.generate_weather_essentials(
+                        weather=weather_dict,
+                        user_wardrobe=user_wardrobe,
+                        outfit_items=outfit_items,
+                    )
+                    rec.weather_status = {
+                        "available": True,
+                        "temp": rec.temperature,
+                        "condition": rec.weather_condition,
+                        "city": cached_w.get("city") or pref_city,
+                        "status": "cached",
+                    }
+                else:
+                    rec.weather_suggestions = []
+                    rec.weather_status = {"available": False, "status": "unavailable"}
             else:
                 rec.weather_suggestions = []
                 rec.weather_status = {"available": False, "status": "unavailable"}
@@ -4248,10 +4278,15 @@ class RecommendationService:
                 )
                 rec.complements = comp_res.get("items", [])
 
-            gp = daily_sug.get_contextual_gaps_and_products(user_id=user_id, target_occasion=occasion)
-            rec.wardrobe_gaps = gp["wardrobe_gaps"]
-            rec.discover_products = gp["discover_products"]
-            rec.product_discovery_status = gp["product_discovery_status"]
+            if include_gaps:
+                gp = daily_sug.get_contextual_gaps_and_products(
+                    user_id=user_id,
+                    target_occasion=occasion,
+                    preloaded_wardrobe=user_wardrobe,
+                )
+                rec.wardrobe_gaps = gp["wardrobe_gaps"]
+                rec.discover_products = gp["discover_products"]
+                rec.product_discovery_status = gp["product_discovery_status"]
             rec.model_diagnostics = {"outfit_ranker": extratrees_ranker_service.health()}
         except Exception as exc:
             logger.debug(f"[RecommendationService] Cached enrichment notice: {exc}")
@@ -4310,7 +4345,7 @@ class RecommendationService:
                 items=items,
             )
 
-        return _build_readonly_recommendation_dto(
+        rec = _build_readonly_recommendation_dto(
             rec_id=rec_uuid,
             user_id=user_id,
             outfit=outfit,
@@ -4344,6 +4379,16 @@ class RecommendationService:
             history_window_days=int(fp.get("history_window_days", 7) or 7),
             shown_to_user=bool(fp.get("shown_to_user", True)),
         )
+        if status_val != "no_items" and items and fp.get("suggestions_version") != 2:
+            self._enrich_cached_recommendation(
+                rec,
+                user_id,
+                occasion,
+                items,
+                include_gaps=not bool(fp.get("wardrobe_gaps")),
+                include_weather_if_missing=(rec.temperature is None),
+            )
+        return rec
 
     def get_active_recommendation(
         self,
@@ -4412,7 +4457,7 @@ class RecommendationService:
                                 created_at=getattr(plan_day.outfit, "created_at", None),
                                 updated_at=getattr(plan_day.outfit, "updated_at", None),
                             )
-                            return _build_readonly_recommendation_dto(
+                            rec = _build_readonly_recommendation_dto(
                                 rec_id=plan_day.id,
                                 user_id=user_id,
                                 outfit=outfit_dto,
@@ -4424,6 +4469,14 @@ class RecommendationService:
                                 reasons=reasons,
                                 reasoning={"compatibility": 0.92, "occasion": resolved_occ, "from_weekly_plan": True},
                                 context={"occasion": resolved_occ, "reasons": reasons, "from_weekly_plan": True},
+                            )
+                            return self._enrich_cached_recommendation(
+                                rec,
+                                user_id,
+                                resolved_occ,
+                                plan_items,
+                                include_gaps=True,
+                                include_weather_if_missing=True,
                             )
             except Exception as wk_err:
                 logger.debug(f"[GetActiveRec] Weekly plan check notice: {wk_err}")

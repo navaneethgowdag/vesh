@@ -65,7 +65,7 @@ interface AppContextType {
   regenerateDailyFit: (
     targetOccasion?: string,
     excludedItemIds?: string[],
-    options?: { includeLuxury?: boolean; wardrobeGroup?: string }
+    options?: { includeLuxury?: boolean; wardrobeGroup?: string; customOccasion?: string }
   ) => Promise<Recommendation | null>;
   weather: Weather;
   weatherStatus: WeatherStatus;
@@ -817,20 +817,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
       const execPromise = (async (): Promise<Recommendation | null> => {
         try {
-          // 3. Check Backend DB Active Recommendation first (no re-analysis if wardrobe unchanged)
-          if (!hasCustomOpts) {
-            const active = await api.recommendations.getActive(occ, todayStr);
-            if (active) {
-              recommendationCache.set(currentUser.id, todayStr, occ, active);
-              setDailyFit(active);
-              setActiveOccasionState(occ);
-              syncWeatherFromRecommendation(active);
-              return active;
-            }
-          }
-
-          // 4. Generate once asynchronously via Redis RQ and persist to DB cache
-          const recs = await api.recommendations.generateAsync({
+          // Single-request fetch: /recommendations/generate checks persisted daily cache & weekly plan server-side before generating
+          const recs = await api.recommendations.generate({
             limit: 1,
             recommendationMode: 'occasion',
             occasion: occ,
@@ -881,7 +869,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     async (
       targetOccasion?: string,
       excludedItemIds?: string[],
-      options?: { includeLuxury?: boolean; wardrobeGroup?: string }
+      options?: { includeLuxury?: boolean; wardrobeGroup?: string; customOccasion?: string }
     ): Promise<Recommendation | null> => {
       if (!currentUser || wardrobe.length === 0) return null;
       const occ = targetOccasion || activeOccasionRef.current || 'Everyday';
@@ -894,10 +882,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setIsGeneratingDailyFit(true);
       setDailyFitError(null);
       try {
-        const recs = await api.recommendations.generateAsync({
+        const recs = await api.recommendations.generate({
           limit: 1,
           recommendationMode: 'occasion',
           occasion: occ,
+          customOccasion: options?.customOccasion,
           targetDate: todayStr,
           forceRegenerate: true,
           excludedItemIds: excludedItemIds || [],
@@ -908,13 +897,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           wardrobeGroup: options?.wardrobeGroup,
         });
         if (recs && recs.length > 0) {
-          if (!options?.includeLuxury && !options?.wardrobeGroup) {
+          if (!options?.includeLuxury && !options?.wardrobeGroup && !options?.customOccasion) {
             recommendationCache.set(currentUser.id, todayStr, occ, recs[0]);
           }
           setDailyFit(recs[0]);
           setActiveOccasionState(occ);
           syncWeatherFromRecommendation(recs[0]);
-          showToast(`Fresh outfit curated for ${occ}!`, 'success');
+          if (recs[0].status === 'no_items' && options?.customOccasion) {
+            showToast(recs[0].emptyReason?.message || `No eligible garments for "${options.customOccasion}".`, 'info');
+          } else {
+            showToast(
+              options?.customOccasion ? `Curated look for "${options.customOccasion}"!` : `Fresh outfit curated for ${occ}!`,
+              'success'
+            );
+          }
           return recs[0];
         }
         return null;

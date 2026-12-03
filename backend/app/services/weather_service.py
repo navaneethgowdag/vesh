@@ -95,7 +95,7 @@ class WeatherService:
         for query_str in queries_to_try:
             for attempt in range(2):
                 try:
-                    async with httpx.AsyncClient(timeout=8.0, headers=headers) as client:
+                    async with httpx.AsyncClient(timeout=2.5, headers=headers) as client:
                         resp = await client.get(
                             self.geocoding_url,
                             params={"name": query_str, "count": 1, "language": "en", "format": "json"},
@@ -122,7 +122,7 @@ class WeatherService:
                 except Exception as e:
                     logger.warning(f"Open-Meteo geocoding error for '{query_str}' (attempt {attempt + 1}): {e}")
                     if attempt == 0:
-                        await asyncio.sleep(0.25)
+                        await asyncio.sleep(0.1)
 
         return None
 
@@ -153,7 +153,7 @@ class WeatherService:
 
         # 1. Try BigDataCloud free client reverse geocoding
         try:
-            async with httpx.AsyncClient(timeout=4.0) as client:
+            async with httpx.AsyncClient(timeout=2.0) as client:
                 resp = await client.get(
                     "https://api.bigdatacloud.net/data/reverse-geocode-client",
                     params={"latitude": lat, "longitude": lon, "localityLanguage": "en"},
@@ -174,7 +174,7 @@ class WeatherService:
         # 2. Try OpenStreetMap Nominatim if BigDataCloud did not resolve city name
         if res[0] == f"{lat:.2f}, {lon:.2f}":
             try:
-                async with httpx.AsyncClient(timeout=4.0, headers={"User-Agent": "StyleSphereApp/1.0"}) as client:
+                async with httpx.AsyncClient(timeout=2.0, headers={"User-Agent": "StyleSphereApp/1.0"}) as client:
                     resp = await client.get(
                         "https://nominatim.openstreetmap.org/reverse",
                         params={"lat": lat, "lon": lon, "format": "json"},
@@ -307,11 +307,11 @@ class WeatherService:
             if time.time() - ts < WEATHER_CACHE_TTL:
                 return dict(cached_data)
 
-        # Query Open-Meteo Forecast API with real coordinates (with transient retry)
+        # Query Open-Meteo Forecast API with real coordinates (with fast transient retry)
         last_exc: Optional[Exception] = None
         for attempt in range(2):
             try:
-                async with httpx.AsyncClient(timeout=8.0, headers={"User-Agent": "TailorBirdApp/1.0"}) as client:
+                async with httpx.AsyncClient(timeout=2.5, headers={"User-Agent": "TailorBirdApp/1.0"}) as client:
                     params = {
                         "latitude": lat,
                         "longitude": lon,
@@ -327,7 +327,7 @@ class WeatherService:
                             detail="Open-Meteo weather service is temporarily unavailable.",
                         )
                         if attempt == 0:
-                            await asyncio.sleep(0.25)
+                            await asyncio.sleep(0.1)
                             continue
                         break
 
@@ -453,7 +453,7 @@ class WeatherService:
                 last_exc = e
                 logger.warning(f"Open-Meteo weather query error (attempt {attempt + 1}) for ({lat}, {lon}): {e}")
                 if attempt == 0:
-                    await asyncio.sleep(0.25)
+                    await asyncio.sleep(0.1)
 
         # Transient failure recovery: serve recent cached real observation (<= 2h) if available
         if mem_key in _mem_stale_weather_cache:
@@ -470,6 +470,35 @@ class WeatherService:
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"Live weather data is temporarily unreachable: {str(last_exc)}",
         )
+
+    def get_cached_weather_sync(self, city: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """
+        Return fresh/recent in-memory cached real weather synchronously without blocking on HTTP.
+        Only matches the explicitly requested city (prevents cross-user location leakage).
+        """
+        if not city or not city.strip():
+            return None
+        clean_city = city.strip().lower()
+        base_city = clean_city.split(",")[0].strip()
+
+        coords = _mem_geo_cache.get(clean_city) or _mem_geo_cache.get(base_city)
+        now = time.time()
+        if coords:
+            lat, lon, _, _ = coords
+            mem_key = f"{lat:.2f}:{lon:.2f}"
+            for cache_map, ttl in ((_mem_weather_cache, WEATHER_CACHE_TTL), (_mem_stale_weather_cache, STALE_WEATHER_FALLBACK_TTL)):
+                entry = cache_map.get(mem_key)
+                if entry and (now - entry[0]) < ttl:
+                    return dict(entry[1])
+
+        # Fallback scan matching resolved city name in memory caches
+        for cache_map, ttl in ((_mem_weather_cache, WEATHER_CACHE_TTL), (_mem_stale_weather_cache, STALE_WEATHER_FALLBACK_TTL)):
+            for ts, payload in cache_map.values():
+                if (now - ts) < ttl:
+                    p_city = (payload.get("city") or "").strip().lower()
+                    if p_city and (p_city == clean_city or p_city == base_city):
+                        return dict(payload)
+        return None
 
 
 weather_service = WeatherService()

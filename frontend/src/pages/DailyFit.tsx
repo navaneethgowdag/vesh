@@ -197,38 +197,16 @@ export const DailyFit: React.FC = () => {
     await regenerateDailyFit(activeOccasion, undefined, { includeLuxury: nextVal });
   };
 
-  // Custom Occasion confirm handler
+  // Custom Occasion confirm handler (single request via regenerateDailyFit)
   const handleConfirmCustomOccasion = async () => {
     if (!customOccasionInput.trim()) return;
     const customText = customOccasionInput.trim();
     setShowCustomModal(false);
     setGenerationError(null);
-    try {
-      const todayStr = new Date().toISOString().split('T')[0];
-      const recs = await api.recommendations.generateAsync({
-        limit: 1,
-        recommendationMode: 'occasion',
-        occasion: 'Custom Occasion',
-        customOccasion: customText,
-        targetDate: todayStr,
-        city: weather?.city || currentUser?.location || undefined,
-        includeLuxury,
-        forceRegenerate: true,
-      });
-      if (recs && recs.length > 0) {
-        setDailyFit(recs[0]);
-        await setActiveOccasion('Custom Occasion');
-        if (recs[0].status === 'no_items') {
-          showToast(recs[0].emptyReason?.message || `No eligible garments for "${customText}".`, 'info');
-        } else {
-          showToast(`Curated look for "${customText}"!`, 'success');
-        }
-      }
-    } catch (err: any) {
-      const msg = err?.message || 'Could not curate outfit';
-      setGenerationError(msg);
-      showToast(msg, 'info');
-    }
+    await regenerateDailyFit('Custom Occasion', undefined, {
+      includeLuxury,
+      customOccasion: customText,
+    });
   };
 
   // Explicit regeneration of the ONE outfit
