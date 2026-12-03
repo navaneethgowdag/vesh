@@ -37,6 +37,9 @@ export default defineConfig({
           ) {
             return 'vendor-react';
           }
+          if (p.includes('/node_modules/framer-motion/')) {
+            return 'vendor-motion';
+          }
         },
       },
     },

@@ -92,12 +92,11 @@ export const DiscoverPeople: React.FC = () => {
   return (
     <AppShell>
       <div className="max-w-4xl mx-auto px-4 py-8 space-y-8 select-none">
-        {/* Editorial Header */}
+        {/* Page Header */}
         <EditorialPageHeader
-          eyebrow="Intentional Social Discovery"
           title="Discover"
-          italicTitle="Tastemakers."
-          description="Find fellow fashion curators, stylists, and capsule creators by name or username. Wardrobes remain private by default."
+          italicTitle="People"
+          description="Search for friends and members by name or username."
         />
 
         {/* Search Bar Input */}

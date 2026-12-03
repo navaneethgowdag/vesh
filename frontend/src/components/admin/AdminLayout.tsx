@@ -13,9 +13,9 @@ import {
   ChevronRight,
   Menu,
   X,
-  Sparkles,
 } from 'lucide-react';
 import { api, adminTokenStorage } from '../../services/api';
+import { TailorBirdMark } from '../brand/TailorBirdLogo';
 
 export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
@@ -73,13 +73,11 @@ export const AdminLayout: React.FC = () => {
     <div className="min-h-screen bg-[#161218] text-[#F3EEE8] flex flex-col md:flex-row antialiased selection:bg-[#743C49] selection:text-white">
       {/* Mobile Top Bar */}
       <header className="md:hidden flex items-center justify-between px-4 py-3 bg-[#1F1922] border-b border-[#392F3E] sticky top-0 z-50">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-[2px] bg-[#29202B] border border-[#743C49]/40 flex items-center justify-center font-serif font-bold text-white shadow-xs">
-            TB
-          </div>
+        <div className="flex items-center gap-2.5">
+          <TailorBirdMark size={30} variant="dark" />
           <div>
-            <div className="text-sm font-serif font-bold tracking-wide text-white">TailorBird</div>
-            <div className="text-[10px] tracking-wider uppercase text-[#D5A6A0] font-mono font-medium">Admin Atelier</div>
+            <div className="text-sm font-sans font-bold tracking-tight text-white">TailorBird</div>
+            <div className="text-[10px] tracking-wider uppercase text-[#D5A6A0] font-mono font-medium">Admin Console</div>
           </div>
         </div>
         <button
@@ -100,17 +98,15 @@ export const AdminLayout: React.FC = () => {
         <div className="p-5 flex flex-col gap-6">
           {/* Logo & Console Title */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[3px] bg-[#29202B] flex items-center justify-center font-serif font-bold text-white shadow-xs border border-[#743C49]/40">
-              <Sparkles size={18} className="text-[#D5A6A0]" />
-            </div>
+            <TailorBirdMark size={38} variant="dark" />
             <div>
-              <div className="text-base font-serif font-bold tracking-tight text-white flex items-center gap-1.5">
+              <div className="text-base font-sans font-bold tracking-tight text-white flex items-center gap-1.5">
                 TailorBird
                 <span className="text-[9px] font-mono font-semibold px-1.5 py-0.2 rounded-[2px] bg-[#743C49]/20 text-[#D5A6A0] border border-[#743C49]/30">
-                  AI CORE
+                  ADMIN
                 </span>
               </div>
-              <div className="text-xs text-[#777078] font-mono">Model Ops & Governance</div>
+              <div className="text-xs text-[#777078] font-mono">Model Operations</div>
             </div>
           </div>
 

@@ -2,40 +2,41 @@ import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Home,
-  Sparkles,
+  SunMedium,
   Shirt,
   Calendar as CalendarIcon,
   CalendarDays,
   BarChart2,
   Layers,
   Crown,
-  Cpu,
   Bell,
   User as UserIcon,
   Settings,
   LogOut,
-  Sun,
-  Moon,
   Search,
   BookOpen,
 } from 'lucide-react';
 import { useApp, useCurrentUser } from '../../context/AppContext';
-import { useTheme } from '../../context/ThemeContext';
 import { Avatar } from '../ui/Avatar';
+import { TailorBirdLogo } from '../brand/TailorBirdLogo';
 import { cn } from '../../utils/cn';
 import { TUTORIAL_OPEN_EVENT } from '../tutorial/WardrobeTutorialModal';
 
 export const Sidebar: React.FC = () => {
   const { unreadNotifsCount, wardrobe, logout, showToast } = useApp();
-  const { resolvedTheme, toggleTheme } = useTheme();
   const currentUser = useCurrentUser();
   const navigate = useNavigate();
 
-  const mainNavItems = [
+  const mainNavItems: Array<{
+    name: string;
+    path: string;
+    icon: React.ComponentType<{ className?: string }>;
+    count?: number;
+  }> = [
     { name: 'Home', path: '/home', icon: Home },
-    { name: 'Daily Fit', path: '/daily-fit', icon: Sparkles, badge: 'AI' },
+    { name: 'Daily Fit', path: '/daily-fit', icon: SunMedium },
     { name: 'My Wardrobe', path: '/wardrobe', icon: Shirt, count: wardrobe.length },
-    { name: 'Occasion Vault', path: '/vault', icon: Crown, badge: 'Vault' },
+    { name: 'Occasion Vault', path: '/vault', icon: Crown },
     { name: 'Calendar', path: '/calendar', icon: CalendarIcon },
     { name: 'Weekly Planner', path: '/planner', icon: CalendarDays },
     { name: 'Discover People', path: '/discover', icon: Search },
@@ -70,27 +71,14 @@ export const Sidebar: React.FC = () => {
       {/* Brand Header & Nav */}
       <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
         {/* Brand Header */}
-        <div
-          onClick={() => navigate('/home')}
-          className="cursor-pointer group flex items-center gap-3 px-2 py-1 mb-7"
-        >
-          <div className="w-9 h-9 rounded-[3px] bg-[#29202B] dark:bg-[#F3EEE8] flex items-center justify-center text-[#FFFFFF] dark:text-[#29202B] font-serif font-bold text-lg transition-transform group-hover:scale-105 shadow-xs">
-            T
-          </div>
-          <div>
-            <span className="text-xl font-semibold tracking-tight text-[#29202B] dark:text-[#F3EEE8] font-serif transition-colors">
-              TailorBird
-            </span>
-            <p className="type-label text-[#743C49] dark:text-[#D5A6A0]">
-              Atelier & Stylist
-            </p>
-          </div>
+        <div className="px-2 py-1 mb-7">
+          <TailorBirdLogo size="md" onClick={() => navigate('/home')} />
         </div>
 
         {/* Main Navigation Section */}
         <div className="mb-7">
           <p className="px-3 mb-2 type-label text-[#59554E] dark:text-[#C8BFB3]">
-            Stylist & Wardrobe
+            Wardrobe
           </p>
           <nav className="space-y-1">
             {mainNavItems.map((item) => {
@@ -124,19 +112,6 @@ export const Sidebar: React.FC = () => {
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        {item.badge && (
-                          <span
-                            className={cn(
-                              'text-[10px] px-1.5 py-0.5 rounded-[2px] font-sans font-bold uppercase tracking-[0.06em]',
-                              isActive
-                                ? 'bg-white/20 text-white dark:bg-black/20 dark:text-[#29202B]'
-                                : 'bg-[#F3EEE8] dark:bg-[#241D27] text-[#743C49] dark:text-[#D5A6A0] border border-[#DCD4CC] dark:border-[#392F3E]'
-                            )}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-
                         {typeof item.count === 'number' && item.count > 0 && (
                           <span
                             className={cn(

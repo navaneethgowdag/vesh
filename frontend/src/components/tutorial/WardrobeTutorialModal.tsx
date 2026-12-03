@@ -2,16 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Shirt,
-  Sparkles,
+  SunMedium,
   CalendarDays,
   RotateCcw,
   ChevronRight,
   ChevronLeft,
   X,
   CheckCircle2,
-  BookOpen,
 } from 'lucide-react';
 import { cn } from '../../utils/cn';
+import { TailorBirdMark } from '../brand/TailorBirdLogo';
 
 export const TUTORIAL_STORAGE_KEY = 'tailorbird:tutorial_completed';
 export const TUTORIAL_OPEN_EVENT = 'tailorbird:open-tutorial';
@@ -29,11 +29,11 @@ interface TutorialStep {
 
 const STEPS: TutorialStep[] = [
   {
-    badge: 'Step 01 · Digital Closet',
-    title: 'Catalog Your Wardrobe',
-    subtitle: 'Build the foundation of your personal atelier',
+    badge: 'Step 01 · My Wardrobe',
+    title: 'Add Your Clothes',
+    subtitle: 'Build your searchable closet',
     description:
-      'Upload photos of your tops, trousers, dresses, outerwear, and footwear. TailorBird classifies each piece by category, color, season, and formality.',
+      'Upload photos of your tops, trousers, dresses, outerwear, and footwear. TailorBird tags each piece by category, color, season, and occasion.',
     highlights: [
       'Every recommendation uses only your real, owned wardrobe items.',
       'Mark special pieces for occasions like Office, Party, or Wedding.',
@@ -44,19 +44,19 @@ const STEPS: TutorialStep[] = [
     icon: Shirt,
   },
   {
-    badge: 'Step 02 · Daily Curation',
-    title: 'Daily AI Outfit Recommendations',
-    subtitle: 'Dressed for the occasion & local weather',
+    badge: 'Step 02 · Daily Fit',
+    title: 'Daily Outfit Recommendations',
+    subtitle: 'Matched to occasion & local weather',
     description:
-      'Choose an occasion—Office, College, Date Night, Gym, or Wedding—and TailorBird composes a complete outfit tailored to today’s forecast.',
+      'Choose an occasion—Office, College, Date Night, Gym, or Wedding—and get a complete outfit tuned to today’s forecast.',
     highlights: [
-      'Matches tops, bottoms, and footwear for color and formality harmony.',
-      'Suggests close alternatives or highlights exact Wardrobe Gaps if items are missing.',
-      'Never fabricates items you do not own.',
+      'Matches tops, bottoms, and footwear for color and formality balance.',
+      'Suggests close alternatives or shows Wardrobe Gaps if pieces are missing.',
+      'Only recommends items from your wardrobe.',
     ],
     route: '/daily-fit',
     ctaLabel: 'Explore Daily Fit',
-    icon: Sparkles,
+    icon: SunMedium,
   },
   {
     badge: 'Step 03 · 7-Day Rack',
@@ -151,15 +151,13 @@ export const WardrobeTutorialModal: React.FC<WardrobeTutorialModalProps> = ({ is
         {/* Header */}
         <div className="px-6 pt-5 pb-4 border-b border-[#DCD4CC] dark:border-[#392F3E] flex items-center justify-between bg-[#FAF6F0] dark:bg-[#241D27]">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-[3px] bg-[#29202B] dark:bg-[#F3EEE8] text-white dark:text-[#29202B] flex items-center justify-center">
-              <BookOpen className="w-4 h-4" />
-            </div>
+            <TailorBirdMark size={32} />
             <div>
-              <p className="text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-[#743C49] dark:text-[#D5A6A0]">
+              <p className="text-[10px] font-mono font-bold uppercase tracking-[0.16em] text-[#743C49] dark:text-[#D5A6A0]">
                 {step.badge}
               </p>
-              <h2 className="text-lg font-serif font-semibold text-[#29202B] dark:text-[#F3EEE8]">
-                TailorBird Wardrobe Guide
+              <h2 className="text-lg font-sans font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                Quick Guide
               </h2>
             </div>
           </div>

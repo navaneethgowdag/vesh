@@ -3,6 +3,7 @@ import { useNavigate, useLocation, useSearchParams, Link } from 'react-router-do
 import { Lock, Mail, Eye, EyeOff, AlertCircle, Info } from 'lucide-react';
 import { Button } from '../components/ui/Button';
 import { GoogleSignInButton } from '../components/auth/GoogleSignInButton';
+import { TailorBirdLogo } from '../components/brand/TailorBirdLogo';
 import { useApp } from '../context/AppContext';
 
 export const Login: React.FC = () => {
@@ -65,39 +66,24 @@ export const Login: React.FC = () => {
     <div className="min-h-screen bg-[#F3EEE8] dark:bg-[#1A151C] flex flex-col justify-between py-10 px-4 sm:px-6 lg:px-8 transition-colors duration-200">
       {/* Top Bar with brand */}
       <div className="max-w-md w-full mx-auto flex items-center justify-between">
-        <div
-          onClick={() => navigate('/')}
-          className="flex items-center gap-3 cursor-pointer group"
-        >
-          <div className="w-9 h-9 rounded-[2px] bg-[#29202B] dark:bg-[#F3EEE8] flex items-center justify-center text-[#FFFFFF] dark:text-[#29202B] font-serif font-bold text-base shadow-xs transition-colors">
-            T
-          </div>
-          <span className="text-xl font-serif font-bold tracking-tight text-[#29202B] dark:text-[#F3EEE8]">
-            TailorBird
-          </span>
-        </div>
+        <TailorBirdLogo size="md" onClick={() => navigate('/')} />
         <Link
           to="/"
-          className="text-xs font-sans font-medium uppercase tracking-[0.14em] text-[#6D7068] dark:text-[#A89E9B] hover:text-[#29202B] dark:hover:text-[#F3EEE8]"
+          className="text-xs font-sans font-semibold uppercase tracking-[0.12em] text-[#6D7068] dark:text-[#A89E9B] hover:text-[#29202B] dark:hover:text-[#F3EEE8]"
         >
-          Editorial Journal
+          Home
         </Link>
       </div>
 
       {/* Main Form Container */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md my-auto py-8">
         <div className="text-center mb-8">
-          <span className="text-[10px] uppercase tracking-[0.2em] font-sans font-semibold text-[#743C49] dark:text-[#D5A6A0] block mb-2 select-none">
-            Member Access · Atelier
-          </span>
-          <h1 className="text-3xl sm:text-4xl font-serif text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-tight">
-            <span>Welcome</span>{' '}
-            <span className="italic font-normal font-serif text-[#743C49] dark:text-[#D5A6A0]">
-              Back.
-            </span>
+          <h1 className="text-3xl sm:text-4xl font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-tight">
+            <span>Welcome </span>
+            <span className="text-[#743C49] dark:text-[#D5A6A0]">back</span>
           </h1>
           <p className="mt-2 text-xs sm:text-sm text-[#6D7068] dark:text-[#A89E9B] font-sans">
-            Enter your credentials to access your capsule wardrobe & recommendations
+            Sign in to view your wardrobe and daily outfits.
           </p>
         </div>
 
@@ -222,8 +208,8 @@ export const Login: React.FC = () => {
       </div>
 
       {/* Footer minimal info */}
-      <div className="text-center text-[11px] font-sans uppercase tracking-[0.16em] text-[#6D7068] dark:text-[#A89E9B]">
-        TailorBird · Personal AI Wardrobe & Occasion Stylist
+      <div className="text-center text-[11px] font-sans font-medium text-[#6D7068] dark:text-[#A89E9B]">
+        TailorBird · Personal Wardrobe Planner
       </div>
     </div>
   );

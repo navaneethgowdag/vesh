@@ -231,22 +231,21 @@ export const Settings: React.FC = () => {
   return (
     <AppShell>
       <PullToRefresh onRefresh={refreshData}>
-        {/* Editorial Header */}
+        {/* Page Header */}
         <EditorialPageHeader
-          eyebrow="Personalization & Controls"
-          title="Settings &"
-          italicTitle="Profile."
-          description="Configure your style signature, appearance theme, notification cadence, and account identity."
+          title="Settings"
+          italicTitle="& Profile"
+          description="Manage your account, style preferences, theme, and outfit recommendations."
         />
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-start">
           {/* Navigation Sidebar */}
           <div className="md:col-span-4 bg-white dark:bg-[#1F1922] rounded-[3px] p-2 border border-[#DCD4CC] dark:border-[#392F3E] space-y-1 shadow-xs">
             {[
-              { id: 'Account', label: 'Account & Identity', icon: User },
-              { id: 'Preferences', label: 'Style & Palette', icon: Sliders },
+              { id: 'Account', label: 'Account & Profile', icon: User },
+              { id: 'Preferences', label: 'Style & Colors', icon: Sliders },
               { id: 'Laundry', label: 'Laundry & Wear Rules', icon: Shirt },
-              { id: 'Personalization', label: 'Adaptive AI Engine', icon: Sparkles },
+              { id: 'Personalization', label: 'Recommendation Rules', icon: Sparkles },
               { id: 'Notifications', label: 'Notifications', icon: Bell },
               { id: 'Appearance', label: 'Theme & Appearance', icon: SunMoon },
               { id: 'Privacy', label: 'Privacy & Security', icon: Shield },
@@ -333,7 +332,7 @@ export const Settings: React.FC = () => {
 
                     <div>
                       <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-1">
-                        Editorial Bio
+                        Bio
                       </label>
                       <textarea
                         rows={3}
@@ -344,7 +343,7 @@ export const Settings: React.FC = () => {
                             account: { ...formData.account, bio: e.target.value },
                           })
                         }
-                        placeholder="Share your aesthetic philosophy..."
+                        placeholder="Describe your everyday style..."
                         className="w-full bg-[#F8F6F1] dark:bg-[#242A25] border border-[#E2DDD3] dark:border-[#2D342F] rounded-xl p-3 text-base sm:text-sm text-[#202321] dark:text-[#F8F6F1] placeholder:text-[#777C75]/60 focus:outline-none focus:ring-1 focus:ring-[#727D69]"
                       />
                     </div>

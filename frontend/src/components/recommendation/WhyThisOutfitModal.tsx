@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Sparkles, Thermometer, Palette, Compass, Layers } from 'lucide-react';
+import { CheckCircle2, Thermometer, Palette, Compass, Sliders, Layers } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Recommendation } from '../../types';
 
@@ -48,7 +48,7 @@ export const WhyThisOutfitModal: React.FC<WhyThisOutfitModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title="Why This Outfit?"
-      subtitle="Style Synthesis & Wardrobe Intelligence"
+      subtitle="Match score across weather, style, and occasion"
       maxWidth="md"
     >
       <div className="space-y-6">
@@ -60,8 +60,8 @@ export const WhyThisOutfitModal: React.FC<WhyThisOutfitModalProps> = ({
             </div>
             <div>
               <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
-                <Sparkles className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
-                Overall Recommendation Score
+                <Sliders className="w-4 h-4 text-zinc-600 dark:text-zinc-400" />
+                Overall Fit Score
               </h4>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Determined across climate, taste signature, and capsule rotation.

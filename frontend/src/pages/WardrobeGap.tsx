@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Sparkles,
   RefreshCw,
   AlertTriangle,
   CheckCircle,
@@ -30,6 +29,8 @@ import {
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { EditorialPageHeader } from '../components/editorial/EditorialPageHeader';
+import { WardrobeLoader, AtelierSpinner } from '../components/ui/LuxuryPageLoader';
+import { TailorBirdMark } from '../components/brand/TailorBirdLogo';
 import { Button } from '../components/ui/Button';
 import { useApp } from '../context/AppContext';
 import { api } from '../services/api';
@@ -255,12 +256,11 @@ export const WardrobeGap: React.FC = () => {
   return (
     <AppShell>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 select-none space-y-6 pb-20">
-        {/* Editorial Header */}
+        {/* Page Header */}
         <EditorialPageHeader
-          eyebrow="CAPSULE INTELLIGENCE & DISCOVERY"
-          title="Wardrobe Gap"
-          italicTitle="Studio."
-          description="Identify missing essentials that unlock new outfits with RAG-grounded styling principles and personalized discovery."
+          title="Wardrobe"
+          italicTitle="Gaps"
+          description="See which missing essentials unlock the most new outfits with clothes you already own."
           actions={
             <Button
               onClick={() => loadData(true)}
@@ -296,8 +296,8 @@ export const WardrobeGap: React.FC = () => {
                 : 'text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8]'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
-            <span>Ask TailorBird (RAG Stylist)</span>
+            <MessageSquare className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
+            <span>Ask Stylist</span>
           </button>
 
           <button
@@ -315,12 +315,10 @@ export const WardrobeGap: React.FC = () => {
 
         {/* Loading State */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
-            <RefreshCw className="w-8 h-8 text-[#743C49] animate-spin mb-4" />
-            <p className="text-xs font-mono uppercase tracking-[0.12em] text-[#777078] dark:text-[#A89E9B]">
-              Analyzing wardrobe inventory & knowledge graph...
-            </p>
-          </div>
+          <WardrobeLoader
+            title="Checking Wardrobe Balance"
+            subtitle="Finding gaps and new outfit combinations."
+          />
         ) : (
           <>
             {/* ------------------------------------------------------------- */}
@@ -425,8 +423,8 @@ export const WardrobeGap: React.FC = () => {
                               title="Ask TailorBird Assistant about this gap"
                               className="px-2.5 py-1 rounded-[2px] bg-[#FAF6F0] dark:bg-[#2A222D] hover:bg-[#743C49] hover:text-white dark:hover:bg-[#743C49] text-[#743C49] dark:text-[#D5A6A0] border border-[#DCD4CC] dark:border-[#392F3E] text-[10px] font-mono uppercase tracking-[0.12em] flex items-center gap-1 transition-colors cursor-pointer"
                             >
-                              <Sparkles className="w-3 h-3" />
-                              <span>Consult Stylist</span>
+                              <MessageSquare className="w-3 h-3" />
+                              <span>Ask Stylist</span>
                             </button>
                           </div>
                         </div>
@@ -517,18 +515,16 @@ export const WardrobeGap: React.FC = () => {
                 {/* Chat Header */}
                 <div className="px-4 sm:px-5 py-3.5 border-b border-[#DCD4CC] dark:border-[#392F3E] bg-[#FAF6F0] dark:bg-[#241D27] flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-full bg-[#29202B] dark:bg-[#F3EEE8] text-white dark:text-[#29202B] flex items-center justify-center shrink-0">
-                      <Sparkles className="w-4 h-4" />
-                    </div>
+                    <TailorBirdMark size={32} variant="badge" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <h3 className="font-serif text-base font-semibold text-[#29202B] dark:text-[#F3EEE8] truncate">
-                          TailorBird Stylist
+                        <h3 className="font-sans text-base font-bold text-[#29202B] dark:text-[#F3EEE8] truncate">
+                          Wardrobe Assistant
                         </h3>
                         <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Online" />
                       </div>
                       <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#6D7068] dark:text-[#A89E9B] truncate">
-                        {analysis?.total_items || 0} Wardrobe Items Indexed
+                        {analysis?.total_items || 0} pieces indexed
                       </p>
                     </div>
                   </div>
@@ -659,9 +655,9 @@ export const WardrobeGap: React.FC = () => {
                   {asking && (
                     <div className="flex items-start">
                       <div className="px-4 py-3 rounded-2xl rounded-bl-xs bg-[#FAF6F0] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] flex items-center gap-2.5">
-                        <RefreshCw className="w-3.5 h-3.5 text-[#743C49] animate-spin" />
+                        <AtelierSpinner size="xs" />
                         <span className="text-xs font-sans text-[#6D7068] dark:text-[#A89E9B]">
-                          Styling response...
+                          Thinking...
                         </span>
                       </div>
                     </div>

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, lazy, Suspense } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Plus,
@@ -6,7 +6,7 @@ import {
   Search,
   ArrowUpDown,
   Layers,
-  Sparkles,
+  Clock,
   CheckCircle2,
   Check,
   AlertCircle,
@@ -16,16 +16,24 @@ import {
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { EditorialPageHeader } from '../components/editorial/EditorialPageHeader';
+import { GarmentSkeletonGrid } from '../components/ui/LuxuryPageLoader';
 import { ClothingCard } from '../components/wardrobe/ClothingCard';
 import { PendingReviewCard } from '../components/wardrobe/PendingReviewCard';
-import { ClothingReviewModal } from '../components/wardrobe/ClothingReviewModal';
-import { AddClothingModal } from '../components/wardrobe/AddClothingModal';
-import { BatchUploadModal } from '../components/wardrobe/BatchUploadModal';
 import { Button } from '../components/ui/Button';
 import { PullToRefresh } from '../components/ui/PullToRefresh';
 import { useApp } from '../context/AppContext';
 import { ClothingItem } from '../types';
 import { api } from '../services/api';
+
+const ClothingReviewModal = lazy(() =>
+  import('../components/wardrobe/ClothingReviewModal').then((m) => ({ default: m.ClothingReviewModal }))
+);
+const AddClothingModal = lazy(() =>
+  import('../components/wardrobe/AddClothingModal').then((m) => ({ default: m.AddClothingModal }))
+);
+const BatchUploadModal = lazy(() =>
+  import('../components/wardrobe/BatchUploadModal').then((m) => ({ default: m.BatchUploadModal }))
+);
 
 const CATEGORIES = [
   'All',
@@ -416,13 +424,12 @@ export const Wardrobe: React.FC = () => {
   return (
     <AppShell>
       <PullToRefresh onRefresh={refreshWardrobe}>
-        {/* Editorial Header */}
+        {/* Page Header */}
         <EditorialPageHeader
-          eyebrow="Personal Collection"
-          title="Capsule"
-          italicTitle="Wardrobe."
-          description={`${acceptedItems.length} curated pieces active in closet${
-            pendingItems.length > 0 ? ` · ${pendingItems.length} awaiting AI review` : ''
+          title="My"
+          italicTitle="Wardrobe"
+          description={`${acceptedItems.length} active pieces${
+            pendingItems.length > 0 ? ` · ${pendingItems.length} pending review` : ''
           }`}
           actions={
             <div className="flex items-center gap-2 flex-wrap">
@@ -488,8 +495,8 @@ export const Wardrobe: React.FC = () => {
                 : 'text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8] hover:bg-[#FAF6F0] dark:hover:bg-[#201824]'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#D5A6A0]" />
-            <span>Pending AI Review</span>
+            <Clock className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
+            <span>Pending Review</span>
             {pendingItems.length > 0 && (
               <span
                 className={`text-[10px] font-mono px-1.5 py-0.5 rounded-[2px] font-bold ${
@@ -553,14 +560,13 @@ export const Wardrobe: React.FC = () => {
           <div className="mb-8 p-5 rounded-[3px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#743C49] dark:text-[#D5A6A0]" />
-                <h3 className="font-serif text-lg text-[#29202B] dark:text-[#F3EEE8]">
-                  <span>{readyToReviewItems.length} Garment(s) Ready for</span>
-                  <span className="italic font-serif text-[#743C49] dark:text-[#D5A6A0] ml-1.5">Verification</span>
+                <Clock className="w-4 h-4 text-[#743C49] dark:text-[#D5A6A0]" />
+                <h3 className="font-sans font-bold text-lg text-[#29202B] dark:text-[#F3EEE8]">
+                  <span>{readyToReviewItems.length} item{readyToReviewItems.length === 1 ? '' : 's'} ready for review</span>
                 </h3>
               </div>
-              <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-1 font-sans">
-                Our EfficientNet-B0 fashion model analyzed your garments. Review and confirm predictions so they appear in your Daily Fits.
+              <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] mt-1 font-sans">
+                Confirm garment tags so these pieces can be used in your daily and weekly outfits.
               </p>
             </div>
 
@@ -583,7 +589,7 @@ export const Wardrobe: React.FC = () => {
                     size="sm"
                     onClick={handleReviewAllPending}
                     className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
-                    icon={<Sparkles className="w-3.5 h-3.5" />}
+                    icon={<CheckCircle2 className="w-3.5 h-3.5" />}
                   >
                     Review Next
                   </Button>
@@ -793,20 +799,7 @@ export const Wardrobe: React.FC = () => {
 
         {/* Loading / Unauthorized / Error / Empty States and Garment Grids */}
         {isBootstrapping || (wardrobeLoading && wardrobe.length === 0) ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {Array.from({ length: 8 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] overflow-hidden animate-pulse"
-              >
-                <div className="aspect-[3/4] bg-[#FAF6F0] dark:bg-[#241D27]" />
-                <div className="p-4 space-y-2">
-                  <div className="h-3 w-1/3 bg-[#EAE3D8] dark:bg-[#2E2532] rounded" />
-                  <div className="h-4 w-3/4 bg-[#EAE3D8] dark:bg-[#2E2532] rounded" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <GarmentSkeletonGrid count={8} />
         ) : wardrobeAuthError && wardrobe.length === 0 ? (
           <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] p-8 shadow-xs">
             <AlertCircle className="w-10 h-10 text-[#743C49] dark:text-[#D5A6A0] mx-auto mb-3" />
@@ -914,7 +907,7 @@ export const Wardrobe: React.FC = () => {
                   size="sm"
                   onClick={() => handleTabChange('pending')}
                   className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
-                  icon={<Sparkles className="w-4 h-4" />}
+                  icon={<CheckCircle2 className="w-4 h-4" />}
                 >
                   Review Pending ({pendingItems.length})
                 </Button>
@@ -949,34 +942,44 @@ export const Wardrobe: React.FC = () => {
       </PullToRefresh>
 
       {/* Add Single Clothing Modal */}
-      <AddClothingModal
-        isOpen={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
-        onSwitchToBatch={() => {
-          setAddModalOpen(false);
-          setBatchModalOpen(true);
-        }}
-      />
+      {addModalOpen && (
+        <Suspense fallback={null}>
+          <AddClothingModal
+            isOpen={addModalOpen}
+            onClose={() => setAddModalOpen(false)}
+            onSwitchToBatch={() => {
+              setAddModalOpen(false);
+              setBatchModalOpen(true);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Batch Upload Modal */}
-      <BatchUploadModal
-        isOpen={batchModalOpen}
-        onClose={() => setBatchModalOpen(false)}
-        onCompleted={() => {
-          refreshWardrobe();
-          handleTabChange('pending');
-        }}
-      />
+      {batchModalOpen && (
+        <Suspense fallback={null}>
+          <BatchUploadModal
+            isOpen={batchModalOpen}
+            onClose={() => setBatchModalOpen(false)}
+            onCompleted={() => {
+              refreshWardrobe();
+              handleTabChange('pending');
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Dedicated Clothing Review & Acceptance Modal */}
-      {pendingItems.length > 0 && (
-        <ClothingReviewModal
-          isOpen={reviewModalOpen}
-          onClose={() => setReviewModalOpen(false)}
-          items={pendingItems}
-          initialIndex={reviewModalIndex}
-          onItemAccepted={() => refreshWardrobe()}
-        />
+      {reviewModalOpen && pendingItems.length > 0 && (
+        <Suspense fallback={null}>
+          <ClothingReviewModal
+            isOpen={reviewModalOpen}
+            onClose={() => setReviewModalOpen(false)}
+            items={pendingItems}
+            initialIndex={reviewModalIndex}
+            onItemAccepted={() => refreshWardrobe()}
+          />
+        </Suspense>
       )}
     </AppShell>
   );

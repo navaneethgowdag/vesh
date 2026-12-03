@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, ReactNode } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '../../utils/cn';
-import { backdropVariants, modalVariants, isReducedMotion } from '../../utils/animations';
 
 interface ModalProps {
   isOpen: boolean;
@@ -38,9 +36,7 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const modalRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
-  const reducedMotion = isReducedMotion();
 
-  // Normalize size or maxWidth
   const resolvedSize: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | '3xl' | '4xl' | '5xl' =
     size === 'small'
       ? 'sm'
@@ -49,22 +45,6 @@ export const Modal: React.FC<ModalProps> = ({
       : size === 'large'
       ? 'lg'
       : (size as any) || maxWidth || 'lg';
-
-  // Select variant set based on modal size
-  const variantSet =
-    resolvedSize === 'sm'
-      ? modalVariants.small
-      : resolvedSize === 'xl' || resolvedSize === '2xl' || resolvedSize === '3xl' || resolvedSize === '4xl' || resolvedSize === '5xl'
-      ? modalVariants.large
-      : modalVariants.default;
-
-  const activeVariants = reducedMotion
-    ? {
-        hidden: { opacity: 0 },
-        visible: { opacity: 1, transition: { duration: 0.15 } },
-        exit: { opacity: 0, transition: { duration: 0.12 } },
-      }
-    : variantSet;
 
   useEffect(() => {
     if (isOpen) {
@@ -80,7 +60,6 @@ export const Modal: React.FC<ModalProps> = ({
 
       window.addEventListener('keydown', handleKeyDown);
 
-      // Focus first focusable element or modal container
       requestAnimationFrame(() => {
         if (modalRef.current) {
           const focusable = modalRef.current.querySelector<HTMLElement>(
@@ -104,73 +83,63 @@ export const Modal: React.FC<ModalProps> = ({
     }
   }, [isOpen, onClose]);
 
+  if (!isOpen) return null;
+
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={title ? 'modal-title' : undefined}
-        >
-          {/* Backdrop */}
-          <motion.div
-            variants={backdropVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            onClick={onClose}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm cursor-pointer"
-            aria-hidden="true"
-          />
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={title ? 'modal-title' : undefined}
+    >
+      {/* Backdrop */}
+      <div
+        onClick={onClose}
+        className="fixed inset-0 bg-[#29202B]/55 dark:bg-black/65 backdrop-blur-sm cursor-pointer animate-fade-in"
+        aria-hidden="true"
+      />
 
-          {/* Modal Card */}
-          <motion.div
-            ref={modalRef}
-            tabIndex={-1}
-            variants={activeVariants}
-            initial="hidden"
-            animate="visible"
-            exit="exit"
-            className={cn(
-              'relative w-full bg-[#FFFFFF] dark:bg-[#241D27] rounded-[4px] border border-[#DCD4CC] dark:border-[#392F3E] z-10 overflow-hidden my-auto max-h-[92vh] flex flex-col shadow-2xl focus:outline-none',
-              widthMap[resolvedSize]
+      {/* Modal Card */}
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        className={cn(
+          'relative w-full bg-[#FFFFFF] dark:bg-[#241D27] rounded-[6px] border border-[#DCD4CC] dark:border-[#392F3E] z-10 overflow-hidden my-auto max-h-[92vh] flex flex-col shadow-2xl focus:outline-none animate-modal-enter',
+          widthMap[resolvedSize]
+        )}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        {(title || showCloseButton) && (
+          <div className="flex items-start justify-between p-6 pb-4 border-b border-[#DCD4CC] dark:border-[#392F3E]">
+            <div>
+              {title && (
+                <h3
+                  id="modal-title"
+                  className="text-xl sm:text-2xl font-bold text-[#29202B] dark:text-[#F3EEE8] font-sans tracking-tight"
+                >
+                  {title}
+                </h3>
+              )}
+              {subtitle && (
+                <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] mt-1">{subtitle}</p>
+              )}
+            </div>
+            {showCloseButton && (
+              <button
+                onClick={onClose}
+                className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[3px] text-[#6D7068] hover:text-[#29202B] dark:text-[#A89E9B] dark:hover:text-[#F3EEE8] hover:bg-[#F3EEE8] dark:hover:bg-[#1A151C] transition-colors ml-auto focus:outline-none focus:ring-1 focus:ring-[#743C49] cursor-pointer"
+                aria-label="Close dialog"
+              >
+                <X className="w-5 h-5" />
+              </button>
             )}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* Header */}
-            {(title || showCloseButton) && (
-              <div className="flex items-start justify-between p-6 pb-4 border-b border-[#DCD4CC] dark:border-[#392F3E]">
-                <div>
-                  {title && (
-                    <h3
-                      id="modal-title"
-                      className="text-xl sm:text-2xl font-bold text-[#29202B] dark:text-[#F3EEE8] font-serif tracking-tight"
-                    >
-                      {title}
-                    </h3>
-                  )}
-                  {subtitle && (
-                    <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] mt-1">{subtitle}</p>
-                  )}
-                </div>
-                {showCloseButton && (
-                  <button
-                    onClick={onClose}
-                    className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[3px] text-[#6D7068] hover:text-[#29202B] dark:text-[#A89E9B] dark:hover:text-[#F3EEE8] hover:bg-[#F3EEE8] dark:hover:bg-[#1A151C] transition-colors ml-auto focus:outline-none focus:ring-1 focus:ring-[#743C49] cursor-pointer"
-                    aria-label="Close dialog"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-                )}
-              </div>
-            )}
+          </div>
+        )}
 
-            {/* Content Body */}
-            <div className="p-6 overflow-y-auto">{children}</div>
-          </motion.div>
-        </div>
-      )}
-    </AnimatePresence>
+        {/* Content Body */}
+        <div className="p-6 overflow-y-auto">{children}</div>
+      </div>
+    </div>
   );
 };

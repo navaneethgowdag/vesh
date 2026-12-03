@@ -1,7 +1,6 @@
 import React, { ButtonHTMLAttributes, ReactNode } from 'react';
-import { motion, HTMLMotionProps } from 'framer-motion';
 import { cn } from '../../utils/cn';
-import { isReducedMotion } from '../../utils/animations';
+import { AtelierSpinner } from './LuxuryPageLoader';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'champagne';
@@ -24,7 +23,7 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    'inline-flex items-center justify-center font-sans font-medium transition-all duration-150 disabled:opacity-40 disabled:pointer-events-none rounded-[3px] tracking-normal select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#743C49] dark:focus-visible:ring-[#D5A6A0] focus-visible:ring-offset-1 cursor-pointer';
+    'inline-flex items-center justify-center font-sans font-medium transition-all duration-150 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none disabled:active:scale-100 rounded-[3px] tracking-normal select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#743C49] dark:focus-visible:ring-[#D5A6A0] focus-visible:ring-offset-1 cursor-pointer';
 
   const variants = {
     primary:
@@ -49,18 +48,16 @@ export const Button: React.FC<ButtonProps> = ({
   };
 
   const isDisabled = disabled || isLoading;
-  const reducedMotion = isReducedMotion();
 
   return (
-    <motion.button
-      whileTap={isDisabled || reducedMotion ? undefined : { scale: 0.98 }}
+    <button
       className={cn(baseClasses, variants[variant], sizes[size], className)}
       disabled={isDisabled}
       aria-busy={isLoading}
-      {...(props as HTMLMotionProps<'button'>)}
+      {...props}
     >
       {isLoading ? (
-        <span className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin flex-shrink-0" />
+        <AtelierSpinner size="xs" className="text-current" />
       ) : (
         icon && <span className="flex-shrink-0">{icon}</span>
       )}
@@ -69,6 +66,6 @@ export const Button: React.FC<ButtonProps> = ({
       ) : (
         children && <span>{children}</span>
       )}
-    </motion.button>
+    </button>
   );
 };

@@ -4,7 +4,6 @@ import {
   Sun,
   Moon,
   Bell,
-  Loader2,
   CloudSun,
   CloudRain,
   CloudSnow,
@@ -21,13 +20,15 @@ import {
   BookOpen,
   LogOut,
   Home,
-  Sparkles,
+  SunMedium,
   Shirt,
   CalendarDays,
 } from 'lucide-react';
 import { useApp, useCurrentUser } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
 import { Avatar } from '../ui/Avatar';
+import { TailorBirdLogo } from '../brand/TailorBirdLogo';
+import { AtelierSpinner } from '../ui/LuxuryPageLoader';
 import { TUTORIAL_OPEN_EVENT } from '../tutorial/WardrobeTutorialModal';
 import { cn } from '../../utils/cn';
 
@@ -51,16 +52,16 @@ export const TopBar: React.FC = () => {
 
   const drawerLinks = [
     { name: 'Home', path: '/home', icon: Home },
-    { name: 'Daily Fit', path: '/daily-fit', icon: Sparkles },
+    { name: 'Daily Fit', path: '/daily-fit', icon: SunMedium },
     { name: 'My Wardrobe', path: '/wardrobe', icon: Shirt, count: wardrobe.length },
     { name: 'Weekly Planner', path: '/planner', icon: CalendarDays },
     { name: 'Occasion Vault', path: '/vault', icon: Crown },
     { name: 'Calendar', path: '/calendar', icon: CalendarIcon },
     { name: 'Wardrobe Insights', path: '/insights', icon: BarChart2 },
-    { name: 'Wardrobe Gap & Stylist', path: '/wardrobe-gap', icon: Layers },
+    { name: 'Wardrobe Gap', path: '/wardrobe-gap', icon: Layers },
     { name: 'Discover People', path: '/discover', icon: Search },
     { name: 'Notifications', path: '/notifications', icon: Bell, count: unreadNotifsCount },
-    { name: 'Settings & Preferences', path: '/settings', icon: Settings },
+    { name: 'Settings', path: '/settings', icon: Settings },
   ];
 
   const handleLogout = async () => {
@@ -78,17 +79,7 @@ export const TopBar: React.FC = () => {
     <>
       <header className="lg:hidden sticky top-0 z-30 bg-[#FFFFFF]/95 dark:bg-[#1A151C]/95 backdrop-blur-md border-b border-[#DCD4CC] dark:border-[#392F3E] px-3.5 py-2.5 flex items-center justify-between transition-colors">
         {/* Brand */}
-        <div
-          onClick={() => navigate('/home')}
-          className="flex items-center gap-2 cursor-pointer group"
-        >
-          <div className="w-8 h-8 rounded-[2px] bg-[#29202B] dark:bg-[#F3EEE8] flex items-center justify-center text-[#FFFFFF] dark:text-[#29202B] font-serif font-bold text-sm shadow-xs">
-            T
-          </div>
-          <span className="text-lg font-bold tracking-tight text-[#29202B] dark:text-[#F3EEE8] font-serif">
-            TailorBird
-          </span>
-        </div>
+        <TailorBirdLogo size="sm" onClick={() => navigate('/home')} />
 
         {/* Right Actions (no duplicate Profile button; Profile lives in MobileNavigation) */}
         <div className="flex items-center gap-1">
@@ -99,7 +90,7 @@ export const TopBar: React.FC = () => {
             aria-label="Weather"
           >
             {isWeatherLoading ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#6D7068]" />
+              <AtelierSpinner size="xs" />
             ) : weather.city && weatherStatus === 'available' ? (
               <>
                 {renderWeatherIcon(weather.icon)}

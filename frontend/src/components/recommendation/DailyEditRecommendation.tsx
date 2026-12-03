@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Sparkles,
+  SunMedium,
   CloudSun,
   Shirt,
   RefreshCw,
@@ -9,13 +9,12 @@ import {
   Bookmark,
   ArrowRight,
   ArrowLeftRight,
-  Layers,
   RotateCcw,
   AlertCircle,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { Recommendation, Weather } from '../../types';
 import { Button } from '../ui/Button';
+import { WardrobeLoader } from '../ui/LuxuryPageLoader';
 import { resolveImageUrl, FALLBACK_POST_IMAGE } from '../../utils/imageUrl';
 import { api } from '../../services/api';
 import { DailySuggestionsSections } from './DailySuggestionsSections';
@@ -62,7 +61,9 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
     setIsRecordingWear(true);
     try {
       await onWear();
-      confetti({ particleCount: 75, spread: 65, origin: { y: 0.6 } });
+      import('canvas-confetti')
+        .then((mod) => mod.default({ particleCount: 75, spread: 65, origin: { y: 0.6 } }))
+        .catch(() => {});
     } catch {
       showToast('Could not record wear.', 'info');
     } finally {
@@ -105,28 +106,19 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
 
   return (
     <section className="space-y-4">
-      {/* Editorial Section Heading */}
+      {/* Section Heading */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-2 border-b border-[#EAE3D8] dark:border-[#36322D]">
         <div>
-          <div className="flex items-center gap-2 mb-1.5">
-            <span className="text-[10px] font-sans font-bold uppercase tracking-[0.24em] text-[#75624D] dark:text-[#C2AB95]">
-              THE DAILY EDIT
-            </span>
-            <span className="text-[#B8A99A]">·</span>
-            <span className="text-[11px] font-sans text-[#A68B72] dark:text-[#B8A99A] italic">
-              Personal Atelier
-            </span>
-          </div>
-          <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-serif font-normal text-[#25231F] dark:text-[#F8F6F1] tracking-tight leading-tight">
-            Your Style, for Today.
+          <h2 className="text-2xl sm:text-3xl font-sans font-extrabold text-[#25231F] dark:text-[#F8F6F1] tracking-tight leading-tight">
+            Today&apos;s Outfit
           </h2>
-          <p className="text-xs sm:text-sm font-sans text-[#A68B72] dark:text-[#B8A99A] mt-1">
-            A thoughtful edit from your personal wardrobe.
+          <p className="text-xs sm:text-sm font-sans text-[#6D7068] dark:text-[#A89E9B] mt-0.5">
+            Matched to your wardrobe, occasion, and weather.
           </p>
         </div>
 
-        {/* Ambient Weather Chip (Honest availability check) */}
-        <div className="flex items-center gap-2.5 bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EAE3D8] dark:border-[#36322D] px-3.5 py-1.5 rounded-[2px] shadow-xs text-xs font-sans self-start sm:self-auto">
+        {/* Weather Chip */}
+        <div className="flex items-center gap-2 bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EAE3D8] dark:border-[#36322D] px-3 py-1.5 rounded-[2px] shadow-xs text-xs font-sans self-start sm:self-auto">
           <CloudSun className="w-4 h-4 text-[#75624D] dark:text-[#C2AB95]" />
           <span className="font-semibold text-[#25231F] dark:text-[#F8F6F1] font-mono">
             {dailyFit?.weatherStatus?.available === false
@@ -140,22 +132,18 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
 
       {/* Main Recommendation Frame */}
       <div className="rounded-[4px] bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EAE3D8] dark:border-[#36322D] shadow-xs overflow-hidden transition-all">
-        {/* Editorial Header Ribbon */}
-        <div className="bg-[#25231F] dark:bg-[#181614] px-6 sm:px-8 py-3.5 text-[#F8F6F1] flex items-center justify-between border-b border-[#36322D]">
-          <div className="flex items-center gap-2.5">
-            <span className="w-2 h-2 rounded-full bg-[#75624D] dark:bg-[#C2AB95] animate-pulse" />
-            <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#F8F6F1]">
-              Recommended Look
-            </span>
-            <span className="text-[#A68B72]">·</span>
-            <span className="text-xs text-[#EAE3D8] font-serif italic">
-              {activeOccasion || outfit?.occasion || 'Everyday Capsule'}
+        {/* Header Bar */}
+        <div className="bg-[#29202B] dark:bg-[#181614] px-5 sm:px-7 py-3 text-[#F8F6F1] flex items-center justify-between border-b border-[#36322D]">
+          <div className="flex items-center gap-2">
+            <SunMedium className="w-3.5 h-3.5 text-[#D5A6A0]" />
+            <span className="text-[10px] font-sans font-bold uppercase tracking-[0.18em] text-[#F8F6F1]">
+              {activeOccasion || outfit?.occasion || 'Everyday'}
             </span>
           </div>
 
           {dailyFit?.score && dailyFit.score > 0 ? (
             <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-[2px] bg-white/10 text-[#F8F6F1] border border-white/20">
-              {dailyFit.score}% Affinity Match
+              {dailyFit.score}% Match
             </span>
           ) : null}
         </div>
@@ -168,30 +156,27 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
                 <Shirt className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <h3 className="font-serif text-2xl text-[#25231F] dark:text-[#F8F6F1]">
-                  Your Wardrobe is Waiting
+                <h3 className="font-sans font-bold text-xl text-[#25231F] dark:text-[#F8F6F1]">
+                  Your wardrobe is empty
                 </h3>
-                <p className="text-xs sm:text-sm text-[#A68B72] dark:text-[#B8A99A] max-w-sm mx-auto font-sans leading-relaxed">
-                  Upload your clothing pieces to activate personal AI daily styling recommendations.
+                <p className="text-xs sm:text-sm text-[#6D7068] dark:text-[#A89E9B] max-w-sm mx-auto font-sans leading-relaxed">
+                  Add your clothing pieces to get daily outfit recommendations.
                 </p>
               </div>
               <Button
                 variant="primary"
                 size="md"
                 onClick={() => navigate('/wardrobe')}
-                className="font-sans uppercase tracking-[0.16em] text-xs !bg-[#25231F] hover:!bg-[#75624D] !text-white"
+                className="font-sans uppercase tracking-[0.14em] text-xs !bg-[#25231F] hover:!bg-[#75624D] !text-white"
               >
-                Upload Your First Piece
+                Add First Item
               </Button>
             </div>
           ) : isGenerating && !dailyFit ? (
-            // GENERATING LOADING STATE
-            <div className="text-center py-14 space-y-3">
-              <div className="w-8 h-8 rounded-full border-2 border-[#75624D] border-t-transparent animate-spin mx-auto" />
-              <p className="text-xs text-[#A68B72] dark:text-[#B8A99A] font-sans uppercase tracking-[0.16em]">
-                Curating your personal ensemble...
-              </p>
-            </div>
+            <WardrobeLoader
+              title="Selecting Today’s Outfit"
+              subtitle="Matching pieces from your wardrobe and local weather."
+            />
           ) : dailyFitError && !dailyFit ? (
             // FAILED STATE WITH RETRY ACTION
             <div className="text-center py-12 space-y-4">
@@ -332,6 +317,8 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
                         <img
                           src={pieceImg}
                           alt={piece.name}
+                          loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                         />
                         {piece.color && (
@@ -373,7 +360,7 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
                     onClick={handleWear}
                     disabled={isRecordingWear || isWorn || dailyFit?.canWear === false}
                     className={`${isWorn ? '!bg-emerald-700 !text-white' : '!bg-[#EAE3D8] dark:!bg-[#2A2622] !text-[#25231F] dark:!text-[#F8F6F1]'} font-sans uppercase tracking-[0.12em] text-xs`}
-                    icon={isWorn ? <Check className="w-3.5 h-3.5" /> : <Sparkles className="w-3.5 h-3.5" />}
+                    icon={isWorn ? <Check className="w-3.5 h-3.5" /> : <Shirt className="w-3.5 h-3.5" />}
                   >
                     {isWorn ? '✓ Worn Today' : 'Wear This Outfit'}
                   </Button>

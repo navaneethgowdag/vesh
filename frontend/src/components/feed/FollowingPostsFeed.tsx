@@ -72,22 +72,13 @@ export const FollowingPostsFeed: React.FC<FollowingPostsFeedProps> = ({ classNam
 
   return (
     <section className={`space-y-6 ${className}`}>
-      {/* Editorial Section Heading */}
+      {/* Section Heading */}
       <div className="pb-2 border-b border-[#EAE3D8] dark:border-[#36322D]">
-        <div className="flex items-center gap-2 mb-1.5">
-          <span className="text-[10px] font-sans font-bold uppercase tracking-[0.24em] text-[#75624D] dark:text-[#C2AB95]">
-            CURATED FEED
-          </span>
-          <span className="text-[#B8A99A]">·</span>
-          <span className="text-[11px] font-sans text-[#A68B72] dark:text-[#B8A99A] italic">
-            Following Only
-          </span>
-        </div>
-        <h2 className="text-3xl sm:text-4xl lg:text-[42px] font-serif font-normal text-[#25231F] dark:text-[#F8F6F1] tracking-tight leading-tight">
+        <h2 className="text-2xl sm:text-3xl font-sans font-extrabold text-[#25231F] dark:text-[#F8F6F1] tracking-tight leading-tight">
           From Your Circle
         </h2>
-        <p className="text-xs sm:text-sm font-sans text-[#A68B72] dark:text-[#B8A99A] mt-1">
-          Style inspiration from people you follow.
+        <p className="text-xs sm:text-sm font-sans text-[#6D7068] dark:text-[#A89E9B] mt-0.5">
+          Outfits shared by people you follow.
         </p>
       </div>
 
@@ -98,16 +89,16 @@ export const FollowingPostsFeed: React.FC<FollowingPostsFeedProps> = ({ classNam
           {Array.from({ length: 2 }).map((_, i) => (
             <div
               key={i}
-              className="rounded-[4px] bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EAE3D8] dark:border-[#36322D] p-5 space-y-4 animate-pulse"
+              className="rounded-[4px] bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EAE3D8] dark:border-[#36322D] p-5 space-y-4"
             >
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-[#EAE3D8]/70 dark:bg-[#36322D]/60" />
+                <div className="w-10 h-10 rounded-full atelier-shimmer bg-[#EAE3D8]/70 dark:bg-[#36322D]/60" />
                 <div className="space-y-1.5 flex-1">
-                  <div className="w-32 h-3.5 rounded-[2px] bg-[#EAE3D8]/70 dark:bg-[#36322D]/60" />
-                  <div className="w-20 h-2.5 rounded-[2px] bg-[#EAE3D8]/70 dark:bg-[#36322D]/60" />
+                  <div className="w-32 h-3.5 rounded-[2px] atelier-shimmer bg-[#EAE3D8]/70 dark:bg-[#36322D]/60" />
+                  <div className="w-20 h-2.5 rounded-[2px] atelier-shimmer bg-[#EAE3D8]/70 dark:bg-[#36322D]/60" />
                 </div>
               </div>
-              <div className="w-full aspect-[4/5] rounded-[2px] bg-[#EAE3D8]/50 dark:bg-[#36322D]/40" />
+              <div className="w-full aspect-[4/5] rounded-[2px] atelier-shimmer bg-[#EAE3D8]/50 dark:bg-[#36322D]/40" />
             </div>
           ))}
         </div>

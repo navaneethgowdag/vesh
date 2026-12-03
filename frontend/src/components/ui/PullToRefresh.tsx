@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, ReactNode } from 'react';
-import { Loader2 } from 'lucide-react';
+import { AtelierSpinner } from './LuxuryPageLoader';
 
 interface PullToRefreshProps {
   onRefresh: () => Promise<void>;
@@ -119,16 +119,15 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
           opacity: pullDistance > 10 || isRefreshing ? 1 : 0,
         }}
       >
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 shadow-sm">
-          <Loader2
-            className={`w-4 h-4 text-zinc-900 dark:text-zinc-100 ${
-              isRefreshing ? 'animate-spin' : ''
-            }`}
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] shadow-sm">
+          <div
             style={{
-              transform: isRefreshing ? undefined : `rotate(${progress * 360}deg)`,
+              transform: isRefreshing ? undefined : `rotate(${progress * 270}deg)`,
             }}
-          />
-          <span className="text-[11px] font-medium tracking-wide text-zinc-800 dark:text-zinc-200">
+          >
+            <AtelierSpinner size="sm" className={!isRefreshing ? '[&_*]:animate-none' : undefined} />
+          </div>
+          <span className="text-[11px] font-medium tracking-wide text-[#29202B] dark:text-[#F3EEE8]">
             {isRefreshing
               ? 'Refreshing...'
               : pullDistance >= pullThreshold

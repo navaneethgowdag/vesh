@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Settings,
-  Sparkles,
+  Sliders,
   Grid,
   Bookmark,
   FolderHeart,
@@ -11,27 +11,35 @@ import {
   Clock,
   Trash2,
   Heart,
-  RefreshCw,
   PieChart as PieIcon,
   Plus,
   Lock,
   ShieldCheck,
 } from 'lucide-react';
-import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { AppShell } from '../components/layout/AppShell';
+import { AtelierSpinner } from '../components/ui/LuxuryPageLoader';
 import { Avatar } from '../components/ui/Avatar';
 import { Button } from '../components/ui/Button';
 import { PostCard } from '../components/feed/PostCard';
-import { EditProfileModal } from '../components/profile/EditProfileModal';
-import { UserListModal } from '../components/social/UserListModal';
 import { StylingProfileManager } from '../components/profile/StylingProfileManager';
 import { PullToRefresh } from '../components/ui/PullToRefresh';
-import { AddMomentModal } from '../components/feed/AddMomentModal';
-import { MomentViewerModal } from '../components/feed/MomentViewerModal';
 import { useApp, useCurrentUser } from '../context/AppContext';
 import { api } from '../services/api';
 import { OutfitMoment, Post } from '../types';
 import { resolveImageUrl, FALLBACK_POST_IMAGE } from '../utils/imageUrl';
+
+const EditProfileModal = lazy(() =>
+  import('../components/profile/EditProfileModal').then((m) => ({ default: m.EditProfileModal }))
+);
+const UserListModal = lazy(() =>
+  import('../components/social/UserListModal').then((m) => ({ default: m.UserListModal }))
+);
+const AddMomentModal = lazy(() =>
+  import('../components/feed/AddMomentModal').then((m) => ({ default: m.AddMomentModal }))
+);
+const MomentViewerModal = lazy(() =>
+  import('../components/feed/MomentViewerModal').then((m) => ({ default: m.MomentViewerModal }))
+);
 
 export const Profile: React.FC = () => {
   const { posts, wardrobe, collections, showToast, refreshData } = useApp();
@@ -51,6 +59,7 @@ export const Profile: React.FC = () => {
   const [isAddMomentOpen, setIsAddMomentOpen] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [activeMomentIndex, setActiveMomentIndex] = useState(0);
+  const [hoveredCatIndex, setHoveredCatIndex] = useState<number | null>(null);
 
   const formatStatCount = (count: number) => {
     if (count >= 1000000) return `${(count / 1000000).toFixed(1)}M`;
@@ -266,9 +275,9 @@ export const Profile: React.FC = () => {
           {/* Style Preferences */}
           <div className="md:col-span-7 bg-white dark:bg-[#1F1922] rounded-[3px] p-5 sm:p-6 border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs">
             <div className="flex items-center gap-2 mb-3">
-              <Sparkles className="w-4 h-4 text-[#743C49] dark:text-[#D5A6A0]" />
+              <Sliders className="w-4 h-4 text-[#743C49] dark:text-[#D5A6A0]" />
               <h3 className="text-[10px] font-mono font-medium uppercase tracking-[0.16em] text-[#777078] dark:text-[#D5A6A0]">
-                Aesthetic Signature
+                Style Preferences
               </h3>
             </div>
             <div className="flex flex-wrap gap-2 mb-4">
@@ -284,7 +293,7 @@ export const Profile: React.FC = () => {
 
             {currentUser.preferences.favoriteColors && currentUser.preferences.favoriteColors.length > 0 && (
               <p className="text-xs text-[#777078] dark:text-[#DCD4CC] leading-relaxed font-sans">
-                <strong className="text-[#29202B] dark:text-[#F3EEE8] font-semibold">Palette:</strong>{' '}
+                <strong className="text-[#29202B] dark:text-[#F3EEE8] font-semibold">Colors:</strong>{' '}
                 {currentUser.preferences.favoriteColors.join(', ')}
               </p>
             )}
@@ -294,51 +303,103 @@ export const Profile: React.FC = () => {
             </p>
           </div>
 
-          {/* Recharts Capsule Visualizer */}
+          {/* Lightweight Custom SVG Wardrobe Breakdown */}
           <div className="md:col-span-5 bg-white dark:bg-[#1F1922] rounded-[3px] p-5 sm:p-6 border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center justify-between mb-3">
               <span className="text-[10px] font-mono font-medium uppercase tracking-[0.16em] text-[#777078] dark:text-[#D5A6A0] flex items-center gap-1.5">
                 <PieIcon className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
-                Capsule Distribution
+                Wardrobe Mix
               </span>
               <span className="text-xs font-mono text-[#777078] dark:text-[#DCD4CC]">{wardrobe.length} Pieces</span>
             </div>
 
-            <div className="h-36 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={categoryData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={32}
-                    outerRadius={54}
-                    paddingAngle={4}
-                    dataKey="value"
-                  >
-                    {categoryData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.color} />
-                    ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#29202B',
-                      borderColor: '#392F3E',
-                      borderRadius: '2px',
-                      fontSize: '11px',
-                      color: '#F3EEE8',
-                    }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            </div>
+            {categoryData.length === 0 ? (
+              <div className="h-32 flex items-center justify-center text-xs text-[#6D7068] dark:text-[#A89E9B]">
+                No categorized items yet
+              </div>
+            ) : (
+              <div className="flex items-center gap-4">
+                <div className="relative w-28 h-28 shrink-0">
+                  <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90" aria-label="Wardrobe mix chart">
+                    {(() => {
+                      const total = categoryData.reduce((sum, d) => sum + d.value, 0) || 1;
+                      const radius = 38;
+                      const circumference = 2 * Math.PI * radius;
+                      let cumulative = 0;
+
+                      return categoryData.map((entry, idx) => {
+                        const fraction = entry.value / total;
+                        const gap = categoryData.length > 1 ? 2.5 : 0;
+                        const segLength = Math.max(2, fraction * circumference - gap);
+                        const offset = -cumulative * circumference;
+                        cumulative += fraction;
+                        const isHovered = hoveredCatIndex === idx;
+
+                        return (
+                          <circle
+                            key={entry.name}
+                            cx="50"
+                            cy="50"
+                            r={radius}
+                            fill="none"
+                            stroke={entry.color}
+                            strokeWidth={isHovered ? 13 : 10}
+                            strokeDasharray={`${segLength} ${circumference}`}
+                            strokeDashoffset={offset}
+                            className="transition-all duration-150 cursor-pointer"
+                            onMouseEnter={() => setHoveredCatIndex(idx)}
+                            onMouseLeave={() => setHoveredCatIndex(null)}
+                          />
+                        );
+                      });
+                    })()}
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
+                    <span className="text-base font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8] leading-none">
+                      {hoveredCatIndex !== null && categoryData[hoveredCatIndex]
+                        ? categoryData[hoveredCatIndex].value
+                        : wardrobe.length}
+                    </span>
+                    <span className="text-[9px] font-mono uppercase tracking-wider text-[#6D7068] dark:text-[#A89E9B] mt-0.5 max-w-[60px] truncate">
+                      {hoveredCatIndex !== null && categoryData[hoveredCatIndex]
+                        ? categoryData[hoveredCatIndex].name
+                        : 'Total'}
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  {categoryData.map((entry, idx) => (
+                    <div
+                      key={entry.name}
+                      onMouseEnter={() => setHoveredCatIndex(idx)}
+                      onMouseLeave={() => setHoveredCatIndex(null)}
+                      className="flex items-center justify-between text-xs cursor-default"
+                    >
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span
+                          className="w-2.5 h-2.5 rounded-[2px] shrink-0"
+                          style={{ backgroundColor: entry.color }}
+                        />
+                        <span className="truncate text-[#29202B] dark:text-[#F3EEE8] font-medium">
+                          {entry.name}
+                        </span>
+                      </span>
+                      <span className="font-mono text-[11px] text-[#6D7068] dark:text-[#A89E9B] ml-2">
+                        {entry.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
         {/* Profile Tabs Navigation */}
         <div className="flex items-center gap-6 border-b border-[#DCD4CC] dark:border-[#392F3E] mb-6 overflow-x-auto hide-scrollbar">
           {[
-            { id: 'Styling', label: 'Styling Profile & Routine', count: undefined, icon: Sparkles },
+            { id: 'Styling', label: 'Styling Profile & Routine', count: undefined, icon: Sliders },
             { id: 'Posts', label: 'Lookbook Posts', count: myPosts.length, icon: Grid },
             { id: 'Moments', label: '24h Moments', count: myMoments.length, icon: Clock },
             { id: 'Saved', label: 'Saved Looks', count: savedPosts.length, icon: Bookmark },
@@ -402,9 +463,9 @@ export const Profile: React.FC = () => {
             </div>
 
             {isLoadingPosts ? (
-              <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E]">
-                <RefreshCw className="w-5 h-5 text-[#743C49] dark:text-[#D5A6A0] animate-spin mx-auto mb-2" />
-                <p className="text-xs text-[#777078] dark:text-[#DCD4CC]">Loading your lookbook posts...</p>
+              <div className="py-16 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] flex flex-col items-center gap-3">
+                <AtelierSpinner size="md" />
+                <p className="text-xs text-[#6D7068] dark:text-[#A89E9B]">Loading posts...</p>
               </div>
             ) : myPosts.length === 0 ? (
               <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] p-8 shadow-xs">
@@ -458,9 +519,9 @@ export const Profile: React.FC = () => {
             </div>
 
             {isLoadingMoments ? (
-              <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E]">
-                <RefreshCw className="w-5 h-5 text-[#743C49] dark:text-[#D5A6A0] animate-spin mx-auto mb-2" />
-                <p className="text-xs text-[#777078] dark:text-[#DCD4CC]">Loading active moments...</p>
+              <div className="py-16 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] flex flex-col items-center gap-3">
+                <AtelierSpinner size="md" />
+                <p className="text-xs text-[#6D7068] dark:text-[#A89E9B]">Loading moments...</p>
               </div>
             ) : myMoments.length === 0 ? (
               <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] p-8 shadow-xs">
@@ -543,11 +604,11 @@ export const Profile: React.FC = () => {
           <div>
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-xl font-normal font-serif text-[#29202B] dark:text-[#F3EEE8]">
-                  Saved Curation Archive
+                <h2 className="text-xl font-bold font-sans text-[#29202B] dark:text-[#F3EEE8]">
+                  Saved Looks
                 </h2>
-                <p className="text-xs text-[#777078] dark:text-[#DCD4CC]">
-                  Outfits and editorial looks bookmarked for future inspiration
+                <p className="text-xs text-[#6D7068] dark:text-[#A89E9B]">
+                  Posts bookmarked for later
                 </p>
               </div>
             </div>
@@ -555,11 +616,11 @@ export const Profile: React.FC = () => {
             {savedPosts.length === 0 ? (
               <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] p-8 shadow-xs">
                 <Bookmark className="w-8 h-8 text-[#777078] mx-auto mb-2 opacity-60" />
-                <h3 className="font-serif text-xl font-normal text-[#29202B] dark:text-[#F3EEE8] mb-1">
-                  Your Saved Curations
+                <h3 className="font-sans font-bold text-lg text-[#29202B] dark:text-[#F3EEE8] mb-1">
+                  No saved looks yet
                 </h3>
-                <p className="text-xs text-[#777078] dark:text-[#DCD4CC] max-w-sm mx-auto mb-4 font-sans">
-                  Bookmark outfits and editorial looks across TailorBird to save them to your private archive.
+                <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] max-w-sm mx-auto mb-4 font-sans">
+                  Bookmark outfits across the feed to save them here.
                 </p>
                 <Button
                   variant="outline"
@@ -567,7 +628,7 @@ export const Profile: React.FC = () => {
                   onClick={() => navigate('/discover')}
                   className="rounded-[2px] border-[#DCD4CC] dark:border-[#392F3E] uppercase tracking-[0.14em] text-xs font-semibold"
                 >
-                  Discover Looks
+                  Find People
                 </Button>
               </div>
             ) : (
@@ -580,16 +641,16 @@ export const Profile: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 4: Curated Collections */}
+        {/* Tab 4: Collections */}
         {activeTab === 'Collections' && (
           <div>
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="text-xl font-normal font-serif text-[#29202B] dark:text-[#F3EEE8]">
-                  Editorial Moodboards & Capsules
+                <h2 className="text-xl font-bold font-sans text-[#29202B] dark:text-[#F3EEE8]">
+                  Collections
                 </h2>
-                <p className="text-xs text-[#777078] dark:text-[#DCD4CC]">
-                  Seasonal capsules and themed outfit collections
+                <p className="text-xs text-[#6D7068] dark:text-[#A89E9B]">
+                  Outfits grouped by season or occasion
                 </p>
               </div>
             </div>
@@ -597,11 +658,11 @@ export const Profile: React.FC = () => {
             {collections.length === 0 ? (
               <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] p-8 shadow-xs">
                 <FolderHeart className="w-8 h-8 text-[#777078] mx-auto mb-2 opacity-60" />
-                <h3 className="font-serif text-xl font-normal text-[#29202B] dark:text-[#F3EEE8] mb-1">
-                  Editorial Moodboard Collections
+                <h3 className="font-sans font-bold text-lg text-[#29202B] dark:text-[#F3EEE8] mb-1">
+                  No collections yet
                 </h3>
-                <p className="text-xs text-[#777078] dark:text-[#DCD4CC] max-w-sm mx-auto mb-4 font-sans">
-                  Organize outfits into seasonal capsule collections and moodboards.
+                <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] max-w-sm mx-auto mb-4 font-sans">
+                  Group your saved outfits into collections by season or occasion.
                 </p>
                 <Button
                   variant="primary"
@@ -609,7 +670,7 @@ export const Profile: React.FC = () => {
                   onClick={() => navigate('/daily-fit?tab=saved')}
                   className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
                 >
-                  Open Collections
+                  Open Saved Looks
                 </Button>
               </div>
             ) : (
@@ -619,11 +680,11 @@ export const Profile: React.FC = () => {
                     key={col.id}
                     className="p-5 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs"
                   >
-                    <h4 className="font-serif text-lg font-normal text-[#29202B] dark:text-[#F3EEE8] mb-1">
+                    <h4 className="font-sans font-bold text-base text-[#29202B] dark:text-[#F3EEE8] mb-1">
                       {col.name}
                     </h4>
-                    <p className="text-xs text-[#777078] dark:text-[#DCD4CC] line-clamp-2 mb-3">
-                      {col.description || 'Curated fashion capsule'}
+                    <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] line-clamp-2 mb-3">
+                      {col.description || 'Outfit collection'}
                     </p>
                     <span className="text-[10px] font-mono text-[#743C49] dark:text-[#D5A6A0] uppercase tracking-wider">
                       {col.outfitIds.length} {col.outfitIds.length === 1 ? 'Outfit' : 'Outfits'}
@@ -637,38 +698,54 @@ export const Profile: React.FC = () => {
       </PullToRefresh>
 
       {/* Edit Profile Modal */}
-      <EditProfileModal
-        isOpen={isEditProfileOpen}
-        onClose={() => setIsEditProfileOpen(false)}
-      />
+      {isEditProfileOpen && (
+        <Suspense fallback={null}>
+          <EditProfileModal
+            isOpen={isEditProfileOpen}
+            onClose={() => setIsEditProfileOpen(false)}
+          />
+        </Suspense>
+      )}
 
       {/* Followers / Following List Modal */}
-      <UserListModal
-        isOpen={userListModalOpen}
-        onClose={() => setUserListModalOpen(false)}
-        userId={currentUser.id}
-        initialTab={userListInitialTab}
-        username={currentUser.username}
-      />
+      {userListModalOpen && (
+        <Suspense fallback={null}>
+          <UserListModal
+            isOpen={userListModalOpen}
+            onClose={() => setUserListModalOpen(false)}
+            userId={currentUser.id}
+            initialTab={userListInitialTab}
+            username={currentUser.username}
+          />
+        </Suspense>
+      )}
 
       {/* Add Moment Modal */}
-      <AddMomentModal
-        isOpen={isAddMomentOpen}
-        onClose={() => setIsAddMomentOpen(false)}
-        onSuccess={(newMoment) => {
-          setMyMoments((prev) => [newMoment, ...prev]);
-          setIsAddMomentOpen(false);
-          showToast('Outfit moment published successfully!', 'success');
-        }}
-      />
+      {isAddMomentOpen && (
+        <Suspense fallback={null}>
+          <AddMomentModal
+            isOpen={isAddMomentOpen}
+            onClose={() => setIsAddMomentOpen(false)}
+            onSuccess={(newMoment) => {
+              setMyMoments((prev) => [newMoment, ...prev]);
+              setIsAddMomentOpen(false);
+              showToast('Outfit moment published successfully!', 'success');
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* Moment Viewer Modal */}
-      <MomentViewerModal
-        isOpen={viewerOpen}
-        moments={myMoments}
-        initialIndex={activeMomentIndex}
-        onClose={() => setViewerOpen(false)}
-      />
+      {viewerOpen && (
+        <Suspense fallback={null}>
+          <MomentViewerModal
+            isOpen={viewerOpen}
+            moments={myMoments}
+            initialIndex={activeMomentIndex}
+            onClose={() => setViewerOpen(false)}
+          />
+        </Suspense>
+      )}
     </AppShell>
   );
 };

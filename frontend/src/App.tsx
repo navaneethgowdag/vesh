@@ -5,15 +5,14 @@ import { ThemeProvider } from './context/ThemeContext';
 import { ProtectedRoute, PublicOnlyRoute } from './components/auth/ProtectedRoute';
 import { LuxuryPageLoader } from './components/ui/LuxuryPageLoader';
 
-// Core pages (eager loaded for instant first paint and rock-solid navigation)
-import { Landing } from './pages/Landing';
-import { Login } from './pages/Login';
-import { Signup } from './pages/Signup';
-import { Home } from './pages/Home';
-import { OAuthCallback } from './pages/OAuthCallback';
-import { NotFound } from './pages/NotFound';
+// Route-split every page so initial JS only loads the active route
+const Landing = lazy(() => import('./pages/Landing').then((m) => ({ default: m.Landing })));
+const Login = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })));
+const Signup = lazy(() => import('./pages/Signup').then((m) => ({ default: m.Signup })));
+const Home = lazy(() => import('./pages/Home').then((m) => ({ default: m.Home })));
+const OAuthCallback = lazy(() => import('./pages/OAuthCallback').then((m) => ({ default: m.OAuthCallback })));
+const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
 
-// Code-split heavy and secondary feature routes (loaded on-demand as separate chunks)
 const Wardrobe = lazy(() => import('./pages/Wardrobe').then((m) => ({ default: m.Wardrobe })));
 const CreatePost = lazy(() => import('./pages/CreatePost').then((m) => ({ default: m.CreatePost })));
 const DailyFit = lazy(() => import('./pages/DailyFit').then((m) => ({ default: m.DailyFit })));

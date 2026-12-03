@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { api, apiCache, tokenStorage } from '../services/api';
 import { clearSignedUrlCache } from '../utils/mediaDelivery';
+import { WardrobeLoader } from '../components/ui/LuxuryPageLoader';
 
 export const OAuthCallback: React.FC = () => {
   const navigate = useNavigate();
@@ -64,21 +65,10 @@ export const OAuthCallback: React.FC = () => {
   }, [navigate, searchParams, refreshData, showToast]);
 
   return (
-    <div className="min-h-screen bg-white dark:bg-[#121214] flex flex-col items-center justify-center p-4">
-      <div className="max-w-sm w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-lg p-8 text-center shadow-sm space-y-4">
-        {/* Loading Spinner */}
-        <div className="flex justify-center">
-          <div className="w-10 h-10 border-2 border-zinc-300 dark:border-zinc-700 border-t-zinc-900 dark:border-t-zinc-100 rounded-full animate-spin" />
-        </div>
-        <div>
-          <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-            TailorBird Authentication
-          </h2>
-          <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-            {statusMessage}
-          </p>
-        </div>
-      </div>
-    </div>
+    <WardrobeLoader
+      fullScreen
+      title="Signing you in"
+      subtitle={statusMessage}
+    />
   );
 };

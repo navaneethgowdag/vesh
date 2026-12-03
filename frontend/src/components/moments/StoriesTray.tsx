@@ -55,11 +55,8 @@ export const StoriesTray: React.FC<StoriesTrayProps> = ({
         <div className="flex items-center gap-2">
           <Clock className="w-3.5 h-3.5 text-[#75624D] dark:text-[#C2AB95]" />
           <h3 className="text-xs font-sans font-bold uppercase tracking-[0.16em] text-[#25231F] dark:text-[#F8F6F1]">
-            24-Hour Moments
+            Moments
           </h3>
-          <span className="text-[10px] font-sans font-semibold px-2 py-0.5 rounded-[2px] bg-[#F8F6F1] dark:bg-[#181614] text-[#75624D] dark:text-[#C2AB95] border border-[#EAE3D8] dark:border-[#36322D] uppercase tracking-[0.1em]">
-            Ephemeral
-          </span>
         </div>
 
         <button
@@ -148,9 +145,9 @@ export const StoriesTray: React.FC<StoriesTrayProps> = ({
         {isLoading ? (
           // Loading Skeletons
           Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="flex flex-col items-center gap-1.5 shrink-0 animate-pulse">
-              <div className="w-16 h-16 rounded-full bg-[#EAE3D8]/70 dark:bg-[#36322D]/60" />
-              <div className="w-12 h-2.5 rounded-[2px] bg-[#EAE3D8]/70 dark:bg-[#36322D]/60" />
+            <div key={i} className="flex flex-col items-center gap-1.5 shrink-0">
+              <div className="w-16 h-16 rounded-full atelier-shimmer bg-[#EAE3D8]/70 dark:bg-[#36322D]/60" />
+              <div className="w-12 h-2.5 rounded-[2px] atelier-shimmer bg-[#EAE3D8]/70 dark:bg-[#36322D]/60" />
             </div>
           ))
         ) : followingGroups.length > 0 ? (

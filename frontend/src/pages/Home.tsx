@@ -1,16 +1,22 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { PullToRefresh } from '../components/ui/PullToRefresh';
 import { DailyEditRecommendation } from '../components/recommendation/DailyEditRecommendation';
 import { StoriesTray } from '../components/moments/StoriesTray';
-import { StoryViewerModal, StoryGroup } from '../components/moments/StoryViewerModal';
-import { AddMomentModal } from '../components/feed/AddMomentModal';
+import type { StoryGroup } from '../components/moments/StoryViewerModal';
 import { FollowingPostsFeed } from '../components/feed/FollowingPostsFeed';
 import { useApp, useCurrentUser } from '../context/AppContext';
 import { api } from '../services/api';
 import { OutfitMoment } from '../types';
+
+const StoryViewerModal = lazy(() =>
+  import('../components/moments/StoryViewerModal').then((m) => ({ default: m.StoryViewerModal }))
+);
+const AddMomentModal = lazy(() =>
+  import('../components/feed/AddMomentModal').then((m) => ({ default: m.AddMomentModal }))
+);
 
 const SEEN_MOMENTS_STORAGE_KEY = 'tailorbird_seen_moments';
 
@@ -202,29 +208,18 @@ export const Home: React.FC = () => {
     <AppShell>
       <PullToRefresh onRefresh={loadHomeData}>
         <div className="max-w-4xl mx-auto space-y-10 sm:space-y-12 select-none px-4 sm:px-6 py-2">
-          {/* ----------------------------------------------------------- */}
-          {/* EDITORIAL BRANDING & GREETING HEADER */}
-          {/* ----------------------------------------------------------- */}
+          {/* Greeting Header */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#EAE3D8] dark:border-[#36322D]">
             <div>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-[10px] font-sans font-bold uppercase tracking-[0.24em] text-[#75624D] dark:text-[#C2AB95]">
-                  TAILORBIRD ATELIER
-                </span>
-                <span className="text-[#B8A99A]">·</span>
-                <span className="text-[11px] text-[#A68B72] dark:text-[#B8A99A] font-sans italic">
-                  {formattedDate}
-                </span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-serif text-[#25231F] dark:text-[#F8F6F1] tracking-tight leading-tight">
-                <span>{getGreeting()},</span>{' '}
-                <span className="italic font-normal text-[#75624D] dark:text-[#C2AB95]">
+              <p className="text-xs font-sans font-semibold text-[#75624D] dark:text-[#C2AB95] mb-1">
+                {formattedDate}
+              </p>
+              <h1 className="text-3xl sm:text-4xl font-sans font-extrabold text-[#25231F] dark:text-[#F8F6F1] tracking-tight leading-tight">
+                {getGreeting()},{' '}
+                <span className="text-[#743C49] dark:text-[#D5A6A0]">
                   {currentUser?.name?.split(' ')[0] || 'Member'}
                 </span>
               </h1>
-              <p className="text-xs sm:text-sm text-[#A68B72] dark:text-[#B8A99A] mt-1.5 font-sans">
-                Your personal wardrobe curation is calibrated for today.
-              </p>
             </div>
 
             {/* Notification Bell */}
@@ -280,22 +275,30 @@ export const Home: React.FC = () => {
         </div>
 
         {/* 24-Hour Moments Story Viewer Modal */}
-        <StoryViewerModal
-          isOpen={viewerOpen}
-          storyGroups={allStoryGroups}
-          initialGroupIndex={activeGroupIndex}
-          currentUserId={currentUser?.id}
-          onClose={() => setViewerOpen(false)}
-          onLike={handleLikeMoment}
-          onMarkSeen={handleMarkMomentSeen}
-        />
+        {viewerOpen && (
+          <Suspense fallback={null}>
+            <StoryViewerModal
+              isOpen={viewerOpen}
+              storyGroups={allStoryGroups}
+              initialGroupIndex={activeGroupIndex}
+              currentUserId={currentUser?.id}
+              onClose={() => setViewerOpen(false)}
+              onLike={handleLikeMoment}
+              onMarkSeen={handleMarkMomentSeen}
+            />
+          </Suspense>
+        )}
 
         {/* Add / Upload 24-Hour Moment Modal */}
-        <AddMomentModal
-          isOpen={isAddMomentOpen}
-          onClose={() => setIsAddMomentOpen(false)}
-          onSuccess={handleMomentCreated}
-        />
+        {isAddMomentOpen && (
+          <Suspense fallback={null}>
+            <AddMomentModal
+              isOpen={isAddMomentOpen}
+              onClose={() => setIsAddMomentOpen(false)}
+              onSuccess={handleMomentCreated}
+            />
+          </Suspense>
+        )}
       </PullToRefresh>
     </AppShell>
   );

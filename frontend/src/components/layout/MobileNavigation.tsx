@@ -1,12 +1,12 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { Home, Sparkles, Shirt, CalendarDays, User as UserIcon } from 'lucide-react';
+import { Home, SunMedium, Shirt, CalendarDays, User as UserIcon } from 'lucide-react';
 import { cn } from '../../utils/cn';
 
 export const MobileNavigation: React.FC = () => {
   const navItems = [
     { name: 'Home', path: '/home', icon: Home },
-    { name: 'Daily Fit', path: '/daily-fit', icon: Sparkles },
+    { name: 'Daily Fit', path: '/daily-fit', icon: SunMedium },
     { name: 'Wardrobe', path: '/wardrobe', icon: Shirt },
     { name: 'Planner', path: '/planner', icon: CalendarDays },
     { name: 'Profile', path: '/profile', icon: UserIcon },

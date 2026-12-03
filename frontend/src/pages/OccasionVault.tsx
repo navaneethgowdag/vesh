@@ -22,6 +22,7 @@ import {
   Check,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
+import { WardrobeLoader } from '../components/ui/LuxuryPageLoader';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { useApp } from '../context/AppContext';
@@ -591,10 +592,10 @@ export const OccasionVault: React.FC = () => {
 
           {/* Grid of Garments */}
           {isLoading ? (
-            <div className="py-24 text-center space-y-3">
-              <RefreshCw className="w-8 h-8 text-[#743C49] animate-spin mx-auto" />
-              <p className="text-xs font-mono tracking-[0.12em] uppercase text-[#777078]">Opening Occasion Vault...</p>
-            </div>
+            <WardrobeLoader
+              title="Loading Occasion Vault"
+              subtitle="Gathering reserved and special-occasion garments."
+            />
           ) : filteredItems.length === 0 ? (
             <div className="text-center py-20 px-4 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] max-w-md mx-auto space-y-3">
               <div className="w-12 h-12 rounded-[2px] bg-[#FAF6F0] dark:bg-[#2A222D] text-[#743C49] border border-[#DCD4CC] dark:border-[#392F3E] flex items-center justify-center mx-auto">

@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Shield, Lock, User, AlertCircle, ArrowRight, Loader2, Sparkles } from 'lucide-react';
+import { Shield, Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
 import { api, adminTokenStorage } from '../../services/api';
+import { AtelierSpinner } from '../../components/ui/LuxuryPageLoader';
+import { TailorBirdMark } from '../../components/brand/TailorBirdLogo';
 
 export const AdminLogin: React.FC = () => {
   const navigate = useNavigate();
@@ -50,17 +52,14 @@ export const AdminLogin: React.FC = () => {
       <div className="w-full max-w-md relative z-10">
         {/* Card Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-[2px] bg-[#29202B] border border-[#743C49]/40 mb-4 shadow-sm">
-            <Shield className="w-6 h-6 text-[#D5A6A0]" />
+          <div className="inline-flex items-center justify-center mb-4">
+            <TailorBirdMark size={44} variant="dark" />
           </div>
-          <span className="block text-[10px] font-mono uppercase tracking-[0.2em] text-[#D5A6A0] mb-1">
-            GOVERNANCE ATELIER
-          </span>
-          <h1 className="text-3xl font-serif text-[#F3EEE8] tracking-tight">
-            TailorBird <span className="italic font-normal text-[#D5A6A0]">Admin.</span>
+          <h1 className="text-3xl font-sans font-bold text-[#F3EEE8] tracking-tight">
+            TailorBird <span className="text-[#D5A6A0]">Admin</span>
           </h1>
-          <p className="text-xs text-[#777078] mt-1.5 font-sans">
-            Restricted Model Fine-Tuning & Governance Console
+          <p className="text-xs text-[#A89E9B] mt-1.5 font-sans">
+            Model management & system controls
           </p>
         </div>
 
@@ -122,12 +121,12 @@ export const AdminLogin: React.FC = () => {
               >
                 {isSubmitting ? (
                   <>
-                    <Loader2 size={15} className="animate-spin" />
-                    <span>Verifying Authority...</span>
+                    <AtelierSpinner size="sm" className="text-white" />
+                    <span>Signing in...</span>
                   </>
                 ) : (
                   <>
-                    <span>Authenticate Console</span>
+                    <span>Sign In</span>
                     <ArrowRight size={15} />
                   </>
                 )}
@@ -136,9 +135,9 @@ export const AdminLogin: React.FC = () => {
           </form>
 
           <div className="mt-6 pt-5 border-t border-[#392F3E] text-center">
-            <div className="text-[10px] text-[#777078] flex items-center justify-center gap-1.5 font-mono uppercase tracking-[0.1em]">
-              <Sparkles size={11} className="text-[#D5A6A0]" />
-              <span>TailorBird System Authorization Engine</span>
+            <div className="text-[11px] text-[#A89E9B] flex items-center justify-center gap-1.5 font-sans">
+              <Shield size={12} className="text-[#D5A6A0]" />
+              <span>Authorized administrators only</span>
             </div>
           </div>
         </div>
@@ -147,9 +146,9 @@ export const AdminLogin: React.FC = () => {
         <div className="text-center mt-6">
           <button
             onClick={() => navigate('/home')}
-            className="text-xs font-mono uppercase tracking-[0.12em] text-[#777078] hover:text-[#D5A6A0] transition-colors cursor-pointer"
+            className="text-xs font-sans font-medium text-[#A89E9B] hover:text-[#D5A6A0] transition-colors cursor-pointer"
           >
-            ← Return to Client App
+            ← Back to TailorBird
           </button>
         </div>
       </div>

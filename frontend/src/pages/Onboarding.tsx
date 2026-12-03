@@ -18,8 +18,8 @@ import {
   Heart,
   ChevronRight,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { Button } from '../components/ui/Button';
+import { TailorBirdMark } from '../components/brand/TailorBirdLogo';
 import { useApp, useCurrentUser } from '../context/AppContext';
 import { api } from '../services/api';
 
@@ -245,11 +245,15 @@ export const Onboarding: React.FC = () => {
         sessionStorage.removeItem('tailorbird_onboarding_session');
       } catch {}
 
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 },
-      });
+      import('canvas-confetti')
+        .then((mod) =>
+          mod.default({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 },
+          })
+        )
+        .catch(() => {});
 
       showToast('Styling profile configured! Welcome to TailorBird.', 'success');
       await refreshData();
@@ -266,11 +270,9 @@ export const Onboarding: React.FC = () => {
       {/* Top Header */}
       <div className="max-w-3xl mx-auto w-full flex items-center justify-between pb-4 border-b border-[#DCD4CC] dark:border-[#392F3E]">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-[2px] bg-[#29202B] dark:bg-[#F3EEE8] text-[#FFFFFF] dark:text-[#29202B] flex items-center justify-center font-serif font-bold text-base shadow-xs">
-            T
-          </div>
+          <TailorBirdMark size={34} />
           <div>
-            <h1 className="text-base font-serif font-bold text-[#29202B] dark:text-[#F3EEE8]">TailorBird Atelier Setup</h1>
+            <h1 className="text-base font-sans font-bold text-[#29202B] dark:text-[#F3EEE8]">Wardrobe Setup</h1>
             <p className="text-[11px] font-sans uppercase tracking-[0.14em] text-[#6D7068] dark:text-[#A89E9B]">Step {step} of 6</p>
           </div>
         </div>
@@ -864,17 +866,14 @@ export const Onboarding: React.FC = () => {
               className="space-y-6"
             >
               <div>
-                <span className="text-[10px] font-sans font-semibold text-[#743C49] dark:text-[#D5A6A0] uppercase tracking-[0.2em] block">
-                  AI Recommendation Tuning
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-serif text-[#29202B] dark:text-[#F3EEE8] tracking-tight mt-1">
-                  <span>How should TailorBird</span>{' '}
-                  <span className="italic font-normal font-serif text-[#743C49] dark:text-[#D5A6A0]">
-                    style you?
+                <h2 className="text-2xl sm:text-3xl font-sans font-bold text-[#29202B] dark:text-[#F3EEE8] tracking-tight mt-1">
+                  Outfit{' '}
+                  <span className="text-[#743C49] dark:text-[#D5A6A0]">
+                    preferences
                   </span>
                 </h2>
                 <p className="text-xs sm:text-sm text-[#6D7068] dark:text-[#A89E9B] mt-1 font-sans">
-                  Calibrate your daily stylist behavior to match your habits.
+                  Choose how often items can repeat and how adventurous your suggestions should be.
                 </p>
               </div>
 
@@ -986,7 +985,7 @@ export const Onboarding: React.FC = () => {
               disabled={isSubmitting}
               className="flex items-center gap-2 rounded-[3px] uppercase tracking-[0.14em] text-xs shadow-md"
             >
-              {isSubmitting ? 'Saving Profile...' : 'Complete Setup & Open Atelier'}
+              {isSubmitting ? 'Saving Profile...' : 'Finish & Open Wardrobe'}
               <CheckCircle2 className="w-4 h-4" />
             </Button>
           )}

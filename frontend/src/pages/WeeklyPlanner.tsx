@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Calendar as CalendarIcon,
+  CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Sparkles,
   RefreshCw,
   CheckCircle,
   Check,
@@ -369,23 +369,14 @@ export const WeeklyPlanner: React.FC = () => {
   return (
     <AppShell wide>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10 select-none">
-        {/* ----------------------------------------------------------- */}
-        {/* HEADER: Cormorant Garamond Editorial Workspace             */}
-        {/* ----------------------------------------------------------- */}
+        {/* Workspace Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-[#DCD4CC] dark:border-[#392F3E]">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-[0.22em] text-[#743C49] dark:text-[#D5A6A0]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#743C49] animate-pulse" />
-              <span>Weekly Wardrobe Workspace</span>
-            </div>
-            <h1 className="text-4xl sm:text-5xl font-serif text-[#29202B] dark:text-[#F3EEE8] tracking-tight">
-              Your Week,{' '}
-              <span className="italic font-normal text-[#743C49] dark:text-[#D5A6A0]">
-                Styled.
-              </span>
+          <div className="space-y-1.5">
+            <h1 className="text-3xl sm:text-4xl font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8] tracking-tight">
+              Weekly <span className="text-[#743C49] dark:text-[#D5A6A0]">Planner</span>
             </h1>
             <p className="text-xs sm:text-sm text-[#6D7068] dark:text-[#A89E9B] max-w-xl font-sans leading-relaxed">
-              Plan your outfits and make every day feel effortless. Synced with local microclimate and calendar events.
+              Seven days planned together with calendar events, local weather, and fresh daily tops.
             </p>
           </div>
 
@@ -440,7 +431,7 @@ export const WeeklyPlanner: React.FC = () => {
                 </span>
               ) : (
                 <span className="flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5" />
+                  <CalendarDays className="w-3.5 h-3.5" />
                   <span>Generate Week Plan</span>
                 </span>
               )}
@@ -478,8 +469,8 @@ export const WeeklyPlanner: React.FC = () => {
 
         {loading ? (
           <WardrobeLoader
-            title="Arranging Your 7-Day Rack..."
-            subtitle="Calibrating capsule variety, calendar events, and weather."
+            title="Planning Your 7-Day Outfits"
+            subtitle="Checking calendar events, weather, and unique shirt rotation."
           />
         ) : !plan || plan.days.length === 0 ? (
           /* Empty Week Plan State */
@@ -488,15 +479,15 @@ export const WeeklyPlanner: React.FC = () => {
               {planError ? <AlertCircle className="w-8 h-8" /> : <CalendarIcon className="w-8 h-8" />}
             </div>
             <div className="space-y-2">
-              <h3 className="text-2xl font-serif text-[#29202B] dark:text-[#F3EEE8]">
+              <h3 className="text-2xl font-sans font-bold text-[#29202B] dark:text-[#F3EEE8]">
                 {planError
-                  ? 'Could Not Compose Week Plan'
+                  ? 'Could Not Build Week Plan'
                   : `No Outfits Planned for ${formatWeekRange(currentWeekStart)}`}
               </h3>
               <p className="text-xs sm:text-sm text-[#6D7068] dark:text-[#A89E9B] max-w-sm mx-auto leading-relaxed font-sans">
                 {planError
                   ? planError
-                  : 'Generate a tailored seven-day plan matched to your agenda, local weather forecast, and garment rotation history.'}
+                  : 'Create a 7-day plan matched to your calendar events, weather forecast, and wardrobe.'}
               </p>
             </div>
             <Button
@@ -505,7 +496,7 @@ export const WeeklyPlanner: React.FC = () => {
               variant="primary"
               className="rounded-[2px] bg-[#29202B] hover:bg-[#743C49] dark:bg-[#F3EEE8] dark:text-[#29202B] text-white uppercase tracking-[0.16em] text-xs font-semibold px-8 py-3"
             >
-              <Sparkles className="w-4 h-4 mr-2" />
+              <CalendarDays className="w-4 h-4 mr-2" />
               {planError ? 'Retry Generation' : 'Generate 7-Day Looks'}
             </Button>
           </div>
@@ -515,12 +506,9 @@ export const WeeklyPlanner: React.FC = () => {
             {/* 7 SIDE-BY-SIDE WARDROBE DAY STACKS (MON - SUN)          */}
             {/* ------------------------------------------------------- */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between px-1 text-xs font-mono uppercase tracking-[0.16em] text-[#6D7068] dark:text-[#A89E9B]">
-                <span className="flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-[#B49B82]" />
-                  <span>7-Day Wardrobe Rack · Side-by-Side Stacks</span>
-                </span>
-                <span>Click any day stack to inspect outfit</span>
+              <div className="flex items-center justify-between px-1 text-[11px] font-sans font-medium text-[#6D7068] dark:text-[#A89E9B]">
+                <span>Monday – Sunday</span>
+                <span>Select a day to view or swap its outfit</span>
               </div>
 
               {/* Wardrobe Closet Rod Accent */}
@@ -851,16 +839,16 @@ export const WeeklyPlanner: React.FC = () => {
                       )}
                     </div>
 
-                    {/* AI Styling Rationale */}
+                    {/* Styling Notes */}
                     <div className="space-y-3">
-                      <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.16em] text-[#6D7068] dark:text-[#A89E9B]">
-                        <Sparkles className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
-                        <span>Styling Curation Rationale</span>
+                      <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase tracking-[0.14em] text-[#6D7068] dark:text-[#A89E9B]">
+                        <Shirt className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
+                        <span>Why This Outfit Fits</span>
                       </div>
 
                       <div className="p-4 rounded-[2px] bg-[#FAF6F0] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] space-y-2 text-xs font-sans">
                         <p className="font-semibold text-[#29202B] dark:text-[#F3EEE8]">
-                          {selectedDayObj.explanation_data?.summary || 'TailorBird Coordinated Look'}
+                          {selectedDayObj.explanation_data?.summary || 'Daily Outfit'}
                         </p>
                         {selectedDayObj.explanation_data?.reasons?.map((reason, i) => (
                           <div key={i} className="flex items-start gap-2 text-[#6D7068] dark:text-[#A89E9B] text-xs">

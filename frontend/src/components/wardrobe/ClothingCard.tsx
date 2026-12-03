@@ -6,6 +6,7 @@ import { useApp } from '../../context/AppContext';
 import { FALLBACK_POST_IMAGE } from '../../utils/imageUrl';
 import { useSignedMediaUrl } from '../../utils/mediaDelivery';
 import { useAsyncLock } from '../../hooks/useAsyncLock';
+import { AtelierSpinner } from '../ui/LuxuryPageLoader';
 import { api } from '../../services/api';
 import { getOccasionDisplayName } from '../../constants/occasions';
 
@@ -104,8 +105,8 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
         {/* Processing / Status Badges */}
         {!item.isFinalized && (item.processingStatus === 'queued' || item.processingStatus === 'processing') && (
           <span className="absolute top-2.5 left-2.5 bg-[#29202B]/95 backdrop-blur-md text-[#F3EEE8] text-[9px] uppercase tracking-[0.14em] font-medium px-2 py-1 rounded-[2px] flex items-center gap-1.5 shadow-xs border border-white/10">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#D5A6A0] animate-ping" />
-            AI Processing
+            <AtelierSpinner size="xs" className="text-[#D5A6A0]" />
+            Analyzing
           </span>
         )}
         {!item.isFinalized && item.processingStatus === 'ready_for_review' && (

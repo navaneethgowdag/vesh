@@ -1,21 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Sparkles,
   ArrowRight,
   Menu,
   X,
-  Shirt,
-  Compass,
-  CheckCircle2,
-  Calendar,
-  CloudSun,
-  ShieldCheck,
-  Layers,
-  ChevronRight,
-  ShoppingBag,
+  Check,
 } from 'lucide-react';
 import { Button } from '../components/ui/Button';
+import { TailorBirdLogo } from '../components/brand/TailorBirdLogo';
 import { useApp } from '../context/AppContext';
 
 export const Landing: React.FC = () => {
@@ -86,27 +78,20 @@ export const Landing: React.FC = () => {
             </a>
           </nav>
 
-          {/* Centered Serif Branding (Desktop) */}
-          <div
+          {/* Centered Brand Logo (Desktop) */}
+          <TailorBirdLogo
+            size="md"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex items-center gap-2.5 cursor-pointer group select-none"
-          >
-            <div className="w-8 h-8 rounded-[2px] bg-[#29202B] dark:bg-[#F3EEE8] flex items-center justify-center text-[#FFFFFF] dark:text-[#29202B] font-serif font-bold text-base transition-transform group-hover:scale-105 shadow-xs">
-              T
-            </div>
-            <span className="text-2xl font-serif font-bold tracking-tight text-[#29202B] dark:text-[#F3EEE8]">
-              TailorBird
-            </span>
-          </div>
+          />
 
           {/* Right Navigation & Auth Actions */}
           <div className="hidden lg:flex items-center gap-8">
             <nav className="flex items-center gap-8 text-[11px] font-sans font-medium uppercase tracking-[0.2em] text-[#6D7068] dark:text-[#A89E9B]">
-              <a href="#our-story" className="hover:text-[#29202B] dark:hover:text-[#F3EEE8] transition-colors">
-                Our Story
+              <a href="#occasions" className="hover:text-[#29202B] dark:hover:text-[#F3EEE8] transition-colors">
+                Occasions
               </a>
-              <a href="#contact" className="hover:text-[#29202B] dark:hover:text-[#F3EEE8] transition-colors">
-                Contact
+              <a href="#smart-shopping" className="hover:text-[#29202B] dark:hover:text-[#F3EEE8] transition-colors">
+                Gap Guide
               </a>
             </nav>
 
@@ -118,7 +103,7 @@ export const Landing: React.FC = () => {
                   onClick={() => navigate('/home')}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[2px] bg-[#29202B] dark:bg-[#F3EEE8] text-[#FFFFFF] dark:text-[#29202B] text-xs font-sans font-semibold uppercase tracking-[0.16em] hover:bg-[#743C49] dark:hover:bg-[#FFFFFF] transition-colors cursor-pointer shadow-xs"
                 >
-                  <span>Enter Atelier</span>
+                  <span>Open App</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               ) : (
@@ -178,18 +163,18 @@ export const Landing: React.FC = () => {
                 How It Works
               </a>
               <a
-                href="#our-story"
+                href="#occasions"
                 onClick={() => setMobileMenuOpen(false)}
                 className="hover:text-[#29202B] dark:hover:text-[#F3EEE8] transition-colors py-1"
               >
-                Our Story
+                Occasions
               </a>
               <a
-                href="#contact"
+                href="#smart-shopping"
                 onClick={() => setMobileMenuOpen(false)}
                 className="hover:text-[#29202B] dark:hover:text-[#F3EEE8] transition-colors py-1"
               >
-                Contact
+                Gap Guide
               </a>
             </nav>
 
@@ -204,7 +189,7 @@ export const Landing: React.FC = () => {
                   }}
                   className="w-full uppercase tracking-[0.16em] text-xs"
                 >
-                  Enter Atelier
+                  Open App
                 </Button>
               ) : (
                 <>
@@ -233,163 +218,133 @@ export const Landing: React.FC = () => {
         )}
       </header>
 
-      {/* ------------------------------------------------------------- */}
-      {/* SECTION 1 — HERO SECTION (NUVE_studio Style)                 */}
-      {/* ------------------------------------------------------------- */}
-      <section className="relative max-w-7xl mx-auto px-6 pt-16 sm:pt-24 lg:pt-32 pb-24 sm:pb-36 overflow-hidden">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+      {/* HERO SECTION */}
+      <section className="relative max-w-7xl mx-auto px-6 pt-14 sm:pt-20 lg:pt-24 pb-20 sm:pb-28 overflow-hidden">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           {/* Asymmetric Left Column: Typography & CTAs */}
-          <div className="lg:col-span-7 space-y-8 lg:pr-6">
-            <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-[2px] bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] shadow-2xs">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#743C49] animate-pulse" />
-              <span className="text-[10px] font-sans font-bold uppercase tracking-[0.24em] text-[#743C49] dark:text-[#D5A6A0]">
-                Volume 01 · TailorBird Editorial
+          <div className="lg:col-span-7 space-y-7 lg:pr-6">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl xl:text-[68px] font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-[1.06]">
+              <span className="block">Your Wardrobe.</span>
+              <span className="block text-[#743C49] dark:text-[#D5A6A0] my-1">
+                Styled Daily.
               </span>
-            </div>
-
-            {/* Cormorant Garamond Oversized High-Contrast Headline */}
-            <h1 className="text-5xl sm:text-6xl md:text-7xl xl:text-[84px] font-serif text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-[1.02]">
-              <span className="block font-medium">Your Wardrobe.</span>
-              <span className="block italic font-normal text-[#743C49] dark:text-[#D5A6A0] my-1">
-                Your Style.
-              </span>
-              <span className="block font-medium">Elevated.</span>
+              <span className="block">Zero Repeats.</span>
             </h1>
 
-            {/* Supporting Editorial Paragraph */}
             <p className="text-base sm:text-lg text-[#6D7068] dark:text-[#A89E9B] max-w-xl font-normal leading-relaxed font-sans">
-              Discover your personal style, organize what you own, and find the right outfit for every occasion with your AI-powered wardrobe companion.
+              Organize the clothes you already own and get complete daily and 7-day outfit plans matched to your calendar, occasion, and weather.
             </p>
 
-            {/* Dual Thin Outlined & Filled CTA Buttons */}
-            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+            {/* Primary & Secondary CTAs */}
+            <div className="pt-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5">
               <button
                 onClick={() => navigate(isAuthenticated ? '/daily-fit' : '/signup')}
-                className="inline-flex items-center justify-center gap-3 px-8 py-4 rounded-[2px] bg-[#29202B] dark:bg-[#F3EEE8] text-[#FFFFFF] dark:text-[#29202B] text-xs font-sans font-semibold uppercase tracking-[0.18em] hover:bg-[#743C49] dark:hover:bg-[#FFFFFF] transition-all duration-200 shadow-sm cursor-pointer group"
+                className="inline-flex items-center justify-center gap-3 px-7 py-3.5 rounded-[3px] bg-[#29202B] dark:bg-[#F3EEE8] text-[#FFFFFF] dark:text-[#29202B] text-xs font-sans font-semibold uppercase tracking-[0.16em] hover:bg-[#743C49] dark:hover:bg-[#FFFFFF] transition-all duration-200 shadow-sm cursor-pointer group"
               >
-                <span>Explore Your Style</span>
+                <span>{isAuthenticated ? 'See Today’s Outfit' : 'Get Started Free'}</span>
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </button>
               <button
-                onClick={() => navigate(isAuthenticated ? '/wardrobe' : '/signup')}
-                className="inline-flex items-center justify-center px-8 py-4 rounded-[2px] border border-[#29202B] dark:border-[#F3EEE8] text-[#29202B] dark:text-[#F3EEE8] text-xs font-sans font-semibold uppercase tracking-[0.18em] hover:bg-[#29202B] hover:text-[#FFFFFF] dark:hover:bg-[#F3EEE8] dark:hover:text-[#29202B] transition-all duration-200 cursor-pointer shadow-2xs"
+                onClick={() => navigate(isAuthenticated ? '/wardrobe' : '/login')}
+                className="inline-flex items-center justify-center px-7 py-3.5 rounded-[3px] border border-[#29202B] dark:border-[#F3EEE8] text-[#29202B] dark:text-[#F3EEE8] text-xs font-sans font-semibold uppercase tracking-[0.16em] hover:bg-[#29202B] hover:text-[#FFFFFF] dark:hover:bg-[#F3EEE8] dark:hover:text-[#29202B] transition-all duration-200 cursor-pointer shadow-2xs"
               >
-                Create Your Wardrobe
+                {isAuthenticated ? 'Open Wardrobe' : 'Sign In'}
               </button>
             </div>
 
-            {/* Editorial Metadata Badges */}
-            <div className="pt-8 border-t border-[#DCD4CC] dark:border-[#392F3E] grid grid-cols-3 gap-6">
+            {/* Concise Feature Highlights */}
+            <div className="pt-7 border-t border-[#DCD4CC] dark:border-[#392F3E] grid grid-cols-3 gap-6">
               <div>
-                <p className="text-2xl sm:text-3xl font-serif text-[#29202B] dark:text-[#F3EEE8]">100%</p>
-                <p className="text-[10px] font-sans uppercase tracking-[0.16em] text-[#6D7068] dark:text-[#A89E9B] mt-0.5">
-                  Real Physical Wardrobe
+                <p className="text-xl sm:text-2xl font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8]">100%</p>
+                <p className="text-[11px] font-sans font-medium text-[#6D7068] dark:text-[#A89E9B] mt-0.5">
+                  Your real owned clothes
                 </p>
               </div>
               <div>
-                <p className="text-2xl sm:text-3xl font-serif text-[#743C49] dark:text-[#D5A6A0]">CIELAB</p>
-                <p className="text-[10px] font-sans uppercase tracking-[0.16em] text-[#6D7068] dark:text-[#A89E9B] mt-0.5">
-                  Color Harmony Calibration
+                <p className="text-xl sm:text-2xl font-sans font-extrabold text-[#743C49] dark:text-[#D5A6A0]">7-Day</p>
+                <p className="text-[11px] font-sans font-medium text-[#6D7068] dark:text-[#A89E9B] mt-0.5">
+                  Shirt-unique rotation
                 </p>
               </div>
               <div>
-                <p className="text-2xl sm:text-3xl font-serif text-[#29202B] dark:text-[#F3EEE8]">24h</p>
-                <p className="text-[10px] font-sans uppercase tracking-[0.16em] text-[#6D7068] dark:text-[#A89E9B] mt-0.5">
-                  Style Moments Life
+                <p className="text-xl sm:text-2xl font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8]">Live</p>
+                <p className="text-[11px] font-sans font-medium text-[#6D7068] dark:text-[#A89E9B] mt-0.5">
+                  Weather & calendar sync
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Asymmetric Right Column: Editorial Photography Composition */}
-          <div className="lg:col-span-5 relative mt-6 lg:mt-0">
+          {/* Right Column: Hero Photo */}
+          <div className="lg:col-span-5 relative mt-4 lg:mt-0">
             <div className="relative mx-auto max-w-md lg:max-w-none">
-              {/* Primary Large Editorial Photograph */}
-              <div className="relative rounded-[2px] overflow-hidden border border-[#DCD4CC] dark:border-[#392F3E] shadow-xl aspect-[3/4] bg-[#29202B]">
+              <div className="relative rounded-[4px] overflow-hidden border border-[#DCD4CC] dark:border-[#392F3E] shadow-xl aspect-[3/4] bg-[#29202B]">
                 <img
-                  src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1200&q=85"
-                  alt="TailorBird luxury styling editorial"
-                  className="w-full h-full object-cover object-top filter grayscale-[15%] contrast-[1.05]"
+                  src="https://images.unsplash.com/photo-1539109136881-3be0616acf4b?auto=format&fit=crop&w=1000&q=80"
+                  alt="Wardrobe outfit pairing"
+                  className="w-full h-full object-cover object-top"
                   loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
                 <div className="absolute bottom-6 left-6 right-6 text-white space-y-1">
-                  <span className="text-[10px] font-sans font-bold uppercase tracking-[0.24em] text-[#D5A6A0] block">
-                    Curated Ensemble · Capsule 04
+                  <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#D5A6A0] block">
+                    Today’s Pick
                   </span>
-                  <p className="text-2xl font-serif font-medium text-[#F3EEE8]">
-                    Double-Breasted Wool & Silk Knit
+                  <p className="text-xl font-sans font-bold text-[#F3EEE8]">
+                    Tailored Coat &amp; Silk Knit
                   </p>
-                  <p className="text-xs font-sans text-white/70">Formality Index 0.82 · Climate Calibrated</p>
+                  <p className="text-xs font-sans text-white/75">Smart Casual · 18°C Clear</p>
                 </div>
               </div>
 
-              {/* Offset Overlapping Miniature Frame */}
-              <div className="hidden sm:block absolute -bottom-10 -left-10 w-48 rounded-[2px] overflow-hidden border border-[#DCD4CC] dark:border-[#392F3E] shadow-2xl aspect-[4/5] bg-white dark:bg-[#241D27]">
+              <div className="hidden sm:block absolute -bottom-8 -left-8 w-44 rounded-[4px] overflow-hidden border border-[#DCD4CC] dark:border-[#392F3E] shadow-2xl aspect-[4/5] bg-white dark:bg-[#241D27]">
                 <img
-                  src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=600&q=85"
-                  alt="Neutral wardrobe essentials"
-                  className="w-full h-full object-cover filter grayscale-[10%]"
+                  src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=500&q=80"
+                  alt="Wardrobe essentials"
+                  className="w-full h-full object-cover"
+                  loading="lazy"
+                  decoding="async"
                 />
-              </div>
-
-              {/* Floating Affinity Indicator Tag */}
-              <div className="absolute -top-4 -right-4 sm:-right-6 bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] p-4 shadow-lg">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-[2px] bg-[#743C49]/15 text-[#743C49] dark:text-[#D5A6A0] flex items-center justify-center font-mono font-bold text-xs border border-[#743C49]/30">
-                    96%
-                  </div>
-                  <div>
-                    <p className="text-xs font-semibold text-[#29202B] dark:text-[#F3EEE8]">Harmony Metric</p>
-                    <p className="text-[11px] text-[#6D7068] dark:text-[#A89E9B]">Microclimate Sync</p>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ------------------------------------------------------------- */}
-      {/* SECTION 2 — THE IDEA                                         */}
-      {/* ------------------------------------------------------------- */}
-      <section id="how-it-works" className="border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#FFFFFF] dark:bg-[#201824] py-24 sm:py-32 transition-colors">
+      {/* SECTION 2 — HOW IT WORKS */}
+      <section id="how-it-works" className="border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#FFFFFF] dark:bg-[#201824] py-20 sm:py-28 transition-colors">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-            <div className="lg:col-span-5 space-y-6">
-              <span className="text-[10px] font-sans font-bold uppercase tracking-[0.24em] text-[#743C49] dark:text-[#D5A6A0] block">
-                The Philosophy
-              </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-tight">
-                Style begins with what you{' '}
-                <span className="italic font-normal text-[#743C49] dark:text-[#D5A6A0]">already own.</span>
+            <div className="lg:col-span-5 space-y-5">
+              <h2 className="text-3xl sm:text-4xl font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-tight">
+                Start with what you{' '}
+                <span className="text-[#743C49] dark:text-[#D5A6A0]">already own.</span>
               </h2>
-              <p className="text-base text-[#6D7068] dark:text-[#A89E9B] leading-relaxed font-sans">
-                Most closets are filled with garments that are rarely worn. TailorBird shifts your relationship with fashion from endless consumption to thoughtful curation.
-              </p>
-              <p className="text-sm text-[#6D7068] dark:text-[#A89E9B] leading-relaxed font-sans">
-                By cataloging your physical clothes, our neural styling engine unlocks unexpected combinations, tracks cost-per-wear transparency, and helps you make confident, stress-free outfit decisions every single morning.
+              <p className="text-sm sm:text-base text-[#6D7068] dark:text-[#A89E9B] leading-relaxed font-sans">
+                Most closets hold great pieces that go unworn. Upload photos once to build a searchable digital closet, unlock fresh outfit pairings, and save time every morning.
               </p>
             </div>
 
             <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
-              <div className="p-8 rounded-[2px] bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] space-y-3">
-                <span className="text-3xl font-serif font-bold text-[#743C49] dark:text-[#D5A6A0]">80 / 20</span>
-                <h3 className="text-lg font-serif font-semibold text-[#29202B] dark:text-[#F3EEE8]">
-                  Eliminate Wardrobe Blindspots
+              <div className="p-7 rounded-[4px] bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] space-y-2.5">
+                <span className="text-2xl font-sans font-extrabold text-[#743C49] dark:text-[#D5A6A0]">Wear More</span>
+                <h3 className="text-base font-sans font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                  Rotate Every Piece
                 </h3>
                 <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] leading-relaxed font-sans">
-                  The average person wears only 20% of their wardrobe 80% of the time. TailorBird activates your remaining 80% with automated rotation and occasion mapping.
+                  Smart rotation keeps tops fresh day-to-day and prioritizes garments sitting untouched in your closet.
                 </p>
               </div>
 
-              <div className="p-8 rounded-[2px] bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] space-y-3">
-                <span className="text-3xl font-serif font-bold text-[#29202B] dark:text-[#F3EEE8]">Zero</span>
-                <h3 className="text-lg font-serif font-semibold text-[#29202B] dark:text-[#F3EEE8]">
-                  Decision Fatigue
+              <div className="p-7 rounded-[4px] bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] space-y-2.5">
+                <span className="text-2xl font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8]">Zero Guesswork</span>
+                <h3 className="text-base font-sans font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                  Ready Every Morning
                 </h3>
                 <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] leading-relaxed font-sans">
-                  Stop staring into a full closet wondering what to wear. Wake up to tailored looks calibrated for your daily meetings and local temperature.
+                  Wake up to a complete outfit matched to your day&apos;s meetings, dress code, and local forecast.
                 </p>
               </div>
             </div>
@@ -397,86 +352,78 @@ export const Landing: React.FC = () => {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------- */}
-      {/* SECTION 3 — DIGITAL WARDROBE                                 */}
-      {/* ------------------------------------------------------------- */}
-      <section id="wardrobe" className="border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#F3EEE8] dark:bg-[#1A151C] py-24 sm:py-32 transition-colors">
-        <div className="max-w-7xl mx-auto px-6 space-y-16">
-          <div className="max-w-2xl space-y-3">
-            <span className="text-[10px] font-sans font-bold uppercase tracking-[0.24em] text-[#743C49] dark:text-[#D5A6A0] block">
-              Digital Archiving
-            </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif text-[#29202B] dark:text-[#F3EEE8] tracking-tight">
-              Everything you own.{' '}
-              <span className="italic font-normal text-[#743C49] dark:text-[#D5A6A0]">
-                Beautifully organized.
+      {/* SECTION 3 — DIGITAL WARDROBE */}
+      <section id="wardrobe" className="border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#F3EEE8] dark:bg-[#1A151C] py-20 sm:py-28 transition-colors">
+        <div className="max-w-7xl mx-auto px-6 space-y-12">
+          <div className="max-w-2xl space-y-2.5">
+            <h2 className="text-3xl sm:text-4xl font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8] tracking-tight">
+              Everything you own,{' '}
+              <span className="text-[#743C49] dark:text-[#D5A6A0]">
+                organized.
               </span>
             </h2>
             <p className="text-sm sm:text-base text-[#6D7068] dark:text-[#A89E9B] font-sans leading-relaxed">
-              Upload photos of your garments. TailorBird segments each piece, analyzes colors and silhouettes, and builds your private digital atelier.
+              Tag pieces by category, color, season, and occasion in seconds.
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] overflow-hidden group shadow-xs">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[4px] overflow-hidden group shadow-xs">
               <div className="aspect-[4/5] overflow-hidden bg-[#FAF6F0] dark:bg-[#1A151C]">
                 <img
-                  src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=85"
-                  alt="Outerwear analysis"
+                  src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=700&q=80"
+                  alt="Garment tagging"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
               </div>
-              <div className="p-6 space-y-2">
-                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#743C49] dark:text-[#D5A6A0]">
-                  Neural Vision Scan
-                </span>
-                <h3 className="font-serif text-xl font-bold text-[#29202B] dark:text-[#F3EEE8]">
-                  Automated Attribute Extraction
+              <div className="p-6 space-y-1.5">
+                <h3 className="font-sans text-lg font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                  Instant Garment Tagging
                 </h3>
                 <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] font-sans leading-relaxed">
-                  Identifies garment type, sleeve cut, neckline, primary color in CIELAB, pattern, and formality rating without tedious manual tagging.
+                  Detects category, color, pattern, and suitable occasions automatically from your photo.
                 </p>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] overflow-hidden group shadow-xs">
+            <div className="bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[4px] overflow-hidden group shadow-xs">
               <div className="aspect-[4/5] overflow-hidden bg-[#FAF6F0] dark:bg-[#1A151C]">
                 <img
-                  src="https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=800&q=85"
-                  alt="Capsule organization"
+                  src="https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=700&q=80"
+                  alt="Occasion Vault"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
               </div>
-              <div className="p-6 space-y-2">
-                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#743C49] dark:text-[#D5A6A0]">
-                  Capsule Grouping
-                </span>
-                <h3 className="font-serif text-xl font-bold text-[#29202B] dark:text-[#F3EEE8]">
-                  Occasion Vault & Tier Separation
+              <div className="p-6 space-y-1.5">
+                <h3 className="font-sans text-lg font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                  Occasion Vault
                 </h3>
                 <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] font-sans leading-relaxed">
-                  Protect special silks, evening tuxedos, and wedding heirlooms in the Occasion Vault so everyday algorithms preserve them for the right moment.
+                  Reserve delicate silks, formalwear, and wedding pieces so everyday plans keep them protected.
                 </p>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] overflow-hidden group shadow-xs">
+            <div className="bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[4px] overflow-hidden group shadow-xs">
               <div className="aspect-[4/5] overflow-hidden bg-[#FAF6F0] dark:bg-[#1A151C]">
                 <img
-                  src="https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=800&q=85"
-                  alt="Footwear and leather care"
+                  src="https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=700&q=80"
+                  alt="Wear and laundry tracking"
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
               </div>
-              <div className="p-6 space-y-2">
-                <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#743C49] dark:text-[#D5A6A0]">
-                  Cost-Per-Wear Tracking
-                </span>
-                <h3 className="font-serif text-xl font-bold text-[#29202B] dark:text-[#F3EEE8]">
-                  Garment Mileage & Laundry Tracking
+              <div className="p-6 space-y-1.5">
+                <h3 className="font-sans text-lg font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                  Wear &amp; Laundry Log
                 </h3>
                 <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] font-sans leading-relaxed">
-                  Log wears seamlessly. Track investment value, dry-cleaning cycles, and discover the true workhorses of your personal wardrobe.
+                  Log what you wore in one tap and automatically skip items currently in the wash.
                 </p>
               </div>
             </div>
@@ -484,105 +431,100 @@ export const Landing: React.FC = () => {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------- */}
-      {/* SECTION 4 — AI PERSONAL STYLING                              */}
-      {/* ------------------------------------------------------------- */}
-      <section id="features" className="border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#FFFFFF] dark:bg-[#201824] py-24 sm:py-32 transition-colors">
+      {/* SECTION 4 — SMART STYLING */}
+      <section id="features" className="border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#FFFFFF] dark:bg-[#201824] py-20 sm:py-28 transition-colors">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
-            <div className="lg:col-span-6 space-y-8">
+            <div className="lg:col-span-6 space-y-7">
               <div className="space-y-3">
-                <span className="text-[10px] font-sans font-bold uppercase tracking-[0.24em] text-[#743C49] dark:text-[#D5A6A0] block">
-                  Intelligent Daily Curation
-                </span>
-                <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-tight">
-                  Meet your everyday{' '}
-                  <span className="italic font-normal text-[#743C49] dark:text-[#D5A6A0]">
-                    styling companion.
+                <h2 className="text-3xl sm:text-4xl font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-tight">
+                  Built for real schedules{' '}
+                  <span className="text-[#743C49] dark:text-[#D5A6A0]">
+                    and real weather.
                   </span>
                 </h2>
-                <p className="text-base text-[#6D7068] dark:text-[#A89E9B] font-sans leading-relaxed">
-                  TailorBird generates coherent outfits from what you actually own — balancing color theory, weather physics, and personal style rules.
+                <p className="text-sm sm:text-base text-[#6D7068] dark:text-[#A89E9B] font-sans leading-relaxed">
+                  Every outfit balances color harmony, local temperature, and your calendar events using pieces from your own closet.
                 </p>
               </div>
 
               <div className="space-y-4">
-                <div className="flex items-start gap-3.5">
-                  <div className="w-6 h-6 rounded-full bg-[#743C49]/10 text-[#743C49] dark:text-[#D5A6A0] flex items-center justify-center text-xs mt-0.5">
-                    ✓
+                <div className="flex items-start gap-3">
+                  <div className="w-6 h-6 rounded-full bg-[#743C49]/10 text-[#743C49] dark:text-[#D5A6A0] flex items-center justify-center mt-0.5 shrink-0">
+                    <Check className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8]">
-                      Microclimate Synchronization
+                    <h4 className="text-sm font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                      Weather-Aware Layering
                     </h4>
                     <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] mt-0.5 font-sans">
-                      Automatically accounts for real-time temperature, wind, and rain probability so you stay comfortable throughout the day.
+                      Accounts for live temperature, wind, and rain before picking fabrics and outerwear.
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3.5">
-                  <div className="w-6 h-6 rounded-full bg-[#743C49]/10 text-[#743C49] dark:text-[#D5A6A0] flex items-center justify-center text-xs mt-0.5">
-                    ✓
+                <div className="flex items-start gap-3">
+                  <div className="w-6 h-6 rounded-full bg-[#743C49]/10 text-[#743C49] dark:text-[#D5A6A0] flex items-center justify-center mt-0.5 shrink-0">
+                    <Check className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8]">
-                      Occasion Formality Calibration
+                    <h4 className="text-sm font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                      Calendar &amp; Dress-Code Matching
                     </h4>
                     <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] mt-0.5 font-sans">
-                      Aligns garment formality with your agenda. A boardroom pitch requires tailored precision; Sunday brunch invites casual ease.
+                      Reads your calendar events and weekly routine so Monday office meetings never look like weekend loungewear.
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3.5">
-                  <div className="w-6 h-6 rounded-full bg-[#743C49]/10 text-[#743C49] dark:text-[#D5A6A0] flex items-center justify-center text-xs mt-0.5">
-                    ✓
+                <div className="flex items-start gap-3">
+                  <div className="w-6 h-6 rounded-full bg-[#743C49]/10 text-[#743C49] dark:text-[#D5A6A0] flex items-center justify-center mt-0.5 shrink-0">
+                    <Check className="w-3.5 h-3.5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8]">
-                      Repetition Guard & Rotation
+                    <h4 className="text-sm font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                      7-Day Non-Repeating Tops
                     </h4>
                     <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] mt-0.5 font-sans">
-                      Penalizes items worn yesterday and ensures varied weekly dressing without unnecessary repeats.
+                      Plans all seven days together so shirts never repeat back-to-back across your week.
                     </p>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="lg:col-span-6 bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] p-8 shadow-sm">
-              <div className="border-b border-[#DCD4CC] dark:border-[#392F3E] pb-4 mb-6 flex items-center justify-between">
+            <div className="lg:col-span-6 bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[4px] p-7 shadow-sm">
+              <div className="border-b border-[#DCD4CC] dark:border-[#392F3E] pb-4 mb-5 flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#743C49] dark:text-[#D5A6A0]">
-                    Daily Fit Analysis
+                  <span className="text-[10px] font-mono uppercase tracking-[0.16em] text-[#743C49] dark:text-[#D5A6A0]">
+                    Sample Breakdown
                   </span>
-                  <p className="font-serif text-lg text-[#29202B] dark:text-[#F3EEE8]">
-                    Smart Casual Ensemble
+                  <p className="font-sans font-bold text-lg text-[#29202B] dark:text-[#F3EEE8]">
+                    Smart Casual Look
                   </p>
                 </div>
                 <span className="px-3 py-1 bg-[#29202B] dark:bg-[#F3EEE8] text-white dark:text-[#29202B] font-mono text-xs rounded-[2px]">
-                  Score 94/100
+                  94% Match
                 </span>
               </div>
 
-              <div className="space-y-4">
-                <div className="p-3.5 bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] flex items-center justify-between text-xs">
-                  <span className="text-[#6D7068] dark:text-[#A89E9B]">Color Harmony</span>
+              <div className="space-y-3.5">
+                <div className="p-3.5 bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[3px] flex items-center justify-between text-xs">
+                  <span className="text-[#6D7068] dark:text-[#A89E9B]">Color Balance</span>
                   <span className="font-mono font-semibold text-[#29202B] dark:text-[#F3EEE8]">
-                    Complementary Navy & Camel (0.92)
+                    Navy &amp; Camel (92%)
                   </span>
                 </div>
-                <div className="p-3.5 bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] flex items-center justify-between text-xs">
-                  <span className="text-[#6D7068] dark:text-[#A89E9B]">Thermal Alignment</span>
+                <div className="p-3.5 bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[3px] flex items-center justify-between text-xs">
+                  <span className="text-[#6D7068] dark:text-[#A89E9B]">Weather Fit</span>
                   <span className="font-mono font-semibold text-[#29202B] dark:text-[#F3EEE8]">
-                    Optimal for 18°C (Linen blend)
+                    18°C · Breathable Cotton
                   </span>
                 </div>
-                <div className="p-3.5 bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] flex items-center justify-between text-xs">
-                  <span className="text-[#6D7068] dark:text-[#A89E9B]">Agenda Suitability</span>
+                <div className="p-3.5 bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[3px] flex items-center justify-between text-xs">
+                  <span className="text-[#6D7068] dark:text-[#A89E9B]">Occasion</span>
                   <span className="font-mono font-semibold text-[#29202B] dark:text-[#F3EEE8]">
-                    Office Workday · Hybrid
+                    Workday · Smart Casual
                   </span>
                 </div>
               </div>
@@ -591,23 +533,18 @@ export const Landing: React.FC = () => {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------- */}
-      {/* SECTION 5 — EVERY OCCASION                                   */}
-      {/* ------------------------------------------------------------- */}
-      <section className="border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#F3EEE8] dark:bg-[#1A151C] py-24 sm:py-32 transition-colors">
-        <div className="max-w-7xl mx-auto px-6 space-y-14">
-          <div className="max-w-2xl space-y-3">
-            <span className="text-[10px] font-sans font-bold uppercase tracking-[0.24em] text-[#743C49] dark:text-[#D5A6A0] block">
-              Occasion Intelligence
-            </span>
-            <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif text-[#29202B] dark:text-[#F3EEE8] tracking-tight">
-              An outfit for{' '}
-              <span className="italic font-normal text-[#743C49] dark:text-[#D5A6A0]">
-                every moment.
+      {/* SECTION 5 — EVERY OCCASION */}
+      <section id="occasions" className="border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#F3EEE8] dark:bg-[#1A151C] py-20 sm:py-28 transition-colors">
+        <div className="max-w-7xl mx-auto px-6 space-y-12">
+          <div className="max-w-2xl space-y-2.5">
+            <h2 className="text-3xl sm:text-4xl font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8] tracking-tight">
+              Ready for{' '}
+              <span className="text-[#743C49] dark:text-[#D5A6A0]">
+                every occasion.
               </span>
             </h2>
             <p className="text-sm sm:text-base text-[#6D7068] dark:text-[#A89E9B] font-sans leading-relaxed">
-              From executive boardroom meetings to ceremonial Indian weddings, TailorBird applies strict occasion boundary rules to recommend appropriately calibrated ensembles.
+              From daily commutes to formal celebrations, get outfits matched to the occasion.
             </p>
           </div>
 
@@ -615,24 +552,26 @@ export const Landing: React.FC = () => {
             {occasionCards.map((card, idx) => (
               <div
                 key={idx}
-                className="bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] overflow-hidden group hover:border-[#743C49] dark:hover:border-[#D5A6A0] transition-all shadow-xs"
+                className="bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[4px] overflow-hidden group hover:border-[#743C49] dark:hover:border-[#D5A6A0] transition-all shadow-xs"
               >
                 <div className="aspect-[4/5] overflow-hidden bg-[#29202B] relative">
                   <img
                     src={card.image}
                     alt={card.title}
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                  <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-xs text-white text-[10px] font-mono px-2 py-0.5 rounded-[1px] uppercase tracking-wider">
+                  <div className="absolute top-3 left-3 bg-black/60 backdrop-blur-xs text-white text-[10px] font-mono px-2 py-0.5 rounded-[2px] uppercase tracking-wider">
                     {card.tag}
                   </div>
                 </div>
-                <div className="p-6 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-serif text-lg font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                <div className="p-6 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="font-sans text-lg font-bold text-[#29202B] dark:text-[#F3EEE8]">
                       {card.title}
                     </h3>
-                    <span className="text-[10px] font-mono text-[#743C49] dark:text-[#D5A6A0] font-semibold">
+                    <span className="text-[11px] font-sans font-semibold text-[#743C49] dark:text-[#D5A6A0] shrink-0">
                       {card.subtitle}
                     </span>
                   </div>
@@ -646,57 +585,48 @@ export const Landing: React.FC = () => {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------- */}
-      {/* SECTION 6 — SMARTER SHOPPING                                 */}
-      {/* ------------------------------------------------------------- */}
-      <section className="border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#FFFFFF] dark:bg-[#201824] py-24 sm:py-32 transition-colors">
+      {/* SECTION 6 — SMARTER SHOPPING */}
+      <section id="smart-shopping" className="border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#FFFFFF] dark:bg-[#201824] py-20 sm:py-28 transition-colors">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
             <div className="lg:col-span-6 space-y-6">
-              <span className="text-[10px] font-sans font-bold uppercase tracking-[0.24em] text-[#743C49] dark:text-[#D5A6A0] block">
-                Wardrobe Gap Intelligence
-              </span>
-              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-tight">
-                Buy with intention.{' '}
-                <span className="italic font-normal text-[#743C49] dark:text-[#D5A6A0]">
-                  Wear with confidence.
+              <h2 className="text-3xl sm:text-4xl font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-tight">
+                Spot wardrobe gaps{' '}
+                <span className="text-[#743C49] dark:text-[#D5A6A0]">
+                  before you shop.
                 </span>
               </h2>
-              <p className="text-base text-[#6D7068] dark:text-[#A89E9B] font-sans leading-relaxed">
-                Before purchasing another impulse item, TailorBird evaluates how prospective pieces integrate with your current physical inventory.
+              <p className="text-sm sm:text-base text-[#6D7068] dark:text-[#A89E9B] font-sans leading-relaxed">
+                See which missing basics unlock the most new outfits with clothes you already have.
               </p>
-              <div className="space-y-3 pt-2">
-                <div className="p-4 bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] flex items-center justify-between">
-                  <div>
-                    <h4 className="text-xs font-semibold text-[#29202B] dark:text-[#F3EEE8]">
-                      Wardrobe Gap Analysis
-                    </h4>
-                    <p className="text-[11px] text-[#6D7068] dark:text-[#A89E9B] mt-0.5 font-sans">
-                      Identifies missing foundation garments that multiply your existing outfit combinations.
-                    </p>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-[#743C49] dark:text-[#D5A6A0]" />
+              <div className="space-y-3 pt-1">
+                <div className="p-4 bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[4px]">
+                  <h4 className="text-xs font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                    Wardrobe Gap Analysis
+                  </h4>
+                  <p className="text-[11px] text-[#6D7068] dark:text-[#A89E9B] mt-0.5 font-sans">
+                    Finds missing foundation garments that multiply your current outfit combinations.
+                  </p>
                 </div>
-                <div className="p-4 bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] flex items-center justify-between">
-                  <div>
-                    <h4 className="text-xs font-semibold text-[#29202B] dark:text-[#F3EEE8]">
-                      Before You Buy Test
-                    </h4>
-                    <p className="text-[11px] text-[#6D7068] dark:text-[#A89E9B] mt-0.5 font-sans">
-                      Simulates pairings with at least three garments you already own before you spend.
-                    </p>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-[#743C49] dark:text-[#D5A6A0]" />
+                <div className="p-4 bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[4px]">
+                  <h4 className="text-xs font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                    Outfit Compatibility Check
+                  </h4>
+                  <p className="text-[11px] text-[#6D7068] dark:text-[#A89E9B] mt-0.5 font-sans">
+                    Ask your wardrobe assistant how a prospective piece pairs with what you already own.
+                  </p>
                 </div>
               </div>
             </div>
 
             <div className="lg:col-span-6 relative">
-              <div className="rounded-[2px] overflow-hidden border border-[#DCD4CC] dark:border-[#392F3E] shadow-xl aspect-[16/10] bg-[#FAF6F0] dark:bg-[#1A151C]">
+              <div className="rounded-[4px] overflow-hidden border border-[#DCD4CC] dark:border-[#392F3E] shadow-xl aspect-[16/10] bg-[#FAF6F0] dark:bg-[#1A151C]">
                 <img
-                  src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1000&q=85"
-                  alt="Intentional wardrobe curation"
-                  className="w-full h-full object-cover filter contrast-[1.03]"
+                  src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=900&q=80"
+                  alt="Organized clothing rack"
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover"
                 />
               </div>
             </div>
@@ -704,69 +634,55 @@ export const Landing: React.FC = () => {
         </div>
       </section>
 
-      {/* ------------------------------------------------------------- */}
-      {/* SECTION 7 — FINAL EDITORIAL CTA                              */}
-      {/* ------------------------------------------------------------- */}
-      <section id="our-story" className="border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#F3EEE8] dark:bg-[#1A151C] py-28 sm:py-36 text-center transition-colors">
-        <div className="max-w-4xl mx-auto px-6 space-y-8">
-          <span className="text-[10px] font-sans font-bold uppercase tracking-[0.24em] text-[#743C49] dark:text-[#D5A6A0] block">
-            Private Atelier Invitation
-          </span>
-          <h2 className="text-4xl sm:text-5xl lg:text-6xl font-serif text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-[1.08]">
-            Your wardrobe deserves a{' '}
-            <span className="italic font-normal text-[#743C49] dark:text-[#D5A6A0]">
-              smarter beginning.
+      {/* SECTION 7 — FINAL CTA */}
+      <section className="border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#F3EEE8] dark:bg-[#1A151C] py-20 sm:py-28 text-center transition-colors">
+        <div className="max-w-3xl mx-auto px-6 space-y-6">
+          <h2 className="text-3xl sm:text-5xl font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-[1.1]">
+            Ready to simplify{' '}
+            <span className="text-[#743C49] dark:text-[#D5A6A0]">
+              getting dressed?
             </span>
           </h2>
-          <p className="text-base sm:text-lg text-[#6D7068] dark:text-[#A89E9B] max-w-xl mx-auto leading-relaxed font-sans">
-            Step into intentional style. Transform the clothes you own into an organized, responsive daily styling experience.
+          <p className="text-sm sm:text-base text-[#6D7068] dark:text-[#A89E9B] max-w-lg mx-auto leading-relaxed font-sans">
+            Create your digital wardrobe in minutes and get personalized outfits every day.
           </p>
 
-          <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3.5">
             <button
               onClick={() => navigate(isAuthenticated ? '/home' : '/signup')}
-              className="inline-flex items-center justify-center gap-3 px-10 py-4 rounded-[2px] bg-[#29202B] dark:bg-[#F3EEE8] text-[#FFFFFF] dark:text-[#29202B] text-xs font-sans font-semibold uppercase tracking-[0.18em] hover:bg-[#743C49] dark:hover:bg-[#FFFFFF] transition-all duration-200 shadow-md cursor-pointer group"
+              className="inline-flex items-center justify-center gap-3 px-9 py-3.5 rounded-[3px] bg-[#29202B] dark:bg-[#F3EEE8] text-[#FFFFFF] dark:text-[#29202B] text-xs font-sans font-semibold uppercase tracking-[0.16em] hover:bg-[#743C49] dark:hover:bg-[#FFFFFF] transition-all duration-200 shadow-md cursor-pointer group"
             >
-              <span>Start Your Style Journey</span>
+              <span>{isAuthenticated ? 'Open TailorBird' : 'Create Free Account'}</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
             </button>
             {!isAuthenticated && (
               <button
                 onClick={() => navigate('/login')}
-                className="inline-flex items-center justify-center px-10 py-4 rounded-[2px] border border-[#29202B] dark:border-[#F3EEE8] text-[#29202B] dark:text-[#F3EEE8] text-xs font-sans font-semibold uppercase tracking-[0.18em] hover:bg-[#29202B] hover:text-white dark:hover:bg-[#F3EEE8] dark:hover:text-[#29202B] transition-all duration-200 cursor-pointer shadow-2xs"
+                className="inline-flex items-center justify-center px-9 py-3.5 rounded-[3px] border border-[#29202B] dark:border-[#F3EEE8] text-[#29202B] dark:text-[#F3EEE8] text-xs font-sans font-semibold uppercase tracking-[0.16em] hover:bg-[#29202B] hover:text-white dark:hover:bg-[#F3EEE8] dark:hover:text-[#29202B] transition-all duration-200 cursor-pointer shadow-2xs"
               >
-                Sign In to Account
+                Sign In
               </button>
             )}
           </div>
         </div>
       </section>
 
-      {/* ------------------------------------------------------------- */}
-      {/* EDITORIAL FOOTER                                             */}
-      {/* ------------------------------------------------------------- */}
-      <footer id="contact" className="border-t border-[#DCD4CC] dark:border-[#392F3E] py-14 bg-[#FFFFFF] dark:bg-[#1A151C] text-xs text-[#6D7068] dark:text-[#A89E9B] transition-colors">
-        <div className="max-w-7xl mx-auto px-6 space-y-10">
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-8 border-b border-[#DCD4CC] dark:border-[#392F3E]">
-            <div className="flex items-center gap-3">
-              <div className="w-7 h-7 rounded-[2px] bg-[#29202B] dark:bg-[#F3EEE8] text-[#FFFFFF] dark:text-[#29202B] flex items-center justify-center font-serif font-bold text-sm">
-                T
-              </div>
-              <span className="text-xl font-serif font-bold tracking-tight text-[#29202B] dark:text-[#F3EEE8]">
-                TailorBird
-              </span>
-            </div>
+      {/* FOOTER */}
+      <footer className="border-t border-[#DCD4CC] dark:border-[#392F3E] py-12 bg-[#FFFFFF] dark:bg-[#1A151C] text-xs text-[#6D7068] dark:text-[#A89E9B] transition-colors">
+        <div className="max-w-7xl mx-auto px-6 space-y-8">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 pb-6 border-b border-[#DCD4CC] dark:border-[#392F3E]">
+            <TailorBirdLogo size="sm" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} />
             <p className="text-xs font-sans text-[#6D7068] dark:text-[#A89E9B] max-w-md">
-              The personal AI wardrobe curator that elevates what you already own. Designed with editorial precision.
+              Personal wardrobe organizer, daily outfit planner, and weekly rotation assistant.
             </p>
           </div>
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] font-sans">
-            <span>&copy; {new Date().getFullYear()} TailorBird Atelier Inc. All rights reserved.</span>
-            <div className="flex items-center gap-6 uppercase tracking-[0.14em]">
-              <span className="hover:text-[#29202B] dark:hover:text-[#F3EEE8] cursor-pointer">Terms of Service</span>
-              <span className="hover:text-[#29202B] dark:hover:text-[#F3EEE8] cursor-pointer">Privacy Policy</span>
-              <span className="hover:text-[#29202B] dark:hover:text-[#F3EEE8] cursor-pointer">Atelier Governance</span>
+            <span>&copy; {new Date().getFullYear()} TailorBird. All rights reserved.</span>
+            <div className="flex items-center gap-6">
+              <a href="#wardrobe" className="hover:text-[#29202B] dark:hover:text-[#F3EEE8]">Wardrobe</a>
+              <a href="#features" className="hover:text-[#29202B] dark:hover:text-[#F3EEE8]">Features</a>
+              <a href="#occasions" className="hover:text-[#29202B] dark:hover:text-[#F3EEE8]">Occasions</a>
             </div>
           </div>
         </div>

@@ -462,10 +462,9 @@ export const Calendar: React.FC = () => {
       <PullToRefresh onRefresh={handleRefresh}>
         {/* Page Title & Navigation Bar */}
         <EditorialPageHeader
-          eyebrow="Agenda & Outfits"
           title="Wardrobe"
-          italicTitle="Calendar."
-          description="Synchronize your schedule, plan outfits, and harmonize your daily looks."
+          italicTitle="Calendar"
+          description="Sync calendar events and plan outfits for upcoming days."
           actions={
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -531,9 +530,9 @@ export const Calendar: React.FC = () => {
                     <span className="font-serif text-base font-normal text-[#29202B] dark:text-[#F3EEE8]">
                       Google Calendar Connected
                     </span>
-                    <span className="inline-flex items-center gap-1 text-[9px] font-medium uppercase tracking-[0.12em] px-2 py-0.5 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300/40">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
-                      Active Sync
+                    <span className="inline-flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.12em] px-2 py-0.5 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300/40">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                      Synced
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#777078] dark:text-[#DCD4CC] mt-0.5 font-sans">
@@ -851,8 +850,8 @@ export const Calendar: React.FC = () => {
                   <p className="font-serif font-bold text-[#202321] dark:text-[#F8F6F1] text-sm">
                     No Outfits or Events
                   </p>
-                  <p className="text-xs text-[#777C75] dark:text-[#A3ABA0] mt-1 max-w-[220px] mx-auto leading-relaxed">
-                    Schedule a look manually or let TailorBird synthesize recommendations for this day.
+                  <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-1 max-w-[220px] mx-auto leading-relaxed">
+                    Add an outfit manually or let TailorBird pick one for this day.
                   </p>
                   <div className="flex items-center justify-center gap-2 mt-4">
                     <Button

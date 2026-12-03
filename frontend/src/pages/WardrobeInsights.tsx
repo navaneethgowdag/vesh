@@ -142,12 +142,11 @@ export const WardrobeInsights: React.FC = () => {
   return (
     <AppShell>
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 pb-20 space-y-8 select-none">
-        {/* Editorial Header */}
+        {/* Page Header */}
         <EditorialPageHeader
-          eyebrow="ANALYTICS & PORTFOLIO INTELLIGENCE"
           title="Wardrobe"
-          italicTitle="Insights."
-          description="Deep analytics on your wardrobe distribution, color harmony, formality balance, and styling readiness."
+          italicTitle="Insights"
+          description="Overview of your wardrobe breakdown, colors, and formality mix."
           actions={
             <Button
               variant="outline"

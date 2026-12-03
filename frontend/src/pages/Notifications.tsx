@@ -78,12 +78,10 @@ export const Notifications: React.FC = () => {
     <AppShell>
       <PullToRefresh onRefresh={handleRefresh}>
         <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 pb-20 select-none">
-          {/* Editorial Header */}
+          {/* Page Header */}
           <EditorialPageHeader
-            eyebrow="COMMUNITY & SYSTEM ACTIVITY"
             title="Notifications"
-            italicTitle="Log."
-            description="Stay in sync with likes, comments, following tastemakers, and AI fit alerts."
+            description="Activity from people you follow and outfit reminders."
             actions={
               <div className="flex items-center gap-2">
                 <button

@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Sparkles,
   RefreshCw,
   Share2,
   Info,
@@ -15,9 +14,8 @@ import {
   ShieldCheck,
   Heart,
   ThumbsDown,
-  Sun,
+  SunMedium,
   Shirt,
-  Sparkle,
   Bookmark,
   Check,
   AlertCircle,
@@ -30,9 +28,8 @@ import {
   CloudSun,
   RotateCcw,
 } from 'lucide-react';
-import confetti from 'canvas-confetti';
 import { AppShell } from '../components/layout/AppShell';
-import { WardrobeLoader } from '../components/ui/LuxuryPageLoader';
+import { WardrobeLoader, AtelierSpinner } from '../components/ui/LuxuryPageLoader';
 import { EditorialPageHeader } from '../components/editorial/EditorialPageHeader';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
@@ -250,12 +247,16 @@ export const DailyFit: React.FC = () => {
 
     try {
       await wearDailyFit();
-      confetti({
-        particleCount: 80,
-        spread: 60,
-        origin: { y: 0.6 },
-        colors: ['#202321', '#899783', '#727D69', '#E9E6DE'],
-      });
+      import('canvas-confetti')
+        .then((mod) =>
+          mod.default({
+            particleCount: 80,
+            spread: 60,
+            origin: { y: 0.6 },
+            colors: ['#202321', '#899783', '#727D69', '#E9E6DE'],
+          })
+        )
+        .catch(() => {});
       showToast("Look recorded! Marked as today's worn outfit.", 'success');
     } catch (err: any) {
       showToast(err.message || 'Failed to record wear', 'info');
@@ -380,12 +381,11 @@ export const DailyFit: React.FC = () => {
     <AppShell showRightSidebar={true}>
       <PullToRefresh onRefresh={() => handleRegenerate()}>
         <div className="max-w-5xl mx-auto space-y-8 pb-12 select-none">
-          {/* Editorial Page Header */}
+          {/* Page Header */}
           <EditorialPageHeader
-            eyebrow="Intelligent Styling"
-            title="Daily Fit"
-            italicTitle="Studio."
-            description={`${formattedToday} · Calibrated for your routine, climate rules, and personal aesthetic.`}
+            title="Daily"
+            italicTitle="Fit"
+            description={`${formattedToday} · Matched to your occasion and local weather.`}
             actions={
               <div className="flex items-center gap-2">
                 <div className="flex items-center gap-2 bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] px-3.5 py-1.5 rounded-[2px] shadow-xs text-xs font-mono">
@@ -413,8 +413,8 @@ export const DailyFit: React.FC = () => {
                   : 'text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8] hover:bg-[#FAF6F0] dark:hover:bg-[#201824]'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5 text-[#D5A6A0]" />
-              <span>Today's Recommendation</span>
+              <SunMedium className="w-3.5 h-3.5 text-[#D5A6A0]" />
+              <span>Today&apos;s Outfit</span>
             </button>
 
             <button
@@ -561,8 +561,8 @@ export const DailyFit: React.FC = () => {
               ) : isGenerating ? (
                 <div className="bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs">
                   <WardrobeLoader
-                    title="Art-Directing Your Look..."
-                    subtitle={`Balancing hue harmony, formality delta, and climate rules for ${activeOccasion}.`}
+                    title="Selecting your outfit"
+                    subtitle={`Matching pieces from your wardrobe for ${activeOccasion}.`}
                   />
                 </div>
               ) : (generationError || dailyFitError) && !recommendation ? (
@@ -598,7 +598,7 @@ export const DailyFit: React.FC = () => {
                         variant="primary"
                         size="md"
                         onClick={() => navigate('/wardrobe?tab=pending')}
-                        icon={<Sparkles className="w-4 h-4" />}
+                        icon={<CheckCircle className="w-4 h-4" />}
                         className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
                       >
                         Review Pending Garments
@@ -651,21 +651,17 @@ export const DailyFit: React.FC = () => {
               ) : recommendation && outfit ? (
                 <div className="relative rounded-[4px] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs overflow-hidden">
                   {/* Top Ribbon */}
-                  <div className="bg-[#29202B] px-6 sm:px-8 py-3.5 text-[#F3EEE8] flex items-center justify-between border-b border-[#392F3E]">
-                    <div className="flex items-center gap-2.5">
-                      <span className="w-2 h-2 rounded-full bg-[#D5A6A0] animate-pulse" />
-                      <span className="text-[10px] font-mono uppercase font-bold tracking-[0.18em] text-[#F3EEE8]">
-                        Curated Look
-                      </span>
-                      <span className="text-[#777078]">·</span>
-                      <span className="text-xs text-[#DCD4CC] font-sans">
+                  <div className="bg-[#29202B] px-6 sm:px-8 py-3 text-[#F3EEE8] flex items-center justify-between border-b border-[#392F3E]">
+                    <div className="flex items-center gap-2">
+                      <SunMedium className="w-3.5 h-3.5 text-[#D5A6A0]" />
+                      <span className="text-[10px] font-mono uppercase font-bold tracking-[0.16em] text-[#F3EEE8]">
                         {outfit.occasion || activeOccasion}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
                       <span className="text-[10px] font-mono font-medium uppercase tracking-[0.1em] px-2.5 py-0.5 rounded-[2px] bg-white/10 text-[#F3EEE8] border border-white/20">
-                        {recommendation.score}% Affinity Match
+                        {recommendation.score}% Match
                       </span>
                     </div>
                   </div>
@@ -832,7 +828,7 @@ export const DailyFit: React.FC = () => {
                           className={`rounded-[2px] uppercase tracking-[0.14em] text-xs font-semibold px-6 py-3 ${
                             isWorn ? '!bg-emerald-700 !text-white' : 'bg-[#743C49] hover:bg-[#5b2f3a] text-white'
                           }`}
-                          icon={isWorn ? <Check className="w-4 h-4" /> : <Sparkles className="w-4 h-4" />}
+                          icon={isWorn ? <Check className="w-4 h-4" /> : <Shirt className="w-4 h-4" />}
                         >
                           {isWorn
                             ? '✓ Worn Today'
@@ -943,9 +939,9 @@ export const DailyFit: React.FC = () => {
               </div>
 
               {loadingSaved ? (
-                <div className="py-20 text-center text-xs text-[#777078] dark:text-[#DCD4CC]">
-                  <RefreshCw className="w-5 h-5 animate-spin mx-auto mb-2 text-[#743C49]" />
-                  Loading your saved outfits...
+                <div className="py-16 flex flex-col items-center gap-3 text-xs text-[#6D7068] dark:text-[#A89E9B]">
+                  <AtelierSpinner size="md" />
+                  <span>Loading saved outfits...</span>
                 </div>
               ) : savedOutfitsList.length === 0 ? (
                 <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] p-6 shadow-xs">
