@@ -207,14 +207,14 @@ export const Home: React.FC = () => {
   return (
     <AppShell>
       <PullToRefresh onRefresh={loadHomeData}>
-        <div className="max-w-4xl mx-auto space-y-10 sm:space-y-12 select-none px-4 sm:px-6 py-2">
+        <div className="max-w-4xl mx-auto space-y-8 sm:space-y-12 select-none">
           {/* Greeting Header */}
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#EAE3D8] dark:border-[#36322D]">
-            <div>
+          <div className="flex flex-row items-start sm:items-end justify-between gap-3 pb-5 sm:pb-6 border-b border-[#EAE3D8] dark:border-[#36322D]">
+            <div className="min-w-0">
               <p className="text-xs font-sans font-semibold text-[#75624D] dark:text-[#C2AB95] mb-1">
                 {formattedDate}
               </p>
-              <h1 className="text-3xl sm:text-4xl font-sans font-extrabold text-[#25231F] dark:text-[#F8F6F1] tracking-tight leading-tight">
+              <h1 className="text-2xl sm:text-4xl font-sans font-extrabold text-[#25231F] dark:text-[#F8F6F1] tracking-tight leading-tight break-words">
                 {getGreeting()},{' '}
                 <span className="text-[#743C49] dark:text-[#D5A6A0]">
                   {currentUser?.name?.split(' ')[0] || 'Member'}
@@ -223,7 +223,7 @@ export const Home: React.FC = () => {
             </div>
 
             {/* Notification Bell */}
-            <div className="flex items-center gap-3 self-start sm:self-auto">
+            <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => navigate('/notifications')}
                 className="relative p-2.5 rounded-[2px] border border-[#EAE3D8] dark:border-[#36322D] bg-[#FFFFFF] dark:bg-[#211E1B] text-[#75624D] dark:text-[#C2AB95] hover:text-[#25231F] dark:hover:text-[#F8F6F1] transition-colors cursor-pointer"

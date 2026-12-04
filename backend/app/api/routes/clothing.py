@@ -166,13 +166,10 @@ async def upload_clothing_image(
         except Exception:
             pass
 
-    # 2. Create Clothing record in Neon PostgreSQL
+    # 2. Create Clothing record
     resolved_name = (name or "").strip()
     if not resolved_name:
-        if file.filename:
-            resolved_name = file.filename.rsplit(".", 1)[0].replace("-", " ").replace("_", " ").title()
-        else:
-            resolved_name = f"{color or 'New'} {category or 'Piece'}"
+        resolved_name = f"{color or 'New'} {category or 'Piece'}"
 
     clothing = Clothing(
         user_id=current_user.id,
@@ -317,7 +314,7 @@ async def batch_upload_clothing_images(
                 validation_err = str(verr)
 
         raw_fn = file.filename or f"Item {idx + 1}"
-        resolved_name = raw_fn.rsplit(".", 1)[0].replace("-", " ").replace("_", " ").title()
+        resolved_name = f"{color or 'New'} {category or 'Piece'}"
 
         clothing = Clothing(
             user_id=current_user.id,

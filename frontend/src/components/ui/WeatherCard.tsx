@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Wind,
   Droplets,
@@ -14,6 +14,15 @@ import {
 import { useApp } from '../../context/AppContext';
 import { weatherService } from '../../services/weather';
 import { AtelierSpinner } from './LuxuryPageLoader';
+
+interface CitySuggestion {
+  name: string;
+  admin1?: string;
+  country?: string;
+  label: string;
+  latitude: number;
+  longitude: number;
+}
 
 interface WeatherCardProps {
   compact?: boolean;
@@ -44,8 +53,34 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => 
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [searchCityInput, setSearchCityInput] = useState('');
+  const [cityResults, setCityResults] = useState<CitySuggestion[]>([]);
+  const [isSearchingCities, setIsSearchingCities] = useState(false);
   const [isTogglingGps, setIsTogglingGps] = useState(false);
-  const cities = weatherService.getAllCities();
+
+  useEffect(() => {
+    const q = searchCityInput.trim();
+    if (q.length < 2) {
+      setCityResults([]);
+      setIsSearchingCities(false);
+      return;
+    }
+    let cancelled = false;
+    setIsSearchingCities(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await weatherService.searchCities(q, 6);
+        if (!cancelled) setCityResults(res);
+      } catch {
+        if (!cancelled) setCityResults([]);
+      } finally {
+        if (!cancelled) setIsSearchingCities(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [searchCityInput]);
 
   const handleToggleGps = async () => {
     setIsTogglingGps(true);
@@ -58,6 +93,10 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => 
 
   const handleCustomCitySubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (cityResults.length > 0) {
+      handleSelectCitySuggestion(cityResults[0]);
+      return;
+    }
     if (searchCityInput.trim()) {
       if (isLiveLocation) {
         toggleLiveLocation(false);
@@ -65,18 +104,21 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => 
       const city = searchCityInput.trim();
       setSelectedCity(city);
       setSearchCityInput('');
+      setCityResults([]);
       setDropdownOpen(false);
       requestWeather({ force: true, city });
     }
   };
 
-  const handleSelectCity = (city: string) => {
+  const handleSelectCitySuggestion = (suggestion: CitySuggestion) => {
     if (isLiveLocation) {
       toggleLiveLocation(false);
     }
-    setSelectedCity(city);
+    setSelectedCity(suggestion.name);
+    setSearchCityInput('');
+    setCityResults([]);
     setDropdownOpen(false);
-    requestWeather({ force: true, city });
+    requestWeather({ force: true, city: suggestion.name });
   };
 
   const handleCheckWeather = () => {
@@ -184,7 +226,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => 
               <form onSubmit={handleCustomCitySubmit} className="relative">
                 <input
                   type="text"
-                  placeholder="Type city name..."
+                  placeholder="Search city in real time..."
                   value={searchCityInput}
                   onChange={(e) => setSearchCityInput(e.target.value)}
                   className="w-full bg-zinc-50 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded pl-8 pr-3 py-2 text-base sm:text-xs text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-zinc-100"
@@ -192,27 +234,36 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => 
                 <Search className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 absolute left-2.5 top-3" />
               </form>
 
-              {/* Popular Curated Fashion Capitals */}
+              {/* Real-time Search Results */}
               <div className="pt-1 border-t border-zinc-200 dark:border-zinc-800">
-                <p className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400 px-2 py-1">
-                  Fashion Capitals
-                </p>
-                <div className="max-h-40 overflow-y-auto space-y-0.5">
-                  {cities.map((city) => (
-                    <button
-                      key={city}
-                      type="button"
-                      onClick={() => handleSelectCity(city)}
-                      className={`w-full text-left px-3 py-1.5 rounded text-xs font-medium transition-colors ${
-                        !isLiveLocation && city === selectedCity
-                          ? 'text-zinc-900 dark:text-zinc-100 font-bold bg-zinc-100 dark:bg-zinc-800'
-                          : 'text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
-                      }`}
-                    >
-                      {city}
-                    </button>
-                  ))}
-                </div>
+                {searchCityInput.trim().length < 2 ? (
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 px-2 py-2">
+                    Type at least 2 letters to search any city worldwide.
+                  </p>
+                ) : isSearchingCities ? (
+                  <div className="flex items-center gap-2 px-2 py-2 text-xs text-zinc-500 dark:text-zinc-400">
+                    <AtelierSpinner size="xs" />
+                    <span>Searching cities...</span>
+                  </div>
+                ) : cityResults.length > 0 ? (
+                  <div className="max-h-44 overflow-y-auto space-y-0.5">
+                    {cityResults.map((item) => (
+                      <button
+                        key={`${item.label}-${item.latitude}`}
+                        type="button"
+                        onClick={() => handleSelectCitySuggestion(item)}
+                        className="w-full text-left px-3 py-1.5 rounded text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors flex items-center justify-between gap-2"
+                      >
+                        <span className="truncate">{item.label}</span>
+                        <MapPin className="w-3 h-3 text-zinc-400 shrink-0" />
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 px-2 py-2">
+                    No matching cities found. Press Enter to search anyway.
+                  </p>
+                )}
               </div>
             </div>
           )}

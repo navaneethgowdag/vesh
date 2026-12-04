@@ -126,6 +126,72 @@ class WeatherService:
 
         return None
 
+    async def search_cities(self, query: str, limit: int = 6) -> list[Dict[str, Any]]:
+        """
+        Search matching cities in real time via Open-Meteo Geocoding API.
+        Returns normalized city suggestions for frontend autocomplete.
+        """
+        clean_name = (query or "").strip()
+        if len(clean_name) < 2:
+            return []
+
+        cache_key = f"weather:search:{clean_name.lower()}:{limit}"
+        redis_client = get_async_redis_client()
+        if redis_client is not None:
+            try:
+                cached = await redis_client.get(cache_key)
+                if cached:
+                    return json.loads(cached)
+            except Exception:
+                pass
+
+        headers = {"User-Agent": "TailorBirdApp/1.0 (+https://tailorbird.tech)"}
+        try:
+            async with httpx.AsyncClient(timeout=3.0, headers=headers) as client:
+                resp = await client.get(
+                    self.geocoding_url,
+                    params={"name": clean_name, "count": limit, "language": "en", "format": "json"},
+                )
+                if resp.status_code != 200:
+                    return []
+                data = resp.json()
+                results = data.get("results") or []
+                suggestions: list[Dict[str, Any]] = []
+                seen: set[str] = set()
+                for item in results:
+                    name = (item.get("name") or "").strip()
+                    admin1 = (item.get("admin1") or "").strip()
+                    country_code = (item.get("country_code") or item.get("country") or "").strip().upper()
+                    if not name:
+                        continue
+                    label_parts = [name]
+                    if admin1 and admin1.lower() != name.lower():
+                        label_parts.append(admin1)
+                    if country_code:
+                        label_parts.append(country_code)
+                    label = ", ".join(label_parts)
+                    dedup_key = label.lower()
+                    if dedup_key in seen:
+                        continue
+                    seen.add(dedup_key)
+                    suggestions.append({
+                        "name": name,
+                        "admin1": admin1,
+                        "country": country_code,
+                        "label": label,
+                        "latitude": float(item["latitude"]),
+                        "longitude": float(item["longitude"]),
+                    })
+                if redis_client is not None and suggestions:
+                    try:
+                        await redis_client.setex(cache_key, GEO_CACHE_TTL, json.dumps(suggestions))
+                    except Exception:
+                        pass
+                return suggestions
+        except Exception as e:
+            logger.warning(f"City search error for '{clean_name}': {e}")
+            return []
+
     async def reverse_geocode(self, lat: float, lon: float) -> Tuple[str, str]:
         """
         Resolve real city and country from GPS latitude and longitude.

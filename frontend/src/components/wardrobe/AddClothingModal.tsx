@@ -221,28 +221,22 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
       setStep('analyzing');
       setErrorMessage(null);
 
-      const baseName = file.name
-        ? file.name.substring(0, file.name.lastIndexOf('.')) || file.name
-        : 'Wardrobe Item';
-      const friendlyName = baseName.replace(/[-_]/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
-
       try {
-        // Direct upload: optimizes < 500 KB before single Backblaze B2 upload and runs EfficientNet-B0
+        // Direct upload: optimizes < 500 KB before single upload and runs AI extraction
         const uploadId = generateUploadId();
         const res = await api.clothing.upload(file, {
-          name: friendlyName,
           uploadId,
         });
 
         setActiveItemId(res.itemId);
 
         if (res.prediction) {
-          populateAttributesFromPrediction(res.prediction, friendlyName);
+          populateAttributesFromPrediction(res.prediction);
         } else {
           // Fallback fetch if prediction not returned directly
           const attrData: ClothingAttributesData = await api.clothing.getAttributes(res.itemId);
           if (attrData.original_prediction) {
-            populateAttributesFromPrediction(attrData.original_prediction, friendlyName);
+            populateAttributesFromPrediction(attrData.original_prediction);
           }
         }
 

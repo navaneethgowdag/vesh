@@ -129,16 +129,16 @@ interface AppContextType {
 const INITIAL_WEATHER: Weather = {
   city: '',
   country: '',
-  temp: 20,
-  feelsLike: 20,
-  condition: 'Partly Cloudy',
-  icon: 'cloud-sun',
-  humidity: 50,
-  windSpeed: 10,
-  uvIndex: 5,
-  highTemp: 22,
-  lowTemp: 18,
-  summary: 'Live climate tracking enabled.',
+  temp: 0,
+  feelsLike: 0,
+  condition: '',
+  icon: '',
+  humidity: 0,
+  windSpeed: 0,
+  uvIndex: 0,
+  highTemp: 0,
+  lowTemp: 0,
+  summary: '',
 };
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -699,17 +699,43 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     refreshData();
   }, [refreshData]);
 
-  // Auto-fetch live weather ONCE per authenticated user session when location is configured
+  // Auto-fetch live weather ONCE per authenticated user session when GPS is enabled/granted or city is saved
   useEffect(() => {
     if (!currentUser?.id) {
       weatherAutoFetchedRef.current = null;
       return;
     }
     if (weatherAutoFetchedRef.current === currentUser.id) return;
-    const hasCity = Boolean(selectedCityRef.current.trim() || currentUser.location?.trim());
-    if (!hasCity && !isLiveLocationRef.current) return;
     weatherAutoFetchedRef.current = currentUser.id;
-    requestWeather();
+
+    if (isLiveLocationRef.current) {
+      requestWeather({ useGps: true });
+      return;
+    }
+
+    const hasCity = Boolean(selectedCityRef.current.trim() || currentUser.location?.trim());
+    if (hasCity) {
+      requestWeather();
+      return;
+    }
+
+    // If browser location permission is already granted, auto-fetch current location weather
+    if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
+      navigator.permissions
+        .query({ name: 'geolocation' as PermissionName })
+        .then((perm) => {
+          if (perm.state === 'granted') {
+            requestWeather({ useGps: true });
+          } else {
+            setWeatherStatus('location_unavailable');
+          }
+        })
+        .catch(() => {
+          setWeatherStatus('location_unavailable');
+        });
+    } else {
+      setWeatherStatus('location_unavailable');
+    }
   }, [currentUser?.id, currentUser?.location, requestWeather]);
 
   // Messages feature is deprecated; retain no-op stub for AppContext type compatibility

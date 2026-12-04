@@ -442,7 +442,7 @@ export interface Weather {
   country: string;
   temp: number;
   feelsLike: number;
-  condition: 'Sunny' | 'Partly Cloudy' | 'Cloudy' | 'Light Rain' | 'Breezy' | 'Clear Night';
+  condition: 'Sunny' | 'Partly Cloudy' | 'Cloudy' | 'Light Rain' | 'Breezy' | 'Clear Night' | '';
   icon: string;
   humidity: number;
   windSpeed: number; // km/h

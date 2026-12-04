@@ -133,14 +133,14 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
     }
 
     const toAdd = valid.slice(0, remainingSlots);
-    const newPreviews: LocalFilePreview[] = toAdd.map((file) => {
+    const newPreviews: LocalFilePreview[] = toAdd.map((file, i) => {
       const sizeKb = Math.round(file.size / 1024);
       const sizeStr = sizeKb > 1024 ? `${(sizeKb / 1024).toFixed(1)} MB` : `${sizeKb} KB`;
       return {
         file,
         uploadId: generateUploadId(),
         previewUrl: URL.createObjectURL(file),
-        name: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '),
+        name: `Garment ${selectedFiles.length + i + 1}`,
         sizeFormatted: sizeStr,
       };
     });
@@ -433,7 +433,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                       </div>
                       <div className="p-2">
                         <p className="text-[11px] font-medium text-[#29202B] dark:text-[#F3EEE8] truncate font-serif">
-                          {item.name}
+                          Photo {idx + 1}
                         </p>
                         <div className="flex items-center justify-between text-[10px] text-[#777078] font-mono">
                           <span>{item.sizeFormatted}</span>
@@ -636,7 +636,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                           #{item.sequence_order + 1}
                         </span>
                         <p className="text-xs font-serif text-[#29202B] dark:text-[#F3EEE8] truncate">
-                          {item.name}
+                          Garment {item.sequence_order + 1}
                         </p>
                       </div>
                       <p className="text-[10px] text-[#777078] font-sans truncate">

@@ -7,6 +7,16 @@ from app.services.cache_service import cache_service, TTL_WEATHER
 router = APIRouter(prefix="/weather", tags=["weather"])
 
 
+@router.get("/search")
+async def search_weather_cities(
+    q: str = Query(..., min_length=2, max_length=80),
+    limit: int = Query(6, ge=1, le=10),
+):
+    """Real-time city autocomplete for weather lookup."""
+    results = await weather_service.search_cities(q, limit=limit)
+    return {"results": results}
+
+
 @router.get("/current", response_model=WeatherResponse)
 async def get_current_weather(
     city: Optional[str] = Query(None),

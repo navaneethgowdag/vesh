@@ -5,6 +5,7 @@
 // application data flows through these endpoints (JWT in HttpOnly cookie).
 // No localStorage / sessionStorage / IndexedDB persistence is used here.
 // ===========================================================================
+import { formatGarmentName } from '../utils/garmentName';
 import {
   ClothingItem,
   Collection,
@@ -461,7 +462,7 @@ function formatCalendarEvent(e: any): CalendarEvent {
           description: e.outfit.description,
           pieces: (e.outfit.clothing_items || e.outfit.pieces || []).map((ci: any) => ({
             id: String(ci.id),
-            name: ci.name,
+            name: formatGarmentName(ci.name, ci.article_type || ci.category, ci.color),
             category: ci.category,
             color: ci.color,
             style: ci.occasion || ci.style || 'Casual',
@@ -585,7 +586,7 @@ function mapApiRecommendation(rec: any): Recommendation {
   const outfit = rec.outfit || {};
   const pieces = (outfit.clothing_items || []).map((ci: any) => ({
     id: String(ci.id),
-    name: ci.name,
+    name: formatGarmentName(ci.name, ci.article_type || ci.category, ci.color),
     category: ci.category,
     color: ci.color,
     secondaryColor: ci.secondary_color,
@@ -842,7 +843,7 @@ export const api = {
         };
         return {
         id: String(item.id),
-        name: item.name,
+        name: formatGarmentName(item.name, cleanAttr(item.article_type) || cleanAttr(item.category) || item.category, cleanAttr(item.color)),
         category: cleanAttr(item.category) || item.category,
         color: (cleanAttr(item.color) || 'Unknown') as any,
         secondaryColor: cleanAttr(item.secondary_color),
@@ -1419,7 +1420,7 @@ export const api = {
         };
         return {
         id: String(item.id),
-        name: item.name,
+        name: formatGarmentName(item.name, cleanAttr(item.article_type) || cleanAttr(item.category) || item.category, cleanAttr(item.color)),
         category: cleanAttr(item.category) || item.category,
         color: (cleanAttr(item.color) || 'Unknown') as any,
         secondaryColor: cleanAttr(item.secondary_color),
@@ -2393,7 +2394,7 @@ export const api = {
         const outfit = rec.outfit || {};
         const pieces = (outfit.clothing_items || []).map((ci: any) => ({
           id: String(ci.id),
-          name: ci.name,
+          name: formatGarmentName(ci.name, ci.article_type || ci.category, ci.color),
           category: ci.category,
           color: ci.color,
           style: ci.occasion || 'Casual',
@@ -2450,7 +2451,7 @@ export const api = {
       const outfit = rec.outfit || {};
       const pieces = (outfit.clothing_items || []).map((ci: any) => ({
         id: String(ci.id),
-        name: ci.name,
+        name: formatGarmentName(ci.name, ci.article_type || ci.category, ci.color),
         category: ci.category,
         color: ci.color,
         style: ci.occasion || 'Casual',
@@ -2848,6 +2849,17 @@ export const api = {
         lowTemp: data.low_temp,
         summary: data.summary,
       };
+    },
+
+    async searchCities(
+      query: string,
+      limit: number = 6
+    ): Promise<Array<{ name: string; admin1?: string; country?: string; label: string; latitude: number; longitude: number }>> {
+      const q = query.trim();
+      if (q.length < 2) return [];
+      const params = new URLSearchParams({ q, limit: String(limit) });
+      const data = await request<{ results: any[] }>(`/weather/search?${params.toString()}`);
+      return Array.isArray(data?.results) ? data.results : [];
     },
   },
 
@@ -3327,7 +3339,7 @@ export const api = {
       const items = await request<any[]>(`/vault/items${qs}`);
       return items.map((item) => ({
         id: String(item.id),
-        name: item.name,
+        name: formatGarmentName(item.name, item.article_type || item.category, item.color),
         category: item.category,
         color: item.color,
         secondaryColor: item.secondary_color,
