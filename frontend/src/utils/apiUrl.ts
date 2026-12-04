@@ -1,13 +1,13 @@
 /**
  * API configuration and base URL resolution for StyleSphere.
  * Guarantees proper routing between local development (http://127.0.0.1:8000/api/v1)
- * and production deployment on Render (https://vesh-backend-5sx2.onrender.com/api/v1).
+ * and production deployment (https://api.tailorbird.tech/api/v1).
  *
  * Ensures all API calls use the registered /api/v1 prefix without duplication.
  */
 
 export const DEFAULT_DEV_API_BASE = 'http://127.0.0.1:8000/api/v1';
-export const PRODUCTION_API_BASE = 'https://vesh-backend-5sx2.onrender.com/api/v1';
+export const PRODUCTION_API_BASE = 'https://api.tailorbird.tech/api/v1';
 
 function normalizeApiBaseUrl(raw: string): string {
   const cleaned = raw.trim().replace(/\/+$/, '');

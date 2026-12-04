@@ -4,6 +4,7 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.core.database import verify_database_connection
@@ -77,15 +78,19 @@ async def lifespan(app: FastAPI):
     close_redis()
 
 
+_is_prod = settings.APP_ENV.lower() == "production"
+
 app = FastAPI(
     title="TailorBird API",
     description="Production-grade AI Wardrobe & Social Fashion Platform API",
     version="1.0.0",
     lifespan=lifespan,
-    docs_url="/docs",
-    redoc_url="/redoc",
-    openapi_url="/openapi.json",
+    docs_url=None if _is_prod else "/docs",
+    redoc_url=None if _is_prod else "/redoc",
+    openapi_url=None if _is_prod else "/openapi.json",
 )
+
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 # CORS configuration - robust multi-origin support with trailing slash stripping
 raw_origins = [

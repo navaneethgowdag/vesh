@@ -76,7 +76,7 @@ class AccountCollisionException(Exception):
         super().__init__(f"An account with email '{email}' already exists. Please log in with password to link Google.")
 
 
-PRODUCTION_BACKEND_CALLBACK = "https://vesh-backend-5sx2.onrender.com/api/v1/auth/google/callback"
+PRODUCTION_BACKEND_CALLBACK = "https://api.tailorbird.tech/api/v1/auth/google/callback"
 LOCAL_BACKEND_CALLBACK = "http://localhost:8000/api/v1/auth/google/callback"
 
 

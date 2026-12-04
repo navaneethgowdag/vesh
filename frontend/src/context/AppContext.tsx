@@ -958,30 +958,42 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (authEpochRef.current !== loginEpoch) return;
       setCurrentUserState(user);
       syncSettingsFromUser(user);
-
-      setWardrobeLoading(true);
-      const [wardrobeRes] = await Promise.all([
-        api.wardrobe
-          .list(undefined, { bypassCache: true })
-          .then((items) => ({ ok: true as const, items }))
-          .catch((err) => ({ ok: false as const, err })),
-        api.posts.listFeed().then(setPosts).catch(() => {}),
-        api.saved.listCollections().then(setCollections).catch(() => {}),
-        api.notifications.list().then(setNotifications).catch(() => {}),
-        api.social.getFollowing(user.id).then((users) => setFollowingIds(users.map((u) => u.id))).catch(() => {}),
-      ]);
-
-      if (authEpochRef.current !== loginEpoch) return;
-      if (wardrobeRes.ok) {
-        setWardrobe(wardrobeRes.items);
-        setWardrobeError(null);
-        setWardrobeAuthError(false);
-      } else {
-        setWardrobeError(wardrobeRes.err?.message || 'Failed to load your wardrobe. Please retry.');
-      }
-      setWardrobeLoaded(true);
-      setWardrobeLoading(false);
       setIsBootstrapping(false);
+      setWardrobeLoading(true);
+
+      // Hydrate wardrobe and social data in parallel without blocking login navigation
+      Promise.allSettled([
+        api.posts.listFeed(),
+        api.saved.listCollections(),
+        api.notifications.list(),
+        api.social.getFollowing(user.id),
+        api.calendar.getGoogleCalendarStatus(),
+      ]).then(([feedRes, colsRes, notifsRes, followingRes, gcalRes]) => {
+        if (authEpochRef.current !== loginEpoch) return;
+        if (feedRes.status === 'fulfilled') setPosts(feedRes.value);
+        if (colsRes.status === 'fulfilled') setCollections(colsRes.value);
+        if (notifsRes.status === 'fulfilled') setNotifications(notifsRes.value);
+        if (followingRes.status === 'fulfilled') setFollowingIds(followingRes.value.map((u) => u.id));
+        if (gcalRes.status === 'fulfilled' && gcalRes.value) setGoogleCalendarStatus(gcalRes.value);
+      });
+
+      api.wardrobe
+        .list(undefined, { bypassCache: true })
+        .then((items) => {
+          if (authEpochRef.current !== loginEpoch) return;
+          setWardrobe(items);
+          setWardrobeError(null);
+          setWardrobeAuthError(false);
+        })
+        .catch((err) => {
+          if (authEpochRef.current !== loginEpoch) return;
+          setWardrobeError(err?.message || 'Failed to load your wardrobe. Please retry.');
+        })
+        .finally(() => {
+          if (authEpochRef.current !== loginEpoch) return;
+          setWardrobeLoaded(true);
+          setWardrobeLoading(false);
+        });
     } catch (err) {
       setWardrobeLoading(false);
       const message = err instanceof Error ? err.message : 'Login failed';

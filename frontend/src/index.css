@@ -393,12 +393,14 @@
 }
 
 .animate-thread-spin {
-  transform-origin: center;
+  transform-box: view-box;
+  transform-origin: 12px 12px;
   animation: threadSpin 0.9s linear infinite;
 }
 
 .animate-thread-spin-slow {
-  transform-origin: center;
+  transform-box: view-box;
+  transform-origin: 12px 12px;
   animation: threadSpin 3.6s linear infinite reverse;
 }
 
@@ -446,13 +448,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-thread-spin,
-  .animate-thread-spin-slow,
-  .animate-rail-garment-1,
-  .animate-rail-garment-2,
-  .animate-rail-garment-3,
-  .animate-basting-stitch,
-  .atelier-shimmer,
   .animate-fade-in,
   .animate-modal-enter,
   .animate-toast-enter {
