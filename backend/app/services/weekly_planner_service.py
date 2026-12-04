@@ -44,11 +44,12 @@ WEEKLY_SCORING_CONFIG: Dict[str, Any] = {
     "penalties": {
         "consecutive_primary_garment": 0.45,
         "consecutive_top": 0.65,
+        "consecutive_shoes": 0.45,
         "short_gap_shirt_repeat": 0.22,
         "repeated_primary_top": 0.42,
         "repeated_primary_bottom": 0.16,
         "repeated_one_piece": 0.42,
-        "repeated_shoes": 0.06,
+        "repeated_shoes": 0.22,
         "repeated_outerwear": 0.05,
         "high_similarity_threshold": 0.60,
         "high_similarity": 0.25,
@@ -62,6 +63,7 @@ WEEKLY_SCORING_CONFIG: Dict[str, Any] = {
     "bonuses": {
         "underused_item_max": 0.08,
         "shirt_scarcity_max": 0.25,
+        "unused_shoe_bonus": 0.12,
     },
     "beam_width": 10,
     "candidates_per_day": 24,
@@ -367,7 +369,7 @@ class WeeklyPlannerService:
     def _plan_has_avoidable_consecutive_shirt_repeat(self, user_id: UUID, plan: Optional[WeeklyPlan]) -> bool:
         """
         Detects cached plans where two consecutive auto-planned days reuse the exact same
-        shirt/top despite the user owning multiple clean eligible tops (self-heals stale plans).
+        shirt/top or shoes despite the user owning multiple clean eligible options (self-heals stale plans).
         """
         if not plan or not getattr(plan, "days", None):
             return False
@@ -375,30 +377,50 @@ class WeeklyPlannerService:
 
         ordered_days = sorted(plan.days, key=lambda d: d.plan_date)
         has_consecutive_top_repeat = False
+        has_consecutive_shoe_repeat = False
         prev_tops: Set[UUID] = set()
+        prev_shoes: Set[UUID] = set()
         prev_auto = False
 
         for d in ordered_days:
             cur_auto = getattr(d, "status", None) == "planned"
             items = list(getattr(getattr(d, "outfit", None), "clothing_items", None) or [])
             cur_tops = {ci.id for ci in items if classify_rotation_role(ci) in ("primary_top", "one_piece")}
-            if prev_auto and cur_auto and prev_tops and cur_tops and not prev_tops.isdisjoint(cur_tops):
-                has_consecutive_top_repeat = True
-                break
+            cur_shoes = {ci.id for ci in items if classify_rotation_role(ci) == "footwear"}
+            if prev_auto and cur_auto:
+                if prev_tops and cur_tops and not prev_tops.isdisjoint(cur_tops):
+                    has_consecutive_top_repeat = True
+                if prev_shoes and cur_shoes and not prev_shoes.isdisjoint(cur_shoes):
+                    has_consecutive_shoe_repeat = True
             prev_tops = cur_tops
+            prev_shoes = cur_shoes
             prev_auto = cur_auto
 
-        if not has_consecutive_top_repeat:
+        if not has_consecutive_top_repeat and not has_consecutive_shoe_repeat:
             return False
 
         raw_items = self.rec_service.wardrobe_repo.list_for_user(user_id, limit=150) or []
-        clean_tops = [
-            it for it in raw_items
-            if classify_rotation_role(it) in ("primary_top", "one_piece")
-            and not getattr(it, "review_required", False)
-            and getattr(it, "laundry_status", "clean") == "clean"
-        ]
-        return len(clean_tops) >= 2
+        if has_consecutive_top_repeat:
+            clean_tops = [
+                it for it in raw_items
+                if classify_rotation_role(it) in ("primary_top", "one_piece")
+                and not getattr(it, "review_required", False)
+                and getattr(it, "laundry_status", "clean") == "clean"
+            ]
+            if len(clean_tops) >= 2:
+                return True
+
+        if has_consecutive_shoe_repeat:
+            clean_shoes = [
+                it for it in raw_items
+                if classify_rotation_role(it) == "footwear"
+                and not getattr(it, "review_required", False)
+                and getattr(it, "laundry_status", "clean") == "clean"
+            ]
+            if len(clean_shoes) >= 2:
+                return True
+
+        return False
 
     async def get_or_generate_plan(
         self,
@@ -810,14 +832,21 @@ class WeeklyPlannerService:
                     if not any(ci.id in excluded_today for ci in (c.outfit.clothing_items or []))
                 ]
                 pool = avail_cands if avail_cands else candidates
+                pool_shoes_count = len({
+                    ci.id
+                    for c in pool
+                    for ci in (getattr(getattr(c, "outfit", None), "clothing_items", None) or [])
+                    if getattr(ci, "id", None) is not None and classify_rotation_role(ci) == "footwear"
+                })
+                has_multiple_shoes = pool_shoes_count >= 2
 
                 expanded_for_beam: List[Tuple[float, Any, List[str], bool, int, List[Clothing]]] = []
                 # 5-Level Wardrobe-Aware Fallback Ladder:
-                # Level 1: Unique complete outfit, no repeated tops/bottoms/shoes, no consecutive primary garment
-                # Level 2: Unique complete outfit, shoes may repeat, tops & bottoms remain unique
-                # Level 3: Unique complete outfit, one primary garment may repeat in a different combo (non-consecutive)
-                # Level 4: Unique complete outfit, limited clothing reuse allowed
-                # Level 5: Exact complete outfit repeat fallback (only if zero unique outfits exist)
+                # Level 1: Unique complete outfit, no repeated tops/bottoms/shoes, no consecutive primary garment or shoes
+                # Level 2: Unique complete outfit, shoes may repeat across week (alternate days when 2+ shoes exist), tops & bottoms unique
+                # Level 3: Unique complete outfit, bottoms/shoes may repeat (alternate days when 2+ shoes exist); SHIRTS/TOPS strictly unique
+                # Level 4: Limited-shirt & shoe alternating-days fallback (no consecutive tops or consecutive shoes)
+                # Level 5: Last-resort fallback only if fewer than 2 options exist
                 for level in (1, 2, 3, 4, 5):
                     for cand in pool:
                         ok, day_score, reused_items, rot_reasons = self._evaluate_weekly_candidate(
@@ -834,6 +863,7 @@ class WeeklyPlannerService:
                             prior_rec_items_by_date=prior_rec_items_by_date,
                             shirt_day_flexibility=shirt_day_flexibility,
                             total_plan_days=total_plan_days,
+                            has_multiple_shoes=has_multiple_shoes,
                         )
                         if not ok:
                             continue
@@ -1096,6 +1126,7 @@ class WeeklyPlannerService:
         prior_rec_items_by_date: Optional[Dict[date, Set[UUID]]] = None,
         shirt_day_flexibility: Optional[Dict[UUID, int]] = None,
         total_plan_days: int = 7,
+        has_multiple_shoes: bool = False,
     ) -> Tuple[bool, float, List[Clothing], List[str]]:
         """
         Evaluate a candidate outfit for global 7-day beam search under a 5-level
@@ -1136,6 +1167,7 @@ class WeeklyPlannerService:
         repeated_shoes_count = 0
         consecutive_top = False
         consecutive_bottom = False
+        consecutive_shoes = False
         reused_items: List[Clothing] = []
 
         for ci in c_items:
@@ -1156,28 +1188,31 @@ class WeeklyPlannerService:
                     consecutive_bottom = True
                 if used_in_week:
                     repeated_bottoms_count += 1
-            elif role == "footwear" and used_in_week:
-                repeated_shoes_count += 1
+            elif role == "footwear":
+                if cid in adjacent_ids:
+                    consecutive_shoes = True
+                if used_in_week:
+                    repeated_shoes_count += 1
 
         consecutive_primary = consecutive_top or consecutive_bottom
 
         # Enforce strict 5-level rotation architecture:
         # Level 1: All tops, bottoms & footwear unique across 7 days; no consecutive repeats.
-        # Level 2: Footwear may repeat; all tops & bottoms remain unique; no consecutive repeats.
-        # Level 3: Pants/trousers & footwear may repeat; SHIRTS/TOPS strictly unique (0 repeats).
-        # Level 4: Limited-shirt alternating-days fallback (no consecutive tops; shirts alternate days).
-        # Level 5: Last-resort fallback only if fewer than 2 tops exist for this occasion.
+        # Level 2: Footwear may repeat across week (never consecutive days when 2+ shoes exist); tops & bottoms unique.
+        # Level 3: Pants/trousers & footwear may repeat (never consecutive shoes when 2+ shoes exist); SHIRTS strictly unique.
+        # Level 4: Limited-shirt & shoe alternating-days fallback (no consecutive tops or consecutive shoes).
+        # Level 5: Last-resort fallback only if fewer than 2 options exist.
         if level == 1:
-            if consecutive_primary or repeated_tops_count > 0 or repeated_bottoms_count > 0 or repeated_shoes_count > 0:
+            if consecutive_primary or consecutive_shoes or repeated_tops_count > 0 or repeated_bottoms_count > 0 or repeated_shoes_count > 0:
                 return False, -1.0, [], []
         elif level == 2:
-            if consecutive_primary or repeated_tops_count > 0 or repeated_bottoms_count > 0:
+            if consecutive_primary or (has_multiple_shoes and consecutive_shoes) or repeated_tops_count > 0 or repeated_bottoms_count > 0:
                 return False, -1.0, [], []
         elif level == 3:
-            if consecutive_primary or repeated_tops_count > 0:
+            if consecutive_primary or (has_multiple_shoes and consecutive_shoes) or repeated_tops_count > 0:
                 return False, -1.0, [], []
         elif level == 4:
-            if consecutive_top:
+            if consecutive_top or (has_multiple_shoes and consecutive_shoes):
                 return False, -1.0, [], []
         # Level 4 allows limited clothing reuse (never exact outfit repeat)
         # Level 5 allows exact outfit repeat fallback only if all else fails
@@ -1205,6 +1240,13 @@ class WeeklyPlannerService:
         if c_items:
             base_score += cfg["bonuses"]["underused_item_max"] * (unused_count / len(c_items))
 
+        unused_shoe_bonus = float(cfg["bonuses"].get("unused_shoe_bonus", 0.12))
+        if unused_shoe_bonus > 0 and any(
+            classify_rotation_role(ci) == "footwear" and week_item_counts.get(ci.id, 0) == 0
+            for ci in c_items
+        ):
+            base_score += unused_shoe_bonus
+
         scarcity_max = float(cfg["bonuses"].get("shirt_scarcity_max", 0.25))
         if shirt_day_flexibility and scarcity_max > 0 and total_plan_days > 1:
             top_flex_vals = [
@@ -1231,6 +1273,9 @@ class WeeklyPlannerService:
             penalty += pen_cfg.get("consecutive_top", 0.65)
         elif consecutive_primary:
             penalty += pen_cfg["consecutive_primary_garment"]
+
+        if consecutive_shoes:
+            penalty += pen_cfg.get("consecutive_shoes", 0.45)
 
         # Spread shirt repetition as evenly as possible (avoid 2-day shirt gap when alternating)
         two_days_ago = cur_date - timedelta(days=2)

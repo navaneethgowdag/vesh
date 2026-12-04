@@ -184,6 +184,7 @@ def _analyze_recommendation_history(
     recent_item_rec_counts: Dict[UUID, int] = {}
     recent_item_rec_weights: Dict[UUID, float] = {}
     yesterday_shown_top_ids: Set[UUID] = set()
+    yesterday_shown_shoe_ids: Set[UUID] = set()
     shown_count = 0
     unviewed_count = 0
     yesterday_dt = reference_date - timedelta(days=1)
@@ -245,12 +246,14 @@ def _analyze_recommendation_history(
         for cid in item_uuids:
             ci_obj = item_by_uuid_map.get(cid)
             role = classify_rotation_role(ci_obj) if ci_obj is not None else "primary_top"
-            if role in ("footwear", "accessory"):
+            if role == "accessory":
                 continue
             recent_item_rec_counts[cid] = recent_item_rec_counts.get(cid, 0) + 1
             recent_item_rec_weights[cid] = round(recent_item_rec_weights.get(cid, 0.0) + recency_weight, 3)
             if rec_effective_date == yesterday_dt and role in ("primary_top", "one_piece"):
                 yesterday_shown_top_ids.add(cid)
+            if rec_effective_date == yesterday_dt and role == "footwear":
+                yesterday_shown_shoe_ids.add(cid)
 
     return {
         "shown_complete_fps": shown_complete_fps,
@@ -260,6 +263,7 @@ def _analyze_recommendation_history(
         "recent_item_rec_counts": recent_item_rec_counts,
         "recent_item_rec_weights": recent_item_rec_weights,
         "yesterday_shown_top_ids": yesterday_shown_top_ids,
+        "yesterday_shown_shoe_ids": yesterday_shown_shoe_ids,
         "shown_count": shown_count,
         "unviewed_count": unviewed_count,
     }
@@ -1827,12 +1831,15 @@ class RecommendationService:
                     if mfp:
                         history_ctx["shown_main_combo_fps"].add(mfp)
                     for ci in matched_items:
-                        if _hist_role(ci) not in ("footwear", "accessory"):
+                        c_role = _hist_role(ci)
+                        if c_role != "accessory":
                             history_ctx["recent_item_rec_counts"][ci.id] = history_ctx["recent_item_rec_counts"].get(ci.id, 0) + 1
                             history_ctx["recent_item_rec_weights"][ci.id] = round(
                                 history_ctx["recent_item_rec_weights"].get(ci.id, 0.0) + 1.0,
                                 3,
                             )
+                        if c_role == "footwear":
+                            history_ctx.setdefault("yesterday_shown_shoe_ids", set()).add(ci.id)
 
             try:
                 stored_daily = laundry_service.repo.get_daily_recommendation(user_id, target_date, target_occasion)
@@ -1868,13 +1875,16 @@ class RecommendationService:
 
         recent_outfit_ids = {r.outfit_id for r in recent_recs if getattr(r, "outfit_id", None)}
 
-        # Combine worn/planned/recommended yesterday top IDs for strict today -> tomorrow rotation
+        # Combine worn/planned/recommended yesterday top & shoe IDs for strict today -> tomorrow rotation
         yesterday_dt = target_date - timedelta(days=1)
         yesterday_top_ids: Set[UUID] = set(history_ctx.get("yesterday_shown_top_ids") or set())
+        yesterday_shoe_ids: Set[UUID] = set(history_ctx.get("yesterday_shown_shoe_ids") or set())
         if worn_items_by_date.get(yesterday_dt):
             yesterday_top_ids.update(worn_items_by_date[yesterday_dt])
+            yesterday_shoe_ids.update(worn_items_by_date[yesterday_dt])
         if planned_items_by_date.get(yesterday_dt):
             yesterday_top_ids.update(planned_items_by_date[yesterday_dt])
+            yesterday_shoe_ids.update(planned_items_by_date[yesterday_dt])
 
         # 4. CANDIDATE COMBINATION GENERATOR (prioritize fresh items not in 7-day history)
         candidates = self._generate_archetype_candidates(
@@ -1885,7 +1895,7 @@ class RecommendationService:
             target_occasion=target_occasion,
             custom_occasion=custom_occasion,
             excluded_item_ids=set(excluded_item_ids or []),
-            deprioritized_item_ids=set(history_ctx["recent_item_rec_counts"].keys()) | yesterday_top_ids,
+            deprioritized_item_ids=set(history_ctx["recent_item_rec_counts"].keys()) | yesterday_top_ids | yesterday_shoe_ids,
             fast_mode=bool(pre_ctx.get("weekly_fast_mode")),
         )
 
@@ -2430,6 +2440,17 @@ class RecommendationService:
                 if yesterday_top_hits > 0:
                     rec_history_penalty = min(0.55, rec_history_penalty + 0.28 * yesterday_top_hits)
 
+                # Rotate footwear across days so users don't get the exact same shoes daily
+                shoe_items = [i for i in items if _classify_role(i) == "footwear"]
+                if shoe_items and len(buckets.get("footwear", [])) >= 2:
+                    shoe_rec_weight = sum(recent_item_rec_weights.get(i.id, 0.0) for i in shoe_items)
+                    if shoe_rec_weight == 0.0:
+                        blended_score = min(0.99, round(blended_score + 0.05, 3))
+                    else:
+                        rec_history_penalty = min(0.65, rec_history_penalty + min(0.18, round(shoe_rec_weight * 0.06, 3)))
+                    if any(i.id in yesterday_shoe_ids for i in shoe_items):
+                        rec_history_penalty = min(0.65, rec_history_penalty + 0.22)
+
                 total_penalty = recency_penalty + rec_history_penalty
                 final_score = max(0.20, min(0.99, round(blended_score - total_penalty, 3)))
 
@@ -2508,6 +2529,7 @@ class RecommendationService:
         seen_main_fps: Set[str] = set()
         seen_primary_items: Set[UUID] = set()
         seen_top_items: Set[UUID] = set()
+        shoe_combo_counts: Dict[UUID, int] = {}
 
         if limit > 5:
             # Pass 1a: ensure candidate pool covers disjoint (top, bottom) pairs first
@@ -2523,12 +2545,15 @@ class RecommendationService:
                         i.id for i in items
                         if _classify_role(i) in ("primary_top", "one_piece")
                     }
+                    shoe_ids = [i.id for i in items if _classify_role(i) == "footwear"]
                     if sig not in seen_signatures and primary_ids and primary_ids.isdisjoint(seen_primary_items):
                         seen_signatures.add(sig)
                         if main_fp:
                             seen_main_fps.add(main_fp)
                         seen_primary_items.update(primary_ids)
                         seen_top_items.update(top_ids)
+                        for sid in shoe_ids:
+                            shoe_combo_counts[sid] = shoe_combo_counts.get(sid, 0) + 1
                         distinct_combinations.append((items, score_data))
                         if len(distinct_combinations) >= limit:
                             break
@@ -2545,14 +2570,40 @@ class RecommendationService:
                         i.id for i in items
                         if _classify_role(i) in ("primary_top", "one_piece")
                     }
+                    shoe_ids = [i.id for i in items if _classify_role(i) == "footwear"]
                     if sig not in seen_signatures and top_ids and top_ids.isdisjoint(seen_top_items):
                         seen_signatures.add(sig)
                         if main_fp:
                             seen_main_fps.add(main_fp)
                         seen_top_items.update(top_ids)
+                        for sid in shoe_ids:
+                            shoe_combo_counts[sid] = shoe_combo_counts.get(sid, 0) + 1
                         distinct_combinations.append((items, score_data))
                         if len(distinct_combinations) >= limit:
                             break
+                if len(distinct_combinations) >= limit:
+                    break
+
+        if limit > 5 and len(distinct_combinations) < limit:
+            # Pass 1b-shoes: ensure EVERY distinct eligible shoe appears across candidate outfits
+            # (up to 3 pairings per shoe) so the weekly beam search can alternate shoes cleanly.
+            for target_per_shoe in (1, 2, 3):
+                for pool in (fresh_candidates, partial_reuse_candidates, exhausted_candidates):
+                    for items, score_data in pool:
+                        sig = frozenset(i.id for i in items)
+                        shoe_ids = [i.id for i in items if _classify_role(i) == "footwear"]
+                        if sig not in seen_signatures and shoe_ids and any(shoe_combo_counts.get(sid, 0) < target_per_shoe for sid in shoe_ids):
+                            seen_signatures.add(sig)
+                            main_fp = _compute_main_fp(items)
+                            if main_fp:
+                                seen_main_fps.add(main_fp)
+                            for sid in shoe_ids:
+                                shoe_combo_counts[sid] = shoe_combo_counts.get(sid, 0) + 1
+                            distinct_combinations.append((items, score_data))
+                            if len(distinct_combinations) >= limit:
+                                break
+                    if len(distinct_combinations) >= limit:
+                        break
                 if len(distinct_combinations) >= limit:
                     break
 
@@ -3002,7 +3053,7 @@ class RecommendationService:
                 reverse=True,
             )
 
-        shoes = buckets["footwear"][:(3 if fast_mode else 5)] if buckets["footwear"] else [None]
+        shoes = buckets["footwear"][:(5 if fast_mode else 6)] if buckets["footwear"] else [None]
         top_limit = 10 if fast_mode else 12
         btm_limit = 8 if fast_mode else 12
         include_casual_layers = bool(buckets["outerwear"]) and temp < 20.0

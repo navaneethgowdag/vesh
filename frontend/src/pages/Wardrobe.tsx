@@ -176,18 +176,6 @@ export const Wardrobe: React.FC = () => {
   }, [hasActiveProcessingItems, refreshWardrobe]);
 
   const totalItems = wardrobe.length;
-  const topsCount = acceptedItems.filter((i) =>
-    ['tops', 'shirt', 't_shirt', 't-shirt'].includes((i.category || '').toLowerCase())
-  ).length;
-  const bottomsCount = acceptedItems.filter((i) =>
-    ['bottoms', 'jeans', 'pants', 'salwar', 'churidar'].includes((i.category || '').toLowerCase())
-  ).length;
-  const ethnicCount = acceptedItems.filter((i) =>
-    ['saree', 'blouse', 'kurta', 'kurti', 'lehenga', 'sherwani', 'dupatta'].includes(
-      (i.category || '').toLowerCase()
-    )
-  ).length;
-  const othersCount = acceptedItems.length - (topsCount + bottomsCount + ethnicCount);
 
   // Laundry Status Counts
   const cleanCount = acceptedItems.filter(
@@ -530,30 +518,6 @@ export const Wardrobe: React.FC = () => {
             </span>
           </button>
         </div>
-
-        {/* Quick Metrics Bar (Shown for Accepted & All Views) */}
-        {wardrobeSection !== 'pending' && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-8">
-            {[
-              { label: 'Tops & Shirts', count: topsCount },
-              { label: 'Bottoms & Jeans', count: bottomsCount },
-              { label: 'Indian Ethnic', count: ethnicCount },
-              { label: 'Other Pieces', count: othersCount },
-            ].map((stat) => (
-              <div
-                key={stat.label}
-                className="bg-white dark:bg-[#1F1922] p-4 rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] text-left shadow-xs"
-              >
-                <p className="text-[10px] uppercase font-sans font-medium tracking-[0.18em] text-[#777078] dark:text-[#D5A6A0]">
-                  {stat.label}
-                </p>
-                <p className="text-3xl font-light font-serif text-[#29202B] dark:text-[#F3EEE8] mt-1">
-                  {stat.count}
-                </p>
-              </div>
-            ))}
-          </div>
-        )}
 
         {/* Pending Review Action Banner (Only in Pending Review Tab) */}
         {wardrobeSection === 'pending' && pendingItems.length > 0 && (

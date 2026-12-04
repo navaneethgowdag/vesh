@@ -340,7 +340,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
             navigator.geolocation.getCurrentPosition(resolve, reject, {
               timeout: 10000,
-              enableHighAccuracy: true,
+              maximumAge: 300000,
+              enableHighAccuracy: false,
             });
           });
           targetLat = pos.coords.latitude;
@@ -356,11 +357,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           try {
             localStorage.setItem('stylesphere_live_location', 'false');
           } catch {}
-          setWeatherStatus('permission_denied');
-          const deniedMsg =
-            geoErr?.code === 1
-              ? 'Location permission denied. Please choose your city manually.'
-              : 'Location request timed out. Please choose your city manually.';
+          const isDenied = geoErr?.code === 1;
+          setWeatherStatus(isDenied ? 'permission_denied' : 'location_unavailable');
+          const deniedMsg = isDenied
+            ? 'Location permission is blocked in your browser. Click the lock/location icon in your address bar to allow location, or search a city manually.'
+            : geoErr?.code === 2
+              ? 'Device location is temporarily unavailable. Please try again or search a city manually.'
+              : 'Location request timed out. Please try again or search a city manually.';
           setWeatherError(deniedMsg);
           setIsWeatherLoading(false);
           showToast(deniedMsg, 'info');
@@ -482,6 +485,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
 
       setIsWeatherLoading(true);
+      setWeatherStatus('loading');
+      setWeatherError(null);
       return new Promise<boolean>((resolve) => {
         navigator.geolocation.getCurrentPosition(
           async (position) => {
@@ -520,15 +525,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
               localStorage.setItem('stylesphere_live_location', 'false');
             } catch {}
             setIsWeatherLoading(false);
-            setWeatherStatus('permission_denied');
-            let message = 'Location permission denied. Using manual city selection.';
-            if (error.code === error.TIMEOUT) {
-              message = 'Location request timed out. Using manual city selection.';
+            const isDenied = error.code === error.PERMISSION_DENIED;
+            setWeatherStatus(isDenied ? 'permission_denied' : 'location_unavailable');
+            let message =
+              'Location permission is blocked in your browser. Click the lock/location icon in the address bar to allow location, or search a city manually.';
+            if (error.code === error.POSITION_UNAVAILABLE) {
+              message = 'Device location is temporarily unavailable. Please try again or search a city manually.';
+            } else if (error.code === error.TIMEOUT) {
+              message = 'Location request timed out. Please try again or search a city manually.';
             }
+            setWeatherError(message);
             showToast(message, 'info');
             resolve(false);
           },
-          { timeout: 8000, enableHighAccuracy: true }
+          { timeout: 10000, maximumAge: 300000, enableHighAccuracy: false }
         );
       });
     },

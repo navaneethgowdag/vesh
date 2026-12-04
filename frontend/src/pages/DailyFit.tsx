@@ -424,9 +424,9 @@ export const DailyFit: React.FC = () => {
           {/* TAB 1: DAILY FIT RECOMMENDATION */}
           {activeTab === 'recommendation' && (
             <div className="space-y-6">
-              {/* Canonical Occasions Selector Pills & Luxury Toggle */}
-              <div className="space-y-2">
-                <div className="bg-[#FAF6F0] dark:bg-[#201824] p-2 rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] flex items-center gap-1.5 overflow-x-auto hide-scrollbar text-xs">
+              {/* Occasion Selector & Vault Protection Bar */}
+              <div className="bg-[#FAF6F0] dark:bg-[#201824] p-2.5 rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-2 flex-wrap">
                   {/* Luxury Protection Toggle */}
                   <button
                     type="button"
@@ -442,40 +442,27 @@ export const DailyFit: React.FC = () => {
                     <span>{includeLuxury ? 'Vault Unlocked' : 'Vault Shielded'}</span>
                   </button>
 
-                  <div className="h-4 w-px bg-[#DCD4CC] dark:bg-[#392F3E] mx-1 shrink-0" />
+                  <div className="h-4 w-px bg-[#DCD4CC] dark:bg-[#392F3E] shrink-0 hidden sm:block" />
 
-                  <span className="px-1 text-[#777078] dark:text-[#D5A6A0] text-[10px] font-mono uppercase tracking-[0.14em] shrink-0">
-                    Occasion:
-                  </span>
-
-                  {OCCASIONS_FULL_LIST.map((occ) => {
-                    const isSelected = activeOccasion.toLowerCase() === occ.toLowerCase();
-                    return (
-                      <button
-                        key={occ}
-                        type="button"
-                        onClick={() => handleSelectOccasion(occ)}
-                        className={`px-3 py-1.5 rounded-[2px] font-medium shrink-0 transition-all cursor-pointer text-[10px] uppercase tracking-[0.12em] ${
-                          isSelected
-                            ? 'bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] font-semibold shadow-xs'
-                            : 'bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8] hover:bg-[#FAF6F0]'
-                        }`}
-                      >
-                        {occ}
-                      </button>
-                    );
-                  })}
-
-                  {/* All Occasions Dialog Trigger */}
-                  <button
-                    type="button"
-                    onClick={() => setShowAllOccasionsModal(true)}
-                    className="px-3 py-1.5 rounded-[2px] font-medium shrink-0 transition-all cursor-pointer text-[10px] uppercase tracking-[0.12em] text-[#743C49] dark:text-[#D5A6A0] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] hover:bg-[#FAF6F0] flex items-center gap-1 font-semibold"
-                  >
-                    <span>Browse All</span>
-                    <ChevronDown className="w-3 h-3" />
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[#777078] dark:text-[#D5A6A0] text-[10px] font-mono uppercase tracking-[0.14em]">
+                      Occasion:
+                    </span>
+                    <span className="px-2.5 py-1 rounded-[2px] bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] font-semibold text-[10px] uppercase tracking-[0.12em]">
+                      {activeOccasion}
+                    </span>
+                  </div>
                 </div>
+
+                {/* Browse All Occasions Dialog Trigger */}
+                <button
+                  type="button"
+                  onClick={() => setShowAllOccasionsModal(true)}
+                  className="px-3.5 py-1.5 rounded-[2px] font-semibold shrink-0 transition-all cursor-pointer text-[10px] uppercase tracking-[0.12em] text-[#743C49] dark:text-[#D5A6A0] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49] flex items-center gap-1.5"
+                >
+                  <span>Browse All</span>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </button>
               </div>
 
               {/* Structured Missing Component Alert */}

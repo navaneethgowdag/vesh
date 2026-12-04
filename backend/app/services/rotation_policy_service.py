@@ -20,7 +20,7 @@ DEFAULT_ROTATION_POLICY: Dict[str, Dict[str, Any]] = {
     "primary_bottom": {"avoid_consecutive": True, "preferred_cooldown_days": 2},
     "one_piece": {"avoid_consecutive": True, "preferred_cooldown_days": 2},
     "reusable_layer": {"avoid_consecutive": False, "preferred_cooldown_days": 0},
-    "footwear": {"avoid_consecutive": False, "preferred_cooldown_days": 0},
+    "footwear": {"avoid_consecutive": True, "preferred_cooldown_days": 1},
     "accessory": {"avoid_consecutive": False, "preferred_cooldown_days": 0},
 }
 
@@ -234,7 +234,12 @@ def evaluate_candidate_rotation(
         role = classify_rotation_role(item)
         rules = active_policy.get(role, {"avoid_consecutive": False, "preferred_cooldown_days": 0})
 
-        if rules.get("avoid_consecutive"):
+        if role == "footwear":
+            if item_id in adjacent_worn_items or item_id in adjacent_planned_items:
+                penalty += 0.18
+            elif item_id in cooldown_items:
+                penalty += 0.05
+        elif rules.get("avoid_consecutive"):
             if item_id in adjacent_worn_items or item_id in adjacent_planned_items:
                 primary_consecutive_reuse = True
                 # In normal wardrobes, strongly penalize consecutive reuse of primary garments;
@@ -247,7 +252,7 @@ def evaluate_candidate_rotation(
             # Outerwear/blazers can be reused; apply only a tiny tie-breaker on consecutive days
             if item_id in adjacent_worn_items or item_id in adjacent_planned_items:
                 penalty += 0.02
-        # Footwear and accessories incur 0.0 repetition penalty (reuse permitted)
+        # Accessories incur 0.0 repetition penalty
 
     # Build strictly factual explanations supported by observed history
     if adjacent_worn_items and not primary_consecutive_reuse:
