@@ -110,7 +110,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
                   ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
                   : 'bg-[#426B50]/10 text-[#426B50] dark:text-emerald-400 border-[#426B50]/20'
               }`}
-              title={`EfficientNet-B0 confidence: ${confPercent}%`}
+              title={`AI confidence: ${confPercent}%`}
             >
               {isLowConfidence ? (
                 <>

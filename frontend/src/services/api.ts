@@ -710,6 +710,7 @@ export const api = {
         gender: raw.gender || '',
         avatarStyle: raw.avatar_style || 'neutral',
         onboarding_completed: raw.onboarding_completed ?? false,
+        has_password: raw.has_password ?? true,
         followersCount: raw.followers_count || 0,
         followingCount: raw.following_count || 0,
         postsCount: raw.posts_count || 0,
@@ -775,6 +776,13 @@ export const api = {
 
     async unlinkGoogle(): Promise<{ message: string }> {
       return request<{ message: string }>('/auth/google/unlink', { method: 'DELETE' });
+    },
+
+    async updatePassword(data: { current_password?: string; new_password: string }): Promise<{ message: string; has_password: boolean }> {
+      return request<{ message: string; has_password: boolean }>('/auth/password', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      });
     },
   },
 
@@ -1929,6 +1937,7 @@ export const api = {
         gender: raw.gender || '',
         avatarStyle: raw.avatar_style || 'neutral',
         onboarding_completed: raw.onboarding_completed ?? false,
+        has_password: raw.has_password ?? true,
         followersCount: raw.followers_count || 0,
         followingCount: raw.following_count || 0,
         postsCount: raw.posts_count || 0,
@@ -2017,6 +2026,7 @@ export const api = {
         gender: raw.gender || '',
         avatarStyle: raw.avatar_style || 'neutral',
         onboarding_completed: raw.onboarding_completed ?? false,
+        has_password: raw.has_password ?? true,
         followersCount: raw.followers_count || 0,
         followingCount: raw.following_count || 0,
         postsCount: raw.posts_count || 0,

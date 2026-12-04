@@ -50,7 +50,7 @@ export const OAuthCallback: React.FC = () => {
 
         showToast('Welcome to TailorBird! Signed in with Google.', 'success');
         const target = isNewAccount
-          ? '/onboarding'
+          ? '/create-password'
           : (res.destination && res.destination !== '/onboarding' ? res.destination : (destination !== '/onboarding' ? destination : '/home'));
         navigate(target, { replace: true });
       } catch (err: any) {

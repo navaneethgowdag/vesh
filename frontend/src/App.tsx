@@ -11,6 +11,7 @@ const Login = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login
 const Signup = lazy(() => import('./pages/Signup').then((m) => ({ default: m.Signup })));
 const Home = lazy(() => import('./pages/Home').then((m) => ({ default: m.Home })));
 const OAuthCallback = lazy(() => import('./pages/OAuthCallback').then((m) => ({ default: m.OAuthCallback })));
+const CreatePassword = lazy(() => import('./pages/CreatePassword').then((m) => ({ default: m.CreatePassword })));
 const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
 
 const Wardrobe = lazy(() => import('./pages/Wardrobe').then((m) => ({ default: m.Wardrobe })));
@@ -107,6 +108,14 @@ export const App: React.FC = () => {
 
                 {/* Auth routes (redirects to /home if already logged in) */}
                 <Route path="/auth/callback" element={<OAuthCallback />} />
+                <Route
+                  path="/create-password"
+                  element={
+                    <ProtectedRoute>
+                      <CreatePassword />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route
                   path="/login"
                   element={

@@ -153,6 +153,7 @@ class UserResponse(UserBase):
     gender: Optional[str] = None
     avatar_style: Optional[str] = None
     onboarding_completed: Optional[bool] = False
+    has_password: Optional[bool] = None
     created_at: datetime
 
     model_config = {"from_attributes": True}

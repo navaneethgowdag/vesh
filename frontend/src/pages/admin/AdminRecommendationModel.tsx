@@ -237,10 +237,10 @@ export const AdminRecommendationModel: React.FC = () => {
         <div className="bg-[#1F1922] border border-[#392F3E] rounded-[3px] p-4">
           <div className="text-[9px] font-mono uppercase tracking-[0.14em] text-[#777078]">Algorithm</div>
           <div className="text-base font-serif text-[#F3EEE8] mt-1 truncate">
-            {modelInfo?.algorithm || 'HistGradientBoosting'}
+            {modelInfo?.algorithm ? 'TailorBird Outfit Ranker' : 'Outfit Ranker'}
           </div>
           <div className="text-[10px] text-[#777078] font-mono mt-0.5">
-            Scikit-Learn {modelInfo?.sklearn_version || '1.8.0'}
+            Ranking Engine v1.0
           </div>
         </div>
 
@@ -321,7 +321,7 @@ export const AdminRecommendationModel: React.FC = () => {
               <div>
                 <h3 className="text-sm font-semibold text-white">43 Input Features Schema</h3>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Extracted and aligned identically with recommendation_engine/models/tailorbird_outfit_ranker.json.
+                  Normalized feature schema for outfit compatibility and preference scoring.
                 </p>
               </div>
               <span className="text-xs font-mono px-2.5 py-1 rounded bg-slate-800 text-emerald-400 border border-slate-700">
@@ -423,7 +423,7 @@ export const AdminRecommendationModel: React.FC = () => {
               </div>
 
               <div className="p-4 rounded-[2px] bg-[#241D27] border border-[#392F3E]">
-                <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#D5A6A0]">Live PostgreSQL Feedback</div>
+                <div className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#D5A6A0]">Live User Feedback</div>
                 <div className="text-xl font-serif text-[#F3EEE8] mt-1">
                   {datasetPreview?.real_feedback_records || 69} Records
                 </div>

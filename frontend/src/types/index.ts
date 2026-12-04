@@ -102,6 +102,7 @@ export interface User {
   gender?: string;
   avatarStyle?: string;
   onboarding_completed?: boolean;
+  has_password?: boolean;
   preferences: StylePreference;
   joinedDate: string;
 }

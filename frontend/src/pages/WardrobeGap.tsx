@@ -738,10 +738,10 @@ export const WardrobeGap: React.FC = () => {
                     </div>
                     <div className="max-w-md mx-auto space-y-1.5">
                       <h3 className="text-base font-serif text-[#29202B] dark:text-[#F3EEE8]">
-                        External Shopping Provider Unconfigured
+                        Live Shopping Catalog Unavailable
                       </h3>
                       <p className="text-xs text-[#777078] dark:text-[#A89E9B] leading-relaxed">
-                        TailorBird never fabricates synthetic products, dummy prices, or fake affiliate links. To browse live clothing items for your gaps, configure an external provider key (e.g., <code className="px-1.5 py-0.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] font-mono text-[11px]">SHOPPING_API_KEY</code> or <code className="px-1.5 py-0.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] font-mono text-[11px]">SERPAPI_API_KEY</code>).
+                        TailorBird never fabricates synthetic products, dummy prices, or fake affiliate links. Live shopping matches will appear here once a partner catalog is enabled.
                       </p>
                       <p className="text-xs text-[#743C49] dark:text-[#D5A6A0] pt-2 font-mono uppercase tracking-[0.1em]">
                         Your missing wardrobe essentials and pairing guides are accurately detailed in the Identified Gaps tab.

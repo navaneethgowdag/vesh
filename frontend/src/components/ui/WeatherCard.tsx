@@ -298,7 +298,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => 
           <AlertCircle className="w-5 h-5 text-red-700 dark:text-red-400 mx-auto mb-2" />
           <h4 className="text-xs font-bold text-red-900 dark:text-red-200">Weather Service Unavailable</h4>
           <p className="text-xs text-red-800 dark:text-red-300 mt-1 mb-3">
-            {weatherError || 'Could not connect to Open-Meteo climate provider.'}
+            {weatherError || 'Could not connect to the live weather service.'}
           </p>
           <button
             type="button"

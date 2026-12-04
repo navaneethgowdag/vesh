@@ -138,7 +138,7 @@ export const AdminClothingModel: React.FC = () => {
   };
 
   const handleRollback = async () => {
-    if (!window.confirm('Are you sure you want to rollback to baseline EfficientNet-B0 checkpoint?')) return;
+    if (!window.confirm('Are you sure you want to rollback to the baseline vision checkpoint?')) return;
     setIsRollingBack(true);
     setActionMessage(null);
     try {
@@ -162,7 +162,7 @@ export const AdminClothingModel: React.FC = () => {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
         <RefreshCw size={28} className="animate-spin text-indigo-400" />
-        <span className="text-sm font-mono text-slate-400">Loading EfficientNet-B0 Architecture...</span>
+        <span className="text-sm font-mono text-slate-400">Loading Vision Model Architecture...</span>
       </div>
     );
   }
@@ -185,7 +185,7 @@ export const AdminClothingModel: React.FC = () => {
             Clothing Classifier <span className="italic font-normal text-[#D5A6A0]">Atelier.</span>
           </h1>
           <p className="text-xs sm:text-sm text-[#777078] mt-1 font-sans">
-            PyTorch deep convolutional network predicting 9 garment attributes concurrently from 224×224 images.
+            Deep vision network predicting 9 garment attributes concurrently from studio and wardrobe images.
           </p>
         </div>
 
@@ -218,7 +218,7 @@ export const AdminClothingModel: React.FC = () => {
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-[#1F1922] border border-[#392F3E] rounded-[3px] p-4">
           <div className="text-[9px] font-mono uppercase tracking-[0.14em] text-[#777078]">Architecture</div>
-          <div className="text-base font-serif text-[#F3EEE8] mt-1">EfficientNet-B0</div>
+          <div className="text-base font-serif text-[#F3EEE8] mt-1">TailorBird Vision</div>
           <div className="text-[10px] text-[#777078] font-mono mt-0.5">Custom 9 Head Output</div>
         </div>
 
@@ -308,7 +308,7 @@ export const AdminClothingModel: React.FC = () => {
           <div className="p-4 sm:p-5 border-b border-[#392F3E] bg-[#241D27]">
             <h3 className="text-sm font-serif text-[#F3EEE8]">9-Head Multi-Task Target Schema</h3>
             <p className="text-xs text-[#777078] mt-0.5">
-              Each head utilizes an independent linear projection layer over the EfficientNet pooled feature vector.
+              Each head utilizes an independent projection layer over the shared visual feature vector.
             </p>
           </div>
 
@@ -443,7 +443,7 @@ export const AdminClothingModel: React.FC = () => {
               <div>
                 <h3 className="text-base font-serif text-[#F3EEE8]">User Corrections & Annotation Audit</h3>
                 <p className="text-xs text-[#777078] mt-0.5">
-                  Audit trail of user-corrected garment attributes from PostgreSQL. Preserves original AI predictions while supporting administrator review.
+                  Audit trail of user-corrected garment attributes. Preserves original AI predictions while supporting administrator review.
                 </p>
               </div>
 
@@ -514,7 +514,7 @@ export const AdminClothingModel: React.FC = () => {
             {loadingCorrections ? (
               <div className="p-12 text-center text-[#777078] flex flex-col items-center justify-center gap-3">
                 <Loader2 size={24} className="animate-spin text-[#743C49]" />
-                <span className="text-xs font-mono">Loading PostgreSQL correction records...</span>
+                <span className="text-xs font-mono">Loading correction records...</span>
               </div>
             ) : !correctionsData?.items || correctionsData.items.length === 0 ? (
               <div className="p-12 text-center text-[#777078] space-y-2">
@@ -748,7 +748,7 @@ export const AdminClothingModel: React.FC = () => {
                       onChange={(e) => setFreezeBackbone(e.target.checked)}
                       className="rounded-[2px] border-[#392F3E] bg-[#241D27] accent-[#743C49] w-4 h-4 cursor-pointer"
                     />
-                    <span className="text-xs text-[#F3EEE8] font-sans">Freeze EfficientNet Backbone</span>
+                    <span className="text-xs text-[#F3EEE8] font-sans">Freeze Feature Backbone</span>
                   </label>
                   <div className="text-[10px] font-mono text-[#777078] mt-1">
                     Freezes feature extractor, only training projection heads

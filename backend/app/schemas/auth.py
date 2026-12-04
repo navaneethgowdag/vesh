@@ -58,3 +58,8 @@ class GoogleStatusResponse(BaseModel):
     is_google_linked: bool
     identities: list = Field(default_factory=list)
 
+
+class PasswordUpdateRequest(BaseModel):
+    current_password: Optional[str] = None
+    new_password: str = Field(..., min_length=8, max_length=72)
+

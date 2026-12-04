@@ -35,7 +35,7 @@ export const Login: React.FC = () => {
     } else if (oauthError === 'invalid_ticket') {
       setGoogleError('Authentication exchange timed out. Please try signing in again.');
     } else if (oauthError === 'database_unavailable') {
-      setGoogleError(customMsg || 'Database service is temporarily unavailable or plan quota exceeded. Please check database limits or try again later.');
+      setGoogleError(customMsg || 'Service is temporarily unavailable. Please try again in a moment.');
     } else if (oauthError) {
       setGoogleError(customMsg || 'Google sign-in could not be completed. Please use your password or try again.');
     }

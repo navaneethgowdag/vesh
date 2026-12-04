@@ -4,7 +4,7 @@ from fastapi import HTTPException, status
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
 from app.core.config import settings
-from app.core.security import verify_password, create_access_token
+from app.core.security import verify_password, get_password_hash, create_access_token
 
 
 def _is_reserved_admin_identity(username: str, email: str) -> bool:
@@ -82,4 +82,46 @@ class AuthService:
 
         token = create_access_token(subject=str(user.id), role="admin" if getattr(user, "is_admin", False) else "user")
         return user, token
+
+    def set_or_change_password(
+        self,
+        user: User,
+        new_password: str,
+        current_password: Optional[str] = None,
+    ) -> dict:
+        """Set initial password for OAuth-created accounts or change password for existing accounts."""
+        has_existing_password = not str(user.password_hash or "").startswith("!oauth_google_")
+
+        if has_existing_password:
+            if not current_password:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Current password is required.",
+                )
+            if not verify_password(current_password, user.password_hash):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Current password is incorrect.",
+                )
+            if verify_password(new_password, user.password_hash):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="New password must be different from your current password.",
+                )
+
+        user.password_hash = get_password_hash(new_password)
+        self.db.add(user)
+        self.db.commit()
+        self.db.refresh(user)
+
+        try:
+            from app.services.cache_service import cache_service
+            cache_service.delete(cache_service.build_key("users:profile", user.username))
+        except Exception:
+            pass
+
+        return {
+            "message": "Password updated successfully." if has_existing_password else "Password created successfully.",
+            "has_password": True,
+        }
 

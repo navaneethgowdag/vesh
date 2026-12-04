@@ -305,7 +305,7 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       title="Add to Wardrobe"
-      subtitle="Single Photo AI Extraction · EfficientNet-B0 Multi-Task Classifier"
+      subtitle="Single Photo AI Extraction · TailorBird Vision AI"
       maxWidth="4xl"
     >
       <div className="space-y-6">
@@ -390,7 +390,7 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
 
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[2px] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] text-[10px] uppercase tracking-[0.08em] font-medium text-[#29202B] dark:text-[#F3EEE8]">
                 <Sparkles className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
-                EfficientNet-B0 extracts 9 fashion attributes directly from photo
+                TailorBird Vision AI extracts 9 fashion attributes directly from photo
               </div>
             </div>
 
@@ -471,7 +471,7 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                 Analyzing image...
               </h3>
               <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-1 max-w-sm mx-auto font-sans">
-                Running Multi-Task EfficientNet-B0 to extract garment identification, appearance, and catalog context.
+                Running TailorBird Vision AI to extract garment identification, appearance, and catalog context.
               </p>
             </div>
           </div>
@@ -539,7 +539,7 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                 <div className="flex items-center justify-between font-semibold text-[#29202B] dark:text-[#F3EEE8]">
                   <span className="flex items-center gap-1.5 font-sans">
                     <Sparkles className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
-                    EfficientNet-B0
+                    TailorBird Vision AI
                   </span>
                   {rawPrediction?.category_score !== undefined && (
                     <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-[2px] bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400 border border-[#426B50]/20">
@@ -551,7 +551,7 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                   9 multi-task fashion attributes extracted directly from your photo. Edits will refine your wardrobe intelligence and recommendations.
                 </p>
                 <div className="flex items-center justify-between text-[10px] font-mono text-[#777078] dark:text-[#D5A6A0] pt-2 border-t border-[#DCD4CC]/60 dark:border-[#392F3E]/60">
-                  <span>9 ATTRIBUTE HEADS</span>
+                  <span>9 GARMENT ATTRIBUTES</span>
                   <span className="text-[#426B50] dark:text-emerald-400 font-semibold">PREDICTIONS READY</span>
                 </div>
               </div>

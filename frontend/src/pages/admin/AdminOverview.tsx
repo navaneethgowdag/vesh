@@ -111,7 +111,7 @@ export const AdminOverview: React.FC = () => {
                 </div>
                 <div>
                   <h2 className="text-base font-serif text-[#F3EEE8]">Clothing Classifier</h2>
-                  <div className="text-[10px] text-[#777078] font-mono uppercase tracking-[0.1em]">EfficientNet-B0 Multi-Task</div>
+                  <div className="text-[10px] text-[#777078] font-mono uppercase tracking-[0.1em]">TailorBird Vision Multi-Task</div>
                 </div>
               </div>
               <span className="flex items-center gap-1.5 text-[9px] font-mono uppercase tracking-[0.14em] px-2.5 py-1 rounded-[2px] bg-[#743C49]/20 text-[#D5A6A0] border border-[#743C49]/40">
@@ -230,19 +230,19 @@ export const AdminOverview: React.FC = () => {
             <div className="font-serif text-sm text-[#B49B82]">Operational Notice: Bootstrap Training Baseline</div>
             <p className="text-[#777078] leading-relaxed">
               Active recommendation model is currently bootstrapped on synthetic fashion affinity distributions. Real user
-              interactions are continuously logged to PostgreSQL and will unlock standalone retraining once 100+ feedback records are accumulated.
+              interactions are continuously logged and will unlock standalone retraining once 100+ feedback records are accumulated.
             </p>
           </div>
         </div>
       )}
 
-      {/* Live PostgreSQL Feedback Telemetry */}
+      {/* Live Feedback Telemetry */}
       <div className="bg-[#1F1922] border border-[#392F3E] rounded-[3px] p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
           <div>
             <h2 className="text-base font-serif text-[#F3EEE8] flex items-center gap-2">
               <Activity size={16} className="text-[#D5A6A0]" />
-              Live PostgreSQL Interaction Telemetry
+              Live Interaction Telemetry
             </h2>
             <p className="text-xs text-[#777078] mt-0.5">
               Real-time user engagement with daily outfit recommendations directly from database.

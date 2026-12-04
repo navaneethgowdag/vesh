@@ -118,6 +118,7 @@ class UserService:
             "gender": user.gender,
             "avatar_style": user.avatar_style,
             "onboarding_completed": user.onboarding_completed,
+            "has_password": (not str(user.password_hash or "").startswith("!oauth_google_")) if is_owner else None,
             "is_active": user.is_active,
             "is_verified": user.is_verified,
             "followers_count": followers_count,

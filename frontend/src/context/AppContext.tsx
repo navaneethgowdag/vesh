@@ -138,7 +138,7 @@ const INITIAL_WEATHER: Weather = {
   uvIndex: 5,
   highTemp: 22,
   lowTemp: 18,
-  summary: 'Live climate tracking powered by Open-Meteo.',
+  summary: 'Live climate tracking enabled.',
 };
 
 const DEFAULT_SETTINGS: UserSettings = {
@@ -653,7 +653,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           setDailyFit(null);
         } else {
           setWardrobeError('Could not reach TailorBird API server. Please retry.');
-          showToast('Could not reach the TailorBird backend. Check that FastAPI is running.', 'info');
+          showToast('Could not reach TailorBird servers. Please try again.', 'info');
         }
       } finally {
         if (authEpochRef.current === currentEpoch) {

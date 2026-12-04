@@ -14,6 +14,9 @@ import {
   Check,
   TrendingUp,
   Shirt,
+  Lock,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { EditorialPageHeader } from '../components/editorial/EditorialPageHeader';
@@ -73,6 +76,14 @@ export const Settings: React.FC = () => {
   const [learnedData, setLearnedData] = useState<LearnedPreferences | null>(null);
   const [isLoadingLearned, setIsLoadingLearned] = useState(false);
   const [isResetting, setIsResetting] = useState(false);
+
+  // Password Change / Creation State
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState('');
+  const [showPasswordFields, setShowPasswordFields] = useState(false);
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   // Laundry Settings State
   const [laundryData, setLaundryData] = useState<LaundrySettings>({
@@ -205,6 +216,43 @@ export const Settings: React.FC = () => {
       auto_return_from_laundry: true,
     });
     showToast('Reset laundry parameters to default rules. Click "Save Changes" to apply.', 'info');
+  };
+
+  const handleUpdatePassword = async () => {
+    if (isUpdatingPassword) return;
+    setPasswordError(null);
+
+    const requiresCurrent = currentUser.has_password !== false;
+    if (requiresCurrent && !currentPassword) {
+      setPasswordError('Please enter your current password.');
+      return;
+    }
+    if (newPassword.length < 8) {
+      setPasswordError('New password must be at least 8 characters long.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setPasswordError('New passwords do not match.');
+      return;
+    }
+
+    setIsUpdatingPassword(true);
+    try {
+      const res = await api.auth.updatePassword({
+        current_password: requiresCurrent ? currentPassword : undefined,
+        new_password: newPassword,
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      await refreshData(true);
+      showToast(res.message || 'Password updated successfully.', 'success');
+    } catch (err: any) {
+      const msg = err?.message || 'Could not update password.';
+      setPasswordError(msg);
+    } finally {
+      setIsUpdatingPassword(false);
+    }
   };
 
   const handleSaveAll = async (e: React.FormEvent) => {
@@ -364,6 +412,28 @@ export const Settings: React.FC = () => {
                         placeholder="e.g. New York, London, Tokyo"
                         className="w-full bg-[#F8F6F1] dark:bg-[#242A25] border border-[#E2DDD3] dark:border-[#2D342F] rounded-xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm text-[#202321] dark:text-[#F8F6F1] focus:outline-none focus:ring-1 focus:ring-[#727D69]"
                       />
+                    </div>
+
+                    <div className="pt-2 flex items-center justify-between p-3.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E]">
+                      <div>
+                        <p className="text-xs font-semibold text-[#29202B] dark:text-[#F3EEE8]">
+                          Account Password
+                        </p>
+                        <p className="text-[11px] text-[#777078] dark:text-[#A89E9B]">
+                          {currentUser.has_password === false
+                            ? 'Set a password so you can also sign in with email.'
+                            : 'Update your account password anytime.'}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        icon={<Lock className="w-3.5 h-3.5" />}
+                        onClick={() => setActiveTab('Privacy')}
+                      >
+                        {currentUser.has_password === false ? 'Create Password' : 'Change Password'}
+                      </Button>
                     </div>
                   </div>
                 </div>
@@ -953,13 +1023,13 @@ export const Settings: React.FC = () => {
                         </h3>
                       </div>
                       <span className="text-[11px] px-2 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-300 font-medium">
-                        Neon PostgreSQL
+                        Cloud Synced
                       </span>
                     </div>
 
                     {isLoadingLearned ? (
                       <div className="py-6 text-center text-xs text-zinc-500">
-                        Inspecting Bayesian affinity matrices...
+                        Loading your learned style profile...
                       </div>
                     ) : learnedData ? (
                       <div className="space-y-4">
@@ -1217,13 +1287,102 @@ export const Settings: React.FC = () => {
                       className="w-4 h-4 rounded text-zinc-900 focus:ring-zinc-900 border-zinc-300 dark:border-zinc-700"
                     />
                   </div>
+
+                  {/* Password & Account Security */}
+                  <div className="p-4 sm:p-5 bg-[#FAF6F0] dark:bg-[#201824] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <h3 className="text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8] flex items-center gap-2">
+                          <Lock className="w-4 h-4 text-[#743C49] dark:text-[#D5A6A0]" />
+                          {currentUser.has_password === false ? 'Create Account Password' : 'Change Password'}
+                        </h3>
+                        <p className="text-xs text-[#777078] dark:text-[#A89E9B] mt-0.5">
+                          {currentUser.has_password === false
+                            ? 'Add a password to enable email sign-in alongside Google.'
+                            : 'Use at least 8 characters with a unique password.'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowPasswordFields(!showPasswordFields)}
+                        className="text-xs text-[#743C49] dark:text-[#D5A6A0] flex items-center gap-1 cursor-pointer"
+                      >
+                        {showPasswordFields ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        <span>{showPasswordFields ? 'Hide' : 'Show'}</span>
+                      </button>
+                    </div>
+
+                    {passwordError && (
+                      <div className="p-3 rounded-[2px] bg-[#A33D42]/10 border border-[#A33D42]/30 text-xs text-[#A33D42] dark:text-rose-300">
+                        {passwordError}
+                      </div>
+                    )}
+
+                    <div className="space-y-3">
+                      {currentUser.has_password !== false && (
+                        <div>
+                          <label className="block text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#777078] dark:text-[#D5A6A0] mb-1">
+                            Current Password
+                          </label>
+                          <input
+                            type={showPasswordFields ? 'text' : 'password'}
+                            value={currentPassword}
+                            onChange={(e) => setCurrentPassword(e.target.value)}
+                            placeholder="Enter current password"
+                            className="w-full bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] px-3.5 py-2.5 min-h-[42px] text-sm text-[#29202B] dark:text-[#F3EEE8] focus:outline-none focus:border-[#743C49]"
+                          />
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#777078] dark:text-[#D5A6A0] mb-1">
+                            New Password
+                          </label>
+                          <input
+                            type={showPasswordFields ? 'text' : 'password'}
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            placeholder="At least 8 characters"
+                            className="w-full bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] px-3.5 py-2.5 min-h-[42px] text-sm text-[#29202B] dark:text-[#F3EEE8] focus:outline-none focus:border-[#743C49]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#777078] dark:text-[#D5A6A0] mb-1">
+                            Confirm New Password
+                          </label>
+                          <input
+                            type={showPasswordFields ? 'text' : 'password'}
+                            value={confirmNewPassword}
+                            onChange={(e) => setConfirmNewPassword(e.target.value)}
+                            placeholder="Re-enter new password"
+                            className="w-full bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] px-3.5 py-2.5 min-h-[42px] text-sm text-[#29202B] dark:text-[#F3EEE8] focus:outline-none focus:border-[#743C49]"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="flex justify-end pt-1">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          isLoading={isUpdatingPassword}
+                          onClick={handleUpdatePassword}
+                          icon={<Lock className="w-3.5 h-3.5" />}
+                        >
+                          {currentUser.has_password === false ? 'Create Password' : 'Update Password'}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               )}
 
               {/* Bottom Action Bar */}
               <div className="pt-4 border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
                 <span className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Stored in Neon PostgreSQL
+                  Cloud Synced
                 </span>
                 <Button
                   type="submit"

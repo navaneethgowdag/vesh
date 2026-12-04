@@ -23,6 +23,7 @@ from app.schemas.auth import (
     GoogleExchangeResponse,
     GoogleLinkRequest,
     GoogleStatusResponse,
+    PasswordUpdateRequest,
 )
 from app.schemas.user import UserResponse
 from app.services.auth_service import AuthService
@@ -103,7 +104,7 @@ def register(request: RegisterRequest, response: Response, db: Session = Depends
         logger.error(f"[Auth] Database connection or quota error during registration: {oe}")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Database service temporarily unavailable or quota limit reached. Please check database limits or retry momentarily.",
+            detail="Service temporarily unavailable. Please try again in a moment.",
         )
 
 
@@ -130,7 +131,7 @@ def login(request: LoginRequest, response: Response, db: Session = Depends(get_d
         logger.error(f"[Auth] Database connection or quota error during login: {oe}")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Database service temporarily unavailable or quota limit reached. Please check database limits or retry momentarily.",
+            detail="Service temporarily unavailable. Please try again in a moment.",
         )
 
 
@@ -379,7 +380,7 @@ async def google_oauth_callback(
             )
         except (SQLAlchemyError, OperationalError, Exception) as dbe:
             logger.error(f"[GoogleOAuth] Database error during linking: {dbe}")
-            err_msg = quote("Database service is currently unavailable or quota limit reached.")
+            err_msg = quote("Service is temporarily unavailable. Please try again in a moment.")
             return RedirectResponse(
                 url=f"{frontend_base}/settings?error=database_unavailable&message={err_msg}",
                 status_code=status.HTTP_302_FOUND,
@@ -405,7 +406,7 @@ async def google_oauth_callback(
         )
     except (SQLAlchemyError, OperationalError, Exception) as dbe:
         logger.error(f"[GoogleOAuth] Database connection/quota error during auth: {dbe}")
-        err_msg = quote("Database service temporarily unavailable or plan quota exceeded. Please upgrade Neon plan or try again later.")
+        err_msg = quote("Service is temporarily unavailable. Please try again in a moment.")
         return RedirectResponse(
             url=f"{frontend_base}/login?error=database_unavailable&message={err_msg}",
             status_code=status.HTTP_302_FOUND,
@@ -553,3 +554,21 @@ def unlink_google_account(
     ident_service = UserIdentityService(db)
     unlinked = ident_service.unlink_identity(current_user.id, "google")
     return {"message": "Google account unlinked successfully" if unlinked else "No Google account was linked"}
+
+
+@router.post(
+    "/password",
+    dependencies=[Depends(RateLimit(requests=10, window=900, scope="password_update"))],
+)
+def update_password(
+    payload: PasswordUpdateRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Set an initial password for OAuth accounts or change password for existing accounts."""
+    service = AuthService(db)
+    return service.set_or_change_password(
+        user=current_user,
+        new_password=payload.new_password,
+        current_password=payload.current_password,
+    )

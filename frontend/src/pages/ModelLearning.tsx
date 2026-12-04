@@ -190,7 +190,7 @@ export const ModelLearning: React.FC = () => {
 
   const activeProductionVersion = versions.find((v) => v.is_active_production) || {
     version_tag: 'v1.0.0',
-    model_name: 'efficientnet_b0_multitask',
+    model_name: 'tailorbird_vision_v1',
     promoted_at: '2026-11-08',
   };
 
@@ -204,7 +204,7 @@ export const ModelLearning: React.FC = () => {
           eyebrow="MACHINE LEARNING & ADAPTIVE CLASSIFICATION"
           title="Model Learning"
           italicTitle="Studio."
-          description="Personal fine-tuning pipeline for TailorBird's Multi-Task EfficientNet-B0 clothing classifier. Learns from your confirmed attribute reviews to improve your wardrobe recommendations."
+          description="Personal fine-tuning pipeline for TailorBird's Vision AI clothing classifier. Learns from your confirmed attribute reviews to improve your wardrobe recommendations."
           actions={
             <div className="flex items-center gap-3 bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] px-3.5 py-2">
               <div className="w-2 h-2 rounded-full bg-[#743C49] animate-pulse" />
@@ -758,7 +758,7 @@ export const ModelLearning: React.FC = () => {
           isOpen={showConfigModal}
           onClose={() => setShowConfigModal(false)}
           title="Training Hyperparameters"
-          subtitle="Configure personal fine-tuning parameters for MultiTask EfficientNet-B0."
+          subtitle="Configure personal fine-tuning parameters for TailorBird Vision AI."
           maxWidth="md"
         >
           <div className="space-y-4 pt-2">

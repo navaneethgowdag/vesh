@@ -30,14 +30,23 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
+  const needsPasswordSetup = currentUser?.has_password === false;
+  if (needsPasswordSetup && location.pathname !== '/create-password') {
+    return <Navigate to="/create-password" replace />;
+  }
+
   const onboardingActive = isNewAccountOnboardingActive(currentUser?.onboarding_completed);
 
+  if (!needsPasswordSetup && location.pathname === '/create-password') {
+    return <Navigate to={onboardingActive ? '/onboarding' : '/home'} replace />;
+  }
+
   // Onboarding is strictly scoped to newly created accounts only.
-  if (onboardingActive && location.pathname !== '/onboarding') {
+  if (!needsPasswordSetup && onboardingActive && location.pathname !== '/onboarding') {
     return <Navigate to="/onboarding" replace />;
   }
 
-  if (!onboardingActive && location.pathname === '/onboarding') {
+  if (!needsPasswordSetup && !onboardingActive && location.pathname === '/onboarding') {
     return <Navigate to="/home" replace />;
   }
 
@@ -52,6 +61,9 @@ export const PublicOnlyRoute: React.FC<ProtectedRouteProps> = ({ children }) => 
   }
 
   if (isAuthenticated) {
+    if (currentUser?.has_password === false) {
+      return <Navigate to="/create-password" replace />;
+    }
     const dest = isNewAccountOnboardingActive(currentUser?.onboarding_completed)
       ? '/onboarding'
       : '/home';
