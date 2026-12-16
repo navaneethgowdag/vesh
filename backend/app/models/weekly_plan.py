@@ -93,3 +93,9 @@ class WeeklyPlanDay(Base):
             return json.loads(self.recommendation_explanation)
         except Exception:
             return {"summary": self.recommendation_explanation}
+
+    @property
+    def calendar(self) -> Optional[Dict[str, Any]]:
+        """Optional calendar metadata driving this day's outfit choice."""
+        cal = self.explanation_data.get("calendar")
+        return cal if isinstance(cal, dict) else None

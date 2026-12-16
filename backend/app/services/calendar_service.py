@@ -209,3 +209,31 @@ class CalendarService:
             "status": "scheduled",
         }
         return self.repo.create(user_id=user_id, **event_data)
+
+    async def get_weekly_calendar_occasions(
+        self,
+        user_id: UUID,
+        week_start: date,
+        week_end: date,
+        llm_provider: Optional[Any] = None,
+    ) -> Dict[date, Dict[str, Any]]:
+        """
+        Fetch live Google Calendar events for [week_start, week_end] if connected,
+        and classify them into per-day planner occasions via RAG + batched LLM (with rule fallback).
+        Returns {} if disconnected or on any failure.
+        """
+        from app.services.google_calendar_service import GoogleCalendarService
+        from app.services.calendar_weekly_rag_service import classify_week_events_for_planner
+
+        raw_events = await GoogleCalendarService(self.db).fetch_week_events_for_planner(
+            user_id=user_id,
+            week_start=week_start,
+            week_end=week_end,
+        )
+        if not raw_events:
+            return {}
+        return await classify_week_events_for_planner(
+            db=self.db,
+            raw_events=raw_events,
+            llm_provider=llm_provider,
+        )

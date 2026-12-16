@@ -156,16 +156,17 @@ class CalendarSentimentService:
         base_dress_code = baseline.get("dress_code", "casual")
         base_formality = float(baseline.get("formality", 0.45))
 
-        # RAG fashion knowledge grounding
+        # RAG fashion knowledge grounding (only when LLM/connected calendar flow is active)
         relevant_chunks: List[Dict[str, Any]] = []
-        try:
-            relevant_chunks = self.vector_repo.search_similar_chunks(
-                query=f"dress code mood occasion outfit etiquette for {safe_event_text}",
-                top_k=2,
-                similarity_threshold=0.05,
-            )
-        except Exception as rag_err:
-            logger.debug(f"[CalendarSentiment] Vector lookup notice: {rag_err}")
+        if use_llm:
+            try:
+                relevant_chunks = self.vector_repo.search_similar_chunks(
+                    query=f"dress code mood occasion outfit etiquette for {safe_event_text}",
+                    top_k=2,
+                    similarity_threshold=0.05,
+                )
+            except Exception as rag_err:
+                logger.debug(f"[CalendarSentiment] Vector lookup notice: {rag_err}")
 
         top_citation = relevant_chunks[0]["citation"] if relevant_chunks else None
         knowledge_ctx = "\n".join(

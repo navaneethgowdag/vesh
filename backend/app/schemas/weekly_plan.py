@@ -5,6 +5,12 @@ from pydantic import BaseModel, Field
 from app.schemas.outfit import OutfitResponse
 
 
+class WeeklyPlanDayCalendarInfo(BaseModel):
+    event_title: Optional[str] = None
+    occasion: str
+    source: str = "default"
+
+
 class WeeklyPlanDayResponse(BaseModel):
     id: UUID
     weekly_plan_id: UUID
@@ -15,6 +21,7 @@ class WeeklyPlanDayResponse(BaseModel):
     status: Optional[str] = "planned"
     recommendation_explanation: Optional[str] = None
     explanation_data: Dict[str, Any] = Field(default_factory=dict)
+    calendar: Optional[WeeklyPlanDayCalendarInfo] = None
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 

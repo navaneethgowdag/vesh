@@ -4,6 +4,7 @@ Generates, persists, and manages a 7-day outfit plan using the user's actual war
 calendar events, weather forecast, personalization preferences, and wear history.
 """
 
+import asyncio
 import json
 import logging
 import time
@@ -78,11 +79,15 @@ class WeeklyPlannerService:
         self.rec_service = RecommendationService(db)
 
     def _is_google_calendar_connected(self, user_id: UUID) -> bool:
-        """Checks whether the user currently has an active Google Calendar connection."""
+        """Checks whether the user has an active Google Calendar connection with a stored refresh token."""
         try:
             from app.services.google_calendar_service import GoogleCalendarService
             conn = GoogleCalendarService(self.db)._get_connection_record(user_id)
-            return bool(conn and getattr(conn, "is_connected", False))
+            return bool(
+                conn
+                and getattr(conn, "is_connected", False)
+                and getattr(conn, "encrypted_refresh_token", None)
+            )
         except Exception:
             return False
 
@@ -571,13 +576,38 @@ class WeeklyPlannerService:
 
         db_load_ms = round((time.perf_counter() - t_db_start) * 1000.0, 2)
 
-        # Fetch 7-day weather context ONCE outside DB writes
+        # Fetch 7-day weather forecast and (when connected) live Google Calendar week occasions in parallel
         t_weather_start = time.perf_counter()
         weekly_weather_map: Dict[date, Dict[str, Any]] = {}
-        try:
-            weekly_weather_map = await weather_service.get_weekly_forecast(city=user_city, start_date=start, days=7)
-        except Exception as w_err:
-            logger.warning(f"[WeeklyPlanner] Weekly weather fetch fallback for '{user_city}': {w_err}")
+        calendar_week_map: Dict[date, Dict[str, Any]] = {}
+
+        async def _fetch_weather() -> Dict[date, Dict[str, Any]]:
+            return await weather_service.get_weekly_forecast(city=user_city, start_date=start, days=7)
+
+        async def _fetch_calendar() -> Dict[date, Dict[str, Any]]:
+            if not google_calendar_connected:
+                return {}
+            from app.services.calendar_service import CalendarService
+            return await CalendarService(self.db).get_weekly_calendar_occasions(
+                user_id=user_id,
+                week_start=start,
+                week_end=end,
+            )
+
+        weather_res, cal_res = await asyncio.gather(
+            _fetch_weather(),
+            _fetch_calendar(),
+            return_exceptions=True,
+        )
+        if isinstance(weather_res, Exception):
+            logger.warning(f"[WeeklyPlanner] Weekly weather fetch fallback for '{user_city}': {weather_res}")
+        elif isinstance(weather_res, dict):
+            weekly_weather_map = weather_res
+
+        if isinstance(cal_res, Exception):
+            logger.warning(f"[WeeklyPlanner] Calendar RAG classification skipped: {cal_res}")
+        elif isinstance(cal_res, dict):
+            calendar_week_map = cal_res
         weather_ms = round((time.perf_counter() - t_weather_start) * 1000.0, 2)
 
         plan_id_val = existing_plan.id if existing_plan else uuid.uuid4()
@@ -625,17 +655,63 @@ class WeeklyPlannerService:
                     continue
 
                 t_sent = time.perf_counter()
-                day_ctx = self._resolve_day_occasion_context(
-                    user_id=user_id,
-                    target_date=cur_date,
-                    google_calendar_connected=google_calendar_connected,
-                    day_events=events_by_date.get(cur_date, []),
-                    user_pref=user_pref,
-                )
+                cal_decision = calendar_week_map.get(cur_date)
+                if cal_decision:
+                    day_ctx = {
+                        "has_calendar_plan": True,
+                        "occasion": cal_decision["canonical_occasion"],
+                        "raw_occasion": cal_decision["occasion"],
+                        "sentiment": "calendar",
+                        "mood": "calendar",
+                        "dress_code": None,
+                        "formality": cal_decision.get("formality"),
+                        "tradition": cal_decision.get("tradition", "any"),
+                        "rationale": cal_decision.get("why_line") or cal_decision.get("reason") or "",
+                        "why_line": cal_decision.get("why_line"),
+                        "provider": cal_decision.get("source", "llm"),
+                        "occasion_source": f"google_calendar_{cal_decision.get('source', 'llm')}",
+                        "google_calendar_connected": True,
+                        "events": [],
+                        "primary_event": None,
+                        "calendar_meta": {
+                            "event_title": cal_decision.get("event_title"),
+                            "occasion": cal_decision["occasion"],
+                            "source": cal_decision.get("source", "llm"),
+                        },
+                    }
+                else:
+                    day_ctx = self._resolve_day_occasion_context(
+                        user_id=user_id,
+                        target_date=cur_date,
+                        google_calendar_connected=False,
+                        day_events=events_by_date.get(cur_date, []),
+                        user_pref=user_pref,
+                    )
+                    day_ctx["calendar_meta"] = {
+                        "event_title": None,
+                        "occasion": day_ctx.get("occasion") or "Everyday",
+                        "source": "default",
+                    }
                 sentiment_ms += (time.perf_counter() - t_sent) * 1000.0
 
                 primary_event: Optional[CalendarEvent] = day_ctx.get("primary_event")
                 resolved_day_occasion = day_ctx.get("occasion") or "Everyday"
+
+                # Enforce Vault items only for Wedding / Party occasions
+                from app.core.taxonomy import normalize_occasion
+                canon_occ_obj = normalize_occasion(resolved_day_occasion)
+                canon_occ_id = canon_occ_obj.id if canon_occ_obj else resolved_day_occasion.lower()
+                is_wedding_or_party = canon_occ_id in ("wedding", "wedding_reception", "engagement", "party")
+                day_wardrobe_items = (
+                    raw_items
+                    if is_wedding_or_party
+                    else [
+                        it for it in raw_items
+                        if not (getattr(it, "wear_tier", "daily") == "luxury_special" or bool(getattr(it, "is_luxury", False)))
+                    ]
+                )
+                tradition_pref = day_ctx.get("tradition", "any")
+                outfit_pref = tradition_pref if tradition_pref in ("western", "indian") else "any"
 
                 preloaded_ctx = {
                     "pre_resolved_sentiment": day_ctx if day_ctx.get("has_calendar_plan") else {"has_calendar_plan": False},
@@ -645,7 +721,7 @@ class WeeklyPlannerService:
                     "learned_pref": learned_pref,
                     "laundry_settings": laundry_settings,
                     "wardrobe_fp": wardrobe_fp,
-                    "raw_wardrobe": raw_items,
+                    "raw_wardrobe": day_wardrobe_items,
                     "recent_wears": recent_wears,
                     "recent_recs": recent_recs,
                     "weather_data": weekly_weather_map.get(cur_date),
@@ -670,6 +746,8 @@ class WeeklyPlannerService:
                         occasion=resolved_day_occasion,
                         dress_code=day_ctx.get("dress_code"),
                         formality=day_ctx.get("formality"),
+                        outfit_preference=outfit_pref,
+                        include_luxury=is_wedding_or_party,
                         target_date=cur_date,
                         city=user_city,
                         limit=WEEKLY_SCORING_CONFIG["candidates_per_day"],
@@ -980,6 +1058,7 @@ class WeeklyPlannerService:
                             "summary": empty_msg,
                             "reasons": [empty_msg],
                             "needs_items": True,
+                            "calendar": (spec.get("day_ctx") or {}).get("calendar_meta"),
                         }, default=str)
                         cal_ev_id = primary_event.id if primary_event else None
 
@@ -1020,7 +1099,10 @@ class WeeklyPlannerService:
                     items_map=items_map,
                 )
 
-                reasons = list(choice.get("rot_reasons") or []) + list(rec.reasons or [])
+                reasons = []
+                if day_ctx.get("why_line"):
+                    reasons.append(day_ctx["why_line"])
+                reasons.extend(list(choice.get("rot_reasons") or []) + list(rec.reasons or []))
                 if choice.get("used_repeat"):
                     reasons.append("Limited wardrobe variety required reusing a recent combination.")
                 dedup_reasons = []
@@ -1031,7 +1113,7 @@ class WeeklyPlannerService:
                 sentiment_meta = {
                     k: v
                     for k, v in day_ctx.items()
-                    if k not in ("events", "primary_event") and not hasattr(v, "__table__")
+                    if k not in ("events", "primary_event", "calendar_meta") and not hasattr(v, "__table__")
                 }
                 reused_items_list = choice.get("reused_items") or []
                 fb_level = int(choice.get("fallback_level", 1))
@@ -1058,6 +1140,7 @@ class WeeklyPlannerService:
                     "occasion": resolved_day_occasion,
                     "occasion_source": day_ctx.get("occasion_source"),
                     "google_calendar_connected": google_calendar_connected,
+                    "calendar": day_ctx.get("calendar_meta"),
                     "calendar_sentiment": sentiment_meta,
                     "routine_context": day_ctx.get("routine_entry"),
                     "fallback_level": fb_level,

@@ -927,9 +927,19 @@ export interface WeeklyPlanDay {
   calendar_event_id?: string;
   status: WeeklyDayStatus;
   recommendation_explanation?: string;
+  calendar?: {
+    event_title?: string | null;
+    occasion: string;
+    source: 'llm' | 'rules' | 'default';
+  } | null;
   explanation_data?: {
     summary?: string;
     reasons?: string[];
+    calendar?: {
+      event_title?: string | null;
+      occasion: string;
+      source: 'llm' | 'rules' | 'default';
+    } | null;
     score?: number;
     reasoning?: Record<string, any>;
     context?: {

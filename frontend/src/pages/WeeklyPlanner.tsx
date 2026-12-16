@@ -525,6 +525,10 @@ export const WeeklyPlanner: React.FC = () => {
 
                   const exp = day.explanation_data || {};
                   const context = exp.context || {};
+                  const calMeta = day.calendar || exp.calendar;
+                  const isCalendarDriven = Boolean(
+                    calMeta && (calMeta.source === 'llm' || calMeta.source === 'rules')
+                  );
                   const outfit = day.outfit;
                   const items = outfit?.clothing_items || [];
                   const dayEvents = calendarEvents.filter((e) => e.event_date === day.plan_date);
@@ -618,9 +622,20 @@ export const WeeklyPlanner: React.FC = () => {
 
                       {/* Occasion & Piece Count Strip */}
                       <div className="px-2.5 pt-2 pb-1 flex items-center justify-between gap-1 border-b border-dashed border-[#E8E2DA] dark:border-[#2E2533]">
-                        <span className="text-[10px] font-serif font-bold text-[#29202B] dark:text-[#F3EEE8] truncate">
-                          {outfit?.name || context.occasion || exp.occasion || 'Daily Look'}
-                        </span>
+                        <div className="flex items-center gap-1 min-w-0">
+                          <span className="text-[10px] font-serif font-bold text-[#29202B] dark:text-[#F3EEE8] truncate">
+                            {outfit?.name || context.occasion || exp.occasion || 'Daily Look'}
+                          </span>
+                          {isCalendarDriven && (
+                            <span
+                              className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-[2px] bg-[#743C49]/10 text-[#743C49] dark:bg-[#D5A6A0]/15 dark:text-[#D5A6A0] text-[8px] font-mono uppercase shrink-0"
+                              title={calMeta?.event_title ? `Calendar: ${calMeta.event_title}` : 'Matched from Google Calendar'}
+                            >
+                              <CalendarIcon className="w-2.5 h-2.5" />
+                              <span>Cal</span>
+                            </span>
+                          )}
+                        </div>
                         {items.length > 0 && (
                           <span className="garment-tag shrink-0 text-[#6D7068] dark:text-[#A89E9B]">
                             {items.length} pcs

@@ -396,6 +396,122 @@ class GoogleCalendarService:
 
         return await self.refresh_access_token(plain_rt)
 
+    async def fetch_week_events_for_planner(
+        self,
+        user_id: UUID,
+        week_start: date,
+        week_end: date,
+    ) -> Optional[List[Dict[str, Any]]]:
+        """
+        Read-only live Google Calendar fetch strictly for [week_start, week_end] (Mon-Sun).
+        Returns None if user is not connected, has no Fernet-encrypted refresh token,
+        token refresh fails/is revoked, or the Google API errors/times out.
+        Retains ONLY id, date, title, start_time, duration_minutes, is_all_day, status,
+        and self_response_status (never attendees, emails, locations, links, or descriptions).
+        """
+        conn = self._get_connection_record(user_id)
+        if not conn or not getattr(conn, "is_connected", False) or not getattr(conn, "encrypted_refresh_token", None):
+            return None
+
+        plain_rt = decrypt_token(conn.encrypted_refresh_token)
+        if not plain_rt:
+            return None
+
+        try:
+            async with httpx.AsyncClient(timeout=3.5) as client:
+                token_resp = await client.post(
+                    GOOGLE_TOKEN_URL,
+                    data={
+                        "client_id": settings.GOOGLE_CLIENT_ID,
+                        "client_secret": settings.GOOGLE_CLIENT_SECRET,
+                        "refresh_token": plain_rt,
+                        "grant_type": "refresh_token",
+                    },
+                )
+                if token_resp.status_code != 200:
+                    logger.warning("[GoogleCalendar] Weekly planner token refresh failed (status=%s).", token_resp.status_code)
+                    return None
+                access_token = (token_resp.json() or {}).get("access_token")
+                if not access_token:
+                    return None
+
+                time_min = datetime.combine(week_start, datetime.min.time(), tzinfo=timezone.utc).isoformat()
+                time_max = datetime.combine(week_end, datetime.max.time().replace(microsecond=0), tzinfo=timezone.utc).isoformat()
+
+                selected_cals = conn.selected_calendars or ["primary"]
+                headers = {"Authorization": f"Bearer {access_token}"}
+                collected: List[Dict[str, Any]] = []
+
+                for cal_id in selected_cals:
+                    encoded_cal = quote(cal_id, safe="")
+                    url = f"{GOOGLE_CALENDAR_API_BASE}/calendars/{encoded_cal}/events"
+                    params = {
+                        "singleEvents": "true",
+                        "orderBy": "startTime",
+                        "timeMin": time_min,
+                        "timeMax": time_max,
+                        "maxResults": 100,
+                        "fields": "items(id,status,summary,start,end,attendees(self,responseStatus))",
+                    }
+                    resp = await client.get(url, headers=headers, params=params)
+                    if resp.status_code != 200:
+                        logger.warning("[GoogleCalendar] Weekly planner events fetch failed (status=%s).", resp.status_code)
+                        return None
+                    for item in (resp.json() or {}).get("items", []):
+                        start_obj = item.get("start") or {}
+                        end_obj = item.get("end") or {}
+                        is_all_day = "date" in start_obj
+                        ev_date: Optional[date] = None
+                        start_time_str: Optional[str] = None
+                        duration_mins = 480 if is_all_day else 60
+
+                        if is_all_day:
+                            raw_d = start_obj.get("date")
+                            if raw_d:
+                                try:
+                                    ev_date = date.fromisoformat(raw_d[:10])
+                                except ValueError:
+                                    ev_date = None
+                        else:
+                            raw_dt = start_obj.get("dateTime")
+                            raw_end = end_obj.get("dateTime")
+                            if raw_dt:
+                                try:
+                                    s_dt = datetime.fromisoformat(raw_dt)
+                                    ev_date = s_dt.date()
+                                    start_time_str = s_dt.strftime("%H:%M")
+                                    if raw_end:
+                                        e_dt = datetime.fromisoformat(raw_end)
+                                        diff = int((e_dt - s_dt).total_seconds() // 60)
+                                        if diff > 0:
+                                            duration_mins = diff
+                                except ValueError:
+                                    ev_date = None
+
+                        if not ev_date or ev_date < week_start or ev_date > week_end:
+                            continue
+
+                        self_resp = None
+                        for att in (item.get("attendees") or []):
+                            if isinstance(att, dict) and att.get("self"):
+                                self_resp = att.get("responseStatus")
+                                break
+
+                        collected.append({
+                            "event_id": str(item.get("id") or ""),
+                            "date": ev_date,
+                            "title": item.get("summary") or "",
+                            "start_time": start_time_str,
+                            "duration_minutes": duration_mins,
+                            "is_all_day": is_all_day,
+                            "status": item.get("status") or "confirmed",
+                            "self_response_status": self_resp,
+                        })
+                return collected
+        except Exception as e:
+            logger.warning("[GoogleCalendar] Weekly planner fetch skipped (%s).", e.__class__.__name__)
+            return None
+
     async def list_user_calendars(self, user_id: UUID) -> List[Dict[str, Any]]:
         """Lists all calendars accessible by the user in Google Calendar."""
         access_token = await self.get_valid_access_token(user_id)
