@@ -89,7 +89,6 @@ def register(request: RegisterRequest, response: Response, db: Session = Depends
             email=request.email,
             password=request.password,
             display_name=request.display_name,
-            bio=request.bio,
             profile_image_url=request.profile_image_url,
             location=request.location,
         )

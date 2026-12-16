@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { SunMedium, Search, Compass, ArrowRight } from 'lucide-react';
+import { SunMedium } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { WeatherCard } from '../ui/WeatherCard';
 import { Button } from '../ui/Button';
@@ -53,33 +53,6 @@ export const RightSidebar: React.FC = () => {
           </Button>
         </div>
       )}
-
-      {/* Intentional Discovery Search Card */}
-      <div className="bg-[#FAF6F0] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] p-4 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <Compass className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
-            <h4 className="type-label text-[#59554E] dark:text-[#C8BFB3]">
-              People
-            </h4>
-          </div>
-        </div>
-
-        <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] leading-relaxed font-sans">
-          Search for friends and members by name or username.
-        </p>
-
-        <button
-          onClick={() => navigate('/discover')}
-          className="w-full flex items-center justify-between px-3 py-2.5 rounded-[2px] bg-white dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49] dark:hover:border-[#D5A6A0] text-xs font-sans text-[#6D7068] dark:text-[#A89E9B] transition-colors cursor-pointer group"
-        >
-          <span className="flex items-center gap-2">
-            <Search className="w-3.5 h-3.5 text-[#6D7068] dark:text-[#A89E9B]" />
-            <span>Search people...</span>
-          </span>
-          <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
-        </button>
-      </div>
     </aside>
   );
 };

@@ -1,6 +1,6 @@
 # TailorBird — AI Wardrobe & Styling Intelligence
 
-**TailorBird** is a full-stack personal wardrobe management and climate-aware outfit styling platform. It digitizes your closet, evaluates occasion suitability and live local weather, schedules balanced 7-day outfit racks with smart garment & footwear rotation, and pairs AI styling assistance with a fashion community.
+**TailorBird** is a full-stack personal wardrobe management and climate-aware outfit styling platform. It digitizes your closet, evaluates occasion suitability and live local weather, schedules balanced 7-day outfit racks with smart garment & footwear rotation, and pairs AI styling assistance with your private wardrobe.
 
 ---
 
@@ -24,8 +24,7 @@
 - **Occasion Vault & Wardrobe Gaps**: Evaluate closet readiness for specific events and surface high-impact missing pieces.
 - **Style Learning & AI Assistant**: Conversational stylist grounded in your real wardrobe inventory, adapting recommendations from accepts, skips, likes, and dislikes.
 
-### 5. Community & Account Security
-- **Social Experience**: Curated community feed, moments, polls, saved lookbooks, user discovery, and notifications.
+### 5. Account Security
 - **Authentication & Security**: Email/username + password sign-in, Google OAuth 2.0 with guided password creation (`CreatePassword`), in-app password updates in Settings, distributed sliding-window rate limiting, strict CORS, and hardened HTTP security headers.
 
 ---

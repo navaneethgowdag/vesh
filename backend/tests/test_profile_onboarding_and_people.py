@@ -46,7 +46,6 @@ def auth_user():
         email=f"test_profile_{unique}@example.com",
         first_name="Test",
         last_name=f"Profile {unique}",
-        bio=f"Capsule curator {unique}",
         password_hash="fakehashedpassword",
     )
     db.add(user)
@@ -105,8 +104,8 @@ def test_profile_image_service_validation_and_crop():
         db.close()
 
 
-def test_avatar_upload_and_public_retrieval(auth_user):
-    """Test POST /api/v1/users/me/avatar direct upload and GET /api/v1/users/{id}/avatar."""
+def test_avatar_upload_and_retrieval(auth_user):
+    """Test POST /api/v1/users/me/avatar direct upload and GET /api/v1/users/me/avatar."""
     user = auth_user["user"]
     headers = auth_user["headers"]
 
@@ -120,19 +119,13 @@ def test_avatar_upload_and_public_retrieval(auth_user):
 
     assert result["success"] is True
     assert result["avatar_url"] is not None
-    assert f"/api/v1/users/{user.id}/avatar" in result["avatar_url"]
 
-    # 2. Public retrieval without auth token (avatars are public)
-    avatar_resp = client.get(f"/api/v1/users/{user.id}/avatar")
-    assert avatar_resp.status_code == 200
-    assert avatar_resp.headers["Content-Type"] in ("image/webp", "image/jpeg", "image/png")
-    assert "Cache-Control" in avatar_resp.headers
-    assert len(avatar_resp.content) > 0
-
-    # 3. GET /api/v1/users/me/avatar with auth
+    # 2. GET /api/v1/users/me/avatar with auth
     me_avatar_resp = client.get("/api/v1/users/me/avatar", headers=headers)
     assert me_avatar_resp.status_code == 200
-    assert len(me_avatar_resp.content) == len(avatar_resp.content)
+    assert me_avatar_resp.headers["Content-Type"] in ("image/webp", "image/jpeg", "image/png")
+    assert "Cache-Control" in me_avatar_resp.headers
+    assert len(me_avatar_resp.content) > 0
 
 
 def test_avatar_delete_reverts_to_faceless(auth_user):
@@ -250,44 +243,7 @@ def test_onboarding_boosts_recommendation_scoring(auth_user):
 
 
 # ============================================================================
-# 3. PEOPLE SEARCH & PRIVACY SAFEGUARD TESTS
-# ============================================================================
-
-def test_people_search_matches_and_privacy(auth_user):
-    """Test GET /api/v1/users/search with query matching display_name, username, bio, and privacy checks."""
-    user = auth_user["user"]
-    headers = auth_user["headers"]
-
-    # 1. Search by username prefix
-    resp = client.get(f"/api/v1/users/search?q={user.username}", headers=headers)
-    assert resp.status_code == 200
-    results = resp.json()
-    assert len(results) >= 1
-    found = next((u for u in results if u["id"] == str(user.id)), None)
-    assert found is not None
-    assert found["username"] == user.username
-    assert found["display_name"] == user.display_name
-    assert found["bio"] == user.bio
-    assert found["is_me"] is True
-
-    # 2. Verify privacy safeguards: No sensitive data exposed in search results
-    for res in results:
-        assert "password" not in res
-        assert "password_hash" not in res
-        assert "hashed_password" not in res
-        assert "email" not in res
-        assert "google_id" not in res
-        assert "calendar_credentials" not in res
-
-    # 3. Search by bio keyword
-    bio_resp = client.get(f"/api/v1/users/search?q={user.bio.split()[-1]}", headers=headers)
-    assert bio_resp.status_code == 200
-    bio_results = bio_resp.json()
-    assert any(u["id"] == str(user.id) for u in bio_results)
-
-
-# ============================================================================
-# 4. BRAND REBRANDING VERIFICATION TESTS
+# 3. BRAND REBRANDING VERIFICATION TESTS
 # ============================================================================
 
 def test_tailorbird_brand_root_and_health():

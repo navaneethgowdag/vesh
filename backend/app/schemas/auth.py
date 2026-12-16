@@ -24,7 +24,6 @@ class RegisterRequest(BaseModel):
     email: EmailStr
     password: str = Field(..., min_length=6)
     display_name: Optional[str] = None
-    bio: Optional[str] = None
     profile_image_url: Optional[str] = None
     location: Optional[str] = None
 

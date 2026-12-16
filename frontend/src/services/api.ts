@@ -8,10 +8,7 @@
 import { formatGarmentName } from '../utils/garmentName';
 import {
   ClothingItem,
-  Collection,
-  Notification,
   Outfit,
-  Post,
   Recommendation,
   User,
   Weather,
@@ -21,21 +18,8 @@ import {
   GoogleCalendarItem,
   GoogleCalendarSyncResult,
   DayAgendaSummary,
-  OutfitMoment,
-  UserSearchResult,
-  SocialUserSummary,
   GarmentProcessingStatus,
   LearnedPreferences,
-  Poll,
-  CreatePollPayload,
-  Community,
-  CommunityMember,
-  CommunityPost,
-  Conversation,
-  Message,
-  ExplorePostItem,
-  TrendingPostItem,
-  RecommendedPerson,
   WeeklyPlan,
   WeeklyPlanDay,
   WeeklyDayStatus,
@@ -187,16 +171,8 @@ const DEFAULT_ENDPOINT_TTLS: Array<{ pattern: RegExp | string; ttlMs: number }> 
   { pattern: '/planner/weekly', ttlMs: 120 * 1000 },
   { pattern: '/calendar/events', ttlMs: 60 * 1000 },
   { pattern: '/calendar/day-agenda', ttlMs: 60 * 1000 },
-  { pattern: '/moments/feed', ttlMs: 45 * 1000 },
-  { pattern: '/moments/mine', ttlMs: 45 * 1000 },
-  { pattern: '/moments/user', ttlMs: 45 * 1000 },
   { pattern: '/calendar/google/status', ttlMs: 60 * 1000 },
   { pattern: '/wardrobe', ttlMs: 45 * 1000 },
-  { pattern: '/posts', ttlMs: 45 * 1000 },
-  { pattern: '/saved/collections', ttlMs: 60 * 1000 },
-  { pattern: '/notifications', ttlMs: 30 * 1000 },
-  { pattern: '/social/following', ttlMs: 60 * 1000 },
-  { pattern: '/social', ttlMs: 60 * 1000 },
 ];
 
 export const apiCache = {
@@ -484,104 +460,6 @@ function formatCalendarEvent(e: any): CalendarEvent {
   };
 }
 
-export function mapPoll(p: any): Poll {
-  return {
-    id: String(p.id),
-    creator_user_id: String(p.creator_user_id),
-    question: p.question,
-    content_type: p.content_type,
-    parent_post_id: p.parent_post_id ? String(p.parent_post_id) : null,
-    parent_moment_id: p.parent_moment_id ? String(p.parent_moment_id) : null,
-    post_id: p.post_id ? String(p.post_id) : null,
-    expires_at: p.expires_at,
-    is_expired: Boolean(p.is_expired),
-    time_remaining_seconds: Number(p.time_remaining_seconds || 0),
-    allow_vote_change: Boolean(p.allow_vote_change),
-    show_results_before_vote: Boolean(p.show_results_before_vote),
-    allow_creator_vote: Boolean(p.allow_creator_vote),
-    total_votes: p.total_votes != null ? Number(p.total_votes) : null,
-    has_voted: Boolean(p.has_voted),
-    user_voted_option_id: p.user_voted_option_id ? String(p.user_voted_option_id) : null,
-    options: (p.options || []).map((o: any) => ({
-      id: String(o.id),
-      poll_id: o.poll_id ? String(o.poll_id) : undefined,
-      option_text: o.option_text,
-      display_order: Number(o.display_order || 0),
-      vote_count: o.vote_count != null ? Number(o.vote_count) : null,
-      percentage: o.percentage != null ? Number(o.percentage) : null,
-    })),
-    created_at: p.created_at,
-    creator: p.creator
-      ? {
-          id: String(p.creator.id),
-          username: p.creator.username,
-          name: p.creator.name,
-          avatar: p.creator.avatar,
-          is_verified: p.creator.is_verified,
-        }
-      : null,
-  };
-}
-
-export function mapPostItem(p: any): Post {
-  if (p.media_asset_id && p.signed_image_url) {
-    registerSignedUrl(p.media_asset_id, p.signed_image_url, p.signed_url_expires_at);
-  }
-  if (p.user?.avatar_media_id && p.user?.avatar_signed_url) {
-    registerSignedUrl(p.user.avatar_media_id, p.user.avatar_signed_url);
-  }
-  return {
-    id: String(p.id),
-    user: {
-      id: String(p.user?.id || ''),
-      name: p.user?.name || 'User',
-      username: p.user?.username || 'user',
-      avatar:
-        resolveImageUrl(p.user?.avatar, p.user?.avatar_media_id, p.user?.avatar_signed_url) ||
-        getDefaultAvatar(p.user?.gender, p.user?.avatar_style),
-      isVerified: p.user?.is_verified,
-      isFollowing: p.user?.is_following,
-    },
-    image: resolveImageUrl(p.image_url, p.media_asset_id, p.signed_image_url),
-    mediaAssetId: p.media_asset_id ? String(p.media_asset_id) : undefined,
-    signedImageUrl: p.signed_image_url || undefined,
-    caption: p.caption,
-    tags: p.tags || [],
-    taggedItems: (p.tagged_items || []).map((ti: any) => ({
-      id: String(ti.id),
-      name: ti.name,
-      category: ti.category,
-      color: ti.color,
-      style: ti.occasion || 'Casual',
-      season: ti.season || 'All-Season',
-      image: resolveImageUrl(ti.image_url),
-      createdAt: ti.created_at || new Date().toISOString(),
-    })),
-    occasion: (p.occasion as Occasion) || 'Casual Daily',
-    location: p.location,
-    likesCount: p.likes_count || 0,
-    commentsCount: p.comments_count || 0,
-    savesCount: p.saves_count || 0,
-    isLiked: p.is_liked || false,
-    isSaved: p.is_saved || false,
-    comments: (p.comments || []).map((c: any) => ({
-      id: String(c.id),
-      postId: String(p.id),
-      user: {
-        id: String(c.user?.id || ''),
-        name: c.user?.name || 'User',
-        username: c.user?.username || 'user',
-        avatar: resolveImageUrl(c.user?.avatar) || '',
-      },
-      text: c.text,
-      createdAt: c.created_at ? new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'just now',
-      likesCount: c.likes_count || 0,
-    })),
-    createdAt: p.created_at ? new Date(p.created_at).toLocaleDateString() : 'Just now',
-    poll: p.poll ? mapPoll(p.poll) : undefined,
-  };
-}
-
 function mapApiRecommendation(rec: any): Recommendation {
   const outfit = rec.outfit || {};
   const pieces = (outfit.clothing_items || []).map((ci: any) => ({
@@ -706,15 +584,11 @@ export const api = {
         avatar:
           resolveImageUrl(raw.profile_image_url || raw.avatar_url, raw.avatar_media_id, raw.avatar_signed_url) ||
           getDefaultAvatar(raw.gender, raw.avatar_style),
-        bio: raw.bio || '',
         location: raw.location || '',
         gender: raw.gender || '',
         avatarStyle: raw.avatar_style || 'neutral',
         onboarding_completed: raw.onboarding_completed ?? false,
         has_password: raw.has_password ?? true,
-        followersCount: raw.followers_count || 0,
-        followingCount: raw.following_count || 0,
-        postsCount: raw.posts_count || 0,
         wardrobeCount: raw.wardrobe_count || 0,
         isVerified: raw.is_verified,
         joinedDate: raw.created_at ? new Date(raw.created_at).toLocaleDateString() : '2026',
@@ -1444,267 +1318,10 @@ export const api = {
   },
 
   // --- POSTS / SOCIAL FEED ---
-  posts: {
-    async listFeed(
-      feedType: 'for_you' | 'following' = 'for_you',
-      limit: number = 30,
-      offset: number = 0,
-    ): Promise<Post[]> {
-      const params = new URLSearchParams();
-      if (feedType === 'following') params.set('feed_type', 'following');
-      if (limit) params.set('limit', String(limit));
-      if (offset) params.set('offset', String(offset));
-      const query = params.toString() ? `?${params.toString()}` : '';
-      const posts = await request<any[]>(`/posts${query}`, { cacheTTL: 10000 });
-      return posts.map(mapPostItem);
-    },
-
-    async listByUser(userId: string, limit: number = 50): Promise<Post[]> {
-      const posts = await request<any[]>(`/posts/user/${userId}?limit=${limit}`, { cacheTTL: 5000 });
-      return posts.map(mapPostItem);
-    },
-
-    async create(postData: {
-      caption: string;
-      image_url: string;
-      outfit_id?: string;
-      location?: string;
-      occasion?: string;
-      tags: string[];
-      tagged_item_ids: string[];
-      poll?: CreatePollPayload;
-    }): Promise<Post> {
-      const p = await request<any>('/posts', {
-        method: 'POST',
-        body: JSON.stringify(postData),
-      });
-      return {
-        id: String(p.id),
-        user: {
-          id: String(p.user?.id || ''),
-          name: p.user?.name || 'User',
-          username: p.user?.username || 'user',
-          avatar: resolveImageUrl(p.user?.avatar) || '',
-          isVerified: p.user?.is_verified,
-        },
-        image: resolveImageUrl(p.image_url),
-        caption: p.caption,
-        tags: p.tags || [],
-        taggedItems: p.tagged_items || [],
-        occasion: (p.occasion as Occasion) || 'Casual Daily',
-        location: p.location,
-        likesCount: 0,
-        commentsCount: 0,
-        savesCount: 0,
-        isLiked: false,
-        isSaved: false,
-        comments: [],
-        poll: p.poll ? mapPoll(p.poll) : undefined,
-        createdAt: 'Just now',
-      };
-    },
-
-    async toggleLike(postId: string): Promise<{ liked: boolean }> {
-      apiCache.invalidate('post');
-      apiCache.invalidate('feed');
-      return request<{ liked: boolean }>(`/posts/${postId}/like`, { method: 'POST' });
-    },
-
-    async unlike(postId: string): Promise<{ liked: boolean }> {
-      apiCache.invalidate('post');
-      apiCache.invalidate('feed');
-      return request<{ liked: boolean }>(`/posts/${postId}/like`, { method: 'DELETE' });
-    },
-
-    async delete(postId: string): Promise<void> {
-      apiCache.invalidate('post');
-      apiCache.invalidate('feed');
-      await request<void>(`/posts/${postId}`, { method: 'DELETE' });
-    },
-
-    async addComment(postId: string, text: string): Promise<any> {
-      apiCache.invalidate('post');
-      return request<any>(`/posts/${postId}/comments`, {
-        method: 'POST',
-        body: JSON.stringify({ text }),
-      });
-    },
-  },
 
   // --- 24-HOUR OUTFIT MOMENTS ---
-  moments: {
-    _mapMoment(m: any): OutfitMoment {
-      if (m.media_asset_id && m.signed_image_url) {
-        registerSignedUrl(m.media_asset_id, m.signed_image_url, m.signed_url_expires_at);
-      }
-      if (m.user?.avatar_media_id && m.user?.avatar_signed_url) {
-        registerSignedUrl(m.user.avatar_media_id, m.user.avatar_signed_url);
-      }
-      return {
-        id: String(m.id),
-        user: {
-          id: String(m.user?.id || ''),
-          name: m.user?.name || 'User',
-          username: m.user?.username || 'user',
-          avatar: resolveImageUrl(m.user?.avatar, m.user?.avatar_media_id, m.user?.avatar_signed_url) || '',
-          isVerified: m.user?.is_verified,
-        },
-        imageUrl: resolveImageUrl(m.image_url, m.media_asset_id, m.signed_image_url),
-        mediaAssetId: m.media_asset_id ? String(m.media_asset_id) : undefined,
-        signedImageUrl: m.signed_image_url || undefined,
-        caption: m.caption,
-        occasion: m.occasion || 'Casual Daily',
-        tags: m.tags || [],
-        createdAt: m.created_at,
-        expiresAt: m.expires_at,
-        timeRemainingSeconds: m.time_remaining_seconds || 0,
-        likesCount: m.likes_count || 0,
-        isLiked: m.is_liked || false,
-        poll: m.poll ? mapPoll(m.poll) : undefined,
-      };
-    },
-
-    async listFeed(
-      limit: number = 30,
-      offset: number = 0,
-      includeSeen: boolean = true,
-    ): Promise<OutfitMoment[]> {
-      const items = await request<any[]>(
-        `/moments/feed?limit=${limit}&offset=${offset}&include_seen=${includeSeen}`,
-        { cacheTTL: 10000 },
-      );
-      return items.map((m) => api.moments._mapMoment(m));
-    },
-
-    async listMine(): Promise<OutfitMoment[]> {
-      const items = await request<any[]>('/moments/me', { cacheTTL: 15000 });
-      return items.map((m) => api.moments._mapMoment(m));
-    },
-
-    async listByUser(userId: string): Promise<OutfitMoment[]> {
-      const items = await request<any[]>(`/moments/user/${userId}`, { cacheTTL: 15000 });
-      return items.map((m) => api.moments._mapMoment(m));
-    },
-
-    async upload(formData: FormData): Promise<OutfitMoment> {
-      apiCache.invalidate('moment');
-      const fileCandidate = formData.get('file') || formData.get('image');
-      if (fileCandidate instanceof File && !fileCandidate.type.startsWith('video/')) {
-        const existingUploadId = formData.get('upload_id') as string | null;
-        const prepared = await prepareImageForUpload(fileCandidate, {
-          uploadId: existingUploadId || undefined,
-        });
-        if (formData.has('file')) {
-          formData.set('file', prepared.file);
-        } else if (formData.has('image')) {
-          formData.set('image', prepared.file);
-        }
-        if (!existingUploadId) {
-          formData.set('upload_id', prepared.uploadId);
-        }
-      }
-      const m = await request<any>('/moments/upload', {
-        method: 'POST',
-        body: formData,
-      });
-      return api.moments._mapMoment(m);
-    },
-
-    async create(data: {
-      image_url: string;
-      caption?: string;
-      occasion?: string;
-      tags?: string[];
-      poll?: CreatePollPayload;
-    }): Promise<OutfitMoment> {
-      apiCache.invalidate('moment');
-      const m = await request<any>('/moments', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
-      return api.moments._mapMoment(m);
-    },
-
-    async get(id: string): Promise<OutfitMoment> {
-      const m = await request<any>(`/moments/${id}`, { cacheTTL: 30000 });
-      return api.moments._mapMoment(m);
-    },
-
-    async delete(id: string): Promise<void> {
-      apiCache.invalidate('moment');
-      await request<void>(`/moments/${id}`, { method: 'DELETE' });
-    },
-
-    async like(id: string): Promise<{ momentId: string; action: string; success: boolean }> {
-      apiCache.invalidate('moment');
-      const res = await request<any>(`/moments/${id}/like`, { method: 'POST' });
-      return {
-        momentId: String(res.moment_id),
-        action: res.action,
-        success: res.success,
-      };
-    },
-
-    async skip(id: string): Promise<{ momentId: string; action: string; success: boolean }> {
-      apiCache.invalidate('moment');
-      const res = await request<any>(`/moments/${id}/skip`, { method: 'POST' });
-      return {
-        momentId: String(res.moment_id),
-        action: res.action,
-        success: res.success,
-      };
-    },
-  },
 
   // --- POLLS ---
-  polls: {
-    async create(data: CreatePollPayload): Promise<Poll> {
-      const p = await request<any>('/polls', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
-      return mapPoll(p);
-    },
-
-    async list(params?: {
-      content_type?: string;
-      only_active?: boolean;
-      limit?: number;
-      offset?: number;
-    }): Promise<Poll[]> {
-      const q = new URLSearchParams();
-      if (params?.content_type) q.append('content_type', params.content_type);
-      if (params?.only_active !== undefined) q.append('only_active', String(params.only_active));
-      if (params?.limit) q.append('limit', String(params.limit));
-      if (params?.offset) q.append('offset', String(params.offset));
-      const res = await request<any[]>(`/polls?${q.toString()}`);
-      return (res || []).map(mapPoll);
-    },
-
-    async get(pollId: string): Promise<Poll> {
-      const p = await request<any>(`/polls/${pollId}`);
-      return mapPoll(p);
-    },
-
-    async vote(pollId: string, optionId: string): Promise<Poll> {
-      const p = await request<any>(`/polls/${pollId}/vote`, {
-        method: 'POST',
-        body: JSON.stringify({ option_id: optionId }),
-      });
-      return mapPoll(p);
-    },
-
-    async results(pollId: string): Promise<Poll> {
-      const p = await request<any>(`/polls/${pollId}/results`);
-      return mapPoll(p);
-    },
-
-    async delete(pollId: string): Promise<void> {
-      await request<void>(`/polls/${pollId}`, {
-        method: 'DELETE',
-      });
-    },
-  },
 
   // --- MEDIA STORAGE & OPTIMIZATION ---
   media: {
@@ -1786,114 +1403,9 @@ export const api = {
   },
 
   // --- COLLECTIONS & SAVED ---
-  saved: {
-    async listSavedItems(itemType?: 'post' | 'outfit'): Promise<Array<{ id: string; itemType: string; itemId: string }>> {
-      const query = itemType ? `?item_type=${itemType}` : '';
-      const items = await request<any[]>(`/saved${query}`);
-      return items.map((s) => ({
-        id: String(s.id),
-        itemType: s.item_type,
-        itemId: String(s.item_id),
-      }));
-    },
-
-    async savePost(postId: string, collectionId?: string): Promise<void> {
-      const params = new URLSearchParams({ item_type: 'post', item_id: postId });
-      if (collectionId) params.set('collection_id', collectionId);
-      await request<void>(`/saved?${params.toString()}`, { method: 'POST' });
-    },
-
-    async saveOutfit(outfitId: string): Promise<void> {
-      const params = new URLSearchParams({ item_type: 'outfit', item_id: outfitId });
-      await request<void>(`/saved?${params.toString()}`, { method: 'POST' });
-    },
-
-    async unsavePost(postId: string): Promise<void> {
-      await request<void>(`/saved/by-item/post/${postId}`, { method: 'DELETE' });
-    },
-
-    async listCollections(): Promise<Collection[]> {
-      const cols = await request<any[]>('/saved/collections');
-      return cols.map((c) => ({
-        id: String(c.id),
-        name: c.name,
-        description: c.description,
-        coverImage: resolveImageUrl(c.cover_image) || '',
-        itemCount: c.item_count || 0,
-        outfitIds: c.outfit_ids || [],
-        createdAt: c.created_at,
-        isPrivate: c.is_private,
-      }));
-    },
-
-    async createCollection(name: string, description?: string): Promise<Collection> {
-      const c = await request<any>('/saved/collections', {
-        method: 'POST',
-        body: JSON.stringify({ name, description, is_private: false }),
-      });
-      return {
-        id: String(c.id),
-        name: c.name,
-        description: c.description,
-        coverImage: '',
-        itemCount: 0,
-        outfitIds: [],
-        createdAt: c.created_at || new Date().toISOString(),
-      };
-    },
-  },
 
   // --- USERS / PREFERENCES (explicit preferences persisted in Neon) ---
   users: {
-    async search(query: string, limit: number = 20): Promise<UserSearchResult[]> {
-      const items = await request<any[]>(`/users/search?q=${encodeURIComponent(query)}&limit=${limit}`);
-      return items.map((u) => ({
-        id: String(u.id),
-        username: u.username,
-        displayName: u.display_name,
-        bio: u.bio || '',
-        avatar: resolveImageUrl(u.avatar || u.profile_image_url),
-        gender: u.gender,
-        avatarStyle: u.avatar_style || u.avatarStyle,
-        isVerified: u.is_verified || false,
-        followersCount: u.followers_count || 0,
-        followingCount: u.following_count || 0,
-        postsCount: u.posts_count || 0,
-        isFollowing: u.is_following || false,
-        isMe: u.is_me || false,
-      }));
-    },
-
-    async getByUsername(username: string): Promise<User> {
-      const raw = await request<any>(`/users/${encodeURIComponent(username)}`);
-      return {
-        id: String(raw.id),
-        name: raw.display_name || raw.username,
-        username: raw.username,
-        email: raw.email || '',
-        avatar: resolveImageUrl(raw.profile_image_url || raw.avatar_url) || getDefaultAvatar(raw.gender, raw.avatar_style),
-        bio: raw.bio || '',
-        location: raw.location || '',
-        gender: raw.gender || '',
-        avatarStyle: raw.avatar_style || 'neutral',
-        onboarding_completed: raw.onboarding_completed ?? false,
-        has_password: raw.has_password ?? true,
-        followersCount: raw.followers_count || 0,
-        followingCount: raw.following_count || 0,
-        postsCount: raw.posts_count || 0,
-        wardrobeCount: raw.wardrobe_count || 0,
-        isVerified: raw.is_verified || false,
-        joinedDate: raw.created_at ? new Date(raw.created_at).toLocaleDateString() : '2026',
-        preferences: {
-          styles: raw.preferences?.styles || ['Minimal', 'Casual'],
-          staplePieces: [],
-          lifestyle: '',
-          favoriteColors: raw.preferences?.favorite_colors || ['Beige', 'Black'],
-          climatePreference: raw.preferences?.climate_preference || 'Moderate',
-          fitPreference: 'Classic / Regular',
-        },
-      };
-    },
     async getPreferences(): Promise<{
       styles: string[];
       favoriteColors: string[];
@@ -1945,7 +1457,6 @@ export const api = {
       first_name?: string;
       last_name?: string;
       display_name?: string;
-      bio?: string;
       avatar_url?: string;
       profile_image_url?: string;
       location?: string;
@@ -1961,15 +1472,11 @@ export const api = {
         username: raw.username,
         email: raw.email,
         avatar: resolveImageUrl(raw.profile_image_url || raw.avatar_url) || getDefaultAvatar(raw.gender, raw.avatar_style),
-        bio: raw.bio || '',
         location: raw.location || '',
         gender: raw.gender || '',
         avatarStyle: raw.avatar_style || 'neutral',
         onboarding_completed: raw.onboarding_completed ?? false,
         has_password: raw.has_password ?? true,
-        followersCount: raw.followers_count || 0,
-        followingCount: raw.following_count || 0,
-        postsCount: raw.posts_count || 0,
         wardrobeCount: raw.wardrobe_count || 0,
         isVerified: raw.is_verified,
         joinedDate: raw.created_at ? new Date(raw.created_at).toLocaleDateString() : '2026',
@@ -2058,93 +1565,16 @@ export const api = {
   },
 
   // --- SOCIAL (follows persisted in Neon) ---
-  social: {
-    async follow(userId: string): Promise<{ following: boolean; follower_count?: number; following_count?: number }> {
-      return await request<any>(`/social/follow/${userId}`, { method: 'POST' });
-    },
-
-    async unfollow(userId: string): Promise<{ following: boolean; follower_count?: number; following_count?: number }> {
-      return await request<any>(`/social/follow/${userId}`, { method: 'DELETE' });
-    },
-
-    async getFollowers(userId: string, limit: number = 50, offset: number = 0): Promise<SocialUserSummary[]> {
-      const items = await request<any[]>(`/social/followers/${userId}?limit=${limit}&offset=${offset}`);
-      return items.map((u) => ({
-        id: String(u.id),
-        username: u.username,
-        name: u.name || u.display_name || u.username,
-        avatar: resolveImageUrl(u.avatar || u.profile_image_url),
-        gender: u.gender,
-        avatarStyle: u.avatar_style || u.avatarStyle,
-        isVerified: u.is_verified || false,
-        isFollowing: u.is_following || false,
-        isMe: u.is_me || false,
-      }));
-    },
-
-    async getFollowing(userId: string, limit: number = 50, offset: number = 0): Promise<SocialUserSummary[]> {
-      const items = await request<any[]>(`/social/following/${userId}?limit=${limit}&offset=${offset}`);
-      return items.map((u) => ({
-        id: String(u.id),
-        username: u.username,
-        name: u.name || u.display_name || u.username,
-        avatar: resolveImageUrl(u.avatar || u.profile_image_url),
-        gender: u.gender,
-        avatarStyle: u.avatar_style || u.avatarStyle,
-        isVerified: u.is_verified || false,
-        isFollowing: u.is_following || false,
-        isMe: u.is_me || false,
-      }));
-    },
-  },
 
   // --- NOTIFICATIONS ---
-  notifications: {
-    async list(): Promise<Notification[]> {
-      const notifs = await request<any[]>('/notifications');
-      return notifs.map((n) => {
-        const created = n.created_at ? new Date(n.created_at) : new Date();
-        const diffMs = Date.now() - created.getTime();
-        const timeAgo =
-          diffMs < 60 * 60 * 1000
-            ? `${Math.max(1, Math.floor(diffMs / 60000))}m ago`
-            : diffMs < 24 * 60 * 60 * 1000
-              ? `${Math.floor(diffMs / 3600000)}h ago`
-              : created.toLocaleDateString();
-        const group: 'Today' | 'Yesterday' | 'Earlier' =
-          diffMs < 24 * 60 * 60 * 1000 ? 'Today' : diffMs < 48 * 60 * 60 * 1000 ? 'Yesterday' : 'Earlier';
-        return {
-          id: String(n.id),
-          type: n.type,
-          title: n.title || 'Notification',
-          message: n.message,
-          timeAgo,
-          group,
-          timestamp: n.created_at || new Date().toISOString(),
-          isRead: n.is_read || false,
-          targetImage: n.target_image,
-          link: n.link,
-          actionUser: n.action_user
-            ? {
-                username: n.action_user.username || 'user',
-                name: n.action_user.name || 'Someone',
-                avatar: n.action_user.avatar || '',
-              }
-            : undefined,
-        };
-      });
-    },
 
-    async markRead(id: string): Promise<void> {
-      await request<void>(`/notifications/${id}/read`, { method: 'PATCH' });
-    },
-
-    async markAllRead(): Promise<void> {
-      await request<void>('/notifications/mark-all-read', { method: 'POST' });
+  // --- RECOMMENDATIONS / DAILY FIT ---
+  outfits: {
+    async list(): Promise<any[]> {
+      return request<any[]>('/outfits');
     },
   },
 
-  // --- RECOMMENDATIONS / DAILY FIT ---
   recommendations: {
     async getActive(
       occasion: string = 'Everyday',
@@ -2803,239 +2233,10 @@ export const api = {
   },
 
   // --- COMMUNITIES ---
-  communities: {
-    async create(data: {
-      name: string;
-      description?: string;
-      category?: string;
-      rules?: string;
-      cover_image_url?: string;
-      visibility?: 'public' | 'private';
-    }): Promise<Community> {
-      return request<Community>('/communities', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
-    },
-
-    async list(params?: {
-      category?: string;
-      visibility?: string;
-      limit?: number;
-      offset?: number;
-    }): Promise<Community[]> {
-      const q = new URLSearchParams();
-      if (params?.category) q.set('category', params.category);
-      if (params?.visibility) q.set('visibility', params.visibility);
-      if (params?.limit) q.set('limit', String(params.limit));
-      if (params?.offset) q.set('offset', String(params.offset));
-      return request<Community[]>(`/communities?${q.toString()}`);
-    },
-
-    async get(identifier: string): Promise<Community> {
-      return request<Community>(`/communities/${identifier}`);
-    },
-
-    async update(
-      communityId: string,
-      data: {
-        description?: string;
-        category?: string;
-        rules?: string;
-        cover_image_url?: string;
-        visibility?: 'public' | 'private';
-      }
-    ): Promise<Community> {
-      return request<Community>(`/communities/${communityId}`, {
-        method: 'PATCH',
-        body: JSON.stringify(data),
-      });
-    },
-
-    async join(communityId: string): Promise<{ status: string; role?: string; membership_status?: string }> {
-      return request<{ status: string; role?: string; membership_status?: string }>(
-        `/communities/${communityId}/join`,
-        { method: 'POST' }
-      );
-    },
-
-    async leave(communityId: string): Promise<{ success: boolean }> {
-      return request<{ success: boolean }>(`/communities/${communityId}/leave`, {
-        method: 'POST',
-      });
-    },
-
-    async getMembers(
-      communityId: string,
-      status: string = 'active',
-      limit: number = 50,
-      offset: number = 0
-    ): Promise<CommunityMember[]> {
-      return request<CommunityMember[]>(
-        `/communities/${communityId}/members?status=${status}&limit=${limit}&offset=${offset}`
-      );
-    },
-
-    async manageMember(
-      communityId: string,
-      targetUserId: string,
-      action: 'approve' | 'reject' | 'make_moderator' | 'remove_moderator'
-    ): Promise<any> {
-      return request<any>(`/communities/${communityId}/members/${targetUserId}/manage`, {
-        method: 'POST',
-        body: JSON.stringify({ action }),
-      });
-    },
-
-    async getFeed(communityId: string, limit: number = 50, offset: number = 0): Promise<CommunityPost[]> {
-      return request<CommunityPost[]>(`/communities/${communityId}/feed?limit=${limit}&offset=${offset}`);
-    },
-
-    async createPost(
-      communityId: string,
-      data: {
-        post_id?: string;
-        poll_id?: string;
-        title?: string;
-        message?: string;
-      }
-    ): Promise<CommunityPost> {
-      return request<CommunityPost>(`/communities/${communityId}/feed`, {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
-    },
-
-    async deletePost(communityId: string, postId: string): Promise<{ success: boolean }> {
-      return request<{ success: boolean }>(`/communities/${communityId}/feed/${postId}`, {
-        method: 'DELETE',
-      });
-    },
-  },
 
   // --- MESSAGES ---
-  messages: {
-    async listConversations(
-      conversationType?: 'direct' | 'group',
-      limit: number = 50,
-      offset: number = 0
-    ): Promise<Conversation[]> {
-      const q = new URLSearchParams();
-      if (conversationType) q.set('conversation_type', conversationType);
-      q.set('limit', String(limit));
-      q.set('offset', String(offset));
-      return request<Conversation[]>(`/messages/conversations?${q.toString()}`);
-    },
-
-    async createConversation(data: {
-      conversation_type: 'direct' | 'group';
-      recipient_user_id?: string;
-      participant_user_ids?: string[];
-      title?: string;
-    }): Promise<Conversation> {
-      return request<Conversation>('/messages/conversations', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
-    },
-
-    async getConversation(conversationId: string): Promise<Conversation> {
-      return request<Conversation>(`/messages/conversations/${conversationId}`);
-    },
-
-    async listMessages(
-      conversationId: string,
-      limit: number = 50,
-      offset: number = 0
-    ): Promise<Message[]> {
-      return request<Message[]>(
-        `/messages/conversations/${conversationId}/messages?limit=${limit}&offset=${offset}`
-      );
-    },
-
-    async sendMessage(
-      conversationId: string,
-      data: {
-        message_type?: string;
-        text_content?: string;
-        shared_content_type?: string;
-        shared_content_id?: string;
-      }
-    ): Promise<Message> {
-      return request<Message>(`/messages/conversations/${conversationId}/messages`, {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
-    },
-
-    async markAsRead(conversationId: string): Promise<{ success: boolean }> {
-      return request<{ success: boolean }>(`/messages/conversations/${conversationId}/read`, {
-        method: 'POST',
-      });
-    },
-
-    async share(data: {
-      target_type: 'conversation' | 'community';
-      target_id: string;
-      content_type: 'post' | 'poll' | 'community';
-      content_id: string;
-      message?: string;
-    }): Promise<any> {
-      return request<any>('/messages/share', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
-    },
-
-    async getUnreadCount(): Promise<{ unread_count: number }> {
-      // Messages endpoint is disabled; return safe zero without generating 404 network traffic
-      return { unread_count: 0 };
-    },
-
-    async blockUser(userId: string): Promise<{ success: boolean; blocked_user_id: string }> {
-      return request<{ success: boolean; blocked_user_id: string }>('/messages/block', {
-        method: 'POST',
-        body: JSON.stringify({ user_id: userId }),
-      });
-    },
-
-    async unblockUser(userId: string): Promise<{ success: boolean; unblocked_user_id: string }> {
-      return request<{ success: boolean; unblocked_user_id: string }>(`/messages/block/${userId}`, {
-        method: 'DELETE',
-      });
-    },
-  },
 
   // --- EXPLORE ---
-  explore: {
-    async getFeed(limit: number = 30, offset: number = 0): Promise<{ items: ExplorePostItem[]; has_more: boolean }> {
-      return request<{ items: ExplorePostItem[]; has_more: boolean }>(
-        `/explore/feed?limit=${limit}&offset=${offset}`
-      );
-    },
-
-    async getTrending(limit: number = 30): Promise<{ items: TrendingPostItem[] }> {
-      return request<{ items: TrendingPostItem[] }>(`/explore/trending?limit=${limit}`);
-    },
-
-    async getCommunities(params?: {
-      category?: string;
-      query?: string;
-      limit?: number;
-      offset?: number;
-    }): Promise<Community[]> {
-      const q = new URLSearchParams();
-      if (params?.category) q.set('category', params.category);
-      if (params?.query) q.set('query', params.query);
-      if (params?.limit) q.set('limit', String(params.limit));
-      if (params?.offset) q.set('offset', String(params.offset));
-      return request<Community[]>(`/explore/communities?${q.toString()}`);
-    },
-
-    async getPeople(limit: number = 20): Promise<{ people: RecommendedPerson[] }> {
-      return request<{ people: RecommendedPerson[] }>(`/explore/people?limit=${limit}`);
-    },
-  },
 
   // --- WEEKLY OUTFIT PLANNER ---
   planner: {

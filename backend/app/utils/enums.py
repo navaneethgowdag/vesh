@@ -78,12 +78,3 @@ FEEDBACK_WEIGHTS: dict[str, float] = {
     FeedbackAction.SKIP.value: -0.03,
 }
 
-
-class NotificationType(str, Enum):
-    LIKE = "like"
-    COMMENT = "comment"
-    FOLLOW = "follow"
-    DAILY_FIT = "daily_fit"
-    MILESTONE = "milestone"
-    COLLECTION_SAVE = "collection_save"
-

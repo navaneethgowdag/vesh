@@ -15,8 +15,6 @@ CACHE_KEY_PREFIX = "stylesphere:v1"
 
 # Standard TTLs in seconds
 TTL_WEATHER = 600       # 10 minutes (weather changes slowly; saves external Open-Meteo latency)
-TTL_STORIES = 120       # 2 minutes (frequent updates)
-TTL_FEED = 60           # 1 minute (high-traffic home feed)
 TTL_USER_PROFILE = 300  # 5 minutes (invalidated on user update)
 TTL_WARDROBE = 120      # 2 minutes (user-scoped wardrobe list; invalidated on mutations)
 
@@ -200,23 +198,6 @@ class CacheService:
         return res
 
     # --- Domain Specific Invalidation Helpers ---
-
-    def invalidate_stories(self, user_id: Optional[Any] = None) -> None:
-        """Invalidate cached recent stories."""
-        if user_id:
-            self.delete(self.build_key("stories", f"user_{user_id}"))
-        self.delete(self.build_key("stories", "recent"))
-        self.delete_pattern("stories:*")
-
-    def invalidate_feed(self) -> None:
-        """Invalidate cached feed segments."""
-        self.delete_pattern("feed:*")
-
-    def invalidate_moments(self, user_id: Optional[Any] = None) -> None:
-        """Invalidate cached moment feeds."""
-        if user_id:
-            self.delete(self.build_key("moments", f"user_{user_id}"))
-        self.delete_pattern("moments:*")
 
     def invalidate_user_profile(self, username: str) -> None:
         """Invalidate public user profile cache."""

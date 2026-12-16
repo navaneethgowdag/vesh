@@ -3,7 +3,6 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import {
   Sun,
   Moon,
-  Bell,
   CloudSun,
   CloudRain,
   CloudSnow,
@@ -15,7 +14,6 @@ import {
   Calendar as CalendarIcon,
   BarChart2,
   Layers,
-  Search,
   Settings,
   BookOpen,
   LogOut,
@@ -44,7 +42,7 @@ const renderWeatherIcon = (iconName: string) => {
 };
 
 export const TopBar: React.FC = () => {
-  const { unreadNotifsCount, weather, weatherStatus, isWeatherLoading, wardrobe, logout, showToast } = useApp();
+  const { weather, weatherStatus, isWeatherLoading, wardrobe, logout, showToast } = useApp();
   const { resolvedTheme, toggleTheme } = useTheme();
   const currentUser = useCurrentUser();
   const navigate = useNavigate();
@@ -59,8 +57,6 @@ export const TopBar: React.FC = () => {
     { name: 'Calendar', path: '/calendar', icon: CalendarIcon },
     { name: 'Wardrobe Insights', path: '/insights', icon: BarChart2 },
     { name: 'Wardrobe Gap', path: '/wardrobe-gap', icon: Layers },
-    { name: 'Discover People', path: '/discover', icon: Search },
-    { name: 'Notifications', path: '/notifications', icon: Bell, count: unreadNotifsCount },
     { name: 'Settings', path: '/settings', icon: Settings },
   ];
 
@@ -108,18 +104,6 @@ export const TopBar: React.FC = () => {
             aria-label="Toggle Theme"
           >
             {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-
-          {/* Notification Bell */}
-          <button
-            onClick={() => navigate('/notifications')}
-            className="relative w-9 h-9 rounded-[2px] flex items-center justify-center text-[#50564E] dark:text-[#A3ABA0] hover:bg-[#F3EEE8] dark:hover:bg-[#241D27] transition-colors cursor-pointer"
-            aria-label="Notifications"
-          >
-            <Bell className="w-4 h-4" />
-            {unreadNotifsCount > 0 && (
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-[#1A151C]" />
-            )}
           </button>
 
           {/* All Options Mobile Drawer Trigger */}

@@ -6,52 +6,6 @@
 --              in-memory sorts, index foreign keys, and drop redundant duplicates.
 -- ============================================================================
 
--- 1. POSTS & MOMENTS
--- Supports user lookbook & moments filtering: WHERE user_id = :uid ORDER BY created_at DESC
-CREATE INDEX IF NOT EXISTS idx_posts_user_created ON public.posts (user_id, created_at DESC);
-
--- Supports global post feed & 24h moment cutoff: WHERE created_at >= :cutoff ORDER BY created_at DESC
-CREATE INDEX IF NOT EXISTS idx_posts_created_at ON public.posts (created_at DESC);
-
-
--- 2. SOCIAL FOLLOWS
--- Supports followers count and followers list: WHERE following_id = :uid
--- (Existing uq_follow only covers (follower_id, following_id))
-CREATE INDEX IF NOT EXISTS idx_follows_following_id ON public.follows (following_id, follower_id);
-
-
--- 3. COMMENTS
--- Supports post comments retrieval: WHERE post_id = :pid ORDER BY created_at ASC
-CREATE INDEX IF NOT EXISTS idx_comments_post_created ON public.comments (post_id, created_at ASC);
-
--- Supports user comment joins and user profile comment lookups
-CREATE INDEX IF NOT EXISTS idx_comments_user_id ON public.comments (user_id);
-
-
--- 4. LIKES
--- Supports post likes count and batch feed interaction lookups: WHERE post_id = :pid
--- (Existing uq_like_user_post only covers (user_id, post_id))
-CREATE INDEX IF NOT EXISTS idx_likes_post_id ON public.likes (post_id);
-
-
--- 5. NOTIFICATIONS
--- Supports user notification list: WHERE user_id = :uid ORDER BY created_at DESC LIMIT 50
-CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON public.notifications (user_id, created_at DESC);
-
--- Partial index for instantaneous unread notification badges: WHERE user_id = :uid AND is_read = false
-CREATE INDEX IF NOT EXISTS idx_notifications_user_unread ON public.notifications (user_id) WHERE is_read = false;
-
-
--- 6. SAVED CURATIONS
--- Supports post saved counts and checks: WHERE post_id = :pid
-CREATE INDEX IF NOT EXISTS idx_saved_post_id ON public.saved (post_id);
-
-
--- 7. COLLECTIONS & MOODBOARDS
--- Supports user collection list: WHERE user_id = :uid ORDER BY created_at DESC
-CREATE INDEX IF NOT EXISTS idx_collections_user_created ON public.collections (user_id, created_at DESC);
-
-
 -- 8. OUTFIT CLOTHING ASSOCIATION
 -- Supports reverse garment lookups: WHERE clothing_id = :cid
 -- (Existing outfit_clothing_pkey only covers (outfit_id, clothing_id))
@@ -94,18 +48,11 @@ DROP INDEX IF EXISTS public.idx_learned_preferences_user;
 -- ANALYZE tables to update PostgreSQL query planner statistics immediately
 ANALYZE public.clothing;
 ANALYZE public.clothing_analysis;
-ANALYZE public.collections;
-ANALYZE public.comments;
-ANALYZE public.follows;
 ANALYZE public.learned_preferences;
-ANALYZE public.likes;
-ANALYZE public.notifications;
 ANALYZE public.outfit_clothing;
 ANALYZE public.outfits;
-ANALYZE public.posts;
 ANALYZE public.recommendation_feedback;
 ANALYZE public.recommendations;
-ANALYZE public.saved;
 ANALYZE public.user_preferences;
 ANALYZE public.users;
 ANALYZE public.wear_history;

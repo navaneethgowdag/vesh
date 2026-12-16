@@ -29,7 +29,6 @@ class AuthService:
         email: str,
         password: str,
         display_name: Optional[str] = None,
-        bio: Optional[str] = None,
         profile_image_url: Optional[str] = None,
         location: Optional[str] = None,
     ) -> Tuple[User, str]:
@@ -54,7 +53,6 @@ class AuthService:
             email=email,
             password=password,
             display_name=display_name,
-            bio=bio,
             profile_image_url=profile_image_url,
             location=location,
         )

@@ -25,12 +25,9 @@ from sqlalchemy.orm import sessionmaker
 from app.core.config import settings
 from app.core.database import Base
 from app.models.clothing import Clothing
-from app.models.follow import Follow
 from app.models.media_asset import MediaAsset
-from app.models.post import Post
 from app.models.user import User
 from app.services.clothing_image_service import ClothingImageService
-from app.services.feed_service import FeedService
 from app.services.image_optimization_service import ImageOptimizationService
 from app.services.media_service import MediaService
 from app.services.profile_image_service import ProfileImageService
@@ -117,8 +114,6 @@ def users(db_session):
     other = User(id=uuid.uuid4(), username="other", email="other@example.com", password_hash="hashed")
     follower = User(id=uuid.uuid4(), username="follower", email="follower@example.com", password_hash="hashed")
     db_session.add_all([owner, other, follower])
-    db_session.flush()
-    db_session.add(Follow(follower_id=follower.id, following_id=owner.id))
     db_session.commit()
     return owner, other, follower
 
@@ -301,7 +296,7 @@ def test_single_optimized_upload_idempotent_and_safe_retry(db_session, users):
         media_svc.upload_optimized_image(
             user_id=owner.id,
             raw_bytes=raw_large,
-            asset_type="post",
+            asset_type="media",
             upload_id="upl-retry-002",
         )
     assert exc_info.value.status_code == 502
@@ -310,7 +305,7 @@ def test_single_optimized_upload_idempotent_and_safe_retry(db_session, users):
     asset3, _ = media_svc.upload_optimized_image(
         user_id=owner.id,
         raw_bytes=raw_large,
-        asset_type="post",
+        asset_type="media",
         upload_id="upl-retry-002",
     )
     assert asset3.status == "ready"
@@ -398,39 +393,6 @@ def test_signed_delivery_authorization_and_non_persistence(db_session, users):
     with pytest.raises(HTTPException) as exc_forbid:
         media_svc.authorize_and_sign_get(wardrobe_asset.id, other.id)
     assert exc_forbid.value.status_code == 403
-
-    # Moment visibility: active moment visible to follower, blocked from non-follower `other`
-    moment_asset, _ = media_svc.upload_optimized_image(
-        user_id=owner.id,
-        raw_bytes=small_bytes,
-        asset_type="moment",
-        upload_id="mom-1",
-    )
-    moment_post = Post(
-        id=uuid.uuid4(),
-        user_id=owner.id,
-        caption="[MOMENT:24H:Casual Daily]OOTD",
-        image_url=f"/api/v1/media/{moment_asset.id}",
-        media_asset_id=moment_asset.id,
-        created_at=datetime.now(timezone.utc),
-    )
-    db_session.add(moment_post)
-    moment_asset.entity_id = moment_post.id
-    db_session.commit()
-
-    assert media_svc.authorize_and_sign_get(moment_asset.id, follower.id)["media_id"] == str(moment_asset.id)
-    with pytest.raises(HTTPException) as exc_mom_other:
-        media_svc.authorize_and_sign_get(moment_asset.id, other.id)
-    assert exc_mom_other.value.status_code == 403
-
-
-def test_feed_rejects_persisting_signed_urls(db_session, users):
-    owner, _, _ = users
-    feed_svc = FeedService(db_session)
-    signed = "https://tailorbird-media-production.s3.us-east-005.backblazeb2.com/users/1/posts/a.webp?X-Amz-Signature=abc"
-    with pytest.raises(HTTPException) as exc:
-        feed_svc.create_post(user_id=owner.id, caption="Look", image_url=signed)
-    assert exc.value.status_code == 400
 
 
 # ---------------------------------------------------------------------------

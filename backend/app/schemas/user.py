@@ -116,7 +116,6 @@ class UserBase(BaseModel):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
     display_name: Optional[str] = None
-    bio: Optional[str] = None
     avatar_url: Optional[str] = None
     profile_image_url: Optional[str] = None
     avatar_media_id: Optional[UUID] = None
@@ -129,7 +128,6 @@ class UserUpdate(BaseModel):
     first_name: Optional[str] = None
     last_name: Optional[str] = None
     display_name: Optional[str] = None
-    bio: Optional[str] = None
     avatar_url: Optional[str] = None
     profile_image_url: Optional[str] = None
     avatar_media_id: Optional[UUID] = None
@@ -144,40 +142,13 @@ class UserResponse(UserBase):
     id: UUID
     is_active: bool
     is_verified: bool
-    followers_count: int = 0
-    following_count: int = 0
-    posts_count: int = 0
     wardrobe_count: int = 0
-    is_following: Optional[bool] = False
     preferences: Optional[UserPreferenceBase] = None
     gender: Optional[str] = None
     avatar_style: Optional[str] = None
     onboarding_completed: Optional[bool] = False
     has_password: Optional[bool] = None
     created_at: datetime
-
-    model_config = {"from_attributes": True}
-
-
-class PublicUserResponse(UserResponse):
-    """Public profile view that omits private contact email unless viewing self."""
-    email: Optional[EmailStr] = None
-
-
-class UserSearchResponse(BaseModel):
-    id: UUID
-    username: str
-    display_name: str
-    bio: Optional[str] = ""
-    avatar: Optional[str] = None
-    gender: Optional[str] = None
-    avatar_style: Optional[str] = None
-    is_verified: bool = False
-    followers_count: int = 0
-    following_count: int = 0
-    posts_count: int = 0
-    is_following: bool = False
-    is_me: bool = False
 
     model_config = {"from_attributes": True}
 

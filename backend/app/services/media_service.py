@@ -23,8 +23,6 @@ from sqlalchemy import inspect
 
 from app.core.config import settings
 from app.models.media_asset import MediaAsset
-from app.models.post import Post
-from app.models.follow import Follow
 from app.services.image_optimization_service import image_optimization_service, OptimizedImagePayload
 from app.services.storage_service import (
     BackblazeB2StorageService,
@@ -35,7 +33,7 @@ from app.services.storage_service import (
 
 logger = logging.getLogger(__name__)
 
-VALID_ASSET_TYPES = {"wardrobe", "profile", "post", "moment", "media"}
+VALID_ASSET_TYPES = {"wardrobe", "profile", "media"}
 
 
 class MediaService:
@@ -403,10 +401,8 @@ class MediaService:
     def _is_viewer_authorized(self, asset: MediaAsset, viewer_id: Optional[UUID]) -> bool:
         """
         Enforce strict privacy and visibility rules per asset type:
-        - wardrobe / media: owner-only unless explicitly linked to a public post
+        - wardrobe / media: owner-only
         - profile: publicly viewable avatar (must belong to active asset)
-        - post: visible to viewers (authenticated or public feed)
-        - moment: active 24h window & creator or follower visibility
         """
         if viewer_id and asset.user_id == viewer_id:
             return True
@@ -416,35 +412,6 @@ class MediaService:
 
         if asset.asset_type == "profile":
             return True
-
-        if asset.asset_type == "post":
-            return True
-
-        if asset.asset_type == "moment":
-            # Check active 24h expiry & following-only rule if linked to Post
-            post = None
-            if asset.entity_id:
-                post = self.db.query(Post).filter(Post.id == asset.entity_id).first()
-            else:
-                post = self.db.query(Post).filter(Post.media_asset_id == asset.id).first()
-
-            if post and post.created_at:
-                created_at = post.created_at
-                if created_at.tzinfo is None:
-                    created_at = created_at.replace(tzinfo=timezone.utc)
-                if datetime.now(timezone.utc) > created_at + timedelta(hours=24):
-                    return False
-                if viewer_id is None:
-                    return False
-                is_following = (
-                    self.db.query(Follow)
-                    .filter(Follow.follower_id == viewer_id, Follow.following_id == asset.user_id)
-                    .first()
-                    is not None
-                )
-                return is_following
-            # Unlinked recent moment asset during creation window: only owner
-            return False
 
         # Default private media asset: owner-only
         return False

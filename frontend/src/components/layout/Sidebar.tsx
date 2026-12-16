@@ -9,11 +9,9 @@ import {
   BarChart2,
   Layers,
   Crown,
-  Bell,
   User as UserIcon,
   Settings,
   LogOut,
-  Search,
   BookOpen,
 } from 'lucide-react';
 import { useApp, useCurrentUser } from '../../context/AppContext';
@@ -23,7 +21,7 @@ import { cn } from '../../utils/cn';
 import { TUTORIAL_OPEN_EVENT } from '../tutorial/WardrobeTutorialModal';
 
 export const Sidebar: React.FC = () => {
-  const { unreadNotifsCount, wardrobe, logout, showToast } = useApp();
+  const { wardrobe, logout, showToast } = useApp();
   const currentUser = useCurrentUser();
   const navigate = useNavigate();
 
@@ -39,13 +37,11 @@ export const Sidebar: React.FC = () => {
     { name: 'Occasion Vault', path: '/vault', icon: Crown },
     { name: 'Calendar', path: '/calendar', icon: CalendarIcon },
     { name: 'Weekly Planner', path: '/planner', icon: CalendarDays },
-    { name: 'Discover People', path: '/discover', icon: Search },
     { name: 'Wardrobe Insights', path: '/insights', icon: BarChart2 },
     { name: 'Wardrobe Gap', path: '/wardrobe-gap', icon: Layers },
   ];
 
   const accountNavItems = [
-    { name: 'Notifications', path: '/notifications', icon: Bell, count: unreadNotifsCount },
     { name: 'Profile', path: '/profile', icon: UserIcon },
     { name: 'Settings', path: '/settings', icon: Settings },
   ];
@@ -168,19 +164,6 @@ export const Sidebar: React.FC = () => {
                         />
                         <span>{item.name}</span>
                       </div>
-
-                      {typeof item.count === 'number' && item.count > 0 && (
-                        <span
-                          className={cn(
-                            'text-xs px-2 py-0.5 rounded-[2px] font-mono font-semibold',
-                            isActive
-                              ? 'bg-white/20 text-white dark:bg-black/20 dark:text-[#29202B]'
-                              : 'bg-[#A33D42]/10 text-[#A33D42] dark:text-[#D5A6A0]'
-                          )}
-                        >
-                          {item.count}
-                        </span>
-                      )}
                     </>
                   )}
                 </NavLink>

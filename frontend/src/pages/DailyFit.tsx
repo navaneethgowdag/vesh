@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   RefreshCw,
-  Share2,
   Info,
   CheckCircle,
   Calendar as CalendarIcon,
@@ -34,7 +33,6 @@ import { EditorialPageHeader } from '../components/editorial/EditorialPageHeader
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { WhyThisOutfitModal } from '../components/recommendation/WhyThisOutfitModal';
-import { ShareModal } from '../components/social/ShareModal';
 import { ScheduleOutfitModal } from '../components/recommendation/ScheduleOutfitModal';
 import { DailySuggestionsSections } from '../components/recommendation/DailySuggestionsSections';
 import { PullToRefresh } from '../components/ui/PullToRefresh';
@@ -111,7 +109,6 @@ export const DailyFit: React.FC = () => {
 
   // Modals
   const [whyModalOpen, setWhyModalOpen] = useState<boolean>(false);
-  const [shareModalOpen, setShareModalOpen] = useState<boolean>(false);
   const [scheduleModalOpen, setScheduleModalOpen] = useState<boolean>(false);
 
   // Replace Item Modal state
@@ -287,7 +284,7 @@ export const DailyFit: React.FC = () => {
   const handleSaveOutfit = async () => {
     if (!dailyFit || !dailyFit.outfit) return;
     try {
-      await api.saved.saveOutfit(dailyFit.outfit.id);
+      await api.recommendations.sendFeedback(dailyFit.id, 'save', 'saved_outfit');
       setIsSaved(true);
       showToast('Outfit saved to your Daily Fit collection!', 'success');
     } catch {
@@ -331,7 +328,7 @@ export const DailyFit: React.FC = () => {
       const fetchSaved = async () => {
         setLoadingSaved(true);
         try {
-          const items = await api.saved.listSavedItems('outfit');
+          const items = await api.outfits.list();
           setSavedOutfitsList(items);
         } catch {
           // Ignore

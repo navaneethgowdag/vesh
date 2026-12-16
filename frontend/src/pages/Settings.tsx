@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   User,
   Sliders,
-  Bell,
   SunMoon,
   Shield,
   Save,
@@ -59,7 +58,7 @@ export const Settings: React.FC = () => {
   const { themePreference, setThemePreference } = useTheme();
 
   const [activeTab, setActiveTab] = useState<
-    'Account' | 'Preferences' | 'Laundry' | 'Personalization' | 'Notifications' | 'Appearance' | 'Privacy'
+    'Account' | 'Preferences' | 'Laundry' | 'Personalization' | 'Appearance' | 'Privacy'
   >('Account');
 
   const [formData, setFormData] = useState<UserSettings>(userSettings);
@@ -294,9 +293,8 @@ export const Settings: React.FC = () => {
               { id: 'Preferences', label: 'Style & Colors', icon: Sliders },
               { id: 'Laundry', label: 'Laundry & Wear Rules', icon: Shirt },
               { id: 'Personalization', label: 'Recommendation Rules', icon: Sparkles },
-              { id: 'Notifications', label: 'Notifications', icon: Bell },
               { id: 'Appearance', label: 'Theme & Appearance', icon: SunMoon },
-              { id: 'Privacy', label: 'Privacy & Security', icon: Shield },
+              { id: 'Privacy', label: 'Security & Password', icon: Shield },
             ].map((item) => {
               const Icon = item.icon;
               const isCurrent = activeTab === item.id;
@@ -327,10 +325,10 @@ export const Settings: React.FC = () => {
                 <div className="space-y-4">
                   <div>
                     <h2 className="text-2xl font-serif font-normal text-[#29202B] dark:text-[#F3EEE8]">
-                      Account & Public Profile
+                      Account & Profile
                     </h2>
                     <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-0.5 font-sans">
-                      Your public presence within the TailorBird network.
+                      Manage your personal account details.
                     </p>
                   </div>
 
@@ -375,24 +373,6 @@ export const Settings: React.FC = () => {
                         disabled
                         value={formData.account.email}
                         className="w-full bg-[#E9E6DE]/50 dark:bg-[#141715]/50 border border-[#E2DDD3] dark:border-[#2D342F] rounded-xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm text-[#777C75] dark:text-[#A3ABA0] cursor-not-allowed font-mono"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-1">
-                        Bio
-                      </label>
-                      <textarea
-                        rows={3}
-                        value={formData.account.bio}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            account: { ...formData.account, bio: e.target.value },
-                          })
-                        }
-                        placeholder="Describe your everyday style..."
-                        className="w-full bg-[#F8F6F1] dark:bg-[#242A25] border border-[#E2DDD3] dark:border-[#2D342F] rounded-xl p-3 text-base sm:text-sm text-[#202321] dark:text-[#F8F6F1] placeholder:text-[#777C75]/60 focus:outline-none focus:ring-1 focus:ring-[#727D69]"
                       />
                     </div>
 
@@ -1140,51 +1120,6 @@ export const Settings: React.FC = () => {
                 </div>
               )}
 
-              {/* 3. NOTIFICATIONS TAB */}
-              {activeTab === 'Notifications' && (
-                <div className="space-y-4">
-                  <div>
-                    <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                      Notification Alerts
-                    </h2>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                      Control which events alert your notification bell.
-                    </p>
-                  </div>
-
-                  {[
-                    { key: 'likes' as const, title: 'Outfit Likes', desc: 'When members like your daily outfit moments or lookbooks' },
-                    { key: 'comments' as const, title: 'Comments & Stylist Notes', desc: 'When curators comment on your pieces or styling' },
-                    { key: 'followers' as const, title: 'New Followers', desc: 'When new tastemakers follow your style journal' },
-                    { key: 'dailyRecommendations' as const, title: 'Daily Fit Morning Briefing', desc: 'When your morning outfit is computed' },
-                  ].map((item) => (
-                    <div
-                      key={item.key}
-                      className="flex items-center justify-between p-3.5 bg-zinc-50 dark:bg-zinc-800/50 rounded-md border border-zinc-200 dark:border-zinc-800"
-                    >
-                      <div>
-                        <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">{item.title}</p>
-                        <p className="text-[11px] text-zinc-500 dark:text-zinc-400">{item.desc}</p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={formData.notifications[item.key]}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            notifications: {
-                              ...formData.notifications,
-                              [item.key]: e.target.checked,
-                            },
-                          })
-                        }
-                        className="w-4 h-4 rounded text-zinc-900 focus:ring-zinc-900 border-zinc-300 dark:border-zinc-700"
-                      />
-                    </div>
-                  ))}
-                </div>
-              )}
-
               {/* 4. APPEARANCE TAB (WORKING THEME SELECTOR - EXCLUSIVE TO SETTINGS) */}
               {activeTab === 'Appearance' && (
                 <div className="space-y-5">
@@ -1256,36 +1191,16 @@ export const Settings: React.FC = () => {
                 </div>
               )}
 
-              {/* 5. PRIVACY TAB */}
+              {/* 5. PRIVACY / SECURITY TAB */}
               {activeTab === 'Privacy' && (
                 <div className="space-y-4">
                   <div>
                     <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
-                      Privacy & Visibility Controls
+                      Account Security
                     </h2>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                      Control who can inspect your capsule garments and outfit wearing log.
+                      Your wardrobe and outfits are completely private to your account.
                     </p>
-                  </div>
-
-                  <div className="flex items-center justify-between p-3.5 bg-zinc-50 dark:bg-zinc-800/50 rounded-md border border-zinc-200 dark:border-zinc-800">
-                    <div>
-                      <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">Private Closet</p>
-                      <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                        Only approved followers can view your individual wardrobe pieces
-                      </p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={formData.privacy.isPrivateAccount}
-                      onChange={(e) =>
-                        setFormData({
-                          ...formData,
-                          privacy: { ...formData.privacy, isPrivateAccount: e.target.checked },
-                        })
-                      }
-                      className="w-4 h-4 rounded text-zinc-900 focus:ring-zinc-900 border-zinc-300 dark:border-zinc-700"
-                    />
                   </div>
 
                   {/* Password & Account Security */}

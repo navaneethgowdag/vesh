@@ -37,7 +37,6 @@ class UserRepository:
         email: str,
         password: str,
         display_name: Optional[str] = None,
-        bio: Optional[str] = None,
         profile_image_url: Optional[str] = None,
         avatar_url: Optional[str] = None,
         **extra_fields,
@@ -52,7 +51,6 @@ class UserRepository:
                 password_hash=get_password_hash(password),
                 first_name=first_name,
                 last_name=last_name,
-                bio=bio,
                 avatar_url=final_avatar,
                 is_active=True,
                 is_verified=False,
@@ -105,7 +103,7 @@ class UserRepository:
         if "profile_image_url" in kwargs and kwargs["profile_image_url"] is not None:
             user.avatar_url = kwargs.pop("profile_image_url")
 
-        ALLOWED_FIELDS = {"first_name", "last_name", "bio", "avatar_url", "is_active", "is_verified"}
+        ALLOWED_FIELDS = {"first_name", "last_name", "avatar_url", "is_active", "is_verified"}
         for key, value in kwargs.items():
             if value is not None and key in ALLOWED_FIELDS:
                 setattr(user, key, value)
@@ -231,33 +229,3 @@ class UserRepository:
         self.db.commit()
         self.db.refresh(learned)
         return learned
-
-    def search_users(self, query: str, limit: int = 20) -> List[User]:
-        clean_q = query.strip()
-        if not clean_q:
-            return (
-                self.db.query(User)
-                .options(joinedload(User.preference))
-                .filter(User.is_active == True)
-                .order_by(User.created_at.desc())
-                .limit(limit)
-                .all()
-            )
-        search_pattern = f"%{clean_q}%"
-        return (
-            self.db.query(User)
-            .options(joinedload(User.preference))
-            .filter(
-                User.is_active == True,
-                or_(
-                    User.username.ilike(search_pattern),
-                    User.first_name.ilike(search_pattern),
-                    User.last_name.ilike(search_pattern),
-                    func.concat(User.first_name, " ", func.coalesce(User.last_name, "")).ilike(search_pattern),
-                    User.bio.ilike(search_pattern),
-                ),
-            )
-            .order_by(User.created_at.desc())
-            .limit(limit)
-            .all()
-        )

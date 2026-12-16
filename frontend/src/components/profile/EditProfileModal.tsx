@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User, MapPin, FileText, Loader2 } from 'lucide-react';
+import { User, MapPin, Loader2 } from 'lucide-react';
 import { useApp, useCurrentUser } from '../../context/AppContext';
 import { ProfilePhotoUploader } from './ProfilePhotoUploader';
 import { Button } from '../ui/Button';
@@ -15,7 +15,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
   const currentUser = useCurrentUser();
 
   const [name, setName] = useState(currentUser.name || '');
-  const [bio, setBio] = useState(currentUser.bio || '');
   const [location, setLocation] = useState(currentUser.location || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,7 +34,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
     try {
       await updateProfile({
         name: name.trim(),
-        bio: bio.trim(),
         location: location.trim(),
       });
       onClose();
@@ -96,23 +94,6 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({ isOpen, onCl
               className="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-md pl-9 pr-3 py-2.5 min-h-[44px] text-base sm:text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-zinc-100"
             />
             <MapPin className="w-4 h-4 text-zinc-400 absolute left-3 top-3.5" />
-          </div>
-        </div>
-
-        {/* Bio */}
-        <div>
-          <label className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 mb-1">
-            Style Bio
-          </label>
-          <div className="relative">
-            <textarea
-              rows={3}
-              value={bio}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="Share your personal style philosophy or favorite aesthetic..."
-              className="w-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-md pl-9 pr-3 py-2.5 text-base sm:text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-zinc-900 dark:focus:ring-zinc-100 resize-none"
-            />
-            <FileText className="w-4 h-4 text-zinc-400 absolute left-3 top-3.5" />
           </div>
         </div>
 

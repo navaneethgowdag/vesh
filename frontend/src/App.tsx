@@ -15,15 +15,12 @@ const CreatePassword = lazy(() => import('./pages/CreatePassword').then((m) => (
 const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
 
 const Wardrobe = lazy(() => import('./pages/Wardrobe').then((m) => ({ default: m.Wardrobe })));
-const CreatePost = lazy(() => import('./pages/CreatePost').then((m) => ({ default: m.CreatePost })));
 const DailyFit = lazy(() => import('./pages/DailyFit').then((m) => ({ default: m.DailyFit })));
 
 // Code-split auxiliary feature routes (loaded on-demand as separate chunks)
 const Onboarding = lazy(() => import('./pages/Onboarding').then((m) => ({ default: m.Onboarding })));
 const ClothingDetail = lazy(() => import('./pages/ClothingDetail').then((m) => ({ default: m.ClothingDetail })));
-const Notifications = lazy(() => import('./pages/Notifications').then((m) => ({ default: m.Notifications })));
 const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
-const UserProfile = lazy(() => import('./pages/UserProfile').then((m) => ({ default: m.UserProfile })));
 const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
 const Calendar = lazy(() => import('./pages/Calendar').then((m) => ({ default: m.Calendar })));
 const WeeklyPlanner = lazy(() => import('./pages/WeeklyPlanner').then((m) => ({ default: m.WeeklyPlanner })));
@@ -31,7 +28,6 @@ const WardrobeGap = lazy(() => import('./pages/WardrobeGap').then((m) => ({ defa
 const WardrobeInsights = lazy(() => import('./pages/WardrobeInsights').then((m) => ({ default: m.WardrobeInsights })));
 const OccasionVault = lazy(() => import('./pages/OccasionVault').then((m) => ({ default: m.OccasionVault })));
 const ModelLearning = lazy(() => import('./pages/ModelLearning').then((m) => ({ default: m.ModelLearning })));
-const DiscoverPeople = lazy(() => import('./pages/DiscoverPeople').then((m) => ({ default: m.DiscoverPeople })));
 
 // Admin Console Routes (Restricted ML Ops & Governance)
 const AdminProtectedRoute = lazy(() => import('./components/admin/AdminProtectedRoute').then((m) => ({ default: m.AdminProtectedRoute })));
@@ -151,30 +147,6 @@ export const App: React.FC = () => {
                   }
                 />
                 <Route
-                  path="/create"
-                  element={
-                    <ProtectedRoute>
-                      <CreatePost />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/explore"
-                  element={<Navigate to="/discover" replace />}
-                />
-                <Route
-                  path="/search"
-                  element={<Navigate to="/discover" replace />}
-                />
-                <Route
-                  path="/discover"
-                  element={
-                    <ProtectedRoute>
-                      <DiscoverPeople />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
                   path="/daily-fit"
                   element={
                     <ProtectedRoute>
@@ -225,10 +197,6 @@ export const App: React.FC = () => {
                   }
                 />
                 <Route
-                  path="/moments"
-                  element={<Navigate to="/home" replace />}
-                />
-                <Route
                   path="/wardrobe/vault"
                   element={<Navigate to="/vault" replace />}
                 />
@@ -257,18 +225,6 @@ export const App: React.FC = () => {
                   }
                 />
                 <Route
-                  path="/communities/:slug"
-                  element={<Navigate to="/home" replace />}
-                />
-                <Route
-                  path="/community/:slug"
-                  element={<Navigate to="/home" replace />}
-                />
-                <Route
-                  path="/inbox"
-                  element={<Navigate to="/home" replace />}
-                />
-                <Route
                   path="/wardrobe/:id"
                   element={
                     <ProtectedRoute>
@@ -277,30 +233,10 @@ export const App: React.FC = () => {
                   }
                 />
                 <Route
-                  path="/saved"
-                  element={<Navigate to="/daily-fit?tab=saved" replace />}
-                />
-                <Route
-                  path="/notifications"
-                  element={
-                    <ProtectedRoute>
-                      <Notifications />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
                   path="/profile"
                   element={
                     <ProtectedRoute>
                       <Profile />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/profile/:username"
-                  element={
-                    <ProtectedRoute>
-                      <UserProfile />
                     </ProtectedRoute>
                   }
                 />

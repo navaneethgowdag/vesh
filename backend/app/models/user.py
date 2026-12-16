@@ -16,7 +16,6 @@ class User(Base):
     password_hash = Column(Text, nullable=False)
     first_name = Column(String(100), nullable=True)
     last_name = Column(String(100), nullable=True)
-    bio = Column(Text, nullable=True)
     avatar_url = Column(Text, nullable=True)
     avatar_media_id = Column(
         UUID(as_uuid=True),
@@ -94,17 +93,11 @@ class User(Base):
             sess = object_session(self)
             if sess is not None:
                 from app.models.clothing import Clothing
-                from app.models.post import Post
                 has_clothing = sess.query(Clothing.id).filter(Clothing.user_id == self.id).limit(1).first() is not None
                 if has_clothing:
                     return True
-                has_post = sess.query(Post.id).filter(Post.user_id == self.id).limit(1).first() is not None
-                if has_post:
-                    return True
                 return False
             if self.clothing_items and len(self.clothing_items) > 0:
-                return True
-            if self.posts and len(self.posts) > 0:
                 return True
         except Exception:
             pass
@@ -133,28 +126,9 @@ class User(Base):
     learned_preference = relationship("LearnedPreference", back_populates="user", uselist=False, cascade="all, delete-orphan")
     clothing_items = relationship("Clothing", back_populates="user", cascade="all, delete-orphan")
     outfits = relationship("Outfit", back_populates="user", cascade="all, delete-orphan")
-    posts = relationship("Post", back_populates="user", cascade="all, delete-orphan")
-    comments = relationship("Comment", back_populates="user", cascade="all, delete-orphan")
-    likes = relationship("Like", back_populates="user", cascade="all, delete-orphan")
     recommendations = relationship("Recommendation", back_populates="user", cascade="all, delete-orphan")
     recommendation_feedback = relationship("RecommendationFeedback", back_populates="user", cascade="all, delete-orphan")
     wear_history = relationship("WearHistory", back_populates="user", cascade="all, delete-orphan")
-    saved_items = relationship("SavedItem", back_populates="user", cascade="all, delete-orphan")
-    collections = relationship("Collection", back_populates="user", cascade="all, delete-orphan")
-    notifications = relationship("Notification", back_populates="user", cascade="all, delete-orphan")
     calendar_events = relationship("CalendarEvent", back_populates="user", cascade="save-update, merge", passive_deletes="all")
     google_calendar_connection = relationship("GoogleCalendarConnection", back_populates="user", uselist=False, cascade="all, delete-orphan")
     background_jobs = relationship("BackgroundJob", back_populates="user", cascade="save-update, merge", passive_deletes="all")
-
-    following = relationship(
-        "Follow",
-        foreign_keys="Follow.follower_id",
-        back_populates="follower",
-        cascade="all, delete-orphan",
-    )
-    followers = relationship(
-        "Follow",
-        foreign_keys="Follow.following_id",
-        back_populates="following",
-        cascade="all, delete-orphan",
-    )

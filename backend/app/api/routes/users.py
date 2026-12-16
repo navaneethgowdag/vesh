@@ -1,18 +1,15 @@
-from typing import Optional, List, Dict, Any
-from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, Query, UploadFile, File, Form, Response, status
+from typing import Optional, Any
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
-from app.api.deps import get_db, get_current_user, get_current_user_optional
+from app.api.deps import get_db, get_current_user
 from app.schemas.user import (
     UserResponse,
-    PublicUserResponse,
     UserUpdate,
     UserPreferenceBase,
     UserPreferenceResponse,
     LearnedPreferenceResponse,
     PersonalizationResetResponse,
-    UserSearchResponse,
     OnboardingRequest,
     StylingProfileResponse,
     StylingProfileUpdate,
@@ -22,19 +19,6 @@ from app.services.profile_image_service import ProfileImageService
 from app.models.user import User
 
 router = APIRouter(prefix="/users", tags=["users"])
-
-
-@router.get("/search", response_model=List[UserSearchResponse])
-def search_users(
-    q: str = Query("", description="Search query for username or display name"),
-    limit: int = Query(20, ge=1, le=50),
-    db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional),
-):
-    """Search users by username or display name."""
-    service = UserService(db)
-    viewer_id = current_user.id if current_user else None
-    return service.search_users(query=q, viewer_id=viewer_id, limit=limit)
 
 
 @router.patch("/me", response_model=UserResponse)
@@ -132,36 +116,6 @@ def get_my_avatar(
     res = image_service.get_avatar(current_user.id)
     if not res:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No uploaded profile image found.")
-    image_bytes, mime_type = res
-    return Response(
-        content=image_bytes,
-        media_type=mime_type,
-        headers={"Cache-Control": "public, max-age=86400"},
-    )
-
-
-@router.get("/{user_id}/avatar")
-def get_user_avatar(
-    user_id: UUID,
-    db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional),
-):
-    """
-    Profile photo delivery endpoint redirecting to short-lived signed B2 GET URL.
-    """
-    image_service = ProfileImageService(db)
-    viewer_id = current_user.id if current_user else None
-    signed = image_service.get_avatar_signed_delivery(user_id, viewer_id=viewer_id)
-    if signed:
-        return RedirectResponse(
-            url=signed["signed_url"],
-            status_code=status.HTTP_307_TEMPORARY_REDIRECT,
-            headers={"Cache-Control": "private, max-age=240"},
-        )
-
-    res = image_service.get_avatar(user_id)
-    if not res:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profile image not found.")
     image_bytes, mime_type = res
     return Response(
         content=image_bytes,
@@ -454,14 +408,3 @@ def reset_personalization_profile(
         "confidence_score": lp.confidence_score,
         "interaction_count": lp.interaction_count,
     }
-
-
-@router.get("/{username}", response_model=PublicUserResponse)
-def get_user_by_username(
-    username: str,
-    db: Session = Depends(get_db),
-    current_user: Optional[User] = Depends(get_current_user_optional),
-):
-    service = UserService(db)
-    viewer_id = current_user.id if current_user else None
-    return service.get_by_username(username, viewer_id=viewer_id)

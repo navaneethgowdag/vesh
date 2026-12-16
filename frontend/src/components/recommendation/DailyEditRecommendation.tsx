@@ -95,9 +95,9 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
         setIsSaved(false);
         showToast('Outfit removed from saved collection.', 'info');
       } else {
-        await api.saved.saveOutfit(outfit.id);
+        await api.recommendations.sendFeedback(dailyFit!.id, 'save', 'saved_outfit');
         setIsSaved(true);
-        showToast('Outfit saved to your luxury vault.', 'success');
+        showToast('Outfit saved to your wardrobe!', 'success');
       }
     } catch {
       showToast('Could not update saved status.', 'info');

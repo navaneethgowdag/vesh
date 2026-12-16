@@ -1,15 +1,11 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import {
   ClothingItem,
-  Collection,
-  Notification,
   Occasion,
-  Post,
   Recommendation,
   User,
   UserSettings,
   Weather,
-  CreatePollPayload,
   GoogleCalendarStatus,
 } from '../types';
 import { api, ApiError, tokenStorage, apiCache } from '../services/api';
@@ -46,10 +42,6 @@ interface AppContextType {
   wardrobeLoaded: boolean;
   wardrobeError: string | null;
   wardrobeAuthError: boolean;
-  posts: Post[];
-  collections: Collection[];
-  notifications: Notification[];
-  unreadNotifsCount: number;
   dailyFit: Recommendation | null;
   setDailyFit: React.Dispatch<React.SetStateAction<Recommendation | null>>;
   dailyFitHistory: Recommendation[];
@@ -91,39 +83,16 @@ interface AppContextType {
   addClothingItem: (item: Omit<ClothingItem, 'id' | 'createdAt' | 'timesWorn'>) => Promise<ClothingItem>;
   updateClothingItem: (item: ClothingItem) => Promise<void>;
   deleteClothingItem: (id: string) => Promise<void>;
-  toggleLikePost: (postId: string) => Promise<void>;
-  toggleSavePost: (postId: string) => Promise<void>;
-  addCommentToPost: (postId: string, text: string) => Promise<void>;
-  publishPost: (postData: {
-    image: string;
-    caption: string;
-    tags: string[];
-    occasion: Occasion;
-    location?: string;
-    taggedItemIds?: string[];
-    poll?: CreatePollPayload;
-  }) => Promise<Post>;
-  deletePost: (postId: string) => Promise<void>;
   updateProfile: (data: {
     name?: string;
-    bio?: string;
     avatar?: string;
     location?: string;
   }) => Promise<void>;
-  toggleFollowUser: (userId: string) => Promise<boolean>;
-  isFollowingUser: (userId: string) => boolean;
-  followingIds: string[];
   wearDailyFit: () => Promise<void>;
   undoWearDailyFit: () => Promise<void>;
   cycleDailyFit: () => void;
-  createCollection: (name: string, description?: string, coverImage?: string) => Promise<Collection>;
-  markNotificationAsRead: (id: string) => Promise<void>;
-  markAllNotificationsAsRead: () => Promise<void>;
-  allCreators: User[];
   refreshData: (bypassCache?: boolean) => Promise<void>;
   refreshWardrobe: () => Promise<void>;
-  unreadMessagesCount: number;
-  refreshUnreadMessagesCount: () => Promise<void>;
 }
 
 const INITIAL_WEATHER: Weather = {
@@ -142,7 +111,7 @@ const INITIAL_WEATHER: Weather = {
 };
 
 const DEFAULT_SETTINGS: UserSettings = {
-  account: { name: '', username: '', email: '', bio: '', location: '' },
+  account: { name: '', username: '', email: '', location: '' },
   preferences: {
     styles: ['Minimal'],
     preferredColors: ['Black'],
@@ -154,9 +123,7 @@ const DEFAULT_SETTINGS: UserSettings = {
     clothingSizes: { tops: '', bottoms: '', shoes: '' },
     favoriteCategories: [],
   },
-  notifications: { likes: true, comments: true, followers: true, dailyRecommendations: true, emailDigest: false },
   appearance: { theme: 'light' },
-  privacy: { isPrivateAccount: false, showActivity: true, allowDirectMessages: true },
 };
 
 // Rendered only while the session is still being restored, so the shell never
@@ -167,11 +134,7 @@ const PLACEHOLDER_USER: User = {
   username: 'tailorbird',
   email: '',
   avatar: '',
-  bio: '',
   location: '',
-  followersCount: 0,
-  followingCount: 0,
-  postsCount: 0,
   wardrobeCount: 0,
   isVerified: false,
   joinedDate: '',
@@ -196,12 +159,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [wardrobeLoaded, setWardrobeLoaded] = useState<boolean>(false);
   const [wardrobeError, setWardrobeError] = useState<string | null>(null);
   const [wardrobeAuthError, setWardrobeAuthError] = useState<boolean>(false);
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [collections, setCollections] = useState<Collection[]>([]);
-  const [notifications, setNotifications] = useState<Notification[]>([]);
   const [dailyFitHistory, setDailyFitHistory] = useState<Recommendation[]>([]);
   const [dailyFitError, setDailyFitError] = useState<string | null>(null);
-  const [followingIds, setFollowingIds] = useState<string[]>([]);
   const [userSettings, setUserSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const [selectedCity, setSelectedCityState] = useState<string>(() => {
     return localStorage.getItem('stylesphere_selected_city') || '';
@@ -219,7 +178,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [dailyFitVariation, setDailyFitVariation] = useState<number>(0);
   const [dailyFit, setDailyFit] = useState<Recommendation | null>(null);
   const [activeOccasion, setActiveOccasionState] = useState<string>('Everyday');
-  const [unreadMessagesCount, setUnreadMessagesCount] = useState<number>(0);
   const [googleCalendarStatus, setGoogleCalendarStatus] = useState<GoogleCalendarStatus | null>(null);
   const refreshDataPromiseRef = React.useRef<{ epoch: number; promise: Promise<void> } | null>(null);
   const authEpochRef = React.useRef<number>(0);
@@ -554,7 +512,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         name: user.name,
         username: user.username,
         email: user.email,
-        bio: user.bio,
         location: user.location || '',
       },
       preferences: {
@@ -591,9 +548,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (bypassCache) {
       authEpochRef.current += 1;
       apiCache.invalidate('wardrobe');
-      apiCache.invalidate('post');
-      apiCache.invalidate('saved');
-      apiCache.invalidate('notification');
       apiCache.invalidate('/auth/me');
     }
     const currentEpoch = authEpochRef.current;
@@ -614,22 +568,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         // Unblock shell immediately once authenticated user is known
         setIsBootstrapping(false);
 
-        // Fire non-critical social/notification/calendar hydration in background Wave 2
-        // without blocking wardrobe, Daily Fit, or Weekly Planner page rendering
-        Promise.allSettled([
-          api.posts.listFeed(),
-          api.saved.listCollections(),
-          api.notifications.list(),
-          api.social.getFollowing(user.id),
-          api.calendar.getGoogleCalendarStatus(),
-        ]).then(([feedRes, colsRes, notifsRes, followingRes, gcalRes]) => {
+        // Hydrate Google Calendar connection status in background without blocking
+        api.calendar.getGoogleCalendarStatus().then((gcalStatus) => {
           if (authEpochRef.current !== currentEpoch) return;
-          if (feedRes.status === 'fulfilled') setPosts(feedRes.value);
-          if (colsRes.status === 'fulfilled') setCollections(colsRes.value);
-          if (notifsRes.status === 'fulfilled') setNotifications(notifsRes.value);
-          if (followingRes.status === 'fulfilled') setFollowingIds(followingRes.value.map((u) => u.id));
-          if (gcalRes.status === 'fulfilled' && gcalRes.value) setGoogleCalendarStatus(gcalRes.value);
-        });
+          if (gcalStatus) setGoogleCalendarStatus(gcalStatus);
+        }).catch(() => {});
 
         // Critical Wave 1: Load wardrobe immediately for recommendation & closet pages
         try {
@@ -657,9 +600,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           setWardrobe([]);
           setWardrobeLoaded(false);
           setWardrobeAuthError(true);
-          setPosts([]);
-          setCollections([]);
-          setNotifications([]);
           setDailyFit(null);
         } else {
           setWardrobeError('Could not reach TailorBird API server. Please retry.');
@@ -747,11 +687,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setWeatherStatus('location_unavailable');
     }
   }, [currentUser?.id, currentUser?.location, requestWeather]);
-
-  // Messages feature is deprecated; retain no-op stub for AppContext type compatibility
-  const refreshUnreadMessagesCount = useCallback(async () => {
-    setUnreadMessagesCount(0);
-  }, []);
 
   // User-initiated daily fit recommendation generation (no automatic fetch on mount)
   const generateDailyFit = useCallback(
@@ -976,9 +911,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setWardrobeLoaded(false);
     setWardrobeError(null);
     setWardrobeAuthError(false);
-    setPosts([]);
-    setCollections([]);
-    setNotifications([]);
     setDailyFit(null);
     setDailyFitHistory([]);
     apiCache.clear();
@@ -997,21 +929,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setIsBootstrapping(false);
       setWardrobeLoading(true);
 
-      // Hydrate wardrobe and social data in parallel without blocking login navigation
-      Promise.allSettled([
-        api.posts.listFeed(),
-        api.saved.listCollections(),
-        api.notifications.list(),
-        api.social.getFollowing(user.id),
-        api.calendar.getGoogleCalendarStatus(),
-      ]).then(([feedRes, colsRes, notifsRes, followingRes, gcalRes]) => {
+      // Hydrate Google Calendar status in parallel without blocking login navigation
+      api.calendar.getGoogleCalendarStatus().then((gcalStatus) => {
         if (authEpochRef.current !== loginEpoch) return;
-        if (feedRes.status === 'fulfilled') setPosts(feedRes.value);
-        if (colsRes.status === 'fulfilled') setCollections(colsRes.value);
-        if (notifsRes.status === 'fulfilled') setNotifications(notifsRes.value);
-        if (followingRes.status === 'fulfilled') setFollowingIds(followingRes.value.map((u) => u.id));
-        if (gcalRes.status === 'fulfilled' && gcalRes.value) setGoogleCalendarStatus(gcalRes.value);
-      });
+        if (gcalStatus) setGoogleCalendarStatus(gcalStatus);
+      }).catch(() => {});
 
       api.wardrobe
         .list(undefined, { bypassCache: true })
@@ -1051,9 +973,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setWardrobeLoaded(false);
     setWardrobeError(null);
     setWardrobeAuthError(false);
-    setPosts([]);
-    setCollections([]);
-    setNotifications([]);
     setDailyFit(null);
     setDailyFitHistory([]);
     apiCache.clear();
@@ -1080,16 +999,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       syncSettingsFromUser(user);
 
       setWardrobeLoading(true);
-      const [wardrobeRes] = await Promise.all([
-        api.wardrobe
-          .list(undefined, { bypassCache: true })
-          .then((items) => ({ ok: true as const, items }))
-          .catch((err) => ({ ok: false as const, err })),
-        api.posts.listFeed().then(setPosts).catch(() => {}),
-        api.saved.listCollections().then(setCollections).catch(() => {}),
-        api.notifications.list().then(setNotifications).catch(() => {}),
-        api.social.getFollowing(user.id).then((users) => setFollowingIds(users.map((u) => u.id))).catch(() => {}),
-      ]);
+      const wardrobeRes = await api.wardrobe
+        .list(undefined, { bypassCache: true })
+        .then((items) => ({ ok: true as const, items }))
+        .catch((err) => ({ ok: false as const, err }));
 
       if (authEpochRef.current !== regEpoch) return;
       if (wardrobeRes.ok) {
@@ -1134,13 +1047,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setWardrobeLoading(false);
     setWardrobeError(null);
     setWardrobeAuthError(false);
-    setPosts([]);
-    setCollections([]);
-    setNotifications([]);
     setDailyFit(null);
     setDailyFitHistory([]);
-    setFollowingIds([]);
-    setUnreadMessagesCount(0);
   };
 
   // Wardrobe actions (POST/PATCH/DELETE → Neon, no local fallback)
@@ -1174,167 +1082,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast(`Removed "${itemToDelete?.name || 'Item'}" from wardrobe`, 'info');
   };
 
-  // Feed Actions (optimistic UI + backend write; rollback on failure)
-  const toggleLikePost = async (postId: string) => {
-    const target = posts.find((p) => p.id === postId);
-    const willBeLiked = target ? !target.isLiked : true;
-    setPosts((prev) =>
-      prev.map((post) =>
-        post.id === postId
-          ? {
-              ...post,
-              isLiked: willBeLiked,
-              likesCount: willBeLiked ? post.likesCount + 1 : Math.max(0, post.likesCount - 1),
-            }
-          : post
-      )
-    );
-    if (willBeLiked) showToast('Liked outfit ✨', 'heart');
-    try {
-      if (willBeLiked) {
-        await api.posts.toggleLike(postId);
-      } else {
-        await api.posts.unlike(postId);
-      }
-    } catch {
-      // Roll back so UI never diverges from Neon.
-      setPosts((prev) =>
-        prev.map((post) =>
-          post.id === postId
-            ? {
-                ...post,
-                isLiked: !willBeLiked,
-                likesCount: !willBeLiked ? post.likesCount + 1 : Math.max(0, post.likesCount - 1),
-              }
-            : post
-        )
-      );
-      showToast('Could not update like. Please try again.', 'info');
-      throw new Error('like-failed');
-    }
-  };
-
-  const toggleSavePost = async (postId: string) => {
-    const target = posts.find((p) => p.id === postId);
-    const willBeSaved = target ? !target.isSaved : true;
-    setPosts((prev) =>
-      prev.map((post) =>
-        post.id === postId
-          ? {
-              ...post,
-              isSaved: willBeSaved,
-              savesCount: willBeSaved ? post.savesCount + 1 : Math.max(0, post.savesCount - 1),
-            }
-          : post
-      )
-    );
-    if (willBeSaved) {
-      showToast('Saved to your moodboard bookmark', 'save');
-    } else {
-      showToast('Removed from saved items', 'save');
-    }
-    try {
-      if (willBeSaved) {
-        await api.saved.savePost(postId);
-      } else {
-        await api.saved.unsavePost(postId);
-      }
-    } catch {
-      setPosts((prev) =>
-        prev.map((post) =>
-          post.id === postId
-            ? {
-                ...post,
-                isSaved: !willBeSaved,
-                savesCount: !willBeSaved ? post.savesCount + 1 : Math.max(0, post.savesCount - 1),
-              }
-            : post
-        )
-      );
-      showToast('Could not update saved items. Please try again.', 'info');
-      throw new Error('save-failed');
-    }
-  };
-
-  const addCommentToPost = async (postId: string, text: string) => {
-    if (!text.trim()) return;
-    const created = await api.posts.addComment(postId, text.trim());
-
-    setPosts((prev) => {
-      const updated = prev.map((post) => {
-        if (post.id === postId) {
-          const newComment = {
-            id: String(created.id || `comm_${Date.now()}`),
-            postId,
-            user: {
-              id: currentUser?.id || '',
-              name: currentUser?.name || 'You',
-              username: currentUser?.username || 'you',
-              avatar: currentUser?.avatar || '',
-            },
-            text: created.text || text.trim(),
-            createdAt: 'Just now',
-            likesCount: 0,
-          };
-          const comments = [newComment, ...(post.comments || [])];
-          return {
-            ...post,
-            comments,
-            commentsCount: comments.length,
-          };
-        }
-        return post;
-      });
-      return updated;
-    });
-    showToast('Comment posted', 'success');
-  };
-
-  // Posts actions
-  const publishPost = async (postData: {
-    image: string;
-    caption: string;
-    tags: string[];
-    occasion: Occasion;
-    location?: string;
-    taggedItemIds?: string[];
-    poll?: CreatePollPayload;
-  }): Promise<Post> => {
-    const created = await api.posts.create({
-      caption: postData.caption,
-      image_url: postData.image,
-      location: postData.location,
-      occasion: postData.occasion,
-      tags: postData.tags,
-      tagged_item_ids: postData.taggedItemIds || [],
-      poll: postData.poll,
-    });
-    setPosts((prev) => [created, ...prev]);
-    showToast('Your outfit post is live on TailorBird!', 'success');
-    return created;
-  };
-
-  const deletePost = async (postId: string) => {
-    try {
-      await api.posts.delete(postId);
-      setPosts((prev) => prev.filter((p) => p.id !== postId));
-      showToast('Post deleted successfully', 'info');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to delete post', 'info');
-      throw err;
-    }
-  };
-
   const updateProfile = async (data: {
     name?: string;
-    bio?: string;
     avatar?: string;
     location?: string;
   }) => {
     try {
       const updatedUser = await api.users.updateProfile({
         display_name: data.name,
-        bio: data.bio,
         profile_image_url: data.avatar,
         location: data.location,
       });
@@ -1345,54 +1100,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       showToast(err instanceof Error ? err.message : 'Could not update profile', 'info');
       throw err;
     }
-  };
-
-  // Follow actions (persisted in Neon `follows`)
-  const toggleFollowUser = async (userId: string) => {
-    const isCurrentlyFollowing = followingIds.includes(userId);
-    const prevFollowingIds = [...followingIds];
-    const prevFollowingCount = currentUser?.followingCount ?? 0;
-
-    // Optimistic UI updates
-    setFollowingIds((prev) =>
-      isCurrentlyFollowing ? prev.filter((id) => id !== userId) : [...prev, userId]
-    );
-    if (currentUser) {
-      setCurrentUserState((prev) =>
-        prev
-          ? {
-              ...prev,
-              followingCount: Math.max(0, prev.followingCount + (isCurrentlyFollowing ? -1 : 1)),
-            }
-          : prev
-      );
-    }
-
-    try {
-      if (isCurrentlyFollowing) {
-        await api.social.unfollow(userId);
-        showToast('Unfollowed', 'info');
-        return false;
-      } else {
-        await api.social.follow(userId);
-        showToast('Followed creator', 'info');
-        return true;
-      }
-    } catch (err) {
-      // Rollback on failure
-      setFollowingIds(prevFollowingIds);
-      if (currentUser) {
-        setCurrentUserState((prev) =>
-          prev ? { ...prev, followingCount: prevFollowingCount } : prev
-        );
-      }
-      showToast(err instanceof Error ? err.message : 'Follow action failed', 'info');
-      throw err;
-    }
-  };
-
-  const isFollowingUser = (userId: string) => {
-    return followingIds.includes(userId);
   };
 
   // Daily fit actions (persists WearHistory + LearnedPreference + WearLog + laundry server-side)
@@ -1489,26 +1196,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast('Wear log undone. Outfit marked as not worn yet.', 'info');
   };
 
-  // Collections (persisted in Neon)
-  const createCollection = async (name: string, description?: string, coverImage?: string) => {
-    const col = await api.saved.createCollection(name, description);
-    setCollections((prev) => [col, ...prev]);
-    showToast(`Collection "${name}" created!`, 'success');
-    return col;
-  };
-
-  // Notifications (persisted in Neon)
-  const markNotificationAsRead = async (id: string) => {
-    await api.notifications.markRead(id);
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
-  };
-
-  const markAllNotificationsAsRead = async () => {
-    await api.notifications.markAllRead();
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-    showToast('All notifications marked as read', 'info');
-  };
-
   // Settings — persisted through FastAPI into Neon (no localStorage).
   const updateUserSettings = async (newSettings: UserSettings) => {
     const previousUser = currentUser;
@@ -1520,7 +1207,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       const updatedUser = await api.users.updateProfile({
         display_name: newSettings.account.name,
-        bio: newSettings.account.bio,
         profile_image_url: previousUser.avatar,
         location: newSettings.account.location,
       });
@@ -1549,7 +1235,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             name: previousUser.name,
             username: previousUser.username,
             email: previousUser.email,
-            bio: previousUser.bio,
             location: previousUser.location || '',
           },
         }));
@@ -1559,8 +1244,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       throw err;
     }
   };
-
-  const unreadNotifsCount = notifications.filter((n) => !n.isRead).length;
 
   return (
     <AppContext.Provider
@@ -1580,10 +1263,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         wardrobeLoaded,
         wardrobeError,
         wardrobeAuthError,
-        posts,
-        collections,
-        notifications,
-        unreadNotifsCount,
         dailyFit,
         setDailyFit,
         dailyFitHistory,
@@ -1617,25 +1296,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addClothingItem,
         updateClothingItem,
         deleteClothingItem,
-        toggleLikePost,
-        toggleSavePost,
-        addCommentToPost,
-        publishPost,
-        deletePost,
-        toggleFollowUser,
-        isFollowingUser,
-        followingIds,
         wearDailyFit,
         undoWearDailyFit,
         cycleDailyFit,
-        createCollection,
-        markNotificationAsRead,
-        markAllNotificationsAsRead,
-        allCreators: [],
         refreshData,
         refreshWardrobe,
-        unreadMessagesCount,
-        refreshUnreadMessagesCount,
       }}
     >
       {children}

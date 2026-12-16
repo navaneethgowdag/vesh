@@ -73,7 +73,7 @@ _is_prod = settings.APP_ENV.lower() == "production"
 
 app = FastAPI(
     title="TailorBird API",
-    description="Production-grade AI Wardrobe & Social Fashion Platform API",
+    description="Production-grade AI Wardrobe & Styling Platform API",
     version="1.0.0",
     lifespan=lifespan,
     docs_url=None if _is_prod else "/docs",

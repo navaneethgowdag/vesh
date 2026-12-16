@@ -123,14 +123,6 @@ class BackblazeB2StorageService:
             return f"users/{uid}/wardrobe/{img_id}.{ext}"
         if atype == "profile":
             return f"users/{uid}/profile/{img_id}.{ext}"
-        if atype == "post":
-            if entity_id:
-                return f"users/{uid}/posts/{entity_id}/{img_id}.{ext}"
-            return f"users/{uid}/posts/{img_id}.{ext}"
-        if atype == "moment":
-            if entity_id:
-                return f"users/{uid}/moments/{entity_id}/{img_id}.{ext}"
-            return f"users/{uid}/moments/{img_id}.{ext}"
         return f"users/{uid}/media/{img_id}.{ext}"
 
     def upload_bytes(
