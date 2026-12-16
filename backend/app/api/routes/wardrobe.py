@@ -169,18 +169,10 @@ from app.api.routes.clothing import (
     upload_clothing_image,
     get_processing_status,
     get_original_image,
-    get_processed_image,
-    accept_processed_image,
-    reject_processed_image,
-    retry_processed_image,
 )
 
 router.add_api_route("/upload", upload_clothing_image, methods=["POST"], status_code=status.HTTP_202_ACCEPTED)
 router.add_api_route("/{item_id}/processing-status", get_processing_status, methods=["GET"])
 router.add_api_route("/{item_id}/image/original", get_original_image, methods=["GET"])
-router.add_api_route("/{item_id}/image/processed", get_processed_image, methods=["GET"])
-router.add_api_route("/{item_id}/image/accept", accept_processed_image, methods=["POST"])
-router.add_api_route("/{item_id}/image/reject", reject_processed_image, methods=["POST"])
-router.add_api_route("/{item_id}/image/retry", retry_processed_image, methods=["POST"])
 
 

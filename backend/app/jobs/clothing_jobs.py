@@ -170,7 +170,7 @@ def process_garment_image_job(
     db: Optional[Any] = None,
 ) -> Dict[str, Any]:
     """
-    Durable, idempotent background task for end-to-end garment image segmentation and catalog generation.
+    Durable, idempotent background task for end-to-end garment attribute analysis.
     Handles concurrency control, duplicate delivery prevention, and stale job recovery.
     """
     t0 = time.time()
@@ -347,7 +347,6 @@ def process_garment_image_job(
                         fv["processing_stage"] = "failed"
                         fv["error_message"] = str(e)
                         fv["review_required"] = False
-                        fv["has_processed"] = False
                         analysis.feature_vector = fv
                         db.commit()
 

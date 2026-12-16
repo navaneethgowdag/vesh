@@ -10,7 +10,6 @@ from app.models.clothing import Clothing
 from app.models.clothing_analysis import ClothingAnalysis
 from app.core.database import SessionLocal
 from app.core.security import create_access_token, get_password_hash
-from app.services.image_cleanup_service import image_cleanup_service
 from app.services.clothing_processing_service import ClothingProcessingService
 from app.services.batch_upload_service import BatchUploadService
 from app.services.recommendation_service import RecommendationService
@@ -101,65 +100,6 @@ def test_webp_method3_speed_and_transparency():
     assert reopened.getpixel((10, 10))[3] == 0
     # Center should be opaque
     assert reopened.getpixel((400, 400))[3] == 255
-
-
-def test_compose_catalog_image_12_percent_padding():
-    """Verify compose_catalog_image pads garment with neutral background."""
-    img = Image.new("RGB", (600, 600), color=(255, 255, 255))
-    draw = ImageDraw.Draw(img)
-    draw.rectangle([150, 100, 450, 500], fill=(200, 50, 50))
-
-    # Mask with foreground
-    mask = np.zeros((600, 600), dtype=np.uint8)
-    mask[100:500, 150:450] = 255
-
-    catalog_rgb, transparent_rgba = image_cleanup_service.compose_catalog_image(
-        img,
-        mask,
-        output_size=1024,
-        bg_color=(255, 255, 255),
-    )
-    assert catalog_rgb.size == (1024, 1024)
-    assert transparent_rgba.size == (1024, 1024)
-    assert transparent_rgba.mode == "RGBA"
-
-    # White background at corners of catalog
-    assert catalog_rgb.getpixel((5, 5)) == (255, 255, 255)
-
-    # Center is garment
-    center_px = catalog_rgb.getpixel((512, 512))
-    assert center_px[0] > 150  # Reddish
-
-
-def test_refine_mask_internal_void_hole_filling():
-    """Verify morphological / contour hole filling preserves buttons & lace cutouts."""
-    garment_bytes = _create_synthetic_garment_image(with_hole=True)
-    img = Image.open(io.BytesIO(garment_bytes))
-
-    # Create raw mask with hole corresponding to cutout at (270, 280, 330, 340)
-    raw_mask = np.zeros((600, 600), dtype=np.uint8)
-    raw_mask[150:500, 150:450] = 255
-    raw_mask[280:340, 270:330] = 0  # Button hole
-
-    refined = image_cleanup_service.refine_mask(img, raw_mask, suppress_skin=False)
-    # The internal hole should now be filled (255)
-    assert refined[300, 300] >= 200
-    # Outer area remains background (0)
-    assert refined[10, 10] == 0
-
-
-def test_refine_mask_color_guarded_skin_suppression_warm_garment():
-    """Verify warm peach/gold/beige garments are protected against skin suppression."""
-    warm_bytes = _create_synthetic_garment_image(is_warm_tone=True)
-    warm_img = Image.open(io.BytesIO(warm_bytes))
-
-    mask = np.zeros((600, 600), dtype=np.uint8)
-    mask[150:500, 150:450] = 255
-
-    # Run refine_mask with skin suppression enabled
-    refined = image_cleanup_service.refine_mask(warm_img, mask, suppress_skin=True)
-    # Center torso (300, 300) must NOT be erased
-    assert refined[300, 300] >= 200
 
 
 # ==============================================================================

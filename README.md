@@ -50,7 +50,7 @@ FastAPI REST API (Python 3.11+, SQLAlchemy 2.0, Pydantic v2)
 | **Backend API** | FastAPI, Uvicorn, SQLAlchemy 2.0, Psycopg 3, Alembic, Pydantic Settings, Python-JOSE, Bcrypt |
 | **Caching & Queue** | Redis, RQ (`python -m app.worker`) |
 | **Storage & Media** | S3-compatible private bucket (`boto3`), Pillow, OpenCV |
-| **ML / Analytics** | NumPy, Pandas, Scikit-learn, PyTorch / TorchVision, ONNX Runtime |
+| **ML / Analytics** | NumPy, Pandas, Scikit-learn, PyTorch / TorchVision |
 
 ---
 

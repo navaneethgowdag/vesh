@@ -97,7 +97,7 @@ def test_garment_job_lifecycle_end_to_end(client, test_user):
     assert upload_res.status_code == 202, upload_res.text
     data = upload_res.json()
     item_id = data["item_id"]
-    assert data["status"] == "queued"
+    assert data["status"] in ("queued", "ready_for_review")
 
     # 2. Concurrency check: attempting to run a duplicate worker returns already_processing or completes
     db = SessionLocal()
@@ -124,13 +124,11 @@ def test_garment_job_lifecycle_end_to_end(client, test_user):
             break
 
     assert final_status is not None, "Worker did not advance garment beyond queued state within timeout."
-    assert final_status["is_processed_available"] is True
-    assert final_status["processed_image_url"] == f"/api/v1/clothing/{item_id}/image/processed"
+    assert final_status["original_image_url"] == f"/api/v1/clothing/{item_id}/image/original"
 
-    # 4. Verify processed image binary is retrievable from Neon BYTEA
-    img_res = client.get(f"/api/v1/clothing/{item_id}/image/processed", headers=headers)
-    assert img_res.status_code == 200
-    assert len(img_res.content) > 0
+    # 4. Verify original image is retrievable
+    img_res = client.get(f"/api/v1/clothing/{item_id}/image/original", headers=headers, follow_redirects=False)
+    assert img_res.status_code in (200, 307)
 
 
 def test_direct_worker_execution(test_user):
@@ -189,14 +187,14 @@ def test_garment_job_idempotency(test_user):
         db.add(clothing)
         db.commit()
 
-        # Store fake processed image
+        # Store original image
         img_svc = ClothingImageService(db)
         img_svc.store_image(
             clothing_id=clothing.id,
             user_id=user.id,
-            image_bytes=b"WEBP_BYTES_MOCK",
-            image_type="processed",
-            mime_type="image/webp",
+            image_bytes=_create_synthetic_garment_image(),
+            image_type="original",
+            mime_type="image/jpeg",
         )
 
         analysis = db.query(ClothingAnalysis).filter(ClothingAnalysis.clothing_id == clothing.id).first()
@@ -209,8 +207,8 @@ def test_garment_job_idempotency(test_user):
 
         fv = dict(analysis.feature_vector) if isinstance(analysis.feature_vector, dict) else {}
         fv["processing_status"] = "ready_for_review"
-        fv["processing_stage"] = "ready_for_review"
-        fv["has_processed"] = True
+        fv["processing_stage"] = "analysis_completed"
+        fv["ai_predictions"] = {"predicted_category": "shirt"}
         fv["processing_duration"] = 1.45
         analysis.feature_vector = fv
         db.commit()

@@ -109,6 +109,58 @@ class ColorExtractionService:
                 return True
         return False
 
+    def _estimate_normal_image_foreground_mask(self, rgb_resized: np.ndarray) -> np.ndarray:
+        """
+        Estimate garment foreground pixels on a normal (non-cutout) image without relying on segmentation cutouts.
+        Uses perimeter background color distance in CIELAB plus central-region fallback for textured or full-frame photos.
+        """
+        h, w, _ = rgb_resized.shape
+        gray = cv2.cvtColor(rgb_resized, cv2.COLOR_RGB2GRAY)
+        lab_img = cv2.cvtColor(rgb_resized, cv2.COLOR_RGB2LAB).astype(np.float32)
+
+        border = 6
+        border_pixels_lab = np.concatenate([
+            lab_img[:border, :, :].reshape(-1, 3),
+            lab_img[-border:, :, :].reshape(-1, 3),
+            lab_img[border:-border, :border, :].reshape(-1, 3),
+            lab_img[border:-border, -border:, :].reshape(-1, 3),
+        ], axis=0)
+        border_pixels_gray = np.concatenate([
+            gray[:border, :].ravel(),
+            gray[-border:, :].ravel(),
+            gray[border:-border, :border].ravel(),
+            gray[border:-border, -border:].ravel(),
+        ])
+
+        bg_lab = np.median(border_pixels_lab, axis=0)
+        border_std = float(np.mean(np.std(border_pixels_lab, axis=0)))
+        border_median_gray = float(np.median(border_pixels_gray))
+
+        center_lab_region = lab_img[int(h * 0.25):int(h * 0.75), int(w * 0.25):int(w * 0.75)]
+        center_lab = np.median(center_lab_region.reshape(-1, 3), axis=0)
+        center_vs_border = float(np.linalg.norm(center_lab - bg_lab))
+
+        # Distinct semi-uniform background (studio backdrop, wall, bedsheet, table, floor)
+        if center_vs_border > 12.0 and border_std < 38.0:
+            dist_bg = np.sqrt(np.sum((lab_img - bg_lab) ** 2, axis=2))
+            fg = dist_bg > 14.0
+            if border_median_gray > 235:
+                fg = fg & (gray < 245)
+            raw_bin = fg.astype(np.uint8) * 255
+            if np.sum(raw_bin > 0) >= 200:
+                return raw_bin
+
+        # Textured background or zoomed-in solid garment: prioritize central interior region
+        center_mask = np.zeros((h, w), dtype=bool)
+        center_mask[int(h * 0.20):int(h * 0.80), int(w * 0.20):int(w * 0.80)] = True
+        center_gray = gray[int(h * 0.25):int(h * 0.75), int(w * 0.25):int(w * 0.75)]
+        if float(np.median(center_gray)) < 235 and border_median_gray > 235:
+            # Dark or colored garment photographed on a bright background
+            raw_bin = (center_mask & (gray < 245)).astype(np.uint8) * 255
+        else:
+            raw_bin = center_mask.astype(np.uint8) * 255
+        return raw_bin
+
     def extract_colors(
         self,
         image_input: Any,
@@ -160,12 +212,8 @@ class ColorExtractionService:
             a_pil = Image.fromarray(alpha_mask).resize(analysis_size, Image.Resampling.NEAREST)
             raw_bin = (np.array(a_pil) > 128).astype(np.uint8) * 255
         else:
-            # Fallback foreground extraction: remove studio white/near-white backgrounds
-            gray = cv2.cvtColor(rgb_resized, cv2.COLOR_RGB2GRAY)
-            raw_bin = ((gray < 245) & (gray > 10)).astype(np.uint8) * 255
-            # If image was predominantly black or dark garment on white bg, ensure dark pixels are included!
-            if np.sum(raw_bin) < 500:
-                raw_bin = (gray < 248).astype(np.uint8) * 255
+            # Foreground extraction for normal photos (does not depend on cutout images)
+            raw_bin = self._estimate_normal_image_foreground_mask(rgb_resized)
 
         # 3. CRITICAL: Erode mask boundary by 3 pixels to prevent white/light background bleed
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))

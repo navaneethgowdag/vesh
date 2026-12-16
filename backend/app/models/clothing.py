@@ -270,8 +270,6 @@ class Clothing(Base):
 
     @property
     def is_processed_available(self) -> bool:
-        if self.analysis and isinstance(self.analysis.feature_vector, dict):
-            return bool(self.analysis.feature_vector.get("has_processed", False))
         return False
 
     @property
@@ -562,8 +560,6 @@ class Clothing(Base):
 
     @property
     def preferred_image_url(self) -> Optional[str]:
-        if self.is_processed_available and self.processing_status != "rejected_original_kept":
-            return f"/api/v1/clothing/{self.id}/image/processed"
         if self.media_asset_id:
             return f"/api/v1/media/{self.media_asset_id}"
         return self.image_url or (f"/api/v1/clothing/{self.id}/image/original" if self.id else None)

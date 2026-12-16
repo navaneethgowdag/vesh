@@ -103,7 +103,7 @@ class GarmentClassifierService:
         self,
         image_input: Any,
         mask_input: Optional[Any] = None,
-        image_source: str = "processed",
+        image_source: str = "original",
     ) -> Dict[str, Any]:
         """
         Perform end-to-end garment understanding and attribute extraction.

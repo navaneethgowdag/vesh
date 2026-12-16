@@ -470,7 +470,7 @@ class TestSpecializedCVPipeline:
         assert avatar_attrs["dominant_color"] == "Navy"
         assert "avatar_sprite_key" in avatar_attrs
         assert "avatar_color_tint" in avatar_attrs
-        assert "processed_image_url" in avatar_attrs
+        assert "image_url" in avatar_attrs
 
         # Test API endpoint
         token = create_access_token(subject=str(user.id))

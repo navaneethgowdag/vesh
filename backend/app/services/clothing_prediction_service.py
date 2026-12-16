@@ -129,7 +129,7 @@ class ClothingPredictionService:
             "user_id": str(user_id),
             "model_name": prediction_result.get("model_name", "clip_vit_b32_quantized"),
             "model_version": prediction_result.get("model_version", "1.0.0"),
-            "input_image_source": prediction_result.get("input_image_source", "processed"),
+            "input_image_source": prediction_result.get("input_image_source", "original"),
             "predicted_category": prediction_result.get("predicted_category", "clothing"),
             "category_group": prediction_result.get("category_group"),
             "category_score": prediction_result.get("category_score", 0.5),
@@ -826,7 +826,7 @@ class ClothingPredictionService:
         """
         Expose finalized attributes needed for future 2D avatar mapping:
         category, subcategory, dominant color, secondary colors, pattern,
-        silhouette, garment-specific attributes, processed image reference, wardrobe item ID.
+        silhouette, garment-specific attributes, image reference, wardrobe item ID.
         """
         attrs_data = self.get_attributes(db, clothing, user_id)
         current = attrs_data.get("current_attributes", {})
@@ -858,7 +858,7 @@ class ClothingPredictionService:
             "silhouette": silhouette,
             "fit": current.get("fit", "regular"),
             "garment_specific": cat_specific,
-            "processed_image_url": f"/api/v1/clothing/{clothing.id}/image/processed",
+            "image_url": clothing.preferred_image_url or f"/api/v1/clothing/{clothing.id}/image/original",
             "avatar_sprite_key": sprite_key,
             "avatar_color_tint": color_hex,
             "is_finalized": attrs_data.get("is_finalized", False),

@@ -468,7 +468,7 @@ function formatCalendarEvent(e: any): CalendarEvent {
             style: ci.occasion || ci.style || 'Casual',
             season: ci.season || 'All-Season',
             brand: ci.brand,
-            image: ci.preferred_image_url || ci.image_url || (ci.id ? `/api/v1/clothing/${ci.id}/image/processed` : ''),
+            image: ci.preferred_image_url || ci.image_url || (ci.id ? `/api/v1/clothing/${ci.id}/image/original` : ''),
             preferredImageUrl: ci.preferred_image_url,
             createdAt: ci.created_at || new Date().toISOString(),
           })),
@@ -594,7 +594,7 @@ function mapApiRecommendation(rec: any): Recommendation {
     style: ci.occasion || 'Casual',
     season: ci.season || 'All-Season',
     brand: ci.brand,
-    image: ci.preferred_image_url || ci.image_url || (ci.id ? `/api/v1/clothing/${ci.id}/image/processed` : ''),
+    image: ci.preferred_image_url || ci.image_url || (ci.id ? `/api/v1/clothing/${ci.id}/image/original` : ''),
     preferredImageUrl: ci.preferred_image_url,
     createdAt: ci.created_at || new Date().toISOString(),
     wearCountSinceWash: ci.wear_count_since_wash ?? 0,
@@ -832,10 +832,7 @@ export const api = {
         if (item.media_asset_id && item.signed_image_url) {
           registerSignedUrl(item.media_asset_id, item.signed_image_url, item.signed_url_expires_at);
         }
-        const preferredRaw =
-          (item.is_processed_available && item.processing_status !== 'rejected_original_kept')
-            ? `/api/v1/clothing/${item.id}/image/processed`
-            : (item.image_url || `/api/v1/clothing/${item.id}/image/original`);
+        const preferredRaw = item.preferred_image_url || item.image_url || `/api/v1/clothing/${item.id}/image/original`;
         const cleanAttr = (v: any): string | undefined => {
           if (v === null || v === undefined) return undefined;
           const s = String(v).trim();
@@ -870,7 +867,6 @@ export const api = {
         processingStatus: item.processing_status,
         processingStage: item.processing_stage,
         reviewRequired: item.review_required,
-        isProcessedAvailable: item.is_processed_available,
         isFinalized: item.is_finalized,
         formality: item.formality,
         verifiedAttributes: item.verified_attributes,
@@ -880,7 +876,6 @@ export const api = {
         neckline: item.neckline,
         categoryGroup: item.category_group,
         originalImageUrl: item.id ? `/api/v1/clothing/${item.id}/image/original` : undefined,
-        processedImageUrl: item.id ? `/api/v1/clothing/${item.id}/image/processed` : undefined,
         wearCountSinceWash: item.wear_count_since_wash ?? 0,
         wear_count_since_wash: item.wear_count_since_wash ?? 0,
         lastWornOn: item.last_worn_on,
@@ -1263,13 +1258,10 @@ export const api = {
         sequence_order: number;
         status: string;
         stage: string;
-        has_processed: boolean;
         review_required: boolean;
         original_image_url: string;
-        processed_image_url?: string | null;
         error?: string | null;
         duration_seconds: number;
-        quality?: any;
       }>;
     }> {
       const raw = await request<any>(`/clothing/batches/${batchId}`);
@@ -1307,62 +1299,14 @@ export const api = {
         status: raw.status,
         stage: raw.stage,
         reviewRequired: Boolean(raw.review_required),
-        isProcessedAvailable: Boolean(raw.is_processed_available),
         durationSeconds: Number(raw.duration_seconds || 0),
         errorMessage: raw.error_message,
         originalImageUrl: raw.original_image_url,
-        processedImageUrl: raw.processed_image_url,
-      };
-    },
-
-    async removeBackground(itemId: string): Promise<GarmentProcessingStatus> {
-      const raw = await request<any>(`/clothing/${itemId}/remove-background`, { method: 'POST' });
-      return {
-        itemId: String(raw.item_id),
-        status: raw.status,
-        stage: raw.stage,
-        reviewRequired: Boolean(raw.review_required),
-        isProcessedAvailable: Boolean(raw.is_processed_available),
-        durationSeconds: Number(raw.duration_seconds || 0),
-        errorMessage: raw.error_message,
-        originalImageUrl: raw.original_image_url,
-        processedImageUrl: raw.processed_image_url,
-      };
-    },
-
-    async acceptImage(itemId: string): Promise<{ status: string; itemId: string; imageUrl: string }> {
-      const raw = await request<any>(`/clothing/${itemId}/image/accept`, { method: 'POST' });
-      return {
-        status: raw.status,
-        itemId: String(raw.item_id),
-        imageUrl: raw.image_url,
-      };
-    },
-
-    async rejectImage(itemId: string): Promise<{ status: string; itemId: string; imageUrl: string }> {
-      const raw = await request<any>(`/clothing/${itemId}/image/reject`, { method: 'POST' });
-      return {
-        status: raw.status,
-        itemId: String(raw.item_id),
-        imageUrl: raw.image_url,
-      };
-    },
-
-    async retryProcessing(itemId: string): Promise<{ status: string; itemId: string; stage: string }> {
-      const raw = await request<any>(`/clothing/${itemId}/image/retry`, { method: 'POST' });
-      return {
-        status: raw.status,
-        itemId: String(raw.item_id),
-        stage: raw.stage,
       };
     },
 
     getOriginalImageUrl(itemId: string): string {
       return `${getApiBaseUrl()}/clothing/${itemId}/image/original`;
-    },
-
-    getProcessedImageUrl(itemId: string): string {
-      return `${getApiBaseUrl()}/clothing/${itemId}/image/processed`;
     },
 
     async getPredictions(itemId: string): Promise<any> {
@@ -1409,10 +1353,7 @@ export const api = {
         if (item.media_asset_id && item.signed_image_url) {
           registerSignedUrl(item.media_asset_id, item.signed_image_url, item.signed_url_expires_at);
         }
-        const preferredRaw =
-          (item.is_processed_available && item.processing_status !== 'rejected_original_kept')
-            ? `/api/v1/clothing/${item.id}/image/processed`
-            : (item.image_url || `/api/v1/clothing/${item.id}/image/original`);
+        const preferredRaw = item.preferred_image_url || item.image_url || `/api/v1/clothing/${item.id}/image/original`;
         const cleanAttr = (v: any): string | undefined => {
           if (v === null || v === undefined) return undefined;
           const s = String(v).trim();
@@ -1447,7 +1388,6 @@ export const api = {
         processingStatus: item.processing_status,
         processingStage: item.processing_stage,
         reviewRequired: item.review_required,
-        isProcessedAvailable: item.is_processed_available,
         isFinalized: item.is_finalized,
         formality: item.formality,
         verifiedAttributes: item.verified_attributes,
@@ -1457,7 +1397,6 @@ export const api = {
         neckline: item.neckline,
         categoryGroup: item.category_group,
         originalImageUrl: item.id ? `/api/v1/clothing/${item.id}/image/original` : undefined,
-        processedImageUrl: item.id ? `/api/v1/clothing/${item.id}/image/processed` : undefined,
         wearCountSinceWash: item.wear_count_since_wash ?? 0,
         wear_count_since_wash: item.wear_count_since_wash ?? 0,
         lastWornOn: item.last_worn_on,
@@ -2400,7 +2339,7 @@ export const api = {
           style: ci.occasion || 'Casual',
           season: ci.season || 'All-Season',
           brand: ci.brand,
-          image: ci.preferred_image_url || ci.image_url || (ci.id ? `/api/v1/clothing/${ci.id}/image/processed` : ''),
+          image: ci.preferred_image_url || ci.image_url || (ci.id ? `/api/v1/clothing/${ci.id}/image/original` : ''),
           preferredImageUrl: ci.preferred_image_url,
           createdAt: ci.created_at || new Date().toISOString(),
         }));
@@ -2457,7 +2396,7 @@ export const api = {
         style: ci.occasion || 'Casual',
         season: ci.season || 'All-Season',
         brand: ci.brand,
-        image: ci.preferred_image_url || ci.image_url || (ci.id ? `/api/v1/clothing/${ci.id}/image/processed` : ''),
+        image: ci.preferred_image_url || ci.image_url || (ci.id ? `/api/v1/clothing/${ci.id}/image/original` : ''),
         preferredImageUrl: ci.preferred_image_url,
         createdAt: ci.created_at || new Date().toISOString(),
       }));
@@ -3348,9 +3287,9 @@ export const api = {
         season: item.season || 'All-Season',
         brand: item.brand,
         image: resolveImageUrl(
-          (item.is_processed_available && item.processing_status !== 'rejected_original_kept')
-            ? `/api/v1/clothing/${item.id}/image/processed`
-            : (item.image_url || `/api/v1/clothing/${item.id}/image/original`)
+          item.preferred_image_url || item.image_url || `/api/v1/clothing/${item.id}/image/original`,
+          item.media_asset_id,
+          item.signed_image_url
         ),
         material: item.material,
         createdAt: item.created_at || new Date().toISOString(),

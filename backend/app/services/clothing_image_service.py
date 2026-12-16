@@ -72,16 +72,6 @@ class ClothingImageService:
         if image_type == "original" or not clothing.media_asset_id:
             clothing.media_asset_id = asset.id
             clothing.image_url = f"/api/v1/media/{asset.id}"
-        elif image_type == "processed":
-            analysis = (
-                self.db.query(ClothingAnalysis)
-                .filter(ClothingAnalysis.clothing_id == clothing_id)
-                .first()
-            )
-            if analysis:
-                fv = dict(analysis.feature_vector) if isinstance(analysis.feature_vector, dict) else {}
-                fv["processed_media_asset_id"] = str(asset.id)
-                analysis.feature_vector = fv
 
         if commit:
             self.db.commit()
@@ -93,18 +83,6 @@ class ClothingImageService:
 
     def _resolve_media_asset_id(self, clothing: Clothing, image_type: str) -> Optional[UUID]:
         if image_type == "processed":
-            analysis = (
-                self.db.query(ClothingAnalysis)
-                .filter(ClothingAnalysis.clothing_id == clothing.id)
-                .first()
-            )
-            if analysis and isinstance(analysis.feature_vector, dict):
-                raw_proc_id = analysis.feature_vector.get("processed_media_asset_id")
-                if raw_proc_id:
-                    try:
-                        return UUID(str(raw_proc_id))
-                    except (ValueError, TypeError):
-                        return None
             return None
         return clothing.media_asset_id
 
@@ -115,10 +93,12 @@ class ClothingImageService:
         image_type: str = "original",
     ) -> Optional[Tuple[bytes, str]]:
         """
-        Retrieve image bytes for backend processing (e.g., AI classifier / reanalysis / segmentation).
+        Retrieve image bytes for backend processing (e.g., AI classifier / reanalysis).
         Prioritizes Backblaze B2 `media_asset_id`, with read fallback to legacy BYTEA rows.
         Requires authenticated owner `user_id`.
         """
+        if image_type == "processed":
+            return None
         if user_id is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
@@ -186,16 +166,16 @@ class ClothingImageService:
             viewer_id=user_id,
         )
 
-    def has_image(self, clothing_id: UUID, user_id: UUID, image_type: str = "processed") -> bool:
+    def has_image(self, clothing_id: UUID, user_id: UUID, image_type: str = "original") -> bool:
         """
         Check if a garment image exists without loading binary payloads.
         """
+        if image_type == "processed":
+            return False
         clothing = self.db.query(Clothing).filter(Clothing.id == clothing_id).first()
         if not clothing or clothing.user_id != user_id:
             return False
         if image_type == "original" and clothing.media_asset_id:
-            return True
-        if image_type == "processed" and self._resolve_media_asset_id(clothing, "processed"):
             return True
 
         if self._has_table:
@@ -208,7 +188,7 @@ class ClothingImageService:
         else:
             analysis = self.db.query(ClothingAnalysis).filter(ClothingAnalysis.clothing_id == clothing_id).first()
             if analysis and isinstance(analysis.feature_vector, dict):
-                return bool(analysis.feature_vector.get(f"{image_type}_data") or analysis.feature_vector.get("processed_media_asset_id"))
+                return bool(analysis.feature_vector.get(f"{image_type}_data"))
             return False
 
     def delete_images_for_clothing(self, clothing_id: UUID, user_id: UUID) -> None:
@@ -244,9 +224,7 @@ class ClothingImageService:
         if thumb:
             return thumb
 
-        base = self.get_image(clothing_id=clothing_id, user_id=user_id, image_type="processed")
-        if not base:
-            base = self.get_image(clothing_id=clothing_id, user_id=user_id, image_type="original")
+        base = self.get_image(clothing_id=clothing_id, user_id=user_id, image_type="original")
         if not base:
             return None
 

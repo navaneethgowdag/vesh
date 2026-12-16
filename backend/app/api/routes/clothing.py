@@ -32,7 +32,6 @@ from app.schemas.wardrobe import (
     ClothingResponse,
     ClothingUploadResponse,
     ClothingProcessingStatusResponse,
-    ClothingImageActionResponse,
     ClothingPredictionResponse,
     ClothingAttributesUpdateRequest,
     ClothingAttributesResponse,
@@ -362,7 +361,6 @@ async def batch_upload_clothing_images(
                     "processing_status": "queued",
                     "processing_stage": "queued",
                     "review_required": False,
-                    "has_processed": False,
                 })
                 analysis.feature_vector = fv
 
@@ -405,7 +403,6 @@ async def batch_upload_clothing_images(
             "processing_stage": "failed",
             "error_message": error_reason,
             "review_required": False,
-            "has_processed": False,
         })
         analysis.feature_vector = fv
 
@@ -691,56 +688,14 @@ def get_processing_status(
             job_service.enqueue_garment_processing(user_id=current_user.id, clothing_id=clothing.id)
             db.refresh(clothing)
 
-    is_proc = clothing.is_processed_available
     return ClothingProcessingStatusResponse(
         item_id=clothing.id,
         status=clothing.processing_status,
         stage=clothing.processing_stage,
         review_required=clothing.review_required,
-        is_processed_available=is_proc,
         duration_seconds=clothing.processing_duration,
         error_message=clothing.processing_error or None,
         original_image_url=f"/api/v1/clothing/{clothing.id}/image/original",
-        processed_image_url=f"/api/v1/clothing/{clothing.id}/image/processed" if is_proc else None,
-    )
-
-
-@router.post(
-    "/{item_id}/remove-background",
-    response_model=ClothingProcessingStatusResponse,
-)
-def remove_garment_background(
-    item_id: UUID,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """
-    Execute garment segmentation and neutral white catalog image composition
-    on the original image after attribute review.
-    Decoupled from initial upload and prediction.
-    """
-    clothing = db.query(Clothing).filter(Clothing.id == item_id).first()
-    if not clothing:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clothing item not found")
-    if clothing.user_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this clothing item")
-
-    from app.services.clothing_processing_service import ClothingProcessingService
-    processor = ClothingProcessingService(db)
-    res = processor.remove_garment_background(clothing_id=item_id, user_id=current_user.id)
-
-    db.refresh(clothing)
-    is_proc = clothing.is_processed_available
-    return ClothingProcessingStatusResponse(
-        item_id=clothing.id,
-        status=clothing.processing_status or res.get("status", "ready_for_review"),
-        stage=clothing.processing_stage or res.get("stage", "image_processing_completed"),
-        review_required=clothing.review_required,
-        is_processed_available=is_proc,
-        duration_seconds=clothing.processing_duration or res.get("duration_seconds", 0.0),
-        error_message=clothing.processing_error or res.get("error"),
-        original_image_url=f"/api/v1/clothing/{clothing.id}/image/original",
-        processed_image_url=f"/api/v1/clothing/{clothing.id}/image/processed" if is_proc else None,
     )
 
 
@@ -783,10 +738,8 @@ def retry_processing(
         status="queued",
         stage="queued",
         review_required=False,
-        is_processed_available=False,
         duration_seconds=0.0,
         original_image_url=f"/api/v1/clothing/{clothing.id}/image/original",
-        processed_image_url=None,
     )
 
 
@@ -814,42 +767,6 @@ def get_original_image(
     res = image_service.get_image(clothing_id=item_id, user_id=user_id, image_type="original")
     if not res:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Original image not found")
-
-    image_bytes, mime_type = res
-    return Response(
-        content=image_bytes,
-        media_type=mime_type,
-        headers={
-            "Cache-Control": "private, max-age=240",
-        },
-    )
-
-
-@router.get("/{item_id}/image/processed")
-def get_processed_image(
-    item_id: UUID,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """
-    Serve processed catalog image binary or signed B2 redirect to the authenticated owner.
-    """
-    image_service = ClothingImageService(db)
-    user_id = current_user.id
-    signed = image_service.get_signed_delivery(clothing_id=item_id, user_id=user_id, image_type="processed")
-    if signed:
-        return RedirectResponse(
-            url=signed["signed_url"],
-            status_code=status.HTTP_307_TEMPORARY_REDIRECT,
-            headers={"Cache-Control": "private, max-age=240"},
-        )
-
-    res = image_service.get_image(clothing_id=item_id, user_id=user_id, image_type="processed")
-    if not res:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail="Processed catalog image not ready or does not exist",
-        )
 
     image_bytes, mime_type = res
     return Response(
@@ -898,138 +815,6 @@ def get_thumbnail_image(
             "Cache-Control": "private, max-age=240",
             "ETag": etag,
         },
-    )
-
-
-@router.post(
-    "/{item_id}/image/accept",
-    response_model=ClothingImageActionResponse,
-)
-def accept_processed_image(
-    item_id: UUID,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """
-    Accept AI-processed catalog image: sets it as the primary garment image,
-    marks processing as completed, and removes the review flag.
-    """
-    clothing = db.query(Clothing).filter(Clothing.id == item_id).first()
-    if not clothing:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clothing item not found")
-    if clothing.user_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this clothing item")
-
-    image_service = ClothingImageService(db)
-    if not image_service.has_image(item_id, current_user.id, image_type="processed"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Processed catalog image is not yet available to accept.",
-        )
-
-    # Set processed image as the item's primary image
-    clothing.image_url = f"/api/v1/clothing/{item_id}/image/processed"
-
-    # Update metadata in Neon
-    analysis = db.query(ClothingAnalysis).filter(ClothingAnalysis.clothing_id == clothing.id).first()
-    if analysis:
-        fv = dict(analysis.feature_vector) if isinstance(analysis.feature_vector, dict) else {}
-        fv["processing_status"] = "completed"
-        fv["processing_stage"] = "completed"
-        fv["review_required"] = False
-        analysis.feature_vector = fv
-
-    db.commit()
-    db.refresh(clothing)
-
-    return ClothingImageActionResponse(
-        status="completed",
-        item_id=clothing.id,
-        image_url=clothing.image_url,
-        message="Catalog-style garment image accepted and set as primary.",
-    )
-
-
-@router.post(
-    "/{item_id}/image/reject",
-    response_model=ClothingImageActionResponse,
-)
-def reject_processed_image(
-    item_id: UUID,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """
-    Reject AI-processed catalog image: keeps the original uploaded photograph
-    as primary and removes the review flag.
-    """
-    clothing = db.query(Clothing).filter(Clothing.id == item_id).first()
-    if not clothing:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clothing item not found")
-    if clothing.user_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this clothing item")
-
-    # Revert primary image to original
-    clothing.image_url = f"/api/v1/clothing/{item_id}/image/original"
-
-    # Update metadata
-    analysis = db.query(ClothingAnalysis).filter(ClothingAnalysis.clothing_id == clothing.id).first()
-    if analysis:
-        fv = dict(analysis.feature_vector) if isinstance(analysis.feature_vector, dict) else {}
-        fv["processing_status"] = "rejected_original_kept"
-        fv["processing_stage"] = "completed"
-        fv["review_required"] = False
-        analysis.feature_vector = fv
-
-    db.commit()
-    db.refresh(clothing)
-
-    return ClothingImageActionResponse(
-        status="rejected_original_kept",
-        item_id=clothing.id,
-        image_url=clothing.image_url,
-        message="Original photograph retained as primary garment image.",
-    )
-
-
-@router.post(
-    "/{item_id}/image/retry",
-    response_model=ClothingImageActionResponse,
-)
-def retry_processed_image(
-    item_id: UUID,
-    db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
-):
-    """
-    Re-enqueue garment segmentation and catalog preparation for this item.
-    """
-    clothing = db.query(Clothing).filter(Clothing.id == item_id).first()
-    if not clothing:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Clothing item not found")
-    if clothing.user_id != current_user.id:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this clothing item")
-
-    # Reset status
-    analysis = db.query(ClothingAnalysis).filter(ClothingAnalysis.clothing_id == clothing.id).first()
-    if analysis:
-        fv = dict(analysis.feature_vector) if isinstance(analysis.feature_vector, dict) else {}
-        fv["processing_status"] = "queued"
-        fv["processing_stage"] = "queued"
-        fv["review_required"] = False
-        analysis.feature_vector = fv
-
-    db.commit()
-
-    # Enqueue job
-    job_service = JobService(db)
-    job_service.enqueue_garment_processing(user_id=current_user.id, clothing_id=clothing.id)
-
-    return ClothingImageActionResponse(
-        status="queued",
-        item_id=clothing.id,
-        image_url=clothing.image_url or f"/api/v1/clothing/{item_id}/image/original",
-        message="Garment image processing re-enqueued.",
     )
 
 
@@ -1085,11 +870,8 @@ def get_clothing_predictions(
     if not pred:
         # Generate on-demand if image exists
         image_service = ClothingImageService(db)
-        img_res = image_service.get_image(clothing.id, current_user.id, "processed")
-        source = "processed"
-        if not img_res:
-            img_res = image_service.get_image(clothing.id, current_user.id, "original")
-            source = "original"
+        img_res = image_service.get_image(clothing.id, current_user.id, "original")
+        source = "original"
         if img_res:
             try:
                 from app.ai.fashion_model import fashion_model_service
@@ -1190,7 +972,7 @@ def reanalyze_clothing_item(
 ):
     """
     Re-run AI garment understanding and attribute extraction using MultiTaskEfficientNetB0
-    on the original (or processed) image, deriving grounded canonical occasion suitability.
+    on the original image, deriving grounded canonical occasion suitability.
     Falls back to the CV pipeline only when the EfficientNet checkpoint is unavailable.
     """
     clothing = db.query(Clothing).filter(Clothing.id == item_id).first()
@@ -1202,9 +984,6 @@ def reanalyze_clothing_item(
     image_service = ClothingImageService(db)
     proc_res = image_service.get_image(clothing.id, current_user.id, "original")
     source = "original"
-    if not proc_res:
-        proc_res = image_service.get_image(clothing.id, current_user.id, "processed")
-        source = "processed"
 
     if not proc_res:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No image available for reanalysis")
@@ -1262,7 +1041,7 @@ def get_clothing_avatar_attributes(
     """
     Expose finalized attributes formatted specifically for 2D avatar sprite selection and configuration.
     Includes category, subcategory, dominant color, secondary colors, pattern,
-    silhouette, garment-specific attributes, processed image reference, and sprite key.
+    silhouette, garment-specific attributes, image reference, and sprite key.
     """
     clothing = db.query(Clothing).filter(Clothing.id == item_id).first()
     if not clothing:

@@ -49,16 +49,7 @@ async def lifespan(app: FastAPI):
     # Dispatch fashion model loading in background thread so Uvicorn binds port immediately
     fashion_model_service.load_model_in_background()
 
-    # Pre-warm garment segmentation model in background thread
-    def _warmup_segmentation():
-        try:
-            from app.services.garment_segmentation_service import garment_segmentation_service
-            garment_segmentation_service.warmup()
-        except Exception as se:
-            logger.warning(f"[Startup:Segmentation] Background segmentation warmup notice: {se}")
-
     import threading
-    threading.Thread(target=_warmup_segmentation, name="segmentation-warmup", daemon=True).start()
 
     # Recover any orphaned or stuck analyses in background thread
     def _run_recovery():

@@ -43,10 +43,8 @@ interface BatchItemProgress {
   sequence_order: number;
   status: string;
   stage: string;
-  has_processed: boolean;
   review_required: boolean;
   original_image_url: string;
-  processed_image_url?: string | null;
   error?: string | null;
   duration_seconds: number;
 }
@@ -593,8 +591,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                   item.status === 'ready_for_review' ||
                   item.status === 'predictions_ready' ||
                   item.status === 'manual_review_required' ||
-                  item.status === 'completed' ||
-                  item.has_processed;
+                  item.status === 'completed';
                 const isItemProcessing = !isReady && (item.status === 'processing' || item.stage === 'analyzing_clothing' || item.stage === 'claimed_by_worker');
                 const isItemFailed = item.status === 'failed';
                 const isItemQueued = !isReady && !isItemProcessing && !isItemFailed;
@@ -614,19 +611,11 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                   >
                     {/* Thumbnail preview */}
                     <div className="w-10 h-10 rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] overflow-hidden flex-shrink-0 flex items-center justify-center border border-[#DCD4CC] dark:border-[#392F3E]">
-                      {item.has_processed ? (
-                        <img
-                          src={item.processed_image_url || item.original_image_url}
-                          alt={item.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <img
-                          src={item.original_image_url}
-                          alt={item.name}
-                          className="w-full h-full object-cover opacity-80"
-                        />
-                      )}
+                      <img
+                        src={item.original_image_url}
+                        alt={item.name}
+                        className={`w-full h-full object-cover ${isReady ? '' : 'opacity-80'}`}
+                      />
                     </div>
 
                     {/* Metadata */}
@@ -652,7 +641,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                       {isReady && (
                         <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] text-[9px] uppercase tracking-[0.1em] font-medium bg-emerald-50 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-300/40">
                           <CheckCircle2 className="w-3 h-3" />
-                          <span>Processed</span>
+                          <span>Ready</span>
                         </span>
                       )}
                       {isItemProcessing && (

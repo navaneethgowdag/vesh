@@ -14,7 +14,7 @@ class ClothingPrediction(Base):
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     model_name = Column(String(100), default="clip_vit_b32_quantized", nullable=False)
     model_version = Column(String(50), default="1.0.0", nullable=False)
-    input_image_source = Column(String(50), default="processed", nullable=False)  # "processed" or "original"
+    input_image_source = Column(String(50), default="original", nullable=False)  # "original"
     predicted_category = Column(String(100), nullable=False)
     category_group = Column(String(50), nullable=True)
     predicted_attributes = Column(JSONB, default=dict, nullable=False)

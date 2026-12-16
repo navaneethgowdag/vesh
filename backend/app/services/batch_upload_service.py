@@ -136,9 +136,7 @@ class BatchUploadService:
             stage = fv.get("processing_stage", "queued")
             error_msg = fv.get("error_message")
             duration = fv.get("processing_duration", 0.0)
-            has_proc = bool(fv.get("has_processed", False))
             review_req = bool(fv.get("review_required", False))
-            quality_info = fv.get("quality_assessment")
 
             is_item_done = proc_status in (
                 "ready_for_review",
@@ -163,17 +161,14 @@ class BatchUploadService:
                 "sequence_order": seq,
                 "status": proc_status,
                 "stage": stage,
-                "has_processed": is_item_done or has_proc,
                 "review_required": review_req,
                 "original_image_url": (
                     f"/api/v1/media/{clothing.media_asset_id}"
                     if (clothing and clothing.media_asset_id)
                     else f"/api/v1/clothing/{cid}/image/original"
                 ),
-                "processed_image_url": f"/api/v1/clothing/{cid}/image/processed" if has_proc else None,
                 "error": error_msg,
                 "duration_seconds": duration,
-                "quality": quality_info,
             }
             items_list.append(item_dict)
 

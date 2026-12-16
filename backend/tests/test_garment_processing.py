@@ -9,14 +9,7 @@ from app.models.user import User
 from app.models.clothing import Clothing
 from app.core.database import SessionLocal
 from app.core.security import create_access_token
-from app.services.garment_segmentation_service import (
-    OnnxGarmentSegmenter,
-    OpenCVGrabCutSegmenter,
-    garment_segmentation_service,
-)
-from app.services.image_cleanup_service import image_cleanup_service
-from app.services.image_quality_service import quality_service
-from app.services.clothing_image_service import ClothingImageService
+from app.services.color_extraction_service import color_extractor
 from app.services.clothing_processing_service import ClothingProcessingService
 
 
@@ -116,80 +109,31 @@ def other_user(client):
 
 
 # -----------------------------------------------------------------------------
-# 1. Computer Vision & Segmentation Unit Tests
+# 1. Color Extraction Fallback on Normal (Non-Cutout) Photos
 # -----------------------------------------------------------------------------
 
-def test_onnx_segmenter_cpu_inference():
-    """Verify ONNX model segments garments on CPU within ~1 second."""
-    test_img = _create_test_garment_image(width=512, height=512)
-    segmenter = OnnxGarmentSegmenter()
-
-    t0 = time.time()
-    mask, meta = segmenter.segment(test_img)
-    duration = time.time() - t0
-
-    assert mask is not None
-    assert isinstance(mask, np.ndarray)
-    assert mask.shape == (512, 512)
-    assert mask.dtype == np.uint8
-    assert meta["model_name"] == "u2netp"
-    assert "cpu" in meta["engine"]
-    # CPU inference benchmark check (< 1.5s)
-    assert duration < 2.0, f"ONNX segmentation took {duration}s, expected < 2.0s on CPU"
-
-
-def test_opencv_fallback_segmenter():
-    """Verify OpenCV GrabCut segmenter acts as a robust zero-download fallback."""
-    test_img = _create_test_garment_image(width=400, height=400)
-    segmenter = OpenCVGrabCutSegmenter()
-
-    mask, meta = segmenter.segment(test_img)
-    assert mask is not None
-    assert mask.shape == (400, 400)
-    assert meta["model_name"] == "opencv_grabcut"
-
-
-def test_skin_suppression_and_edge_refinement():
-    """Verify skin suppression attenuates skin tones while preserving garment body."""
-    img_with_skin = _create_test_garment_image(width=400, height=400, include_skin=True)
-    raw_mask, _ = garment_segmentation_service.segment(img_with_skin)
-
-    refined_mask = image_cleanup_service.refine_mask(img_with_skin, raw_mask, suppress_skin=True)
-    assert refined_mask.shape == (400, 400)
-
-    # Check that head region (around 250-350 x 50-150) has lower mask weight than garment center
-    garment_center_val = int(refined_mask[300, 300])
-    skin_head_val = int(refined_mask[100, 300])
-    assert garment_center_val > skin_head_val
-
-
-def test_catalog_composition():
-    """Verify output image has 1024x1024 dimensions, centered composition, and neutral background."""
-    test_img = _create_test_garment_image(width=500, height=500)
-    raw_mask = np.full((500, 500), 255, dtype=np.uint8)
-
-    catalog_img, transparent_img = image_cleanup_service.compose_catalog_image(
-        test_img,
-        raw_mask,
-        output_size=1024,
-        bg_color=(255, 255, 255),
+def test_color_fallback_without_cutout_mask():
+    """Verify OpenCV + CIELAB color extraction works on normal photos with non-white backgrounds."""
+    # Navy garment on a beige bedroom wall background (no segmentation/cutout mask)
+    navy_on_beige = _create_test_garment_image(
+        width=400,
+        height=400,
+        bg_color=(215, 200, 175),
+        garment_color=(15, 30, 85),
     )
+    res_navy = color_extractor.extract_colors(navy_on_beige, mask_input=None)
+    assert res_navy["primary_color"] in ("Navy", "Blue")
 
-    assert catalog_img.size == (1024, 1024)
-    assert transparent_img.size == (1024, 1024)
-    # Check top corner pixel is pure white (255, 255, 255)
-    top_left_pixel = catalog_img.getpixel((10, 10))
-    assert top_left_pixel == (255, 255, 255)
-
-
-def test_image_quality_assessment():
-    """Verify quality service checks Laplacian blur, empty masks, and boundary clipping."""
-    sharp_img = _create_test_garment_image(width=400, height=400)
-    full_mask = np.full((400, 400), 255, dtype=np.uint8)
-
-    assessment = quality_service.assess_segmentation_quality(sharp_img, full_mask)
-    assert assessment.blur_score > 0
-    assert assessment.foreground_ratio > 0.5
+    # Black garment on light wood/cream background without cutout mask
+    black_on_cream = _create_test_garment_image(
+        width=400,
+        height=400,
+        bg_color=(230, 222, 205),
+        garment_color=(16, 16, 18),
+    )
+    res_black = color_extractor.extract_colors(black_on_cream, mask_input=None)
+    assert res_black["primary_color"] in ("Black", "Charcoal")
+    assert res_black["is_dark_garment"] is True
 
 
 # -----------------------------------------------------------------------------
@@ -211,20 +155,17 @@ def test_upload_garment_corrupt_data(client, test_user):
     files = {"file": ("fake.jpg", b"not-a-jpeg-payload", "image/jpeg")}
     res = client.post("/api/v1/clothing/upload", files=files, headers=headers)
     assert res.status_code == 400
-    assert "Corrupt or unreadable" in res.json()["detail"]
+    assert "corrupt" in res.json()["detail"].lower()
 
 
 def test_end_to_end_garment_upload_and_pipeline(client, test_user, other_user):
     """
     Complete end-to-end flow:
     1. Upload valid garment photograph
-    2. Receive immediate HTTP 202 response with item_id and queued status
-    3. Check status transitions
-    4. Fetch original binary image from Neon BYTEA
-    5. Execute processing pipeline
-    6. Fetch processed binary image from Neon BYTEA
-    7. Test Accept / Reject / Retry actions
-    8. Enforce ownership authorization
+    2. Check processing status and enforce ownership authorization
+    3. Fetch original optimized image from storage
+    4. Execute processing pipeline on original image
+    5. Finalize item after attribute review
     """
     user, headers = test_user
     _, other_headers = other_user
@@ -244,65 +185,48 @@ def test_end_to_end_garment_upload_and_pipeline(client, test_user, other_user):
     assert upload_res.status_code == 202
     resp_data = upload_res.json()
     item_id = resp_data["item_id"]
-    assert resp_data["status"] == "queued"
-    assert resp_data["stage"] == "queued"
-    assert f"/api/v1/clothing/{item_id}/image/original" in resp_data["original_image_url"]
+    assert resp_data["status"] in ("predictions_ready", "ready_for_review", "queued")
+    assert "original_image_url" in resp_data
 
     # 2. Get processing status (Authorized)
     status_res = client.get(f"/api/v1/clothing/{item_id}/processing-status", headers=headers)
     assert status_res.status_code == 200
     status_data = status_res.json()
     assert status_data["item_id"] == item_id
+    assert "is_processed_available" not in status_data
 
     # 3. Ownership security check: Unauthorized user gets 403 Forbidden
     other_status_res = client.get(f"/api/v1/clothing/{item_id}/processing-status", headers=other_headers)
     assert other_status_res.status_code == 403
 
     # 4. Fetch original binary image (authenticated owner)
-    orig_img_res = client.get(f"/api/v1/clothing/{item_id}/image/original", headers=headers)
-    assert orig_img_res.status_code == 200
-    assert orig_img_res.headers["content-type"].startswith("image/")
-    assert len(orig_img_res.content) == len(img_bytes)
+    orig_img_res = client.get(f"/api/v1/clothing/{item_id}/image/original", headers=headers, follow_redirects=False)
+    assert orig_img_res.status_code in (200, 307)
 
     # 5. Execute processing via ClothingProcessingService
     db = SessionLocal()
     try:
         proc = ClothingProcessingService(db)
         pipeline_res = proc.process_clothing_item(uuid.UUID(item_id), user.id)
-        assert pipeline_res["status"] in ("ready_for_review", "completed")
+        assert pipeline_res["status"] in ("ready_for_review", "manual_review_required", "completed")
     finally:
         db.close()
 
-    # 6. Verify processing status is updated in Neon
+    # 6. Verify processing status is updated cleanly
     updated_status_res = client.get(f"/api/v1/clothing/{item_id}/processing-status", headers=headers)
     assert updated_status_res.status_code == 200
     u_data = updated_status_res.json()
-    assert u_data["stage"] == "ready_for_review"
-    assert u_data["is_processed_available"] is True
+    assert u_data["stage"] in ("analysis_completed", "manual_review_required", "completed")
 
-    # 7. Fetch processed catalog binary image (authenticated owner)
-    proc_img_res = client.get(f"/api/v1/clothing/{item_id}/image/processed", headers=headers)
-    assert proc_img_res.status_code == 200
-    assert proc_img_res.headers["content-type"] == "image/webp"
-    assert len(proc_img_res.content) > 0
+    # 7. Finalize item directly with original image
+    fin_res = client.post(f"/api/v1/clothing/{item_id}/finalize", headers=headers)
+    assert fin_res.status_code == 200
+    assert fin_res.json()["is_finalized"] is True
 
-    # 8. Test Accept Action
-    accept_res = client.post(f"/api/v1/clothing/{item_id}/image/accept", headers=headers)
-    assert accept_res.status_code == 200
-    assert accept_res.json()["status"] == "completed"
-    assert f"/api/v1/clothing/{item_id}/image/processed" in accept_res.json()["image_url"]
+    # Unauthorized finalize fails with 403
+    other_fin = client.post(f"/api/v1/clothing/{item_id}/finalize", headers=other_headers)
+    assert other_fin.status_code == 403
 
-    # Unauthorized accept fails with 403
-    other_accept = client.post(f"/api/v1/clothing/{item_id}/image/accept", headers=other_headers)
-    assert other_accept.status_code == 403
-
-    # 9. Test Reject Action (Keeps original photo)
-    reject_res = client.post(f"/api/v1/clothing/{item_id}/image/reject", headers=headers)
-    assert reject_res.status_code == 200
-    assert reject_res.json()["status"] == "rejected_original_kept"
-    assert f"/api/v1/clothing/{item_id}/image/original" in reject_res.json()["image_url"]
-
-    # 10. Test Retry Action (Re-enqueues)
-    retry_res = client.post(f"/api/v1/clothing/{item_id}/image/retry", headers=headers)
-    assert retry_res.status_code == 200
-    assert retry_res.json()["status"] == "queued"
+    # Background-removal endpoints are removed
+    assert client.post(f"/api/v1/clothing/{item_id}/remove-background", headers=headers).status_code == 404
+    assert client.get(f"/api/v1/clothing/{item_id}/image/processed", headers=headers).status_code == 404

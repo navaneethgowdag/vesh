@@ -1,21 +1,11 @@
 """
-Comprehensive Test Suite for Clothing Upload Pipeline:
-Sequence: Predict on Original Image First -> User Attribute Review -> Remove Background Second.
-
-Tests:
-1. Model receives original image before background removal.
-2. Upload endpoint returns immediate predictions on original image (status='predictions_ready', stage='predictions_ready').
-3. Separate storage of original and processed images in Neon BYTEA.
-4. Background removal executes after review via POST /{item_id}/remove-background.
-5. User edits/corrections are preserved and not overwritten.
-6. Pipeline handles skipping background removal (saving with original image).
-7. Decoupled failure handling: background removal failure does not destroy predictions.
+Test Suite for Clothing Upload Pipeline (Predict on Original Image -> User Attribute Review -> Finalize).
 """
 
 import os
 import io
 import uuid
-from PIL import Image
+from PIL import Image, ImageDraw
 import pytest
 from fastapi.testclient import TestClient
 
@@ -59,8 +49,19 @@ def _get_or_create_user(db, email, username):
 
 
 def _create_synthetic_garment_bytes(color=(30, 80, 160), size=(300, 300)) -> bytes:
-    """Create a realistic garment image bytes buffer with distinct color."""
-    img = Image.new("RGB", size, color=color)
+    """Create a synthetic shirt garment image bytes buffer with distinct foreground silhouette."""
+    img = Image.new("RGB", size, color=(240, 240, 240))
+    draw = ImageDraw.Draw(img)
+    w, h = size
+    draw.rectangle([int(w * 0.25), int(h * 0.20), int(w * 0.75), int(h * 0.85)], fill=color)
+    draw.polygon(
+        [(int(w * 0.25), int(h * 0.20)), (int(w * 0.10), int(h * 0.40)), (int(w * 0.18), int(h * 0.48)), (int(w * 0.25), int(h * 0.34))],
+        fill=color,
+    )
+    draw.polygon(
+        [(int(w * 0.75), int(h * 0.20)), (int(w * 0.90), int(h * 0.40)), (int(w * 0.82), int(h * 0.48)), (int(w * 0.75), int(h * 0.34))],
+        fill=color,
+    )
     buf = io.BytesIO()
     img.save(buf, format="JPEG", quality=90)
     return buf.getvalue()
@@ -68,9 +69,7 @@ def _create_synthetic_garment_bytes(color=(30, 80, 160), size=(300, 300)) -> byt
 
 def test_predict_original_garment_runs_on_original_image(test_db):
     """
-    Test Step 1 & 2:
-    Verify model receives the ORIGINAL image before background removal.
-    Stage transitions to 'predictions_ready' with review_required=True and has_processed=False.
+    Verify model receives the ORIGINAL uploaded image and transitions to review state.
     """
     user = _get_or_create_user(test_db, "pred_first_user@tailorbird.test", "pred_first_user")
     image_svc = ClothingImageService(test_db)
@@ -89,7 +88,7 @@ def test_predict_original_garment_runs_on_original_image(test_db):
     test_db.add(clothing)
     test_db.flush()
 
-    # 2. Store ORIGINAL image binary in BYTEA
+    # 2. Store ORIGINAL optimized image
     orig_bytes = _create_synthetic_garment_bytes(color=(25, 60, 180), size=(250, 250))
     image_svc.store_image(
         clothing_id=clothing.id,
@@ -99,82 +98,19 @@ def test_predict_original_garment_runs_on_original_image(test_db):
         mime_type="image/jpeg",
     )
 
-    # Verify no processed image exists yet
-    assert not image_svc.has_image(clothing.id, user.id, "processed")
-
     # 3. Execute predict_original_garment directly on original image
     res = processor.predict_original_garment(clothing_id=clothing.id, user_id=user.id)
 
     assert res["status"] in ("predictions_ready", "ready_for_review")
     assert res["stage"] in ("predictions_ready", "analysis_completed")
     assert res["review_required"] is True
-    assert res["has_processed"] is False
+    assert "has_processed" not in res
     assert "prediction" in res
 
     pred = res["prediction"]
     assert pred["input_image_source"] == "original"
     assert "article_type" in pred["prediction_scores"] or "predicted_category" in pred
     assert pred["predicted_attributes"]["color"] is not None
-
-    # Verify still NO processed image exists in database
-    assert not image_svc.has_image(clothing.id, user.id, "processed")
-
-
-def test_background_removal_executes_second_and_stores_separately(test_db):
-    """
-    Test Step 4:
-    After prediction and attribute review, background removal executes on the original image,
-    stores 'processed' image separately in Neon BYTEA, and updates stage to 'image_processing_completed'.
-    """
-    user = _get_or_create_user(test_db, "bg_second_user@tailorbird.test", "bg_second_user")
-    image_svc = ClothingImageService(test_db)
-    processor = ClothingProcessingService(test_db)
-
-    clothing = Clothing(
-        id=uuid.uuid4(),
-        user_id=user.id,
-        name="Test Red Dress",
-        category="Dresses",
-        color="Red",
-        season="Summer",
-        occasion="Party",
-    )
-    test_db.add(clothing)
-    test_db.flush()
-
-    orig_bytes = _create_synthetic_garment_bytes(color=(220, 40, 40), size=(300, 300))
-    image_svc.store_image(
-        clothing_id=clothing.id,
-        user_id=user.id,
-        image_bytes=orig_bytes,
-        image_type="original",
-        mime_type="image/jpeg",
-    )
-
-    # 1. First run predict on original
-    processor.predict_original_garment(clothing_id=clothing.id, user_id=user.id)
-    assert not image_svc.has_image(clothing.id, user.id, "processed")
-
-    # 2. Simulate user attribute review and then trigger remove_garment_background
-    bg_res = processor.remove_garment_background(clothing_id=clothing.id, user_id=user.id)
-
-    assert bg_res["status"] == "ready_for_review"
-    assert bg_res["stage"] == "image_processing_completed"
-    assert bg_res["has_processed"] is True
-
-    # 3. Verify BOTH original and processed images exist separately in database
-    assert image_svc.has_image(clothing.id, user.id, "original") is True
-    assert image_svc.has_image(clothing.id, user.id, "processed") is True
-
-    orig_record = image_svc.get_image(clothing.id, user.id, "original")
-    proc_record = image_svc.get_image(clothing.id, user.id, "processed")
-
-    assert orig_record is not None
-    assert proc_record is not None
-    assert orig_record[1] == "image/jpeg"
-    assert proc_record[1] == "image/webp"  # Processed is compressed WebP catalog image
-    assert len(orig_record[0]) > 0
-    assert len(proc_record[0]) > 0
 
 
 def test_api_upload_endpoint_returns_predictions_ready_synchronously(test_db):
@@ -215,19 +151,16 @@ def test_api_upload_endpoint_returns_predictions_ready_synchronously(test_db):
         s_data = status_resp.json()
         assert s_data["status"] in ("predictions_ready", "ready_for_review")
         assert s_data["stage"] in ("predictions_ready", "analysis_completed")
-        assert s_data["is_processed_available"] is False  # Background removal has NOT run yet
 
     finally:
         app.dependency_overrides.pop(get_current_user, None)
 
 
-def test_api_remove_background_endpoint_flow(test_db):
+def test_api_upload_review_and_finalize_original_image_flow(test_db):
     """
-    Test Step 4 API flow:
-    POST /clothing/{item_id}/remove-background runs background removal on original image
-    after attribute review, transitioning stage to 'image_processing_completed'.
+    Verify upload -> attribute patch -> finalize preserves user edits and original image.
     """
-    user = _get_or_create_user(test_db, "api_rem_bg@tailorbird.test", "api_rem_bg_user")
+    user = _get_or_create_user(test_db, "api_review_flow@tailorbird.test", "api_review_flow_user")
     app.dependency_overrides[get_current_user] = lambda: user
     client = TestClient(app)
 
@@ -244,65 +177,18 @@ def test_api_remove_background_endpoint_flow(test_db):
         # User updates attributes during review
         patch_resp = client.patch(
             f"/api/v1/clothing/{item_id}/attributes",
-            json={"pattern": "Pleated", "season": "Spring"},
+            json={"pattern": "Striped", "season": "Spring"},
         )
         assert patch_resp.status_code == 200
-        assert patch_resp.json()["current_attributes"]["pattern"] == "Pleated"
+        assert patch_resp.json()["current_attributes"]["pattern"] == "Striped"
 
-        # User clicks "Remove Background"
-        bg_resp = client.post(f"/api/v1/clothing/{item_id}/remove-background")
-        assert bg_resp.status_code == 200
-        bg_data = bg_resp.json()
-        assert bg_data["is_processed_available"] is True
-        assert bg_data["stage"] == "image_processing_completed"
-        assert bg_data["processed_image_url"] is not None
-
-        # Verify processed image binary can be fetched
-        proc_img_resp = client.get(f"/api/v1/clothing/{item_id}/image/processed")
-        assert proc_img_resp.status_code == 200
-        assert proc_img_resp.headers["content-type"] == "image/webp"
-
-        # Finalize and accept catalog image
+        # Finalize garment directly with original image
         fin_resp = client.post(f"/api/v1/clothing/{item_id}/finalize")
         assert fin_resp.status_code == 200
         assert fin_resp.json()["is_finalized"] is True
 
-    finally:
-        app.dependency_overrides.pop(get_current_user, None)
-
-
-def test_skip_background_removal_saves_with_original_image(test_db):
-    """
-    Test Step 5 & 6 (Failure handling & Skipping):
-    User can skip background removal and save garment with original image and confirmed attributes.
-    """
-    user = _get_or_create_user(test_db, "skip_bg_user@tailorbird.test", "skip_bg_user")
-    app.dependency_overrides[get_current_user] = lambda: user
-    client = TestClient(app)
-
-    try:
-        img_bytes = _create_synthetic_garment_bytes(color=(200, 180, 50), size=(200, 200))
-        up_resp = client.post(
-            "/api/v1/clothing/upload",
-            files={"file": ("yellow_jacket.jpg", img_bytes, "image/jpeg")},
-            data={"name": "Yellow Jacket", "category": "Outerwear"},
-        )
-        assert up_resp.status_code == 202
-        item_id = up_resp.json()["item_id"]
-
-        # User chooses "Keep Original Photo & Save"
-        act_resp = client.post(f"/api/v1/clothing/{item_id}/image/reject")
-        assert act_resp.status_code == 200
-        assert act_resp.json()["status"] == "rejected_original_kept"
-
-        # Finalize garment
-        fin_resp = client.post(f"/api/v1/clothing/{item_id}/finalize")
-        assert fin_resp.status_code == 200
-        assert fin_resp.json()["is_finalized"] is True
-
-        # Wardrobe item has original image as primary
         clothing_item = test_db.query(Clothing).filter(Clothing.id == uuid.UUID(item_id)).first()
-        assert "original" in clothing_item.image_url
+        assert clothing_item.image_url is not None
 
     finally:
         app.dependency_overrides.pop(get_current_user, None)

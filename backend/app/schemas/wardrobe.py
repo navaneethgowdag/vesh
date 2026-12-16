@@ -92,7 +92,6 @@ class ClothingResponse(ClothingBase):
     processing_status: Optional[str] = "completed"
     processing_stage: Optional[str] = "completed"
     review_required: Optional[bool] = False
-    is_processed_available: Optional[bool] = False
     processing_duration: Optional[float] = 0.0
     is_finalized: Optional[bool] = False
     formality: Optional[float] = 0.5
@@ -161,18 +160,9 @@ class ClothingProcessingStatusResponse(BaseModel):
     status: str
     stage: str
     review_required: bool = False
-    is_processed_available: bool = False
     duration_seconds: float = 0.0
     error_message: Optional[str] = None
     original_image_url: str
-    processed_image_url: Optional[str] = None
-
-
-class ClothingImageActionResponse(BaseModel):
-    status: str
-    item_id: UUID
-    image_url: str
-    message: str
 
 
 class ClothingPredictionResponse(BaseModel):
@@ -313,7 +303,7 @@ class ClothingAvatarAttributesResponse(BaseModel):
     silhouette: str = "regular"
     fit: str = "regular"
     garment_specific: dict = Field(default_factory=dict)
-    processed_image_url: str
+    image_url: str
     avatar_sprite_key: str
     avatar_color_tint: str
     is_finalized: bool = False
@@ -325,13 +315,10 @@ class BatchItemStatus(BaseModel):
     sequence_order: int = 0
     status: str
     stage: str
-    has_processed: bool = False
     review_required: bool = False
     original_image_url: str
-    processed_image_url: Optional[str] = None
     error: Optional[str] = None
     duration_seconds: float = 0.0
-    quality: Optional[dict] = None
 
 
 class BatchUploadResponse(BaseModel):

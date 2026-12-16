@@ -133,9 +133,7 @@ export interface ClothingItem {
   processingStatus?: string;
   processingStage?: string;
   reviewRequired?: boolean;
-  isProcessedAvailable?: boolean;
   originalImageUrl?: string;
-  processedImageUrl?: string;
   preferredImageUrl?: string;
   thumbnailUrl?: string;
   mediaAssetId?: string;
@@ -214,10 +212,7 @@ export type ProcessingStage =
   | 'claimed_by_worker'
   | 'analyzing_clothing'
   | 'predictions_ready'
-  | 'removing_background'
-  | 'preparing_catalog_image'
   | 'understanding_garment'
-  | 'image_processing_completed'
   | 'ready_for_review'
   | 'completed'
   | 'failed';
@@ -227,11 +222,9 @@ export interface GarmentProcessingStatus {
   status: string;
   stage: ProcessingStage | string;
   reviewRequired: boolean;
-  isProcessedAvailable: boolean;
   durationSeconds: number;
   errorMessage?: string;
   originalImageUrl: string;
-  processedImageUrl?: string;
 }
 
 export interface ColorPaletteItem {
