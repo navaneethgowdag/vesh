@@ -503,9 +503,9 @@ class WeeklyPlannerService:
 
         # Batch-load shared user, preference, wardrobe, laundry, wear history, and calendar context ONCE
         user_obj = self.rec_service.user_repo.get_by_id(user_id)
-        user_city = (user_obj.location or "").strip() if user_obj and getattr(user_obj, "location", None) else "New York"
+        user_city = (user_obj.location or "").strip() if user_obj and getattr(user_obj, "location", None) else ""
         if not user_city:
-            user_city = "New York"
+            user_city = None
 
         user_pref = self.rec_service.user_repo.get_preferences(user_id)
         learned_pref = self.rec_service.user_repo.get_or_create_learned_preferences(user_id)
@@ -1500,9 +1500,9 @@ class WeeklyPlannerService:
         resolved_day_occasion = day_ctx.get("occasion") or "Everyday"
 
         user_obj = self.db.query(User).filter(User.id == user_id).first()
-        user_city = (user_obj.location or "").strip() if user_obj and getattr(user_obj, "location", None) else "New York"
+        user_city = (user_obj.location or "").strip() if user_obj and getattr(user_obj, "location", None) else ""
         if not user_city:
-            user_city = "New York"
+            user_city = None
 
         recs = await self.rec_service.generate_recommendations(
             user_id=user_id,

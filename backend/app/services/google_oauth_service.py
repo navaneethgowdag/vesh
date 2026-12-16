@@ -43,16 +43,22 @@ def store_exchange_ticket(
     destination: str = "/home",
     is_new_user: bool = False,
 ) -> str:
-    """Create a single-use exchange ticket valid for 60 seconds."""
+    """Create a single-use exchange ticket valid for 60 seconds (Redis + in-memory fallback)."""
     _cleanup_expired_tickets()
     ticket = secrets.token_urlsafe(32)
-    _TICKET_STORE[ticket] = {
+    payload = {
         "user_id": user_id,
         "username": username,
         "destination": destination,
         "is_new_user": bool(is_new_user),
         "exp": time.time() + 60,
     }
+    _TICKET_STORE[ticket] = payload
+    try:
+        from app.services.cache_service import cache_service
+        cache_service.set(f"oauth_ticket:{ticket}", payload, ttl_seconds=60)
+    except Exception:
+        pass
     return ticket
 
 
@@ -60,6 +66,15 @@ def consume_exchange_ticket(ticket: str) -> Optional[Dict[str, Any]]:
     """Retrieve and immediately invalidate a single-use exchange ticket."""
     _cleanup_expired_tickets()
     data = _TICKET_STORE.pop(ticket, None)
+    if data is None:
+        try:
+            from app.services.cache_service import cache_service
+            key = f"oauth_ticket:{ticket}"
+            data = cache_service.get(key)
+            if data is not None:
+                cache_service.delete(key)
+        except Exception:
+            data = None
     if not data:
         return None
     if data.get("exp", 0) < time.time():
@@ -108,6 +123,7 @@ def is_allowed_frontend_origin(origin: Optional[str]) -> bool:
         "vesh.onrender.com",
         "vesh-backend-5sx2.onrender.com",
     }
+    configured_origins: set = set()
     extra_raw = [settings.FRONTEND_URL or "", os.getenv("ADDITIONAL_CORS_ORIGINS", "")]
     for entry in extra_raw:
         for item in entry.split(","):
@@ -116,8 +132,11 @@ def is_allowed_frontend_origin(origin: Optional[str]) -> bool:
                 continue
             c_parsed = urlsplit(candidate)
             if c_parsed.hostname:
+                configured_origins.add((c_parsed.scheme, c_parsed.hostname.lower()))
                 allowed_hosts.add(c_parsed.hostname.lower())
 
+    if (parsed.scheme, host) in configured_origins:
+        return True
     return parsed.scheme == "https" and host in allowed_hosts
 
 

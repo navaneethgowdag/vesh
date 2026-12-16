@@ -661,7 +661,7 @@ def test_dynamic_redirect_uri_production_frontend():
     parsed = urlparse(auth_url)
     q = parse_qs(parsed.query)
 
-    expected_prod_callback = "https://vesh-backend-5sx2.onrender.com/api/v1/auth/google/callback"
+    expected_prod_callback = "https://api.tailorbird.tech/api/v1/auth/google/callback"
     assert q["redirect_uri"][0] == expected_prod_callback, f"Expected {expected_prod_callback}, got {q['redirect_uri'][0]}"
 
     # Verify state JWT contains redirect_uri
@@ -682,7 +682,7 @@ def test_dynamic_redirect_uri_referer_header():
     parsed = urlparse(data["authorization_url"])
     q = parse_qs(parsed.query)
 
-    expected_prod_callback = "https://vesh-backend-5sx2.onrender.com/api/v1/auth/google/callback"
+    expected_prod_callback = "https://api.tailorbird.tech/api/v1/auth/google/callback"
     assert q["redirect_uri"][0] == expected_prod_callback
 
     decoded = jwt.decode(q["state"][0], settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM])
@@ -715,7 +715,7 @@ def test_render_environment_override():
 
     with patch.dict(os.environ, {"RENDER": "true"}, clear=False):
         resolved = resolve_oauth_redirect_uri(frontend_url="https://tailorbird.tech")
-        assert resolved == "https://vesh-backend-5sx2.onrender.com/api/v1/auth/google/callback"
+        assert resolved == "https://api.tailorbird.tech/api/v1/auth/google/callback"
 
 
 def test_oauth_callback_uses_state_redirect_uri():

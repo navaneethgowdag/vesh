@@ -11,8 +11,10 @@ import {
   ArrowLeftRight,
   RotateCcw,
   AlertCircle,
+  Navigation,
 } from 'lucide-react';
 import { Recommendation, Weather } from '../../types';
+import { useApp } from '../../context/AppContext';
 import { Button } from '../ui/Button';
 import { WardrobeLoader } from '../ui/LuxuryPageLoader';
 import { WeatherCard } from '../ui/WeatherCard';
@@ -48,6 +50,7 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
   showToast,
 }) => {
   const navigate = useNavigate();
+  const { weatherStatus, toggleLiveLocation } = useApp();
   const [isRecordingWear, setIsRecordingWear] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -127,11 +130,9 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
         >
           <CloudSun className="w-4 h-4 text-[#75624D] dark:text-[#C2AB95] shrink-0" />
           <span className="font-semibold text-[#25231F] dark:text-[#F8F6F1] font-mono whitespace-nowrap">
-            {dailyFit?.weatherStatus?.available === false
-              ? 'Unavailable'
-              : weather?.city
+            {weather?.city && weatherStatus === 'available'
               ? `${weather.city} · ${weather.temp}°C`
-              : 'Set Weather'}
+              : 'Turn on Location'}
           </span>
         </button>
       </div>
@@ -161,6 +162,31 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
         </div>
 
         <div className="p-4 sm:p-8 space-y-5 sm:space-y-6">
+          {weatherStatus !== 'available' && !weather?.city && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-[3px] bg-[#FAF6F0] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E]">
+              <div className="flex items-start sm:items-center gap-2.5 text-xs text-[#29202B] dark:text-[#F3EEE8]">
+                <Navigation className="w-4 h-4 text-[#743C49] dark:text-[#D5A6A0] shrink-0 mt-0.5 sm:mt-0" />
+                <span>Turn on location for weather-based outfit predictions.</span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => toggleLiveLocation(true)}
+                  className="px-3 py-1.5 rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Turn on Location
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowMobileWeather(true)}
+                  className="xl:hidden px-3 py-1.5 rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E] text-xs font-medium text-[#29202B] dark:text-[#F3EEE8] cursor-pointer"
+                >
+                  Search City
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* EMPTY STATE 1: WARDROBE EMPTY */}
           {wardrobeCount === 0 ? (
             <div className="text-center py-12 space-y-4">

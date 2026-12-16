@@ -191,6 +191,7 @@ export const Calendar: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('google_calendar_connected') === 'true') {
       showToast('Google Calendar connected! Your events have been synchronized.', 'success');
+      refreshGoogleCalendarStatus();
       window.history.replaceState({}, '', window.location.pathname);
     } else if (params.get('error')) {
       const msg = params.get('message') || params.get('error');
@@ -199,7 +200,7 @@ export const Calendar: React.FC = () => {
     }
 
     loadCalendarStatus();
-  }, [loadCalendarStatus, showToast]);
+  }, [loadCalendarStatus, refreshGoogleCalendarStatus, showToast]);
 
   useEffect(() => {
     loadEvents();

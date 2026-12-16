@@ -372,11 +372,9 @@ export const DailyFit: React.FC = () => {
                 >
                   <CloudSun className="w-4 h-4 text-[#743C49] dark:text-[#D5A6A0]" />
                   <span className="font-medium text-[#29202B] dark:text-[#F3EEE8]">
-                    {recommendation?.weatherStatus?.available === false
-                      ? 'Weather Unavailable'
-                      : weather?.city
+                    {weather?.city
                       ? `${weather.city} · ${weather.temp}°C`
-                      : 'Set Weather'}
+                      : 'Turn on Location'}
                   </span>
                 </button>
               </div>

@@ -30,7 +30,7 @@ router = APIRouter(prefix="/recommendations", tags=["recommendations"])
 )
 async def generate_recommendations(
     req: RecommendationGenerateRequest,
-    city: str = Query("New York"),
+    city: Optional[str] = Query(None),
     latitude: Optional[float] = Query(None),
     longitude: Optional[float] = Query(None),
     limit: int = Query(1, ge=1, le=10),
@@ -46,8 +46,8 @@ async def generate_recommendations(
     """
     service = RecommendationService(db)
     resolved_limit = req.limit if req.limit is not None else limit
-    effective_city = city
-    if city == "New York" and getattr(current_user, "location", None) and str(current_user.location).strip():
+    effective_city = city.strip() if isinstance(city, str) and city.strip() else None
+    if not effective_city and getattr(current_user, "location", None) and str(current_user.location).strip():
         effective_city = str(current_user.location).strip()
 
     return await service.generate_recommendations(
@@ -86,7 +86,7 @@ async def generate_recommendations(
 )
 async def generate_recommendations_async(
     req: RecommendationGenerateRequest,
-    city: str = Query("New York"),
+    city: Optional[str] = Query(None),
     latitude: Optional[float] = Query(None),
     longitude: Optional[float] = Query(None),
     limit: int = Query(1, ge=1, le=10),
@@ -100,8 +100,8 @@ async def generate_recommendations_async(
     2. Otherwise enqueues recommendation generation onto Redis RQ worker queue and returns HTTP 202 + job_id.
     """
     resolved_limit = req.limit if req.limit is not None else limit
-    effective_city = city
-    if city == "New York" and getattr(current_user, "location", None) and str(current_user.location).strip():
+    effective_city = city.strip() if isinstance(city, str) and city.strip() else None
+    if not effective_city and getattr(current_user, "location", None) and str(current_user.location).strip():
         effective_city = str(current_user.location).strip()
 
     if (
@@ -316,7 +316,7 @@ def list_recommendations(
 
 @router.get("/daily-fit", response_model=RecommendationResponse)
 async def get_daily_fit_recommendation(
-    city: str = Query("New York"),
+    city: Optional[str] = Query(None),
     latitude: Optional[float] = Query(None),
     longitude: Optional[float] = Query(None),
     occasion: str = Query("Casual Daily"),
@@ -328,10 +328,13 @@ async def get_daily_fit_recommendation(
     Legacy Daily Fit endpoint. Auto-associates with today's calendar event
     and generates tailored recommendations using Phase 3 engine.
     """
+    effective_city = city.strip() if isinstance(city, str) and city.strip() else None
+    if not effective_city and getattr(current_user, "location", None) and str(current_user.location).strip():
+        effective_city = str(current_user.location).strip()
     service = RecommendationService(db)
     return await service.generate_daily_fit(
         user_id=current_user.id,
-        city=city,
+        city=effective_city,
         latitude=latitude,
         longitude=longitude,
         occasion=occasion,

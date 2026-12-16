@@ -1325,6 +1325,26 @@ class RecommendationService:
                 "weather_ignored": True,
             }
             weather_status = {"available": False, "city": city, "status": "ignored"}
+        elif not pre_ctx.get("weather_data") and not (city and str(city).strip()) and (latitude is None or longitude is None):
+            temp = 22.0
+            feels_like = 22.0
+            humidity = 50
+            rain_prob = 0
+            wind_speed = 0.0
+            condition = ""
+            target_season = "All-Season"
+            weather_available = False
+            weather = {
+                "available": False,
+                "city": None,
+                "status": "location_required",
+            }
+            weather_status = {
+                "available": False,
+                "city": None,
+                "status": "location_required",
+                "message": "Turn on location or select a city for weather-based outfit predictions.",
+            }
         else:
             try:
                 if pre_ctx.get("weather_data"):
@@ -2178,6 +2198,26 @@ class RecommendationService:
                     learned_pref = None
         if "user" in pre_ctx:
             user = pre_ctx["user"]
+        elif not pre_ctx.get("weather_data") and not (city and str(city).strip()) and (latitude is None or longitude is None):
+            temp = 22.0
+            feels_like = 22.0
+            humidity = 50
+            rain_prob = 0
+            wind_speed = 0.0
+            condition = ""
+            target_season = "All-Season"
+            weather_available = False
+            weather = {
+                "available": False,
+                "city": None,
+                "status": "location_required",
+            }
+            weather_status = {
+                "available": False,
+                "city": None,
+                "status": "location_required",
+                "message": "Turn on location or select a city for weather-based outfit predictions.",
+            }
         else:
             try:
                 user = self.user_repo.get_by_id(user_id)
