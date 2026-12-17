@@ -1,7 +1,91 @@
 /**
- * Utility to ensure garment labels shown in the UI are clean human-readable names,
- * never raw camera/image filenames (e.g. IMG_20261204_193257.jpg, WhatsApp Image..., Screenshot...).
+ * Centralized garment-category label utility.
+ * Never exposes uploaded image filenames, IDs, storage keys, or long descriptive titles.
+ * Always returns a clean, simple garment category label (e.g. Shirt, T-shirt, Pants, Shoes),
+ * with a neutral "Clothing item" fallback when category is unavailable.
  */
+
+const CATEGORY_LABEL_MAP: Record<string, string> = {
+  shirt: 'Shirt',
+  shirts: 'Shirt',
+  top: 'Top',
+  tops: 'Top',
+  t_shirt: 'T-shirt',
+  't-shirt': 'T-shirt',
+  tshirt: 'T-shirt',
+  tshirts: 'T-shirt',
+  polo: 'T-shirt',
+  blouse: 'Blouse',
+  kurta: 'Kurta',
+  kurti: 'Kurti',
+  sweater: 'Sweater',
+  sweaters: 'Sweater',
+  pullover: 'Sweater',
+  knitwear: 'Sweater',
+  cardigan: 'Cardigan',
+  hoodie: 'Hoodie',
+  sweatshirt: 'Sweatshirt',
+  jacket: 'Jacket',
+  jackets: 'Jacket',
+  outerwear: 'Jacket',
+  blazer: 'Blazer',
+  coat: 'Coat',
+  vest: 'Vest',
+  waistcoat: 'Waistcoat',
+  pant: 'Pants',
+  pants: 'Pants',
+  trouser: 'Pants',
+  trousers: 'Pants',
+  bottom: 'Pants',
+  bottoms: 'Pants',
+  chino: 'Pants',
+  chinos: 'Pants',
+  jean: 'Jeans',
+  jeans: 'Jeans',
+  denim: 'Jeans',
+  short: 'Shorts',
+  shorts: 'Shorts',
+  skirt: 'Skirt',
+  skirts: 'Skirt',
+  dress: 'Dress',
+  dresses: 'Dress',
+  western_dress: 'Dress',
+  jumpsuit: 'Jumpsuit',
+  romper: 'Jumpsuit',
+  saree: 'Saree',
+  lehenga: 'Lehenga',
+  salwar: 'Salwar',
+  churidar: 'Churidar',
+  sherwani: 'Sherwani',
+  dupatta: 'Dupatta',
+  shoe: 'Shoes',
+  shoes: 'Shoes',
+  footwear: 'Shoes',
+  formal_shoes: 'Shoes',
+  loafer: 'Shoes',
+  loafers: 'Shoes',
+  sneaker: 'Sneakers',
+  sneakers: 'Sneakers',
+  sandal: 'Sandals',
+  sandals: 'Sandals',
+  heel: 'Heels',
+  heels: 'Heels',
+  flat: 'Flats',
+  flats: 'Flats',
+  boot: 'Boots',
+  boots: 'Boots',
+  bag: 'Bag',
+  bags: 'Bag',
+  handbag: 'Bag',
+  backpack: 'Bag',
+  belt: 'Belt',
+  watch: 'Watch',
+  scarf: 'Scarf',
+  tie: 'Tie',
+  accessory: 'Accessory',
+  accessories: 'Accessory',
+  other_accessory: 'Accessory',
+};
 
 export function isImageFilenameLike(raw?: string | null): boolean {
   const txt = (raw || '').trim();
@@ -29,7 +113,6 @@ export function isImageFilenameLike(raw?: string | null): boolean {
     return true;
   }
 
-  // Catch random product/storage IDs with no spaces (e.g. 61Zdo8EzwWL, 410Dman9HrL, 10000163847)
   if (!txt.includes(' ')) {
     if (/^\d{6,}$/.test(txt)) {
       return true;
@@ -42,29 +125,40 @@ export function isImageFilenameLike(raw?: string | null): boolean {
   return false;
 }
 
+export function getGarmentCategoryLabel(
+  category?: string | null,
+  fallbackName?: string | null
+): string {
+  const rawCat = (category || '').trim();
+  if (rawCat && !isImageFilenameLike(rawCat)) {
+    const key = rawCat.toLowerCase().replace(/\s+/g, '_');
+    if (CATEGORY_LABEL_MAP[key]) {
+      return CATEGORY_LABEL_MAP[key];
+    }
+    if (!['unknown', 'unclassified', 'none', 'null', 'other', 'piece', 'item'].includes(key)) {
+      // Return clean single-category Title Case
+      return rawCat
+        .replace(/_/g, ' ')
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+  }
+
+  // Fallback: check if fallbackName maps directly to a known simple category
+  const rawName = (fallbackName || '').trim();
+  if (rawName && !isImageFilenameLike(rawName)) {
+    const nameKey = rawName.toLowerCase().replace(/\s+/g, '_');
+    if (CATEGORY_LABEL_MAP[nameKey]) {
+      return CATEGORY_LABEL_MAP[nameKey];
+    }
+  }
+
+  return 'Clothing item';
+}
+
 export function formatGarmentName(
   name?: string | null,
   category?: string | null,
-  color?: string | null
+  _color?: string | null
 ): string {
-  const cleanName = (name || '').trim();
-  if (cleanName && !isImageFilenameLike(cleanName)) {
-    return cleanName;
-  }
-
-  const cleanCat = (category || '').trim();
-  const cleanColor = (color || '').trim();
-  const validColor =
-    cleanColor && !['unknown', 'unclassified', 'none', 'null'].includes(cleanColor.toLowerCase())
-      ? cleanColor
-      : '';
-  const validCat =
-    cleanCat && !['unknown', 'unclassified', 'none', 'null'].includes(cleanCat.toLowerCase())
-      ? cleanCat
-      : 'Wardrobe Piece';
-
-  if (validColor && !validCat.toLowerCase().includes(validColor.toLowerCase())) {
-    return `${validColor} ${validCat}`;
-  }
-  return validCat;
+  return getGarmentCategoryLabel(category, name);
 }

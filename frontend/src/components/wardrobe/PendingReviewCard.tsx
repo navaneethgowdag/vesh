@@ -17,6 +17,7 @@ import { getOccasionDisplayName } from '../../constants/occasions';
 import { api } from '../../services/api';
 import { useApp } from '../../context/AppContext';
 import { useAsyncLock } from '../../hooks/useAsyncLock';
+import { formatGarmentName } from '../../utils/garmentName';
 
 interface PendingReviewCardProps {
   item: ClothingItem;
@@ -101,27 +102,28 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
   return (
     <div
       onClick={() => isReady && onReview(item)}
-      className={`group relative bg-white dark:bg-[#201E1B] rounded-[3px] border overflow-hidden transition-all duration-300 flex flex-col ${
+      className={`group relative bg-white dark:bg-[#1F2421] rounded-[3px] border overflow-hidden transition-all duration-300 flex flex-col ${
         isReady
-          ? 'border-[#DFE2DB] dark:border-[#302E29] hover:border-[#52664A] dark:hover:border-[#78916C] cursor-pointer shadow-xs'
-          : 'border-[#DFE2DB]/60 dark:border-[#302E29]/60 opacity-90'
+          ? 'border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E] dark:hover:border-[#79A896] cursor-pointer shadow-xs'
+          : 'border-[#DDD8CC]/60 dark:border-[#343B36]/60 opacity-90'
       }`}
     >
       {/* Garment Image */}
-      <div className="relative aspect-[3/4] bg-[#EAECE7] dark:bg-[#24221F] overflow-hidden">
+      <div className="relative aspect-[3/4] bg-[#EFEAE0] dark:bg-[#262C28] overflow-hidden">
         <img
           src={imgUrl}
-          alt={item.name}
+          alt={formatGarmentName(item.name, item.category)}
           onError={handleImageError}
-          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+          className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
           loading="lazy"
+          decoding="async"
         />
 
         {/* Status Pills */}
         <div className="absolute top-2.5 left-2.5 flex flex-col gap-1">
           {isProcessing && (
-            <span className="bg-[#20231F]/95 backdrop-blur-md text-[#F2EFE9] text-[9px] uppercase tracking-[0.14em] font-medium px-2 py-1 rounded-[2px] flex items-center gap-1.5 shadow-xs border border-white/10">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#78916C] animate-ping" />
+            <span className="bg-[#232923]/95 backdrop-blur-md text-[#F5F1E8] text-[9px] uppercase tracking-[0.14em] font-medium px-2 py-1 rounded-[2px] flex items-center gap-1.5 shadow-xs border border-white/10">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#79A896] animate-ping" />
               AI Analyzing...
             </span>
           )}
@@ -134,15 +136,15 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
           )}
 
           {isManualReview && (
-            <span className="bg-[#52664A]/95 backdrop-blur-md text-[#20231F] text-[9px] uppercase tracking-[0.14em] font-semibold px-2 py-1 rounded-[2px] flex items-center gap-1 shadow-xs border border-[#20231F]/20">
-              <AlertCircle className="w-3 h-3 text-[#20231F]" />
-              Manual Review Needed
+            <span className="bg-[#EBD386] text-[#232923] text-[10px] font-semibold px-2 py-0.5 rounded-[2px] flex items-center gap-1">
+              <AlertCircle className="w-3 h-3" />
+              Manual review
             </span>
           )}
 
           {isReady && !isManualReview && (
-            <span className="bg-[#20231F]/90 backdrop-blur-md text-[#78916C] text-[9px] uppercase tracking-[0.14em] font-medium px-2 py-1 rounded-[2px] flex items-center gap-1.5 shadow-xs border border-[#78916C]/30">
-              <Sparkles className="w-3 h-3 text-[#78916C]" />
+            <span className="bg-[#232923]/90 backdrop-blur-md text-[#79A896] text-[9px] uppercase tracking-[0.14em] font-medium px-2 py-1 rounded-[2px] flex items-center gap-1.5 shadow-xs border border-[#79A896]/30">
+              <Sparkles className="w-3 h-3 text-[#79A896]" />
               Review Needed
             </span>
           )}
@@ -152,7 +154,7 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
         <button
           onClick={handleDelete}
           disabled={isLocked}
-          className="absolute top-2.5 right-2.5 w-7 h-7 rounded-[2px] bg-black/60 backdrop-blur-md text-white hover:bg-[#52664A] transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer"
+          className="absolute top-2.5 right-2.5 w-7 h-7 rounded-[2px] bg-black/60 backdrop-blur-md text-white hover:bg-[#23483E] transition-colors flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer"
           title="Delete pending garment"
         >
           <Trash2 className="w-3.5 h-3.5" />
@@ -163,11 +165,11 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
       <div className="p-4 flex flex-col flex-1 justify-between gap-3">
         <div>
           <div className="flex items-center justify-between gap-1 mb-1">
-            <span className="text-[9px] font-medium uppercase tracking-[0.16em] text-[#52664A] dark:text-[#78916C] bg-[#EAECE7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] px-2 py-0.5 rounded-[2px]">
+            <span className="text-[9px] font-medium uppercase tracking-[0.16em] text-[#23483E] dark:text-[#79A896] bg-[#EFEAE0] dark:bg-[#262C28] border border-[#DDD8CC] dark:border-[#343B36] px-2 py-0.5 rounded-[2px]">
               {item.category || 'Apparel'}
             </span>
             {item.color && (
-              <span className="text-[11px] text-[#747970] dark:text-[#78916C] flex items-center gap-1.5 font-sans">
+              <span className="text-[11px] text-[#656A63] dark:text-[#79A896] flex items-center gap-1.5 font-sans">
                 <span
                   className="w-2.5 h-2.5 rounded-[2px] border border-black/20"
                   style={{ backgroundColor: item.color.toLowerCase() }}
@@ -177,19 +179,19 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
             )}
           </div>
 
-          <h3 className="type-card-title font-serif text-[#20231F] dark:text-[#F2EFE9] truncate group-hover:text-[#52664A] dark:group-hover:text-[#78916C] transition-colors" title={item.name}>
-            {item.name}
+          <h3 className="text-[14px] font-sans font-semibold text-[#232923] dark:text-[#F5F1E8] truncate group-hover:text-[#23483E] dark:group-hover:text-[#79A896] transition-colors">
+            {formatGarmentName(item.name, item.category)}
           </h3>
 
           {/* Predicted Attribute & Canonical Occasion Badges */}
           <div className="flex flex-wrap items-center gap-1.5 mt-2">
             {item.pattern && (
-              <span className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#EAECE7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] font-sans font-medium">
+              <span className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#EFEAE0] dark:bg-[#262C28] border border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] font-sans font-medium">
                 {item.pattern}
               </span>
             )}
             {item.season && (
-              <span className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#EAECE7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] text-[#59554E] dark:text-[#C8BFB3] font-sans">
+              <span className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#EFEAE0] dark:bg-[#262C28] border border-[#DDD8CC] dark:border-[#343B36] text-[#59554E] dark:text-[#C8BFB3] font-sans">
                 {item.season}
               </span>
             )}
@@ -198,7 +200,7 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
                 {item.suitableOccasions.slice(0, 2).map((occ) => (
                   <span
                     key={occ}
-                    className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#52664A]/10 border border-[#52664A]/25 text-[#52664A] dark:text-[#78916C] font-sans font-medium"
+                    className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#23483E]/10 border border-[#23483E]/25 text-[#23483E] dark:text-[#79A896] font-sans font-medium"
                   >
                     {getOccasionDisplayName(occ)}
                   </span>
@@ -210,12 +212,12 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
                 )}
               </>
             ) : item.suitabilityStatus === 'unknown' ? (
-              <span className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#EAECE7] dark:bg-[#2C2723] text-[#59554E] dark:text-[#C8BFB3] font-sans">
+              <span className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#EFEAE0] dark:bg-[#2C2723] text-[#59554E] dark:text-[#C8BFB3] font-sans">
                 Occasion Unclassified
               </span>
             ) : (
               item.style && String(item.style) !== 'Unclassified' && (
-                <span className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#EAECE7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] text-[#59554E] dark:text-[#C8BFB3] font-sans">
+                <span className="text-[11px] px-2 py-0.5 rounded-[2px] bg-[#EFEAE0] dark:bg-[#262C28] border border-[#DDD8CC] dark:border-[#343B36] text-[#59554E] dark:text-[#C8BFB3] font-sans">
                   {getOccasionDisplayName(String(item.style))}
                 </span>
               )
@@ -224,7 +226,7 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
         </div>
 
         {/* Action Controls */}
-        <div className="pt-2 border-t border-[#DFE2DB] dark:border-[#302E29] flex items-center gap-2">
+        <div className="pt-2 border-t border-[#DDD8CC] dark:border-[#343B36] flex items-center gap-2">
           {isReady && (
             <>
               <Button
@@ -243,7 +245,7 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
                 disabled={isLocked}
                 title="Quick Accept with AI predictions"
                 icon={<Check className="w-3.5 h-3.5 text-emerald-600" />}
-                className="px-2.5 h-8 flex-shrink-0 rounded-[2px] border-[#DFE2DB]"
+                className="px-2.5 h-8 flex-shrink-0 rounded-[2px] border-[#DDD8CC]"
               />
             </>
           )}
@@ -255,15 +257,15 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
               onClick={handleRetry}
               disabled={isLocked}
               icon={<RefreshCw className="w-3.5 h-3.5" />}
-              className="w-full text-xs h-8 rounded-[2px] uppercase tracking-[0.1em] border-[#DFE2DB]"
+              className="w-full text-xs h-8 rounded-[2px] uppercase tracking-[0.1em] border-[#DDD8CC]"
             >
               Retry AI Analysis
             </Button>
           )}
 
           {isProcessing && (
-            <div className="w-full text-center py-1.5 text-xs text-[#747970] dark:text-[#78916C] flex items-center justify-center gap-1.5 font-sans">
-              <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#52664A]" />
+            <div className="w-full text-center py-1.5 text-xs text-[#656A63] dark:text-[#79A896] flex items-center justify-center gap-1.5 font-sans">
+              <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#23483E]" />
               <span>Analyzing...</span>
             </div>
           )}

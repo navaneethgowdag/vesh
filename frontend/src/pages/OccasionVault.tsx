@@ -248,19 +248,14 @@ export const OccasionVault: React.FC = () => {
     <AppShell showRightSidebar={true}>
       <div className="max-w-5xl mx-auto space-y-8 pb-16 select-none">
         {/* Header Banner */}
-        <div className="relative rounded-[4px] p-6 sm:p-8 bg-[#20231F] text-[#F2EFE9] overflow-hidden shadow-xs border border-[#302E29]">
+        <div className="relative rounded-[4px] p-6 sm:p-8 bg-[#79566E] dark:bg-[#23483E] text-[#F5F1E8] overflow-hidden border border-[#79566E] dark:border-[#343B36]">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[2px] bg-[#52664A]/40 border border-[#78916C]/40 text-[#78916C] text-[10px] font-medium tracking-[0.16em] uppercase font-sans">
-                <Crown className="w-3.5 h-3.5 text-[#78916C]" />
-                <span>Occasion Vault & Wardrobe Protection</span>
-              </div>
-              <h1 className="text-3xl sm:text-4xl font-normal tracking-tight font-serif text-[#F2EFE9]">
+              <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight font-sans text-[#F5F1E8]">
                 Occasion Vault
               </h1>
-              <p className="text-[#DFE2DB] text-xs sm:text-sm leading-relaxed font-sans">
-                Protect special-occasion and luxury attire from inappropriate casual rotations. Prepare
-                curated outfits for galas, weddings, and milestone ceremonies, and track wear cost efficiency.
+              <p className="text-[#F5F1E8]/85 text-sm leading-relaxed font-sans">
+                Reserve special-occasion, formal, and festive garments so they are protected from everyday casual rotations.
               </p>
             </div>
 
@@ -268,7 +263,7 @@ export const OccasionVault: React.FC = () => {
               <Button
                 variant="primary"
                 size="sm"
-                className="bg-[#52664A] hover:bg-[#3E5137] text-white rounded-[3px] text-xs font-medium"
+                className="bg-[#23483E] hover:bg-[#1A362E] text-white rounded-[3px] text-xs font-medium"
                 onClick={() => navigate('/wardrobe')}
                 icon={<Plus className="w-3.5 h-3.5" />}
               >
@@ -281,27 +276,27 @@ export const OccasionVault: React.FC = () => {
           {analytics && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/10 text-xs">
               <div className="bg-white/5 backdrop-blur-sm p-3.5 rounded-[2px] border border-white/10">
-                <span className="text-[#DFE2DB] block text-[10px] uppercase tracking-[0.14em] font-sans">Vault Valuation</span>
-                <span className="text-2xl font-light font-serif text-[#78916C] mt-0.5 block">
+                <span className="text-[#DDD8CC] block text-[10px] uppercase tracking-[0.14em] font-sans">Vault Valuation</span>
+                <span className="text-2xl font-light font-serif text-[#79A896] mt-0.5 block">
                   ${Math.round(Number(analytics.total_valuation ?? (analytics as any).total_vault_valuation ?? 0)).toLocaleString()}
                 </span>
               </div>
               <div className="bg-white/5 backdrop-blur-sm p-3.5 rounded-[2px] border border-white/10">
-                <span className="text-[#DFE2DB] block text-[10px] uppercase tracking-[0.14em] font-sans">Avg. Cost Per Wear</span>
-                <span className="text-2xl font-light font-serif text-[#F2EFE9] mt-0.5 block">
-                  ${Math.round(Number(analytics.average_cost_per_wear ?? 0))} <span className="text-xs text-[#DFE2DB] font-sans">/ wear</span>
+                <span className="text-[#DDD8CC] block text-[10px] uppercase tracking-[0.14em] font-sans">Avg. Cost Per Wear</span>
+                <span className="text-2xl font-light font-serif text-[#F5F1E8] mt-0.5 block">
+                  ${Math.round(Number(analytics.average_cost_per_wear ?? 0))} <span className="text-xs text-[#DDD8CC] font-sans">/ wear</span>
                 </span>
               </div>
               <div className="bg-white/5 backdrop-blur-sm p-3.5 rounded-[2px] border border-white/10">
-                <span className="text-[#DFE2DB] block text-[10px] uppercase tracking-[0.14em] font-sans">Luxury & Special</span>
-                <span className="text-2xl font-light font-serif text-[#F2EFE9] mt-0.5 block">
-                  {analytics.luxury_items_count ?? 0} <span className="text-xs text-[#DFE2DB] font-sans">pieces</span>
+                <span className="text-[#DDD8CC] block text-[10px] uppercase tracking-[0.14em] font-sans">Luxury & Special</span>
+                <span className="text-2xl font-light font-serif text-[#F5F1E8] mt-0.5 block">
+                  {analytics.luxury_items_count ?? 0} <span className="text-xs text-[#DDD8CC] font-sans">pieces</span>
                 </span>
               </div>
               <div className="bg-white/5 backdrop-blur-sm p-3.5 rounded-[2px] border border-white/10">
-                <span className="text-[#DFE2DB] block text-[10px] uppercase tracking-[0.14em] font-sans">Reserved Garments</span>
+                <span className="text-[#DDD8CC] block text-[10px] uppercase tracking-[0.14em] font-sans">Reserved Garments</span>
                 <span className="text-2xl font-light font-serif text-emerald-400 mt-0.5 block">
-                  {(analytics.reserved_items_count ?? (analytics as any).reserved_count ?? 0)} <span className="text-xs text-[#DFE2DB] font-sans">locked</span>
+                  {(analytics.reserved_items_count ?? (analytics as any).reserved_count ?? 0)} <span className="text-xs text-[#DDD8CC] font-sans">locked</span>
                 </span>
               </div>
             </div>
@@ -309,17 +304,17 @@ export const OccasionVault: React.FC = () => {
         </div>
 
         {/* SECTION 1: Event Readiness Preparation Tool */}
-        <div className="bg-white dark:bg-[#201E1B] rounded-[3px] p-6 border border-[#DFE2DB] dark:border-[#302E29] shadow-xs space-y-6">
-          <div className="flex items-center justify-between border-b border-[#DFE2DB] dark:border-[#302E29] pb-4">
+        <div className="bg-white dark:bg-[#1F2421] rounded-[3px] p-6 border border-[#DDD8CC] dark:border-[#343B36] shadow-xs space-y-6">
+          <div className="flex items-center justify-between border-b border-[#DDD8CC] dark:border-[#343B36] pb-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-[2px] bg-[#EAECE7] dark:bg-[#24221F] text-[#52664A] dark:text-[#78916C] flex items-center justify-center border border-[#DFE2DB] dark:border-[#302E29]">
-                <Sparkles className="w-5 h-5 text-[#52664A] dark:text-[#78916C]" />
+              <div className="w-10 h-10 rounded-[2px] bg-[#EFEAE0] dark:bg-[#262C28] text-[#23483E] dark:text-[#79A896] flex items-center justify-center border border-[#DDD8CC] dark:border-[#343B36]">
+                <Sparkles className="w-5 h-5 text-[#23483E] dark:text-[#79A896]" />
               </div>
               <div>
-                <h2 className="text-xl font-serif font-normal text-[#20231F] dark:text-[#F2EFE9]">
+                <h2 className="text-xl font-serif font-normal text-[#232923] dark:text-[#F5F1E8]">
                   Occasion Readiness & Event Preparation
                 </h2>
-                <p className="text-xs text-[#747970] dark:text-[#DFE2DB] mt-0.5 font-sans">
+                <p className="text-xs text-[#656A63] dark:text-[#DDD8CC] mt-0.5 font-sans">
                   Pre-flight check for upcoming weddings, galas, and celebrations with care reminders.
                 </p>
               </div>
@@ -338,7 +333,7 @@ export const OccasionVault: React.FC = () => {
                 value={prepEventName}
                 onChange={(e) => setPrepEventName(e.target.value)}
                 placeholder="e.g. Maya & Arjun Wedding"
-                className="w-full px-3.5 py-2.5 rounded-[2px] bg-[#FAFAF7] dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A] dark:focus:border-[#78916C]"
+                className="w-full px-3.5 py-2.5 rounded-[2px] bg-[#F5F1E8] dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:border-[#23483E] dark:focus:border-[#79A896]"
               />
             </div>
 
@@ -350,7 +345,7 @@ export const OccasionVault: React.FC = () => {
               <select
                 value={prepOccasion}
                 onChange={(e) => setPrepOccasion(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAFAF7] dark:bg-[#242A25] border border-[#DFE2DB] dark:border-[#2D342F] text-[#20231F] dark:text-[#FAFAF7] focus:outline-none focus:ring-1 focus:ring-[#727D69] cursor-pointer"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F1E8] dark:bg-[#242A25] border border-[#DDD8CC] dark:border-[#2D342F] text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:ring-1 focus:ring-[#727D69] cursor-pointer"
               >
                 {CANONICAL_OCCASION_GROUPS.map((grp) => (
                   <optgroup key={grp.categoryKey} label={grp.name}>
@@ -372,7 +367,7 @@ export const OccasionVault: React.FC = () => {
               <select
                 value={prepRole}
                 onChange={(e) => setPrepRole(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAFAF7] dark:bg-[#242A25] border border-[#DFE2DB] dark:border-[#2D342F] text-[#20231F] dark:text-[#FAFAF7] focus:outline-none focus:ring-1 focus:ring-[#727D69] cursor-pointer"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F1E8] dark:bg-[#242A25] border border-[#DDD8CC] dark:border-[#2D342F] text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:ring-1 focus:ring-[#727D69] cursor-pointer"
               >
                 {EVENT_ATTENDEE_ROLES.map((r) => (
                   <option key={r.key} value={r.key}>
@@ -391,7 +386,7 @@ export const OccasionVault: React.FC = () => {
                 type="date"
                 value={prepDate}
                 onChange={(e) => setPrepDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAFAF7] dark:bg-[#242A25] border border-[#DFE2DB] dark:border-[#2D342F] text-[#20231F] dark:text-[#FAFAF7] focus:outline-none focus:ring-1 focus:ring-[#727D69] font-sans"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F1E8] dark:bg-[#242A25] border border-[#DDD8CC] dark:border-[#2D342F] text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:ring-1 focus:ring-[#727D69] font-sans"
               />
             </div>
           </div>
@@ -402,7 +397,7 @@ export const OccasionVault: React.FC = () => {
               size="sm"
               onClick={handleRunEventPrep}
               disabled={isPrepping}
-              className="bg-[#20231F] text-[#FAFAF7] dark:bg-[#FAFAF7] dark:text-[#20231F] font-bold shadow-xs cursor-pointer"
+              className="bg-[#232923] text-[#F5F1E8] dark:bg-[#F5F1E8] dark:text-[#232923] font-bold shadow-xs cursor-pointer"
               icon={<Sparkles className={`w-3.5 h-3.5 ${isPrepping ? 'animate-spin' : ''}`} />}
             >
               {isPrepping ? 'Evaluating Wardrobe...' : 'Evaluate Event Readiness'}
@@ -491,16 +486,16 @@ export const OccasionVault: React.FC = () => {
                       return (
                         <div
                           key={cIdx}
-                          className="p-4 rounded-[3px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-3"
+                          className="p-4 rounded-[3px] bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] space-y-3"
                         >
-                          <p className="text-xs text-[#20231F]/80 dark:text-[#F2EFE9]/80 font-serif italic">
+                          <p className="text-xs text-[#232923]/80 dark:text-[#F5F1E8]/80 font-serif italic">
                             &ldquo;{styleDesc}&rdquo;
                           </p>
                           <div className="flex items-center gap-2 overflow-x-auto pb-1">
                             {pieces.map((p) => (
                               <div
                                 key={p.id}
-                                className="w-16 h-20 rounded-[2px] overflow-hidden bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] shrink-0 relative group"
+                                className="w-16 h-20 rounded-[2px] overflow-hidden bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] shrink-0 relative group"
                               >
                                 <img
                                   src={resolveImageUrl(p.image || p.image_url)}
@@ -510,7 +505,7 @@ export const OccasionVault: React.FC = () => {
                                     (e.target as HTMLImageElement).src = FALLBACK_POST_IMAGE;
                                   }}
                                 />
-                                <div className="absolute inset-0 bg-[#20231F]/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-1 text-[9px] text-[#F2EFE9] text-center font-sans uppercase tracking-[0.08em]">
+                                <div className="absolute inset-0 bg-[#232923]/70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center p-1 text-[9px] text-[#F5F1E8] text-center font-sans uppercase tracking-[0.08em]">
                                   {p.name}
                                 </div>
                               </div>
@@ -530,14 +525,14 @@ export const OccasionVault: React.FC = () => {
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             {/* Filter Tabs */}
-            <div className="flex items-center gap-1.5 p-1 rounded-[2px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-xs overflow-x-auto hide-scrollbar">
+            <div className="flex items-center gap-1.5 p-1 rounded-[2px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] text-xs overflow-x-auto hide-scrollbar">
               <button
                 type="button"
                 onClick={() => setActiveTab('all')}
                 className={`px-3.5 py-1.5 rounded-[2px] font-sans uppercase tracking-[0.14em] text-[10px] transition-all cursor-pointer shrink-0 ${
                   activeTab === 'all'
-                    ? 'bg-[#20231F] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#20231F] font-semibold'
-                    : 'text-[#747970] hover:text-[#20231F] dark:hover:text-[#F2EFE9]'
+                    ? 'bg-[#232923] text-[#F5F1E8] dark:bg-[#F5F1E8] dark:text-[#232923] font-semibold'
+                    : 'text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8]'
                 }`}
               >
                 All Vault Items ({vaultItems.length})
@@ -547,8 +542,8 @@ export const OccasionVault: React.FC = () => {
                 onClick={() => setActiveTab('luxury_special')}
                 className={`px-3.5 py-1.5 rounded-[2px] font-sans uppercase tracking-[0.14em] text-[10px] transition-all cursor-pointer shrink-0 ${
                   activeTab === 'luxury_special'
-                    ? 'bg-[#20231F] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#20231F] font-semibold'
-                    : 'text-[#747970] hover:text-[#20231F] dark:hover:text-[#F2EFE9]'
+                    ? 'bg-[#232923] text-[#F5F1E8] dark:bg-[#F5F1E8] dark:text-[#232923] font-semibold'
+                    : 'text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8]'
                 }`}
               >
                 Luxury & Special
@@ -558,8 +553,8 @@ export const OccasionVault: React.FC = () => {
                 onClick={() => setActiveTab('elevated')}
                 className={`px-3.5 py-1.5 rounded-[2px] font-sans uppercase tracking-[0.14em] text-[10px] transition-all cursor-pointer shrink-0 ${
                   activeTab === 'elevated'
-                    ? 'bg-[#20231F] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#20231F] font-semibold'
-                    : 'text-[#747970] hover:text-[#20231F] dark:hover:text-[#F2EFE9]'
+                    ? 'bg-[#232923] text-[#F5F1E8] dark:bg-[#F5F1E8] dark:text-[#232923] font-semibold'
+                    : 'text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8]'
                 }`}
               >
                 Elevated Wear
@@ -569,8 +564,8 @@ export const OccasionVault: React.FC = () => {
                 onClick={() => setActiveTab('reserved')}
                 className={`px-3.5 py-1.5 rounded-[2px] font-sans uppercase tracking-[0.14em] text-[10px] transition-all cursor-pointer shrink-0 ${
                   activeTab === 'reserved'
-                    ? 'bg-[#20231F] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#20231F] font-semibold'
-                    : 'text-[#747970] hover:text-[#20231F] dark:hover:text-[#F2EFE9]'
+                    ? 'bg-[#232923] text-[#F5F1E8] dark:bg-[#F5F1E8] dark:text-[#232923] font-semibold'
+                    : 'text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8]'
                 }`}
               >
                 Reserved Garments
@@ -585,14 +580,14 @@ export const OccasionVault: React.FC = () => {
               subtitle="Gathering reserved and special-occasion garments."
             />
           ) : filteredItems.length === 0 ? (
-            <div className="text-center py-20 px-4 bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DFE2DB] dark:border-[#302E29] max-w-md mx-auto space-y-3">
-              <div className="w-12 h-12 rounded-[2px] bg-[#EAECE7] dark:bg-[#24221F] text-[#52664A] border border-[#DFE2DB] dark:border-[#302E29] flex items-center justify-center mx-auto">
+            <div className="text-center py-20 px-4 bg-white dark:bg-[#1F2421] rounded-[3px] border border-[#DDD8CC] dark:border-[#343B36] max-w-md mx-auto space-y-3">
+              <div className="w-12 h-12 rounded-[2px] bg-[#EFEAE0] dark:bg-[#262C28] text-[#23483E] border border-[#DDD8CC] dark:border-[#343B36] flex items-center justify-center mx-auto">
                 <Crown className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-serif font-normal text-[#20231F] dark:text-[#F2EFE9]">
+              <h3 className="text-base font-serif font-normal text-[#232923] dark:text-[#F5F1E8]">
                 No garments in this Vault view
               </h3>
-              <p className="text-xs text-[#747970] dark:text-[#78916C]">
+              <p className="text-xs text-[#656A63] dark:text-[#79A896]">
                 Tag any wardrobe piece as Special, Luxury, or Elevated to keep it protected in the Vault.
               </p>
               <Button
@@ -616,10 +611,10 @@ export const OccasionVault: React.FC = () => {
                 return (
                   <div
                     key={item.id}
-                    className="group relative rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] overflow-hidden flex flex-col justify-between transition-colors hover:border-[#52664A] duration-300"
+                    className="group relative rounded-[3px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] overflow-hidden flex flex-col justify-between transition-colors hover:border-[#23483E] duration-300"
                   >
                     {/* Image Thumbnail */}
-                    <div className="relative aspect-[3/4] bg-[#EAECE7] dark:bg-[#201E1B] overflow-hidden">
+                    <div className="relative aspect-[3/4] bg-[#EFEAE0] dark:bg-[#1F2421] overflow-hidden">
                       <img
                         src={resolveImageUrl(item.image)}
                         alt={item.name}
@@ -632,13 +627,13 @@ export const OccasionVault: React.FC = () => {
                       {/* Top Badges */}
                       <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start">
                         {isLux && (
-                          <span className="px-2 py-0.5 rounded-[2px] bg-[#78916C] text-[#20231F] font-sans font-semibold text-[9px] tracking-[0.14em] uppercase flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded-[2px] bg-[#79A896] text-[#232923] font-sans font-semibold text-[9px] tracking-[0.14em] uppercase flex items-center gap-1">
                             <Crown className="w-2.5 h-2.5" />
                             LUXURY
                           </span>
                         )}
                         {item.wearTier === 'elevated' && !isLux && (
-                          <span className="px-2 py-0.5 rounded-[2px] bg-[#20231F] text-[#F2EFE9] font-sans font-semibold text-[9px] tracking-[0.14em] uppercase border border-white/10">
+                          <span className="px-2 py-0.5 rounded-[2px] bg-[#232923] text-[#F5F1E8] font-sans font-semibold text-[9px] tracking-[0.14em] uppercase border border-white/10">
                             ELEVATED
                           </span>
                         )}
@@ -647,12 +642,12 @@ export const OccasionVault: React.FC = () => {
                       {/* Reserved Status Overlay */}
                       <div className="absolute top-2.5 right-2.5">
                         {isReserved ? (
-                          <span className="px-2 py-0.5 rounded-[2px] bg-[#52664A] text-white font-sans font-semibold text-[9px] tracking-[0.14em] uppercase flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded-[2px] bg-[#23483E] text-white font-sans font-semibold text-[9px] tracking-[0.14em] uppercase flex items-center gap-1">
                             <Lock className="w-2.5 h-2.5" />
                             RESERVED
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-[2px] bg-[#20231F]/80 text-[#F2EFE9] font-sans text-[9px] tracking-[0.14em] uppercase backdrop-blur-xs">
+                          <span className="px-2 py-0.5 rounded-[2px] bg-[#232923]/80 text-[#F5F1E8] font-sans text-[9px] tracking-[0.14em] uppercase backdrop-blur-xs">
                             Available
                           </span>
                         )}
@@ -662,26 +657,26 @@ export const OccasionVault: React.FC = () => {
                     {/* Garment Details */}
                     <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
                       <div>
-                        <div className="flex items-center justify-between text-[10px] text-[#747970] dark:text-[#78916C] uppercase tracking-[0.14em] font-sans">
+                        <div className="flex items-center justify-between text-[10px] text-[#656A63] dark:text-[#79A896] uppercase tracking-[0.14em] font-sans">
                           <span>{item.category}</span>
-                          {item.brand && <span className="text-[#20231F] dark:text-[#F2EFE9] truncate max-w-[90px] font-sans">{item.brand}</span>}
+                          {item.brand && <span className="text-[#232923] dark:text-[#F5F1E8] truncate max-w-[90px] font-sans">{item.brand}</span>}
                         </div>
-                        <h4 className="text-sm font-serif font-normal text-[#20231F] dark:text-[#F2EFE9] truncate mt-1">
+                        <h4 className="text-sm font-serif font-normal text-[#232923] dark:text-[#F5F1E8] truncate mt-1">
                           {item.name}
                         </h4>
                       </div>
 
                       {/* Valuation / Cost Per Wear stats */}
-                      <div className="pt-2 border-t border-[#DFE2DB] dark:border-[#302E29] flex items-center justify-between text-[11px]">
+                      <div className="pt-2 border-t border-[#DDD8CC] dark:border-[#343B36] flex items-center justify-between text-[11px]">
                         <div>
-                          <span className="text-[#747970] block text-[9px] font-sans uppercase tracking-[0.12em]">Price</span>
-                          <span className="font-semibold font-sans text-xs text-[#20231F] dark:text-[#F2EFE9]">
+                          <span className="text-[#656A63] block text-[9px] font-sans uppercase tracking-[0.12em]">Price</span>
+                          <span className="font-semibold font-sans text-xs text-[#232923] dark:text-[#F5F1E8]">
                             {price ? `$${price}` : '—'}
                           </span>
                         </div>
                         <div className="text-right">
-                          <span className="text-[#747970] block text-[9px] font-sans uppercase tracking-[0.12em]">Cost / Wear</span>
-                          <span className="font-semibold font-sans text-xs text-[#20231F] dark:text-[#F2EFE9]">
+                          <span className="text-[#656A63] block text-[9px] font-sans uppercase tracking-[0.12em]">Cost / Wear</span>
+                          <span className="font-semibold font-sans text-xs text-[#232923] dark:text-[#F5F1E8]">
                             {cpw ? `$${Math.round(cpw)}` : '—'}
                           </span>
                         </div>
@@ -689,7 +684,7 @@ export const OccasionVault: React.FC = () => {
 
                       {/* Care Instruction Tag */}
                       {(item.careType || item.care_type) && (
-                        <div className="text-[9px] font-sans uppercase tracking-[0.12em] text-[#747970] dark:text-[#78916C] bg-[#EAECE7] dark:bg-[#24221F] px-2 py-1 rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] truncate">
+                        <div className="text-[9px] font-sans uppercase tracking-[0.12em] text-[#656A63] dark:text-[#79A896] bg-[#EFEAE0] dark:bg-[#262C28] px-2 py-1 rounded-[2px] border border-[#DDD8CC] dark:border-[#343B36] truncate">
                           Care: {(item.careType || item.care_type || '').replace('_', ' ')}
                         </div>
                       )}
@@ -701,8 +696,8 @@ export const OccasionVault: React.FC = () => {
                           onClick={() => handleToggleReserve(item)}
                           className={`flex-1 py-1.5 px-2 rounded-[2px] text-[10px] font-sans uppercase tracking-[0.12em] transition-colors flex items-center justify-center gap-1 cursor-pointer ${
                             isReserved
-                              ? 'bg-[#52664A]/15 text-[#52664A] dark:text-[#78916C] hover:bg-[#52664A]/25 border border-[#52664A]/30'
-                              : 'bg-[#EAECE7] dark:bg-[#24221F] text-[#20231F] dark:text-[#F2EFE9] border border-[#DFE2DB] dark:border-[#302E29] hover:border-[#52664A]'
+                              ? 'bg-[#23483E]/15 text-[#23483E] dark:text-[#79A896] hover:bg-[#23483E]/25 border border-[#23483E]/30'
+                              : 'bg-[#EFEAE0] dark:bg-[#262C28] text-[#232923] dark:text-[#F5F1E8] border border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E]'
                           }`}
                         >
                           {isReserved ? (
@@ -719,7 +714,7 @@ export const OccasionVault: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openEditModal(item)}
-                          className="p-1.5 rounded-[2px] bg-[#EAECE7] dark:bg-[#24221F] text-[#747970] hover:text-[#20231F] dark:hover:text-[#F2EFE9] border border-[#DFE2DB] dark:border-[#302E29] cursor-pointer"
+                          className="p-1.5 rounded-[2px] bg-[#EFEAE0] dark:bg-[#262C28] text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8] border border-[#DDD8CC] dark:border-[#343B36] cursor-pointer"
                           title="Edit Vault Settings"
                         >
                           <Settings className="w-3.5 h-3.5" />
@@ -740,10 +735,10 @@ export const OccasionVault: React.FC = () => {
           title={`Vault Settings: ${selectedItem?.name || 'Garment'}`}
         >
           {selectedItem && (
-            <div className="space-y-4 text-xs text-[#20231F] dark:text-[#F2EFE9]">
+            <div className="space-y-4 text-xs text-[#232923] dark:text-[#F5F1E8]">
               {/* Wear Tier */}
               <div>
-                <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#747970] mb-1.5">
+                <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#656A63] mb-1.5">
                   Wear Tier & Protection Level
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -754,12 +749,12 @@ export const OccasionVault: React.FC = () => {
                       onClick={() => setEditWearTier(tier.key as any)}
                       className={`p-2.5 rounded-[2px] border text-left cursor-pointer transition-all ${
                         editWearTier === tier.key
-                          ? 'border-[#52664A] bg-[#52664A]/10 text-[#52664A] dark:text-[#78916C]'
-                          : 'border-[#DFE2DB] dark:border-[#302E29] bg-[#EAECE7] dark:bg-[#201E1B] hover:border-[#52664A]'
+                          ? 'border-[#23483E] bg-[#23483E]/10 text-[#23483E] dark:text-[#79A896]'
+                          : 'border-[#DDD8CC] dark:border-[#343B36] bg-[#EFEAE0] dark:bg-[#1F2421] hover:border-[#23483E]'
                       }`}
                     >
                       <span className="block text-xs font-serif font-medium">{tier.label}</span>
-                      <span className="text-[10px] text-[#747970] dark:text-[#A3ABA0]">
+                      <span className="text-[10px] text-[#656A63] dark:text-[#A3ABA0]">
                         {tier.description}
                       </span>
                     </button>
@@ -768,12 +763,12 @@ export const OccasionVault: React.FC = () => {
               </div>
 
               {/* Luxury Flag Toggle */}
-              <div className="flex items-center justify-between p-3 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29]">
+              <div className="flex items-center justify-between p-3 rounded-[2px] bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36]">
                 <div>
-                  <span className="font-serif text-sm block text-[#20231F] dark:text-[#F2EFE9]">
+                  <span className="font-serif text-sm block text-[#232923] dark:text-[#F5F1E8]">
                     High-Value / Luxury Garment
                   </span>
-                  <span className="text-[11px] text-[#747970] dark:text-[#A3ABA0]">
+                  <span className="text-[11px] text-[#656A63] dark:text-[#A3ABA0]">
                     Strictly isolates item from everyday casual recommendations.
                   </span>
                 </div>
@@ -781,14 +776,14 @@ export const OccasionVault: React.FC = () => {
                   type="checkbox"
                   checked={editIsLuxury}
                   onChange={(e) => setEditIsLuxury(e.target.checked)}
-                  className="w-4 h-4 accent-[#52664A] rounded-[2px] cursor-pointer"
+                  className="w-4 h-4 accent-[#23483E] rounded-[2px] cursor-pointer"
                 />
               </div>
 
               {/* Price and Date */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#747970] mb-1">
+                  <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#656A63] mb-1">
                     Purchase Price ($)
                   </label>
                   <input
@@ -796,31 +791,31 @@ export const OccasionVault: React.FC = () => {
                     value={editPrice}
                     onChange={(e) => setEditPrice(e.target.value)}
                     placeholder="e.g. 350"
-                    className="w-full px-3 py-2 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
+                    className="w-full px-3 py-2 rounded-[2px] bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:border-[#23483E]"
                   />
                 </div>
                 <div>
-                  <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#747970] mb-1">
+                  <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#656A63] mb-1">
                     Purchase Date
                   </label>
                   <input
                     type="date"
                     value={editDate}
                     onChange={(e) => setEditDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
+                    className="w-full px-3 py-2 rounded-[2px] bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:border-[#23483E]"
                   />
                 </div>
               </div>
 
               {/* Care Instructions */}
               <div>
-                <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#747970] mb-1">
+                <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#656A63] mb-1">
                   Care Type
                 </label>
                 <select
                   value={editCareType}
                   onChange={(e) => setEditCareType(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
+                  className="w-full px-3 py-2 rounded-[2px] bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:border-[#23483E]"
                 >
                   {CARE_TYPE_OPTIONS.map((c) => (
                     <option key={c.key} value={c.key}>
@@ -832,7 +827,7 @@ export const OccasionVault: React.FC = () => {
 
               {/* Wardrobe Group Collections */}
               <div>
-                <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#747970] mb-1">
+                <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#656A63] mb-1">
                   Wardrobe Collections
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -845,12 +840,12 @@ export const OccasionVault: React.FC = () => {
                         onClick={() => toggleGroupSelection(grp.key)}
                         className={`p-2.5 rounded-[2px] border text-left cursor-pointer transition-all flex items-center justify-between ${
                           isChecked
-                            ? 'border-[#52664A] bg-[#52664A]/10 text-[#52664A] dark:text-[#78916C]'
-                            : 'border-[#DFE2DB] dark:border-[#302E29] bg-[#EAECE7] dark:bg-[#201E1B] hover:border-[#52664A]'
+                            ? 'border-[#23483E] bg-[#23483E]/10 text-[#23483E] dark:text-[#79A896]'
+                            : 'border-[#DDD8CC] dark:border-[#343B36] bg-[#EFEAE0] dark:bg-[#1F2421] hover:border-[#23483E]'
                         }`}
                       >
                         <span className="text-xs font-sans">{grp.name}</span>
-                        {isChecked && <Check className="w-3.5 h-3.5 text-[#52664A]" />}
+                        {isChecked && <Check className="w-3.5 h-3.5 text-[#23483E]" />}
                       </button>
                     );
                   })}
@@ -859,13 +854,13 @@ export const OccasionVault: React.FC = () => {
 
               {/* Special Restriction */}
               <div>
-                <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#747970] mb-1">
+                <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#656A63] mb-1">
                   Usage Restriction
                 </label>
                 <select
                   value={editRestriction}
                   onChange={(e) => setEditRestriction(e.target.value as any)}
-                  className="w-full px-3 py-2 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
+                  className="w-full px-3 py-2 rounded-[2px] bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:border-[#23483E]"
                 >
                   <option value="none">No Restriction (Available anywhere)</option>
                   <option value="special_occasions_only">Special Occasions Only (Weddings/Galas)</option>
@@ -875,7 +870,7 @@ export const OccasionVault: React.FC = () => {
 
               {/* Notes */}
               <div>
-                <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#747970] mb-1">
+                <label className="block font-sans uppercase tracking-[0.14em] text-[10px] text-[#656A63] mb-1">
                   Garment Preservation Notes
                 </label>
                 <textarea
@@ -883,12 +878,12 @@ export const OccasionVault: React.FC = () => {
                   onChange={(e) => setEditNotes(e.target.value)}
                   placeholder="e.g. Silk garment; store in garment bag with cedar blocks."
                   rows={2}
-                  className="w-full px-3 py-2 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A] text-xs"
+                  className="w-full px-3 py-2 rounded-[2px] bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:border-[#23483E] text-xs"
                 />
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#DFE2DB] dark:border-[#302E29]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#DDD8CC] dark:border-[#343B36]">
                 <Button
                   variant="outline"
                   size="sm"
@@ -903,7 +898,7 @@ export const OccasionVault: React.FC = () => {
                   size="sm"
                   onClick={handleSaveSettings}
                   disabled={isSavingSettings}
-                  className="bg-[#52664A] hover:bg-[#5C2F3A] text-white rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]"
+                  className="bg-[#23483E] hover:bg-[#5C2F3A] text-white rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]"
                   icon={<Check className="w-3.5 h-3.5" />}
                 >
                   {isSavingSettings ? 'Saving...' : 'Save Vault Settings'}

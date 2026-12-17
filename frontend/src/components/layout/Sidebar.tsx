@@ -67,7 +67,7 @@ export const Sidebar: React.FC = () => {
   };
 
   return (
-    <aside className="hidden lg:flex flex-col w-60 xl:w-64 h-screen sticky top-0 bg-[#FAFAF7] dark:bg-[#1C1B18] border-r border-[#DFE2DB] dark:border-[#302E29] px-4 py-6 justify-between select-none transition-colors">
+    <aside className="hidden lg:flex flex-col w-60 xl:w-64 h-screen sticky top-0 bg-[#F5F1E8] dark:bg-[#1C1B18] border-r border-[#DDD8CC] dark:border-[#343B36] px-4 py-6 justify-between select-none transition-colors">
       {/* Brand Header & Nav */}
       <div className="flex flex-col flex-1 overflow-y-auto no-scrollbar">
         {/* Brand Header */}
@@ -77,7 +77,7 @@ export const Sidebar: React.FC = () => {
 
         {/* Wardrobe Section */}
         <div className="mb-5">
-          <p className="px-3 mb-1.5 text-[11px] font-semibold text-[#747970] dark:text-[#A3A098]">
+          <p className="px-3 mb-1.5 text-[11px] font-semibold text-[#656A63] dark:text-[#A3ABA5]">
             Wardrobe
           </p>
           <nav className="space-y-0.5">
@@ -91,8 +91,8 @@ export const Sidebar: React.FC = () => {
                     cn(
                       'group flex items-center justify-between px-3 py-2 min-h-[38px] rounded-[3px] text-[13px] font-sans transition-all duration-150',
                       isActive
-                        ? 'bg-[#E0E8DB] dark:bg-[#273124] text-[#20231F] dark:text-[#F2EFE9] font-semibold border-l-2 border-[#52664A] dark:border-[#78916C]'
-                        : 'text-[#747970] dark:text-[#A3A098] font-medium hover:text-[#20231F] dark:hover:text-[#F2EFE9] hover:bg-[#F0F1EC] dark:hover:bg-[#24221F]'
+                        ? 'bg-[#DCE7E2] dark:bg-[#1D3830] text-[#232923] dark:text-[#F5F1E8] font-semibold border-l-2 border-[#23483E] dark:border-[#79A896]'
+                        : 'text-[#656A63] dark:text-[#A3ABA5] font-medium hover:text-[#232923] dark:hover:text-[#F5F1E8] hover:bg-[#EDE7DA] dark:hover:bg-[#262C28]'
                     )
                   }
                 >
@@ -103,8 +103,8 @@ export const Sidebar: React.FC = () => {
                           className={cn(
                             'w-4 h-4 transition-colors duration-150',
                             isActive
-                              ? 'text-[#52664A] dark:text-[#78916C]'
-                              : 'text-[#747970] dark:text-[#A3A098] group-hover:text-[#20231F] dark:group-hover:text-[#F2EFE9]'
+                              ? 'text-[#23483E] dark:text-[#79A896]'
+                              : 'text-[#656A63] dark:text-[#A3ABA5] group-hover:text-[#232923] dark:group-hover:text-[#F5F1E8]'
                           )}
                         />
                         <span>{item.name}</span>
@@ -114,8 +114,8 @@ export const Sidebar: React.FC = () => {
                           className={cn(
                             'text-[11px] tabular-nums px-2 py-0.5 rounded-[2px] font-medium',
                             isActive
-                              ? 'bg-[#FAFAF7] dark:bg-[#171614] text-[#20231F] dark:text-[#F2EFE9]'
-                              : 'bg-[#F0F1EC] dark:bg-[#24221F] text-[#747970] dark:text-[#A3A098]'
+                              ? 'bg-[#F5F1E8] dark:bg-[#171A18] text-[#232923] dark:text-[#F5F1E8]'
+                              : 'bg-[#EDE7DA] dark:bg-[#262C28] text-[#656A63] dark:text-[#A3ABA5]'
                           )}
                         >
                           {item.count}
@@ -131,7 +131,7 @@ export const Sidebar: React.FC = () => {
 
         {/* Planning Section */}
         <div className="mb-5">
-          <p className="px-3 mb-1.5 text-[11px] font-semibold text-[#747970] dark:text-[#A3A098]">
+          <p className="px-3 mb-1.5 text-[11px] font-semibold text-[#656A63] dark:text-[#A3ABA5]">
             Planning
           </p>
           <nav className="space-y-0.5">
@@ -145,8 +145,8 @@ export const Sidebar: React.FC = () => {
                     cn(
                       'group flex items-center gap-3 px-3 py-2 min-h-[38px] rounded-[3px] text-[13px] font-sans transition-all duration-150',
                       isActive
-                        ? 'bg-[#E0E8DB] dark:bg-[#273124] text-[#20231F] dark:text-[#F2EFE9] font-semibold border-l-2 border-[#52664A] dark:border-[#78916C]'
-                        : 'text-[#747970] dark:text-[#A3A098] font-medium hover:text-[#20231F] dark:hover:text-[#F2EFE9] hover:bg-[#F0F1EC] dark:hover:bg-[#24221F]'
+                        ? 'bg-[#DCE7E2] dark:bg-[#1D3830] text-[#232923] dark:text-[#F5F1E8] font-semibold border-l-2 border-[#23483E] dark:border-[#79A896]'
+                        : 'text-[#656A63] dark:text-[#A3ABA5] font-medium hover:text-[#232923] dark:hover:text-[#F5F1E8] hover:bg-[#EDE7DA] dark:hover:bg-[#262C28]'
                     )
                   }
                 >
@@ -156,8 +156,8 @@ export const Sidebar: React.FC = () => {
                         className={cn(
                           'w-4 h-4 transition-colors duration-150',
                           isActive
-                            ? 'text-[#52664A] dark:text-[#78916C]'
-                            : 'text-[#747970] dark:text-[#A3A098] group-hover:text-[#20231F] dark:group-hover:text-[#F2EFE9]'
+                            ? 'text-[#23483E] dark:text-[#79A896]'
+                            : 'text-[#656A63] dark:text-[#A3ABA5] group-hover:text-[#232923] dark:group-hover:text-[#F5F1E8]'
                         )}
                       />
                       <span>{item.name}</span>
@@ -171,7 +171,7 @@ export const Sidebar: React.FC = () => {
 
         {/* Discover Section */}
         <div className="mb-5">
-          <p className="px-3 mb-1.5 text-[11px] font-semibold text-[#747970] dark:text-[#A3A098]">
+          <p className="px-3 mb-1.5 text-[11px] font-semibold text-[#656A63] dark:text-[#A3ABA5]">
             Discover
           </p>
           <nav className="space-y-0.5">
@@ -185,8 +185,8 @@ export const Sidebar: React.FC = () => {
                     cn(
                       'group flex items-center gap-3 px-3 py-2 min-h-[38px] rounded-[3px] text-[13px] font-sans transition-all duration-150',
                       isActive
-                        ? 'bg-[#E0E8DB] dark:bg-[#273124] text-[#20231F] dark:text-[#F2EFE9] font-semibold border-l-2 border-[#52664A] dark:border-[#78916C]'
-                        : 'text-[#747970] dark:text-[#A3A098] font-medium hover:text-[#20231F] dark:hover:text-[#F2EFE9] hover:bg-[#F0F1EC] dark:hover:bg-[#24221F]'
+                        ? 'bg-[#DCE7E2] dark:bg-[#1D3830] text-[#232923] dark:text-[#F5F1E8] font-semibold border-l-2 border-[#23483E] dark:border-[#79A896]'
+                        : 'text-[#656A63] dark:text-[#A3ABA5] font-medium hover:text-[#232923] dark:hover:text-[#F5F1E8] hover:bg-[#EDE7DA] dark:hover:bg-[#262C28]'
                     )
                   }
                 >
@@ -196,8 +196,8 @@ export const Sidebar: React.FC = () => {
                         className={cn(
                           'w-4 h-4 transition-colors duration-150',
                           isActive
-                            ? 'text-[#52664A] dark:text-[#78916C]'
-                            : 'text-[#747970] dark:text-[#A3A098] group-hover:text-[#20231F] dark:group-hover:text-[#F2EFE9]'
+                            ? 'text-[#23483E] dark:text-[#79A896]'
+                            : 'text-[#656A63] dark:text-[#A3ABA5] group-hover:text-[#232923] dark:group-hover:text-[#F5F1E8]'
                         )}
                       />
                       <span>{item.name}</span>
@@ -211,7 +211,7 @@ export const Sidebar: React.FC = () => {
 
         {/* Account Navigation Section */}
         <div>
-          <p className="px-3 mb-1.5 text-[11px] font-semibold text-[#747970] dark:text-[#A3A098]">
+          <p className="px-3 mb-1.5 text-[11px] font-semibold text-[#656A63] dark:text-[#A3ABA5]">
             Account
           </p>
           <nav className="space-y-0.5">
@@ -226,8 +226,8 @@ export const Sidebar: React.FC = () => {
                     cn(
                       'group flex items-center justify-between px-3 py-2 min-h-[38px] rounded-[3px] text-[13px] font-sans transition-all duration-150',
                       isActive
-                        ? 'bg-[#E0E8DB] dark:bg-[#273124] text-[#20231F] dark:text-[#F2EFE9] font-semibold border-l-2 border-[#52664A] dark:border-[#78916C]'
-                        : 'text-[#747970] dark:text-[#A3A098] font-medium hover:text-[#20231F] dark:hover:text-[#F2EFE9] hover:bg-[#F0F1EC] dark:hover:bg-[#24221F]'
+                        ? 'bg-[#DCE7E2] dark:bg-[#1D3830] text-[#232923] dark:text-[#F5F1E8] font-semibold border-l-2 border-[#23483E] dark:border-[#79A896]'
+                        : 'text-[#656A63] dark:text-[#A3ABA5] font-medium hover:text-[#232923] dark:hover:text-[#F5F1E8] hover:bg-[#EDE7DA] dark:hover:bg-[#262C28]'
                     )
                   }
                 >
@@ -237,8 +237,8 @@ export const Sidebar: React.FC = () => {
                         className={cn(
                           'w-4 h-4 transition-colors duration-150',
                           isActive
-                            ? 'text-[#52664A] dark:text-[#78916C]'
-                            : 'text-[#747970] dark:text-[#A3A098] group-hover:text-[#20231F] dark:group-hover:text-[#F2EFE9]'
+                            ? 'text-[#23483E] dark:text-[#79A896]'
+                            : 'text-[#656A63] dark:text-[#A3ABA5] group-hover:text-[#232923] dark:group-hover:text-[#F5F1E8]'
                         )}
                       />
                       <span>{item.name}</span>
@@ -251,7 +251,7 @@ export const Sidebar: React.FC = () => {
 
           <button
             onClick={openTutorial}
-            className="mt-2 w-full flex items-center gap-3 px-3 py-2 min-h-[38px] rounded-[3px] text-[13px] font-sans font-medium text-[#52664A] dark:text-[#78916C] bg-[#F0F1EC] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] hover:border-[#52664A] dark:hover:border-[#78916C] transition-colors duration-150 cursor-pointer"
+            className="mt-2 w-full flex items-center gap-3 px-3 py-2 min-h-[38px] rounded-[3px] text-[13px] font-sans font-medium text-[#23483E] dark:text-[#79A896] bg-[#EDE7DA] dark:bg-[#262C28] border border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E] dark:hover:border-[#79A896] transition-colors duration-150 cursor-pointer"
           >
             <BookOpen className="w-4 h-4 shrink-0" />
             <span>Wardrobe Guide</span>
@@ -260,18 +260,18 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* User Card at Bottom */}
-      <div className="pt-4 border-t border-[#DFE2DB] dark:border-[#302E29]">
-        <div className="flex items-center justify-between p-2 rounded-[3px] hover:bg-[#F0F1EC] dark:hover:bg-[#24221F] transition-colors group">
+      <div className="pt-4 border-t border-[#DDD8CC] dark:border-[#343B36]">
+        <div className="flex items-center justify-between p-2 rounded-[3px] hover:bg-[#EDE7DA] dark:hover:bg-[#262C28] transition-colors group">
           <div
             onClick={() => navigate('/account')}
             className="flex items-center gap-3 cursor-pointer min-w-0 flex-1"
           >
             <Avatar src={currentUser.avatar} alt={currentUser.name} size="md" isVerified={currentUser.isVerified} />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-[#20231F] dark:text-[#F2EFE9] truncate">
+              <p className="text-sm font-semibold text-[#232923] dark:text-[#F5F1E8] truncate">
                 {currentUser.name}
               </p>
-              <p className="text-xs text-[#747970] dark:text-[#A3A098] truncate">
+              <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] truncate">
                 @{currentUser.username}
               </p>
             </div>
@@ -282,7 +282,7 @@ export const Sidebar: React.FC = () => {
               onClick={handleLogout}
               title="Log Out of TailorBird"
               aria-label="Log Out"
-              className="p-2 text-[#747970] dark:text-[#A3A098] hover:text-[#52664A] dark:hover:text-[#78916C] rounded-[2px] hover:bg-[#EAECE7] dark:hover:bg-[#2A2824] transition-colors cursor-pointer"
+              className="p-2 text-[#656A63] dark:text-[#A3ABA5] hover:text-[#23483E] dark:hover:text-[#79A896] rounded-[2px] hover:bg-[#EFEAE0] dark:hover:bg-[#2A2824] transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>

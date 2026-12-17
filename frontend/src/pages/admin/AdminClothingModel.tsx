@@ -173,18 +173,18 @@ export const AdminClothingModel: React.FC = () => {
   return (
     <div className="space-y-8 animate-fadeIn">
       {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#302E29]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#343B36]">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[10px] font-sans font-semibold uppercase tracking-[0.16em] px-2 py-0.5 rounded-[2px] bg-[#52664A]/20 text-[#78916C] border border-[#52664A]/30">
+            <span className="text-[10px] font-sans font-semibold uppercase tracking-[0.16em] px-2 py-0.5 rounded-[2px] bg-[#23483E]/20 text-[#79A896] border border-[#23483E]/30">
               VISION BACKBONE
             </span>
-            <span className="text-[10px] font-sans text-[#747970]">Active: {modelData?.current_version || 'v1.0.0'}</span>
+            <span className="text-[10px] font-sans text-[#656A63]">Active: {modelData?.current_version || 'v1.0.0'}</span>
           </div>
-          <h1 className="text-3xl sm:text-4xl font-serif text-[#F2EFE9] tracking-tight">
-            Clothing Classifier <span className="italic font-normal text-[#78916C]">Atelier.</span>
+          <h1 className="text-3xl sm:text-4xl font-serif text-[#F5F1E8] tracking-tight">
+            Clothing Classifier <span className="italic font-normal text-[#79A896]">Atelier.</span>
           </h1>
-          <p className="text-xs sm:text-sm text-[#747970] mt-1 font-sans">
+          <p className="text-xs sm:text-sm text-[#656A63] mt-1 font-sans">
             Deep vision network predicting 9 garment attributes concurrently from studio and wardrobe images.
           </p>
         </div>
@@ -193,7 +193,7 @@ export const AdminClothingModel: React.FC = () => {
           <button
             onClick={handleRollback}
             disabled={isRollingBack}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-[2px] bg-[#201E1B] hover:bg-[#20231F] text-[10px] font-sans uppercase tracking-[0.14em] text-[#F2EFE9] border border-[#302E29] hover:border-[#52664A] transition-colors cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-[2px] bg-[#1F2421] hover:bg-[#232923] text-[10px] font-sans uppercase tracking-[0.14em] text-[#F5F1E8] border border-[#343B36] hover:border-[#23483E] transition-colors cursor-pointer disabled:opacity-50"
           >
             <RotateCcw size={12} className={isRollingBack ? 'animate-spin' : ''} />
             <span>Rollback to Baseline</span>
@@ -206,7 +206,7 @@ export const AdminClothingModel: React.FC = () => {
           className={`p-4 rounded-[2px] text-xs font-sans flex items-center gap-3 ${
             actionMessage.type === 'success'
               ? 'bg-emerald-950/40 border border-emerald-800/50 text-emerald-300'
-              : 'bg-[#52664A]/20 border border-[#52664A]/50 text-rose-300'
+              : 'bg-[#23483E]/20 border border-[#23483E]/50 text-rose-300'
           }`}
         >
           {actionMessage.type === 'success' ? <CheckCircle size={15} /> : <AlertCircle size={15} />}
@@ -216,41 +216,41 @@ export const AdminClothingModel: React.FC = () => {
 
       {/* Overview Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-4">
-          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#747970]">Architecture</div>
-          <div className="text-base font-serif text-[#F2EFE9] mt-1">TailorBird Vision</div>
-          <div className="text-[10px] text-[#747970] font-sans mt-0.5">Custom 9 Head Output</div>
+        <div className="bg-[#1F2421] border border-[#343B36] rounded-[3px] p-4">
+          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#656A63]">Architecture</div>
+          <div className="text-base font-serif text-[#F5F1E8] mt-1">TailorBird Vision</div>
+          <div className="text-[10px] text-[#656A63] font-sans mt-0.5">Custom 9 Head Output</div>
         </div>
 
-        <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-4">
-          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#747970]">Input Dimension</div>
-          <div className="text-base font-serif text-[#78916C] mt-1">224 × 224 × 3</div>
-          <div className="text-[10px] text-[#747970] font-sans mt-0.5">RGB (ImageNet)</div>
+        <div className="bg-[#1F2421] border border-[#343B36] rounded-[3px] p-4">
+          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#656A63]">Input Dimension</div>
+          <div className="text-base font-serif text-[#79A896] mt-1">224 × 224 × 3</div>
+          <div className="text-[10px] text-[#656A63] font-sans mt-0.5">RGB (ImageNet)</div>
         </div>
 
-        <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-4">
-          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#747970]">Total Classes</div>
+        <div className="bg-[#1F2421] border border-[#343B36] rounded-[3px] p-4">
+          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#656A63]">Total Classes</div>
           <div className="text-base font-serif text-emerald-400 mt-1">275 Categories</div>
-          <div className="text-[10px] text-[#747970] font-sans mt-0.5">Across 9 Discrete Heads</div>
+          <div className="text-[10px] text-[#656A63] font-sans mt-0.5">Across 9 Discrete Heads</div>
         </div>
 
-        <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-4">
-          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#747970]">Average Accuracy</div>
-          <div className="text-base font-serif text-[#F2EFE9] mt-1">
+        <div className="bg-[#1F2421] border border-[#343B36] rounded-[3px] p-4">
+          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#656A63]">Average Accuracy</div>
+          <div className="text-base font-serif text-[#F5F1E8] mt-1">
             {((metricsData?.overall_metrics?.accuracy || 0.884) * 100).toFixed(1)}%
           </div>
-          <div className="text-[10px] text-[#747970] font-sans mt-0.5">Macro F1: {((metricsData?.overall_metrics?.macro_f1 || 0.842) * 100).toFixed(1)}%</div>
+          <div className="text-[10px] text-[#656A63] font-sans mt-0.5">Macro F1: {((metricsData?.overall_metrics?.macro_f1 || 0.842) * 100).toFixed(1)}%</div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="border-b border-[#302E29] flex gap-6 overflow-x-auto">
+      <div className="border-b border-[#343B36] flex gap-6 overflow-x-auto">
         <button
           onClick={() => setActiveTab('architecture')}
           className={`pb-3 text-[10px] font-sans uppercase tracking-[0.16em] transition-all border-b-2 cursor-pointer shrink-0 ${
             activeTab === 'architecture'
-              ? 'border-[#52664A] text-[#F2EFE9]'
-              : 'border-transparent text-[#747970] hover:text-[#F2EFE9]'
+              ? 'border-[#23483E] text-[#F5F1E8]'
+              : 'border-transparent text-[#656A63] hover:text-[#F5F1E8]'
           }`}
         >
           Prediction Heads (9)
@@ -259,8 +259,8 @@ export const AdminClothingModel: React.FC = () => {
           onClick={() => setActiveTab('metrics')}
           className={`pb-3 text-[10px] font-sans uppercase tracking-[0.16em] transition-all border-b-2 cursor-pointer shrink-0 ${
             activeTab === 'metrics'
-              ? 'border-[#52664A] text-[#F2EFE9]'
-              : 'border-transparent text-[#747970] hover:text-[#F2EFE9]'
+              ? 'border-[#23483E] text-[#F5F1E8]'
+              : 'border-transparent text-[#656A63] hover:text-[#F5F1E8]'
           }`}
         >
           Evaluation Metrics
@@ -269,13 +269,13 @@ export const AdminClothingModel: React.FC = () => {
           onClick={() => setActiveTab('corrections')}
           className={`pb-3 text-[10px] font-sans uppercase tracking-[0.16em] transition-all border-b-2 cursor-pointer flex items-center gap-2 shrink-0 ${
             activeTab === 'corrections'
-              ? 'border-[#52664A] text-[#F2EFE9]'
-              : 'border-transparent text-[#747970] hover:text-[#F2EFE9]'
+              ? 'border-[#23483E] text-[#F5F1E8]'
+              : 'border-transparent text-[#656A63] hover:text-[#F5F1E8]'
           }`}
         >
           <span>User Corrections</span>
           {(datasetInfo.corrected_decisions ?? 0) > 0 && (
-            <span className="px-1.5 py-0.2 rounded-[2px] text-[9px] font-sans bg-[#52664A]/20 text-[#78916C] border border-[#52664A]/30">
+            <span className="px-1.5 py-0.2 rounded-[2px] text-[9px] font-sans bg-[#23483E]/20 text-[#79A896] border border-[#23483E]/30">
               {datasetInfo.corrected_decisions}
             </span>
           )}
@@ -284,8 +284,8 @@ export const AdminClothingModel: React.FC = () => {
           onClick={() => setActiveTab('finetune')}
           className={`pb-3 text-[10px] font-sans uppercase tracking-[0.16em] transition-all border-b-2 cursor-pointer shrink-0 ${
             activeTab === 'finetune'
-              ? 'border-[#52664A] text-[#F2EFE9]'
-              : 'border-transparent text-[#747970] hover:text-[#F2EFE9]'
+              ? 'border-[#23483E] text-[#F5F1E8]'
+              : 'border-transparent text-[#656A63] hover:text-[#F5F1E8]'
           }`}
         >
           Fine-Tuning Controls
@@ -294,8 +294,8 @@ export const AdminClothingModel: React.FC = () => {
           onClick={() => setActiveTab('versions')}
           className={`pb-3 text-[10px] font-sans uppercase tracking-[0.16em] transition-all border-b-2 cursor-pointer shrink-0 ${
             activeTab === 'versions'
-              ? 'border-[#52664A] text-[#F2EFE9]'
-              : 'border-transparent text-[#747970] hover:text-[#F2EFE9]'
+              ? 'border-[#23483E] text-[#F5F1E8]'
+              : 'border-transparent text-[#656A63] hover:text-[#F5F1E8]'
           }`}
         >
           Versions & Rollback
@@ -304,17 +304,17 @@ export const AdminClothingModel: React.FC = () => {
 
       {/* Tab 1: Architecture & Heads */}
       {activeTab === 'architecture' && (
-        <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-[#302E29] bg-[#201E1B]">
-            <h3 className="text-sm font-serif text-[#F2EFE9]">9-Head Multi-Task Target Schema</h3>
-            <p className="text-xs text-[#747970] mt-0.5">
+        <div className="bg-[#1F2421] border border-[#343B36] rounded-[3px] overflow-hidden">
+          <div className="p-4 sm:p-5 border-b border-[#343B36] bg-[#1F2421]">
+            <h3 className="text-sm font-serif text-[#F5F1E8]">9-Head Multi-Task Target Schema</h3>
+            <p className="text-xs text-[#656A63] mt-0.5">
               Each head utilizes an independent projection layer over the shared visual feature vector.
             </p>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#201E1B] text-[#78916C] uppercase font-sans tracking-[0.12em] text-[10px] border-b border-[#302E29]">
+              <thead className="bg-[#1F2421] text-[#79A896] uppercase font-sans tracking-[0.12em] text-[10px] border-b border-[#343B36]">
                 <tr>
                   <th className="px-5 py-3">Head Name</th>
                   <th className="px-5 py-3">Output Dimension</th>
@@ -322,60 +322,60 @@ export const AdminClothingModel: React.FC = () => {
                   <th className="px-5 py-3">Sample Predicted Classes</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#302E29] font-sans text-[#F2EFE9]">
+              <tbody className="divide-y divide-[#343B36] font-sans text-[#F5F1E8]">
                 <tr>
                   <td className="px-5 py-3.5 font-semibold text-white">articleType</td>
-                  <td className="px-5 py-3.5 text-[#78916C]">143 classes</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Garment archetype</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Shirts, Jeans, Casual Shoes, Kurtas, Blazers...</td>
+                  <td className="px-5 py-3.5 text-[#79A896]">143 classes</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Garment archetype</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Shirts, Jeans, Casual Shoes, Kurtas, Blazers...</td>
                 </tr>
                 <tr>
                   <td className="px-5 py-3.5 font-semibold text-white">masterCategory</td>
-                  <td className="px-5 py-3.5 text-[#78916C]">7 classes</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Top-level domain</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Apparel, Footwear, Accessories, Personal Care...</td>
+                  <td className="px-5 py-3.5 text-[#79A896]">7 classes</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Top-level domain</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Apparel, Footwear, Accessories, Personal Care...</td>
                 </tr>
                 <tr>
                   <td className="px-5 py-3.5 font-semibold text-white">subCategory</td>
-                  <td className="px-5 py-3.5 text-[#78916C]">45 classes</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Mid-level classification</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Topwear, Bottomwear, Shoes, Bags, Eyewear...</td>
+                  <td className="px-5 py-3.5 text-[#79A896]">45 classes</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Mid-level classification</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Topwear, Bottomwear, Shoes, Bags, Eyewear...</td>
                 </tr>
                 <tr>
                   <td className="px-5 py-3.5 font-semibold text-white">gender</td>
-                  <td className="px-5 py-3.5 text-[#78916C]">5 classes</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Design fit archetype</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Men, Women, Boys, Girls, Unisex</td>
+                  <td className="px-5 py-3.5 text-[#79A896]">5 classes</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Design fit archetype</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Men, Women, Boys, Girls, Unisex</td>
                 </tr>
                 <tr>
                   <td className="px-5 py-3.5 font-semibold text-white">baseColour</td>
-                  <td className="px-5 py-3.5 text-[#78916C]">46 classes</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Primary surface hue</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Black, Navy Blue, White, Olive, Maroon, Khaki...</td>
+                  <td className="px-5 py-3.5 text-[#79A896]">46 classes</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Primary surface hue</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Black, Navy Blue, White, Olive, Maroon, Khaki...</td>
                 </tr>
                 <tr>
                   <td className="px-5 py-3.5 font-semibold text-white">season</td>
-                  <td className="px-5 py-3.5 text-[#78916C]">4 classes</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Climate suitability</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Summer, Fall, Winter, Spring</td>
+                  <td className="px-5 py-3.5 text-[#79A896]">4 classes</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Climate suitability</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Summer, Fall, Winter, Spring</td>
                 </tr>
                 <tr>
                   <td className="px-5 py-3.5 font-semibold text-white">usage</td>
-                  <td className="px-5 py-3.5 text-[#78916C]">8 classes</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Occasion formality</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Casual, Formal, Sports, Ethnic, Party, Smart Casual...</td>
+                  <td className="px-5 py-3.5 text-[#79A896]">8 classes</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Occasion formality</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Casual, Formal, Sports, Ethnic, Party, Smart Casual...</td>
                 </tr>
                 <tr>
                   <td className="px-5 py-3.5 font-semibold text-white">pattern</td>
-                  <td className="px-5 py-3.5 text-[#78916C]">13 classes</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Fabric surface design</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Solid, Striped, Checked, Floral, Printed...</td>
+                  <td className="px-5 py-3.5 text-[#79A896]">13 classes</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Fabric surface design</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Solid, Striped, Checked, Floral, Printed...</td>
                 </tr>
                 <tr>
                   <td className="px-5 py-3.5 font-semibold text-white">ageGroup</td>
-                  <td className="px-5 py-3.5 text-[#78916C]">4 classes</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Demographic bracket</td>
-                  <td className="px-5 py-3.5 text-[#747970] font-sans">Adults, Kids, Teens, All</td>
+                  <td className="px-5 py-3.5 text-[#79A896]">4 classes</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Demographic bracket</td>
+                  <td className="px-5 py-3.5 text-[#656A63] font-sans">Adults, Kids, Teens, All</td>
                 </tr>
               </tbody>
             </table>
@@ -386,17 +386,17 @@ export const AdminClothingModel: React.FC = () => {
       {/* Tab 2: Metrics */}
       {activeTab === 'metrics' && (
         <div className="space-y-6">
-          <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] overflow-hidden">
-            <div className="p-4 sm:p-5 border-b border-[#302E29] bg-[#201E1B]">
-              <h3 className="text-sm font-serif text-[#F2EFE9]">Per-Head Validation Metrics</h3>
-              <p className="text-xs text-[#747970] mt-0.5">
+          <div className="bg-[#1F2421] border border-[#343B36] rounded-[3px] overflow-hidden">
+            <div className="p-4 sm:p-5 border-b border-[#343B36] bg-[#1F2421]">
+              <h3 className="text-sm font-serif text-[#F5F1E8]">Per-Head Validation Metrics</h3>
+              <p className="text-xs text-[#656A63] mt-0.5">
                 Evaluation results extracted from holdout validation split (evaluation_report.json).
               </p>
             </div>
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#201E1B] text-[#78916C] uppercase font-sans tracking-[0.12em] text-[10px] border-b border-[#302E29]">
+                <thead className="bg-[#1F2421] text-[#79A896] uppercase font-sans tracking-[0.12em] text-[10px] border-b border-[#343B36]">
                   <tr>
                     <th className="px-5 py-3">Head</th>
                     <th className="px-5 py-3">Accuracy</th>
@@ -406,23 +406,23 @@ export const AdminClothingModel: React.FC = () => {
                     <th className="px-5 py-3">Top-5 Acc</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#302E29] font-sans text-[#F2EFE9]">
+                <tbody className="divide-y divide-[#343B36] font-sans text-[#F5F1E8]">
                   {Object.entries(tasks).map(([headName, metrics]: [string, any]) => (
-                    <tr key={headName} className="hover:bg-[#201E1B]/50">
+                    <tr key={headName} className="hover:bg-[#1F2421]/50">
                       <td className="px-5 py-3.5 font-semibold text-white">{headName}</td>
                       <td className="px-5 py-3.5 text-emerald-400">
                         {metrics?.accuracy ? (metrics.accuracy * 100).toFixed(1) + '%' : '—'}
                       </td>
-                      <td className="px-5 py-3.5 text-[#78916C]">
+                      <td className="px-5 py-3.5 text-[#79A896]">
                         {metrics?.macro_f1 ? (metrics.macro_f1 * 100).toFixed(1) + '%' : '—'}
                       </td>
-                      <td className="px-5 py-3.5 text-[#F2EFE9]">
+                      <td className="px-5 py-3.5 text-[#F5F1E8]">
                         {metrics?.weighted_f1 ? (metrics.weighted_f1 * 100).toFixed(1) + '%' : '—'}
                       </td>
-                      <td className="px-5 py-3.5 text-[#747970]">
+                      <td className="px-5 py-3.5 text-[#656A63]">
                         {metrics?.top_3_accuracy ? (metrics.top_3_accuracy * 100).toFixed(1) + '%' : 'N/A'}
                       </td>
-                      <td className="px-5 py-3.5 text-[#747970]">
+                      <td className="px-5 py-3.5 text-[#656A63]">
                         {metrics?.top_5_accuracy ? (metrics.top_5_accuracy * 100).toFixed(1) + '%' : 'N/A'}
                       </td>
                     </tr>
@@ -438,11 +438,11 @@ export const AdminClothingModel: React.FC = () => {
       {activeTab === 'corrections' && (
         <div className="space-y-6">
           {/* Header & Controls Bar */}
-          <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-5">
+          <div className="bg-[#1F2421] border border-[#343B36] rounded-[3px] p-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
               <div>
-                <h3 className="text-base font-serif text-[#F2EFE9]">User Corrections & Annotation Audit</h3>
-                <p className="text-xs text-[#747970] mt-0.5">
+                <h3 className="text-base font-serif text-[#F5F1E8]">User Corrections & Annotation Audit</h3>
+                <p className="text-xs text-[#656A63] mt-0.5">
                   Audit trail of user-corrected garment attributes. Preserves original AI predictions while supporting administrator review.
                 </p>
               </div>
@@ -452,7 +452,7 @@ export const AdminClothingModel: React.FC = () => {
                   type="button"
                   onClick={() => fetchCorrections(correctionPage, filterReviewStatus, filterAttribute)}
                   disabled={loadingCorrections}
-                  className="px-3 py-1.5 rounded-[2px] text-[10px] font-sans uppercase tracking-[0.14em] bg-[#201E1B] border border-[#302E29] text-[#F2EFE9] hover:border-[#52664A] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-[2px] text-[10px] font-sans uppercase tracking-[0.14em] bg-[#1F2421] border border-[#343B36] text-[#F5F1E8] hover:border-[#23483E] flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <RefreshCw size={12} className={loadingCorrections ? 'animate-spin' : ''} />
                   <span>Refresh</span>
@@ -461,9 +461,9 @@ export const AdminClothingModel: React.FC = () => {
             </div>
 
             {/* Filter Pills & Select */}
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#302E29]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#343B36]">
               <div className="flex items-center gap-1.5 text-xs font-sans">
-                <span className="text-[#747970] text-[10px] uppercase tracking-[0.12em] mr-1">Status:</span>
+                <span className="text-[#656A63] text-[10px] uppercase tracking-[0.12em] mr-1">Status:</span>
                 {(['all', 'pending', 'approved', 'rejected'] as const).map((st) => (
                   <button
                     key={st}
@@ -474,8 +474,8 @@ export const AdminClothingModel: React.FC = () => {
                     }}
                     className={`px-3 py-1 rounded-[2px] text-[10px] font-sans uppercase tracking-[0.12em] transition-all cursor-pointer ${
                       filterReviewStatus === st
-                        ? 'bg-[#52664A] text-white font-semibold'
-                        : 'bg-[#201E1B] text-[#747970] hover:text-[#F2EFE9] border border-[#302E29]'
+                        ? 'bg-[#23483E] text-white font-semibold'
+                        : 'bg-[#1F2421] text-[#656A63] hover:text-[#F5F1E8] border border-[#343B36]'
                     }`}
                   >
                     {st}
@@ -484,7 +484,7 @@ export const AdminClothingModel: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-2 text-xs font-sans">
-                <span className="text-[#747970] text-[10px] uppercase tracking-[0.12em]">Attribute:</span>
+                <span className="text-[#656A63] text-[10px] uppercase tracking-[0.12em]">Attribute:</span>
                 <select
                   value={filterAttribute}
                   onChange={(e) => {
@@ -492,7 +492,7 @@ export const AdminClothingModel: React.FC = () => {
                     setFilterAttribute(attr);
                     fetchCorrections(1, filterReviewStatus, attr);
                   }}
-                  className="bg-[#201E1B] border border-[#302E29] text-[#F2EFE9] rounded-[2px] px-2.5 py-1 text-xs font-sans focus:outline-none focus:border-[#52664A]"
+                  className="bg-[#1F2421] border border-[#343B36] text-[#F5F1E8] rounded-[2px] px-2.5 py-1 text-xs font-sans focus:outline-none focus:border-[#23483E]"
                 >
                   <option value="all">All Attributes</option>
                   <option value="article_type">Article Type</option>
@@ -510,17 +510,17 @@ export const AdminClothingModel: React.FC = () => {
           </div>
 
           {/* Table / Records View */}
-          <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] overflow-hidden">
+          <div className="bg-[#1F2421] border border-[#343B36] rounded-[3px] overflow-hidden">
             {loadingCorrections ? (
-              <div className="p-12 text-center text-[#747970] flex flex-col items-center justify-center gap-3">
-                <Loader2 size={24} className="animate-spin text-[#52664A]" />
+              <div className="p-12 text-center text-[#656A63] flex flex-col items-center justify-center gap-3">
+                <Loader2 size={24} className="animate-spin text-[#23483E]" />
                 <span className="text-xs font-sans">Loading correction records...</span>
               </div>
             ) : !correctionsData?.items || correctionsData.items.length === 0 ? (
-              <div className="p-12 text-center text-[#747970] space-y-2">
+              <div className="p-12 text-center text-[#656A63] space-y-2">
                 <CheckCircle size={28} className="mx-auto text-emerald-500/80 mb-2" />
                 <h4 className="text-sm font-serif text-white">No Corrections Match Filters</h4>
-                <p className="text-xs text-[#747970] max-w-sm mx-auto">
+                <p className="text-xs text-[#656A63] max-w-sm mx-auto">
                   {filterReviewStatus !== 'all' || filterAttribute !== 'all'
                     ? 'Try clearing active filters to view other correction records.'
                     : 'All user attribute reviews match original AI predictions or no corrections submitted yet.'}
@@ -529,7 +529,7 @@ export const AdminClothingModel: React.FC = () => {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs font-sans">
-                  <thead className="bg-[#201E1B] text-[#78916C] uppercase font-sans tracking-[0.12em] text-[10px] border-b border-[#302E29]">
+                  <thead className="bg-[#1F2421] text-[#79A896] uppercase font-sans tracking-[0.12em] text-[10px] border-b border-[#343B36]">
                     <tr>
                       <th className="px-4 py-3">Garment</th>
                       <th className="px-4 py-3">Attribute</th>
@@ -541,47 +541,47 @@ export const AdminClothingModel: React.FC = () => {
                       <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#302E29] font-sans text-[#F2EFE9]">
+                  <tbody className="divide-y divide-[#343B36] font-sans text-[#F5F1E8]">
                     {correctionsData.items.map((corr) => {
                       const isUpdating = updatingCorrectionId === corr.id;
                       return (
-                        <tr key={corr.id} className="hover:bg-[#201E1B]/50 transition-colors">
+                        <tr key={corr.id} className="hover:bg-[#1F2421]/50 transition-colors">
                           <td className="px-4 py-3.5">
                             <div className="flex items-center gap-3">
                               {corr.image_url ? (
                                 <img
                                   src={corr.image_url}
                                   alt={corr.clothing_name}
-                                  className="w-9 h-11 object-cover rounded-[2px] bg-[#201E1B] border border-[#302E29] shrink-0"
+                                  className="w-9 h-11 object-cover rounded-[2px] bg-[#1F2421] border border-[#343B36] shrink-0"
                                   onError={(e) => {
                                     (e.target as HTMLElement).style.display = 'none';
                                   }}
                                 />
                               ) : (
-                                <div className="w-9 h-11 bg-[#201E1B] rounded-[2px] border border-[#302E29] flex items-center justify-center text-[#747970] shrink-0">
+                                <div className="w-9 h-11 bg-[#1F2421] rounded-[2px] border border-[#343B36] flex items-center justify-center text-[#656A63] shrink-0">
                                   <Layers size={14} />
                                 </div>
                               )}
                               <div>
                                 <div className="font-serif text-sm text-white">{corr.clothing_name}</div>
-                                <div className="text-[10px] text-[#747970] font-sans truncate max-w-[120px]" title={corr.id}>
+                                <div className="text-[10px] text-[#656A63] font-sans truncate max-w-[120px]" title={corr.id}>
                                   ID: {corr.id.slice(0, 8)}...
                                 </div>
                               </div>
                             </div>
                           </td>
                           <td className="px-4 py-3.5">
-                            <span className="px-2 py-0.5 rounded-[2px] text-[10px] bg-[#201E1B] text-[#78916C] border border-[#302E29]">
+                            <span className="px-2 py-0.5 rounded-[2px] text-[10px] bg-[#1F2421] text-[#79A896] border border-[#343B36]">
                               {corr.attribute_name}
                             </span>
                           </td>
-                          <td className="px-4 py-3.5 text-[#747970] line-through">
+                          <td className="px-4 py-3.5 text-[#656A63] line-through">
                             {corr.predicted_value || '<None>'}
                           </td>
                           <td className="px-4 py-3.5 text-emerald-400 font-semibold">
                             {corr.corrected_value}
                           </td>
-                          <td className="px-4 py-3.5 text-[#747970] text-[11px]">
+                          <td className="px-4 py-3.5 text-[#656A63] text-[11px]">
                             {corr.created_at ? new Date(corr.created_at).toLocaleDateString() : '—'}
                           </td>
                           <td className="px-4 py-3.5">
@@ -591,7 +591,7 @@ export const AdminClothingModel: React.FC = () => {
                                   ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
                                   : corr.review_status === 'rejected'
                                   ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                  : 'bg-[#52664A]/20 text-[#78916C] border border-[#52664A]/40'
+                                  : 'bg-[#23483E]/20 text-[#79A896] border border-[#23483E]/40'
                               }`}
                             >
                               {corr.review_status}
@@ -604,8 +604,8 @@ export const AdminClothingModel: React.FC = () => {
                               onClick={() => handleUpdateCorrection(corr.id, { training_eligible: !corr.training_eligible })}
                               className={`px-2 py-0.5 rounded-[2px] text-[10px] font-sans uppercase tracking-[0.12em] cursor-pointer transition-all ${
                                 corr.training_eligible
-                                  ? 'bg-[#52664A]/20 text-[#78916C] border border-[#52664A]/40 hover:bg-[#52664A]/30'
-                                  : 'bg-[#201E1B] text-[#747970] border border-[#302E29] hover:text-[#F2EFE9]'
+                                  ? 'bg-[#23483E]/20 text-[#79A896] border border-[#23483E]/40 hover:bg-[#23483E]/30'
+                                  : 'bg-[#1F2421] text-[#656A63] border border-[#343B36] hover:text-[#F5F1E8]'
                               }`}
                             >
                               {corr.training_eligible ? 'Eligible' : 'Excluded'}
@@ -645,7 +645,7 @@ export const AdminClothingModel: React.FC = () => {
 
             {/* Pagination footer */}
             {correctionsData && correctionsData.total_pages > 1 && (
-              <div className="p-4 border-t border-[#302E29] bg-[#201E1B] flex items-center justify-between text-xs font-sans text-[#747970]">
+              <div className="p-4 border-t border-[#343B36] bg-[#1F2421] flex items-center justify-between text-xs font-sans text-[#656A63]">
                 <div>
                   Page {correctionsData.page} of {correctionsData.total_pages} ({correctionsData.total} total)
                 </div>
@@ -654,7 +654,7 @@ export const AdminClothingModel: React.FC = () => {
                     type="button"
                     disabled={correctionsData.page <= 1 || loadingCorrections}
                     onClick={() => fetchCorrections(correctionsData.page - 1, filterReviewStatus, filterAttribute)}
-                    className="px-3 py-1 rounded-[2px] bg-[#201E1B] border border-[#302E29] hover:border-[#52664A] text-white disabled:opacity-40 cursor-pointer font-sans text-[10px] uppercase tracking-[0.14em]"
+                    className="px-3 py-1 rounded-[2px] bg-[#1F2421] border border-[#343B36] hover:border-[#23483E] text-white disabled:opacity-40 cursor-pointer font-sans text-[10px] uppercase tracking-[0.14em]"
                   >
                     Previous
                   </button>
@@ -662,7 +662,7 @@ export const AdminClothingModel: React.FC = () => {
                     type="button"
                     disabled={correctionsData.page >= correctionsData.total_pages || loadingCorrections}
                     onClick={() => fetchCorrections(correctionsData.page + 1, filterReviewStatus, filterAttribute)}
-                    className="px-3 py-1 rounded-[2px] bg-[#201E1B] border border-[#302E29] hover:border-[#52664A] text-white disabled:opacity-40 cursor-pointer font-sans text-[10px] uppercase tracking-[0.14em]"
+                    className="px-3 py-1 rounded-[2px] bg-[#1F2421] border border-[#343B36] hover:border-[#23483E] text-white disabled:opacity-40 cursor-pointer font-sans text-[10px] uppercase tracking-[0.14em]"
                   >
                     Next
                   </button>
@@ -676,9 +676,9 @@ export const AdminClothingModel: React.FC = () => {
       {/* Tab 3: Fine-Tuning Controls */}
       {activeTab === 'finetune' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-[#201E1B] border border-[#302E29] rounded-[3px] p-6">
-            <h3 className="text-base font-serif text-[#F2EFE9] mb-2">Execute Classifier Fine-Tuning</h3>
-            <p className="text-xs text-[#747970] leading-relaxed mb-6 font-sans">
+          <div className="lg:col-span-2 bg-[#1F2421] border border-[#343B36] rounded-[3px] p-6">
+            <h3 className="text-base font-serif text-[#F5F1E8] mb-2">Execute Classifier Fine-Tuning</h3>
+            <p className="text-xs text-[#656A63] leading-relaxed mb-6 font-sans">
               Initiates transfer learning using reviewed personal wardrobe items. The job executes asynchronously in the background.
             </p>
 
@@ -687,7 +687,7 @@ export const AdminClothingModel: React.FC = () => {
                 className={`mb-6 p-4 rounded-[2px] text-xs font-sans flex items-center gap-3 ${
                   trainMessage.type === 'success'
                     ? 'bg-emerald-950/40 border border-emerald-800/50 text-emerald-300'
-                    : 'bg-[#52664A]/20 border border-[#52664A]/50 text-rose-300'
+                    : 'bg-[#23483E]/20 border border-[#23483E]/50 text-rose-300'
                 }`}
               >
                 {trainMessage.type === 'success' ? <CheckCircle size={15} /> : <AlertCircle size={15} />}
@@ -698,26 +698,26 @@ export const AdminClothingModel: React.FC = () => {
             <form onSubmit={handleStartTraining} className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] mb-1.5">
+                  <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#656A63] mb-1.5">
                     Learning Rate
                   </label>
                   <input
                     type="text"
                     value={learningRate}
                     onChange={(e) => setLearningRate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[#201E1B] border border-[#302E29] rounded-[2px] text-xs font-sans text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
+                    className="w-full px-3.5 py-2.5 bg-[#1F2421] border border-[#343B36] rounded-[2px] text-xs font-sans text-[#F5F1E8] focus:outline-none focus:border-[#23483E]"
                   />
-                  <div className="text-[10px] font-sans text-[#747970] mt-1">Recommended: 0.0001 for backbone stability</div>
+                  <div className="text-[10px] font-sans text-[#656A63] mt-1">Recommended: 0.0001 for backbone stability</div>
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] mb-1.5">
+                  <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#656A63] mb-1.5">
                     Batch Size
                   </label>
                   <select
                     value={batchSize}
                     onChange={(e) => setBatchSize(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[#201E1B] border border-[#302E29] rounded-[2px] text-xs font-sans text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
+                    className="w-full px-3.5 py-2.5 bg-[#1F2421] border border-[#343B36] rounded-[2px] text-xs font-sans text-[#F5F1E8] focus:outline-none focus:border-[#23483E]"
                   >
                     <option value="8">8 samples</option>
                     <option value="16">16 samples (Recommended)</option>
@@ -726,7 +726,7 @@ export const AdminClothingModel: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] mb-1.5">
+                  <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#656A63] mb-1.5">
                     Training Epochs
                   </label>
                   <input
@@ -735,9 +735,9 @@ export const AdminClothingModel: React.FC = () => {
                     max="20"
                     value={epochs}
                     onChange={(e) => setEpochs(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-[#201E1B] border border-[#302E29] rounded-[2px] text-xs font-sans text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
+                    className="w-full px-3.5 py-2.5 bg-[#1F2421] border border-[#343B36] rounded-[2px] text-xs font-sans text-[#F5F1E8] focus:outline-none focus:border-[#23483E]"
                   />
-                  <div className="text-[10px] font-sans text-[#747970] mt-1">Between 3 to 10 epochs recommended</div>
+                  <div className="text-[10px] font-sans text-[#656A63] mt-1">Between 3 to 10 epochs recommended</div>
                 </div>
 
                 <div className="flex flex-col justify-center">
@@ -746,21 +746,21 @@ export const AdminClothingModel: React.FC = () => {
                       type="checkbox"
                       checked={freezeBackbone}
                       onChange={(e) => setFreezeBackbone(e.target.checked)}
-                      className="rounded-[2px] border-[#302E29] bg-[#201E1B] accent-[#52664A] w-4 h-4 cursor-pointer"
+                      className="rounded-[2px] border-[#343B36] bg-[#1F2421] accent-[#23483E] w-4 h-4 cursor-pointer"
                     />
-                    <span className="text-xs text-[#F2EFE9] font-sans">Freeze Feature Backbone</span>
+                    <span className="text-xs text-[#F5F1E8] font-sans">Freeze Feature Backbone</span>
                   </label>
-                  <div className="text-[10px] font-sans text-[#747970] mt-1">
+                  <div className="text-[10px] font-sans text-[#656A63] mt-1">
                     Freezes feature extractor, only training projection heads
                   </div>
                 </div>
               </div>
 
-              <div className="pt-4 border-t border-[#302E29]">
+              <div className="pt-4 border-t border-[#343B36]">
                 <button
                   type="submit"
                   disabled={isSubmittingTrain}
-                  className="px-5 py-2.5 rounded-[2px] bg-[#52664A] hover:bg-[#5C2F3A] text-white font-sans text-[10px] uppercase tracking-[0.14em] flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2.5 rounded-[2px] bg-[#23483E] hover:bg-[#5C2F3A] text-white font-sans text-[10px] uppercase tracking-[0.14em] flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isSubmittingTrain ? (
                     <>
@@ -779,27 +779,27 @@ export const AdminClothingModel: React.FC = () => {
           </div>
 
           {/* Dataset Status */}
-          <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-6">
-            <h4 className="text-sm font-serif text-[#F2EFE9] mb-4">Wardrobe Dataset State</h4>
+          <div className="bg-[#1F2421] border border-[#343B36] rounded-[3px] p-6">
+            <h4 className="text-sm font-serif text-[#F5F1E8] mb-4">Wardrobe Dataset State</h4>
             <div className="space-y-3 font-sans text-xs">
-              <div className="flex justify-between p-2.5 rounded-[2px] bg-[#201E1B] border border-[#302E29]">
-                <span className="text-[#747970]">Total Pieces:</span>
+              <div className="flex justify-between p-2.5 rounded-[2px] bg-[#1F2421] border border-[#343B36]">
+                <span className="text-[#656A63]">Total Pieces:</span>
                 <span className="font-bold text-white">{datasetInfo.total_wardrobe_items ?? 0}</span>
               </div>
-              <div className="flex justify-between p-2.5 rounded-[2px] bg-[#201E1B] border border-[#302E29]">
-                <span className="text-[#747970]">Reviewed Garments:</span>
-                <span className="font-bold text-[#78916C]">{datasetInfo.reviewed_items ?? 0}</span>
+              <div className="flex justify-between p-2.5 rounded-[2px] bg-[#1F2421] border border-[#343B36]">
+                <span className="text-[#656A63]">Reviewed Garments:</span>
+                <span className="font-bold text-[#79A896]">{datasetInfo.reviewed_items ?? 0}</span>
               </div>
-              <div className="flex justify-between p-2.5 rounded-[2px] bg-[#201E1B] border border-[#302E29]">
-                <span className="text-[#747970]">Accepted Decisions:</span>
+              <div className="flex justify-between p-2.5 rounded-[2px] bg-[#1F2421] border border-[#343B36]">
+                <span className="text-[#656A63]">Accepted Decisions:</span>
                 <span className="font-bold text-emerald-400">{datasetInfo.accepted_decisions ?? 0}</span>
               </div>
-              <div className="flex justify-between p-2.5 rounded-[2px] bg-[#201E1B] border border-[#302E29]">
-                <span className="text-[#747970]">User Corrections:</span>
-                <span className="font-bold text-[#52664A]">{datasetInfo.corrected_decisions ?? 0}</span>
+              <div className="flex justify-between p-2.5 rounded-[2px] bg-[#1F2421] border border-[#343B36]">
+                <span className="text-[#656A63]">User Corrections:</span>
+                <span className="font-bold text-[#23483E]">{datasetInfo.corrected_decisions ?? 0}</span>
               </div>
-              <div className="flex justify-between p-2.5 rounded-[2px] bg-[#201E1B] border border-[#302E29]">
-                <span className="text-[#747970]">Eligible For Training:</span>
+              <div className="flex justify-between p-2.5 rounded-[2px] bg-[#1F2421] border border-[#343B36]">
+                <span className="text-[#656A63]">Eligible For Training:</span>
                 <span className="font-bold text-emerald-400">{datasetInfo.eligible_for_training ?? 0}</span>
               </div>
             </div>
@@ -809,9 +809,9 @@ export const AdminClothingModel: React.FC = () => {
 
       {/* Tab 4: Versions & Rollback */}
       {activeTab === 'versions' && (
-        <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-6">
-          <h3 className="text-base font-serif text-[#F2EFE9] mb-2">Classifier Version Registry</h3>
-          <p className="text-xs text-[#747970] leading-relaxed mb-6 font-sans">
+        <div className="bg-[#1F2421] border border-[#343B36] rounded-[3px] p-6">
+          <h3 className="text-base font-serif text-[#F5F1E8] mb-2">Classifier Version Registry</h3>
+          <p className="text-xs text-[#656A63] leading-relaxed mb-6 font-sans">
             Persistent checkpoint registry under artifacts/clothing/versions/ ensuring seamless instant rollback with zero downtime.
           </p>
 
@@ -819,25 +819,25 @@ export const AdminClothingModel: React.FC = () => {
             {(versionsData?.clothing_classifier_versions || []).map((ver: any, idx: number) => (
               <div
                 key={idx}
-                className="p-4 rounded-[2px] bg-[#201E1B] border border-[#302E29] flex items-center justify-between"
+                className="p-4 rounded-[2px] bg-[#1F2421] border border-[#343B36] flex items-center justify-between"
               >
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-serif text-base text-white">{ver.version_tag}</span>
                     {ver.version_tag === modelData?.current_version && (
-                      <span className="px-2 py-0.5 rounded-[2px] text-[9px] font-sans uppercase tracking-[0.12em] bg-[#52664A]/20 text-[#78916C] border border-[#52664A]/40">
+                      <span className="px-2 py-0.5 rounded-[2px] text-[9px] font-sans uppercase tracking-[0.12em] bg-[#23483E]/20 text-[#79A896] border border-[#23483E]/40">
                         Current Production
                       </span>
                     )}
                   </div>
-                  <div className="text-[#747970] text-[10px] mt-1 font-sans">
+                  <div className="text-[#656A63] text-[10px] mt-1 font-sans">
                     Promoted: {ver.promoted_at ? new Date(ver.promoted_at).toLocaleString() : 'Baseline'}
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <div className="text-[#747970] text-[9px] uppercase tracking-[0.14em]">Checkpoint Path</div>
-                  <div className="text-[#78916C] text-xs font-sans">{ver.checkpoint_path?.split('/').pop()}</div>
+                  <div className="text-[#656A63] text-[9px] uppercase tracking-[0.14em]">Checkpoint Path</div>
+                  <div className="text-[#79A896] text-xs font-sans">{ver.checkpoint_path?.split('/').pop()}</div>
                 </div>
               </div>
             ))}

@@ -131,11 +131,11 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => 
   if (compact) {
     if (isWeatherLoading) {
       return (
-        <div className="flex items-center gap-3 bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] px-3.5 py-2.5 rounded-md">
+        <div className="flex items-center gap-3 bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] px-3.5 py-2.5 rounded-md">
           <AtelierSpinner size="sm" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-[#20231F] dark:text-[#F2EFE9]">Updating weather...</p>
-            <p className="text-[11px] text-[#747970] dark:text-[#A3A098] truncate">{displayLocation}</p>
+            <p className="text-xs font-semibold text-[#232923] dark:text-[#F5F1E8]">Updating weather...</p>
+            <p className="text-[11px] text-[#656A63] dark:text-[#A3ABA5] truncate">{displayLocation}</p>
           </div>
         </div>
       );
@@ -316,10 +316,10 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => 
       {isWeatherLoading && (
         <div className="py-8 flex flex-col items-center text-center gap-2">
           <AtelierSpinner size="md" />
-          <p className="text-xs font-medium text-[#20231F] dark:text-[#F2EFE9]">
+          <p className="text-xs font-medium text-[#232923] dark:text-[#F5F1E8]">
             Checking weather...
           </p>
-          <p className="text-xs text-[#747970] dark:text-[#A3A098]">
+          <p className="text-xs text-[#656A63] dark:text-[#A3ABA5]">
             {displayLocation}
           </p>
         </div>

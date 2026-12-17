@@ -371,15 +371,15 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
               onDragOver={handleDragOver}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-[#DFE2DB] dark:border-[#302E29] hover:border-[#52664A] dark:hover:border-[#78916C] rounded-[3px] p-8 text-center cursor-pointer bg-[#EAECE7]/50 dark:bg-[#24221F]/50 hover:bg-[#EAECE7] dark:hover:bg-[#24221F] transition-all"
+              className="border-2 border-dashed border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E] dark:hover:border-[#79A896] rounded-[3px] p-8 text-center cursor-pointer bg-[#EFEAE0]/50 dark:bg-[#262C28]/50 hover:bg-[#EFEAE0] dark:hover:bg-[#262C28] transition-all"
             >
-              <div className="w-12 h-12 mx-auto rounded-[2px] bg-white dark:bg-[#201E1B] flex items-center justify-center text-[#52664A] dark:text-[#78916C] mb-3 border border-[#DFE2DB] dark:border-[#302E29]">
+              <div className="w-12 h-12 mx-auto rounded-[2px] bg-white dark:bg-[#1F2421] flex items-center justify-center text-[#23483E] dark:text-[#79A896] mb-3 border border-[#DDD8CC] dark:border-[#343B36]">
                 <Layers className="w-6 h-6" />
               </div>
-              <h3 className="font-serif text-lg text-[#20231F] dark:text-[#F2EFE9]">
+              <h3 className="font-serif text-lg text-[#232923] dark:text-[#F5F1E8]">
                 Drag & drop multiple clothing images here
               </h3>
-              <p className="text-xs text-[#747970] dark:text-[#DFE2DB] mt-1 max-w-sm mx-auto font-sans leading-relaxed">
+              <p className="text-xs text-[#656A63] dark:text-[#DDD8CC] mt-1 max-w-sm mx-auto font-sans leading-relaxed">
                 Or click to browse files from your device. Select up to 20 images at once.
               </p>
               <div className="mt-4">
@@ -388,7 +388,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                   variant="outline"
                   size="sm"
                   icon={<Upload className="w-3.5 h-3.5" />}
-                  className="rounded-[2px] border-[#DFE2DB] uppercase tracking-[0.1em] text-xs"
+                  className="rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em] text-xs"
                   onClick={(e) => {
                     e.stopPropagation();
                     fileInputRef.current?.click();
@@ -403,26 +403,26 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
             {selectedFiles.length > 0 && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-[0.1em] text-[#20231F] dark:text-[#F2EFE9]">
+                  <span className="text-xs font-semibold uppercase tracking-[0.1em] text-[#232923] dark:text-[#F5F1E8]">
                     Selected Images ({selectedFiles.length})
                   </span>
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="text-xs font-semibold uppercase tracking-[0.1em] text-[#52664A] dark:text-[#78916C] hover:underline flex items-center gap-1"
+                    className="text-xs font-semibold uppercase tracking-[0.1em] text-[#23483E] dark:text-[#79A896] hover:underline flex items-center gap-1"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add More</span>
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-h-64 overflow-y-auto p-1 border border-[#DFE2DB] dark:border-[#302E29] rounded-[3px]">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-h-64 overflow-y-auto p-1 border border-[#DDD8CC] dark:border-[#343B36] rounded-[3px]">
                   {selectedFiles.map((item, idx) => (
                     <div
                       key={idx}
-                      className="group relative rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] overflow-hidden bg-white dark:bg-[#201E1B]"
+                      className="group relative rounded-[2px] border border-[#DDD8CC] dark:border-[#343B36] overflow-hidden bg-white dark:bg-[#1F2421]"
                     >
-                      <div className="aspect-square bg-[#EAECE7] dark:bg-[#24221F] overflow-hidden flex items-center justify-center">
+                      <div className="aspect-square bg-[#EFEAE0] dark:bg-[#262C28] overflow-hidden flex items-center justify-center">
                         <img
                           src={item.previewUrl}
                           alt={item.name}
@@ -430,10 +430,10 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                         />
                       </div>
                       <div className="p-2">
-                        <p className="text-[11px] font-medium text-[#20231F] dark:text-[#F2EFE9] truncate font-serif">
+                        <p className="text-[11px] font-medium text-[#232923] dark:text-[#F5F1E8] truncate font-serif">
                           Photo {idx + 1}
                         </p>
-                        <div className="flex items-center justify-between text-[10px] text-[#747970] font-sans">
+                        <div className="flex items-center justify-between text-[10px] text-[#656A63] font-sans">
                           <span>{item.sizeFormatted}</span>
                           {item.savedPercent !== undefined && item.savedPercent > 0 && (
                             <span className="text-emerald-600 font-semibold">
@@ -445,7 +445,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                       <button
                         type="button"
                         onClick={() => removeFile(idx)}
-                        className="absolute top-1.5 right-1.5 p-1 rounded-[2px] bg-black/60 text-white hover:bg-[#52664A] transition-all opacity-90 group-hover:opacity-100 cursor-pointer"
+                        className="absolute top-1.5 right-1.5 p-1 rounded-[2px] bg-black/60 text-white hover:bg-[#23483E] transition-all opacity-90 group-hover:opacity-100 cursor-pointer"
                         title="Remove image"
                       >
                         <X className="w-3 h-3" />
@@ -457,13 +457,13 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                 {/* Batch Defaults */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#20231F] dark:text-[#F2EFE9] mb-1">
+                    <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#232923] dark:text-[#F5F1E8] mb-1">
                       Default Category
                     </label>
                     <select
                       value={defaultCategory}
                       onChange={(e) => setDefaultCategory(e.target.value)}
-                      className="w-full text-xs rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] bg-white dark:bg-[#201E1B] p-2 text-[#20231F] dark:text-[#F2EFE9] uppercase tracking-[0.05em]"
+                      className="w-full text-xs rounded-[2px] border border-[#DDD8CC] dark:border-[#343B36] bg-white dark:bg-[#1F2421] p-2 text-[#232923] dark:text-[#F5F1E8] uppercase tracking-[0.05em]"
                     >
                       <option value="Tops">Tops & Shirts</option>
                       <option value="Bottoms">Bottoms & Pants</option>
@@ -475,13 +475,13 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#20231F] dark:text-[#F2EFE9] mb-1">
+                    <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#232923] dark:text-[#F5F1E8] mb-1">
                       Default Occasion
                     </label>
                     <select
                       value={defaultOccasion}
                       onChange={(e) => setDefaultOccasion(e.target.value)}
-                      className="w-full text-xs rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] bg-white dark:bg-[#201E1B] p-2 text-[#20231F] dark:text-[#F2EFE9] uppercase tracking-[0.05em]"
+                      className="w-full text-xs rounded-[2px] border border-[#DDD8CC] dark:border-[#343B36] bg-white dark:bg-[#1F2421] p-2 text-[#232923] dark:text-[#F5F1E8] uppercase tracking-[0.05em]"
                     >
                       <option value="Casual Daily">Casual Daily</option>
                       <option value="Smart Casual">Smart Casual</option>
@@ -494,8 +494,8 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                 </div>
 
                 {/* Submit Action */}
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#DFE2DB] dark:border-[#302E29]">
-                  <Button variant="outline" size="sm" onClick={handleResetModal} className="rounded-[2px] border-[#DFE2DB] uppercase tracking-[0.1em] text-xs">
+                <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#DDD8CC] dark:border-[#343B36]">
+                  <Button variant="outline" size="sm" onClick={handleResetModal} className="rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em] text-xs">
                     Clear Selection
                   </Button>
                   <Button
@@ -506,7 +506,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                     loadingText="Submitting Batch..."
                     disabled={selectedFiles.length === 0}
                     icon={<ArrowRight className="w-4 h-4" />}
-                    className="rounded-[2px] bg-[#52664A] hover:bg-[#3E5137] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                    className="rounded-[2px] bg-[#23483E] hover:bg-[#1A362E] text-white uppercase tracking-[0.14em] text-xs font-semibold"
                   >
                     Start Batch Upload ({selectedFiles.length} Pieces)
                   </Button>
@@ -520,13 +520,13 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
         {(isProcessing || isTerminal) && (
           <div className="space-y-5">
             {/* Top Batch Status Header */}
-            <div className="p-4 bg-[#EAECE7] dark:bg-[#24221F] rounded-[3px] border border-[#DFE2DB] dark:border-[#302E29] space-y-3">
+            <div className="p-4 bg-[#EFEAE0] dark:bg-[#262C28] rounded-[3px] border border-[#DDD8CC] dark:border-[#343B36] space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-[9px] uppercase font-sans tracking-[0.14em] text-[#747970] dark:text-[#78916C]">
+                  <span className="text-[9px] uppercase font-sans tracking-[0.14em] text-[#656A63] dark:text-[#79A896]">
                     Sequential Batch Processing
                   </span>
-                  <h4 className="font-serif text-base text-[#20231F] dark:text-[#F2EFE9] mt-0.5">
+                  <h4 className="font-serif text-base text-[#232923] dark:text-[#F5F1E8] mt-0.5">
                     {isTerminal
                       ? 'Batch Processing Complete'
                       : currentProcessingItem
@@ -535,7 +535,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                   </h4>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-sans font-bold text-[#20231F] dark:text-[#F2EFE9]">
+                  <span className="text-xs font-sans font-bold text-[#232923] dark:text-[#F5F1E8]">
                     {completedItems} / {totalItems} completed
                   </span>
                   {failedItems > 0 && (
@@ -547,12 +547,12 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
               </div>
 
               {/* Progress Bar */}
-              <div className="w-full bg-[#DFE2DB] dark:bg-[#302E29] h-1.5 rounded-[1px] overflow-hidden">
+              <div className="w-full bg-[#DDD8CC] dark:bg-[#343B36] h-1.5 rounded-[1px] overflow-hidden">
                 <div
                   className={`h-full transition-all duration-500 ${
                     failedItems > 0 && isTerminal
                       ? 'bg-amber-600'
-                      : 'bg-[#52664A] dark:bg-[#78916C]'
+                      : 'bg-[#23483E] dark:bg-[#79A896]'
                   }`}
                   style={{ width: `${progressPercentage}%` }}
                 />
@@ -562,15 +562,15 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
               {!isTerminal && (
                 <div className="flex items-center justify-between pt-1">
                   {currentProcessingItem ? (
-                    <div className="flex items-center gap-2 text-xs text-[#747970] dark:text-[#78916C] font-sans">
-                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#52664A] dark:text-[#78916C]" />
+                    <div className="flex items-center gap-2 text-xs text-[#656A63] dark:text-[#79A896] font-sans">
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-[#23483E] dark:text-[#79A896]" />
                       <span>
                         Current Stage:{' '}
                         <strong>{STAGE_LABELS[currentProcessingItem.stage] || currentProcessingItem.stage}</strong>
                       </span>
                     </div>
                   ) : (
-                    <span className="text-xs text-[#747970]">Processing queue...</span>
+                    <span className="text-xs text-[#656A63]">Processing queue...</span>
                   )}
                   <button
                     type="button"
@@ -601,16 +601,16 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                     key={item.clothing_id}
                     className={`flex items-center gap-3 p-2.5 rounded-[2px] border transition-all ${
                       isItemProcessing
-                        ? 'bg-[#EAECE7] dark:bg-[#24221F] border-[#52664A] shadow-xs'
+                        ? 'bg-[#EFEAE0] dark:bg-[#262C28] border-[#23483E] shadow-xs'
                         : isReady
-                        ? 'bg-white dark:bg-[#201E1B] border-[#DFE2DB] dark:border-[#302E29]'
+                        ? 'bg-white dark:bg-[#1F2421] border-[#DDD8CC] dark:border-[#343B36]'
                         : isItemFailed
                         ? 'bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/40'
-                        : 'bg-white dark:bg-[#201E1B] border-[#DFE2DB] dark:border-[#302E29] opacity-60'
+                        : 'bg-white dark:bg-[#1F2421] border-[#DDD8CC] dark:border-[#343B36] opacity-60'
                     }`}
                   >
                     {/* Thumbnail preview */}
-                    <div className="w-10 h-10 rounded-[2px] bg-[#EAECE7] dark:bg-[#24221F] overflow-hidden flex-shrink-0 flex items-center justify-center border border-[#DFE2DB] dark:border-[#302E29]">
+                    <div className="w-10 h-10 rounded-[2px] bg-[#EFEAE0] dark:bg-[#262C28] overflow-hidden flex-shrink-0 flex items-center justify-center border border-[#DDD8CC] dark:border-[#343B36]">
                       <img
                         src={item.original_image_url}
                         alt={item.name}
@@ -621,14 +621,14 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                     {/* Metadata */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-sans font-bold text-[#747970]">
+                        <span className="text-[10px] font-sans font-bold text-[#656A63]">
                           #{item.sequence_order + 1}
                         </span>
-                        <p className="text-xs font-serif text-[#20231F] dark:text-[#F2EFE9] truncate">
+                        <p className="text-xs font-serif text-[#232923] dark:text-[#F5F1E8] truncate">
                           Garment {item.sequence_order + 1}
                         </p>
                       </div>
-                      <p className="text-[10px] text-[#747970] font-sans truncate">
+                      <p className="text-[10px] text-[#656A63] font-sans truncate">
                         {isItemFailed
                           ? item.error || 'Processing encountered an error'
                           : STAGE_LABELS[item.stage] || item.stage}
@@ -645,13 +645,13 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                         </span>
                       )}
                       {isItemProcessing && (
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] text-[9px] uppercase tracking-[0.1em] font-medium bg-[#20231F] text-white dark:bg-[#F2EFE9] dark:text-[#20231F] animate-pulse">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[2px] text-[9px] uppercase tracking-[0.1em] font-medium bg-[#232923] text-white dark:bg-[#F5F1E8] dark:text-[#232923] animate-pulse">
                           <Loader2 className="w-3 h-3 animate-spin" />
                           <span>Active</span>
                         </span>
                       )}
                       {isItemQueued && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded-[2px] text-[9px] uppercase tracking-[0.1em] font-medium bg-[#EAECE7] text-[#747970] dark:bg-[#24221F] dark:text-[#78916C] border border-[#DFE2DB] dark:border-[#302E29]">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-[2px] text-[9px] uppercase tracking-[0.1em] font-medium bg-[#EFEAE0] text-[#656A63] dark:bg-[#262C28] dark:text-[#79A896] border border-[#DDD8CC] dark:border-[#343B36]">
                           Queued
                         </span>
                       )}
@@ -669,13 +669,13 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
 
             {/* STEP 3: TERMINAL SUMMARY ACTIONS */}
             {isTerminal && (
-              <div className="p-4 bg-[#EAECE7] dark:bg-[#24221F] rounded-[3px] border border-[#DFE2DB] dark:border-[#302E29] flex items-center justify-between gap-3">
+              <div className="p-4 bg-[#EFEAE0] dark:bg-[#262C28] rounded-[3px] border border-[#DDD8CC] dark:border-[#343B36] flex items-center justify-between gap-3">
                 <div className="text-xs">
-                  <span className="font-serif text-sm font-semibold text-[#20231F] dark:text-[#F2EFE9]">
+                  <span className="font-serif text-sm font-semibold text-[#232923] dark:text-[#F5F1E8]">
                     {completedItems} of {totalItems} items ready in Wardrobe.
                   </span>
                   {failedItems > 0 && (
-                    <span className="text-[#747970] block text-[11px] font-sans">
+                    <span className="text-[#656A63] block text-[11px] font-sans">
                       {failedItems} item(s) could not be segmented automatically.
                     </span>
                   )}
@@ -690,7 +690,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                       isLoading={isRetryingBatch || isRetrying}
                       loadingText="Retrying..."
                       icon={<RefreshCw className="w-3.5 h-3.5" />}
-                      className="rounded-[2px] border-[#DFE2DB] uppercase tracking-[0.1em] text-xs"
+                      className="rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em] text-xs"
                     >
                       Retry Failed
                     </Button>
@@ -700,7 +700,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                     size="sm"
                     onClick={handleFinishAndClose}
                     icon={<CheckCircle2 className="w-3.5 h-3.5" />}
-                    className="rounded-[2px] bg-[#52664A] hover:bg-[#3E5137] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                    className="rounded-[2px] bg-[#23483E] hover:bg-[#1A362E] text-white uppercase tracking-[0.14em] text-xs font-semibold"
                   >
                     Go to Wardrobe
                   </Button>

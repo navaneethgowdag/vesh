@@ -1,3 +1,43 @@
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("/fonts/barlow-condensed-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("/fonts/barlow-condensed-700.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "General Sans";
+  src: url("/fonts/general-sans-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "General Sans";
+  src: url("/fonts/general-sans-500.woff2") format("woff2");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "General Sans";
+  src: url("/fonts/general-sans-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -14,45 +54,44 @@
     --heritage-stone: #B8A99A;
     --heritage-white: #FFFFFF;
 
-    /* Modern Fashion Utility Design Tokens (Light) */
-    --color-primary: #20231F;          /* Primary Text */
-    --color-background: #FAFAF7;       /* Main Background */
-    --color-secondary-bg: #F0F1EC;     /* Secondary Surface */
-    --color-garment-bg: #EAECE7;       /* Garment Image Background */
-    --color-accent: #52664A;           /* Primary Accent */
-    --color-accent-hover: #3E5137;     /* Accent Hover */
-    --color-accent-subtle: #E0E8DB;    /* Subtle Accent Surface */
-    --color-burgundy: #52664A;         /* Unified Primary Accent */
-    --color-accent-soft: #E0E8DB;
-    --color-support: #747970;
-    --color-surface: #FFFFFF;          /* Clean Surface */
-    --color-secondary: #747970;        /* Secondary Text */
-    --color-border: #DFE2DB;           /* Border */
+    /* The Wardrobe Studio Design Tokens (Light) */
+    --color-primary: #232923;
+    --color-background: #F5F1E8;       /* Warm Canvas */
+    --color-secondary-bg: #EDE7DA;     /* Soft Tinted Canvas */
+    --color-garment-bg: #EFEAE0;       /* Garment Surface */
+    --color-accent: #23483E;           /* Deep Forest */
+    --color-accent-hover: #1A362E;
+    --color-accent-subtle: #DCE7E2;
+    --color-terracotta: #C96C4B;
+    --color-butter: #EBD386;
+    --color-dusty-blue: #A3B8CE;
+    --color-plum: #79566E;
+    --color-surface: #FFFFFF;
+    --color-secondary: #656A63;
+    --color-border: #DDD8CC;
     --color-error: #B44D4D;
-    --color-success: #52664A;
+    --color-success: #23483E;
 
-    /* TailorBird Modern Utility Design Tokens (Light Theme) */
-    --luxury-bg: #FAFAF7;
+    --luxury-bg: #F5F1E8;
     --luxury-surface: #FFFFFF;
-    --luxury-surface-subtle: #F0F1EC;
+    --luxury-surface-subtle: #EDE7DA;
     --luxury-elevated: #FFFFFF;
-    --luxury-text: #20231F;
-    --luxury-text-muted: #747970;
-    --luxury-primary: #52664A;
-    --luxury-secondary: #52664A;
-    --luxury-muted: #747970;
-    --luxury-champagne: #EAECE7;
-    --luxury-olive: #52664A;
-    --luxury-border: #DFE2DB;
-    --luxury-border-subtle: #EAECE7;
-    --luxury-espresso: #20231F;
+    --luxury-text: #232923;
+    --luxury-text-muted: #656A63;
+    --luxury-primary: #23483E;
+    --luxury-secondary: #C96C4B;
+    --luxury-muted: #656A63;
+    --luxury-champagne: #EBD386;
+    --luxury-olive: #23483E;
+    --luxury-border: #DDD8CC;
+    --luxury-border-subtle: #EAE5D9;
+    --luxury-espresso: #232923;
 
-    /* Legacy compatibility variables */
-    --cream-bg: #FAFAF7;
+    --cream-bg: #F5F1E8;
     --card-bg: #FFFFFF;
-    --sand-subtle: #F0F1EC;
-    --charcoal-main: #20231F;
-    --cognac-accent: #52664A;
+    --sand-subtle: #EDE7DA;
+    --charcoal-main: #232923;
+    --cognac-accent: #C96C4B;
   }
 
   .dark {
@@ -171,31 +210,31 @@
 
 @layer utilities {
   .type-display {
-    font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: clamp(2.25rem, 4.5vw, 3.75rem);
-    line-height: 1.08;
-    letter-spacing: -0.025em;
-    font-weight: 600;
+    font-family: "Barlow Condensed", "General Sans", sans-serif;
+    font-size: clamp(3rem, 8.5vw, 8.5rem);
+    line-height: 0.94;
+    letter-spacing: -0.02em;
+    font-weight: 700;
   }
 
   .type-page-title {
-    font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+    font-family: "General Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: clamp(1.875rem, 2.5vw, 2.5rem);
     line-height: 1.15;
     letter-spacing: -0.02em;
     font-weight: 600;
   }
 
   .type-section-heading {
-    font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    font-family: "General Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: clamp(1.25rem, 1.8vw, 1.625rem);
     line-height: 1.25;
     letter-spacing: -0.015em;
     font-weight: 600;
   }
 
   .type-card-title {
-    font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "General Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 0.9375rem;
     line-height: 1.35;
     letter-spacing: -0.01em;
@@ -203,14 +242,14 @@
   }
 
   .type-body {
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "General Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 0.9375rem;
     line-height: 1.6;
     font-weight: 400;
   }
 
   .type-body-secondary {
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "General Sans", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 0.875rem;
     line-height: 1.55;
     font-weight: 400;

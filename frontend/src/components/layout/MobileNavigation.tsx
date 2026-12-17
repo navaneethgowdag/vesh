@@ -15,7 +15,7 @@ export const MobileNavigation: React.FC = () => {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-[#FAFAF7]/95 dark:bg-[#171614]/95 backdrop-blur-md border-t border-[#DFE2DB] dark:border-[#302E29] flex items-stretch justify-around transition-colors h-16 pb-safe"
+      className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-[#F5F1E8]/95 dark:bg-[#171A18]/95 backdrop-blur-md border-t border-[#DDD8CC] dark:border-[#343B36] flex items-stretch justify-around transition-colors h-16 pb-safe"
     >
       {navItems.map((item) => {
         const Icon = item.icon;
@@ -27,8 +27,8 @@ export const MobileNavigation: React.FC = () => {
               cn(
                 'flex-1 flex flex-col items-center justify-center min-h-[48px] py-1.5 px-1 transition-all duration-150 select-none focus:outline-none relative',
                 isActive
-                  ? 'text-[#52664A] dark:text-[#78916C] font-semibold'
-                  : 'text-[#747970] dark:text-[#A3A098] hover:text-[#20231F] dark:hover:text-[#F2EFE9]'
+                  ? 'text-[#23483E] dark:text-[#79A896] font-semibold'
+                  : 'text-[#656A63] dark:text-[#A3ABA5] hover:text-[#232923] dark:hover:text-[#F5F1E8]'
               )
             }
           >
@@ -44,7 +44,7 @@ export const MobileNavigation: React.FC = () => {
                   {item.name}
                 </span>
                 {isActive && (
-                  <span className="absolute bottom-1 w-4 h-0.5 rounded-full bg-[#52664A] dark:bg-[#78916C]" />
+                  <span className="absolute bottom-1 w-4 h-0.5 rounded-full bg-[#23483E] dark:bg-[#79A896]" />
                 )}
               </>
             )}

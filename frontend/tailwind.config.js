@@ -207,7 +207,7 @@ export default {
       },
       fontFamily: {
         sans: [
-          '"Inter"',
+          '"General Sans"',
           '-apple-system',
           'BlinkMacSystemFont',
           '"Segoe UI"',
@@ -215,24 +215,28 @@ export default {
           'sans-serif',
         ],
         display: [
-          '"Plus Jakarta Sans"',
-          '"Inter"',
+          '"General Sans"',
           '-apple-system',
           'BlinkMacSystemFont',
           'sans-serif',
         ],
+        condensed: [
+          '"Barlow Condensed"',
+          '"General Sans"',
+          'sans-serif',
+        ],
         serif: [
-          '"Cormorant Garamond"',
-          'Georgia',
-          'serif',
+          '"Barlow Condensed"',
+          '"General Sans"',
+          'sans-serif',
         ],
         editorial: [
-          '"Cormorant Garamond"',
-          'Georgia',
-          'serif',
+          '"Barlow Condensed"',
+          '"General Sans"',
+          'sans-serif',
         ],
         mono: [
-          '"Inter"',
+          '"General Sans"',
           'ui-sans-serif',
           'system-ui',
           'sans-serif',

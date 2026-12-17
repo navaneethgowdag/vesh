@@ -27,12 +27,12 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   className = '',
 }) => {
   const variantStyles: Record<StatusVariant, string> = {
-    oxblood: 'bg-[#52664A] text-white border-[#52664A]',
-    aubergine: 'bg-[#20231F] text-white border-[#20231F] dark:bg-[#F2EFE9] dark:text-[#20231F] dark:border-[#F2EFE9]',
-    rose: 'bg-[#78916C]/20 text-[#52664A] border-[#78916C] dark:bg-[#78916C]/10 dark:text-[#78916C]',
-    camel: 'bg-[#52664A]/20 text-[#544131] border-[#52664A]/50 dark:bg-[#52664A]/10 dark:text-[#DFE2DB]',
-    olive: 'bg-[#747970]/15 text-[#20231F] border-[#747970]/40 dark:bg-[#747970]/20 dark:text-[#DFE2DB]',
-    neutral: 'bg-[#FFFFFF] text-[#20231F] border-[#DFE2DB] dark:bg-[#201E1B] dark:text-[#F2EFE9] dark:border-[#302E29]',
+    oxblood: 'bg-[#23483E] text-white border-[#23483E]',
+    aubergine: 'bg-[#232923] text-white border-[#232923] dark:bg-[#F5F1E8] dark:text-[#232923] dark:border-[#F5F1E8]',
+    rose: 'bg-[#79A896]/20 text-[#23483E] border-[#79A896] dark:bg-[#79A896]/10 dark:text-[#79A896]',
+    camel: 'bg-[#23483E]/20 text-[#544131] border-[#23483E]/50 dark:bg-[#23483E]/10 dark:text-[#DDD8CC]',
+    olive: 'bg-[#656A63]/15 text-[#232923] border-[#656A63]/40 dark:bg-[#656A63]/20 dark:text-[#DDD8CC]',
+    neutral: 'bg-[#FFFFFF] text-[#232923] border-[#DDD8CC] dark:bg-[#1F2421] dark:text-[#F5F1E8] dark:border-[#343B36]',
     amber: 'bg-amber-900/15 text-amber-900 border-amber-500/40 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-700/50',
     emerald: 'bg-emerald-900/15 text-emerald-900 border-emerald-600/40 dark:bg-emerald-900/30 dark:text-emerald-200 dark:border-emerald-700/50',
     roseAlert: 'bg-rose-900/15 text-rose-900 border-rose-500/40 dark:bg-rose-900/30 dark:text-rose-200 dark:border-rose-700/50',

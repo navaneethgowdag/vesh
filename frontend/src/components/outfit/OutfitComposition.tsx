@@ -36,9 +36,9 @@ export const OutfitComposition: React.FC<OutfitCompositionProps> = ({
 
   if (ordered.length === 0) {
     return (
-      <div className="rounded-[4px] border border-dashed border-[#DFE2DB] dark:border-[#302E29] bg-[#F0F1EC]/60 dark:bg-[#201E1B] p-8 text-center">
-        <Shirt className="w-7 h-7 mx-auto mb-2 text-[#747970] dark:text-[#A3A098] opacity-60" />
-        <p className="text-sm text-[#747970] dark:text-[#A3A098]">
+      <div className="rounded-[4px] border border-dashed border-[#DDD8CC] dark:border-[#343B36] bg-[#EDE7DA]/60 dark:bg-[#1F2421] p-8 text-center">
+        <Shirt className="w-7 h-7 mx-auto mb-2 text-[#656A63] dark:text-[#A3ABA5] opacity-60" />
+        <p className="text-sm text-[#656A63] dark:text-[#A3ABA5]">
           Some garments in this outfit are no longer in your wardrobe.
         </p>
       </div>
@@ -80,8 +80,8 @@ export const OutfitComposition: React.FC<OutfitCompositionProps> = ({
                 }
               }}
               className={cn(
-                'relative aspect-[3/4] rounded-[4px] overflow-hidden bg-[#EAECE7] dark:bg-[#24221F] border border-[#DFE2DB]/80 dark:border-[#302E29] transition-colors duration-200',
-                onPieceClick && 'cursor-pointer hover:border-[#52664A] dark:hover:border-[#78916C]'
+                'relative aspect-[3/4] rounded-[4px] overflow-hidden bg-[#EFEAE0] dark:bg-[#262C28] border border-[#DDD8CC]/80 dark:border-[#343B36] transition-colors duration-200',
+                onPieceClick && 'cursor-pointer hover:border-[#23483E] dark:hover:border-[#79A896]'
               )}
             >
               <img
@@ -96,11 +96,6 @@ export const OutfitComposition: React.FC<OutfitCompositionProps> = ({
                 }}
                 className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
               />
-              {piece.category && (
-                <span className="absolute top-2 left-2 px-2 py-0.5 rounded-[2px] bg-[#FAFAF7]/92 dark:bg-[#171614]/90 text-[#20231F] dark:text-[#F2EFE9] text-[11px] font-medium">
-                  {piece.category}
-                </span>
-              )}
               {onReplacePiece && (
                 <button
                   type="button"
@@ -110,7 +105,7 @@ export const OutfitComposition: React.FC<OutfitCompositionProps> = ({
                   }}
                   title={`Swap ${displayName}`}
                   aria-label={`Swap ${displayName}`}
-                  className="absolute bottom-2 right-2 min-h-[36px] min-w-[36px] px-2.5 py-1.5 rounded-[2px] bg-[#FAFAF7]/95 dark:bg-[#171614]/95 text-[#20231F] dark:text-[#F2EFE9] border border-[#DFE2DB] dark:border-[#302E29] hover:border-[#52664A] hover:text-[#52664A] dark:hover:text-[#78916C] transition-colors inline-flex items-center gap-1 text-xs font-medium cursor-pointer"
+                  className="absolute bottom-2 right-2 min-h-[36px] min-w-[36px] px-2.5 py-1.5 rounded-[2px] bg-[#F5F1E8]/95 dark:bg-[#171A18]/95 text-[#232923] dark:text-[#F5F1E8] border border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E] hover:text-[#23483E] dark:hover:text-[#79A896] transition-colors inline-flex items-center gap-1 text-xs font-medium cursor-pointer"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   <span className="hidden sm:inline">Swap</span>
@@ -118,17 +113,10 @@ export const OutfitComposition: React.FC<OutfitCompositionProps> = ({
               )}
             </div>
 
-            <div className="pt-2.5 flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-[#20231F] dark:text-[#F2EFE9] truncate">
-                  {displayName}
-                </p>
-                {(piece.color || piece.brand) && (
-                  <p className="text-xs text-[#747970] dark:text-[#A3A098] truncate mt-0.5">
-                    {[piece.color, piece.brand].filter(Boolean).join(' · ')}
-                  </p>
-                )}
-              </div>
+            <div className="pt-2 flex items-center justify-between gap-2">
+              <p className="text-[14px] font-sans font-medium text-[#232923] dark:text-[#F5F1E8] truncate">
+                {displayName}
+              </p>
             </div>
           </div>
         );

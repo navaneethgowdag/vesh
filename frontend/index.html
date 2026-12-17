@@ -6,10 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>TailorBird — Personal Wardrobe & Outfit Planner</title>
     <meta name="description" content="TailorBird — Organize your wardrobe, plan daily and weekly outfits, and discover missing staples." />
-    <!-- Google Fonts: Plus Jakarta Sans (Headings), Inter (Body), Cormorant Garamond (Landing Editorial) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+    <!-- Self-hosted WOFF2 Fonts: Barlow Condensed & General Sans -->
+    <link rel="preload" href="/fonts/general-sans-400.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Instant synchronous theme script to prevent flash of wrong theme -->
     <script>
       (function() {
@@ -25,7 +24,7 @@
       })();
     </script>
   </head>
-  <body class="bg-[#FAFAF7] dark:bg-[#171614] text-[#20231F] dark:text-[#F2EFE9] font-sans antialiased selection:bg-[#E0E8DB] dark:selection:bg-[#273124] min-h-screen transition-colors duration-150">
+  <body class="bg-[#F5F1E8] dark:bg-[#171A18] text-[#232923] dark:text-[#F5F1E8] font-sans antialiased selection:bg-[#EBD386]/40 dark:selection:bg-[#23483E] min-h-screen transition-colors duration-150">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

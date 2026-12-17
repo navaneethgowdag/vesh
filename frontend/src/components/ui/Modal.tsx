@@ -95,7 +95,7 @@ export const Modal: React.FC<ModalProps> = ({
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="fixed inset-0 bg-[#20231F]/50 dark:bg-black/65 backdrop-blur-sm cursor-pointer animate-fade-in"
+        className="fixed inset-0 bg-[#232923]/50 dark:bg-black/65 backdrop-blur-sm cursor-pointer animate-fade-in"
         aria-hidden="true"
       />
 
@@ -104,31 +104,31 @@ export const Modal: React.FC<ModalProps> = ({
         ref={modalRef}
         tabIndex={-1}
         className={cn(
-          'relative w-full bg-[#FFFFFF] dark:bg-[#201E1B] rounded-[6px] border border-[#DFE2DB] dark:border-[#302E29] z-10 overflow-hidden my-auto max-h-[92vh] flex flex-col shadow-2xl focus:outline-none animate-modal-enter',
+          'relative w-full bg-[#FFFFFF] dark:bg-[#1F2421] rounded-[6px] border border-[#DDD8CC] dark:border-[#343B36] z-10 overflow-hidden my-auto max-h-[92vh] flex flex-col shadow-2xl focus:outline-none animate-modal-enter',
           widthMap[resolvedSize]
         )}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
         {(title || showCloseButton) && (
-          <div className="flex items-start justify-between p-6 pb-4 border-b border-[#DFE2DB] dark:border-[#302E29]">
+          <div className="flex items-start justify-between p-6 pb-4 border-b border-[#DDD8CC] dark:border-[#343B36]">
             <div>
               {title && (
                 <h3
                   id="modal-title"
-                  className="text-2xl font-medium text-[#20231F] dark:text-[#F2EFE9] font-serif tracking-tight"
+                  className="text-2xl font-medium text-[#232923] dark:text-[#F5F1E8] font-serif tracking-tight"
                 >
                   {title}
                 </h3>
               )}
               {subtitle && (
-                <p className="text-xs text-[#747970] dark:text-[#A3A098] mt-1">{subtitle}</p>
+                <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] mt-1">{subtitle}</p>
               )}
             </div>
             {showCloseButton && (
               <button
                 onClick={onClose}
-                className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[3px] text-[#747970] hover:text-[#20231F] dark:text-[#A3A098] dark:hover:text-[#F2EFE9] hover:bg-[#EAECE7] dark:hover:bg-[#2A2824] transition-colors ml-auto focus:outline-none focus:ring-1 focus:ring-[#52664A] cursor-pointer"
+                className="p-2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-[3px] text-[#656A63] hover:text-[#232923] dark:text-[#A3ABA5] dark:hover:text-[#F5F1E8] hover:bg-[#EFEAE0] dark:hover:bg-[#2A2824] transition-colors ml-auto focus:outline-none focus:ring-1 focus:ring-[#23483E] cursor-pointer"
                 aria-label="Close dialog"
               >
                 <X className="w-5 h-5" />

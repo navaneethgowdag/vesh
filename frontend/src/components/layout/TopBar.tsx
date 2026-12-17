@@ -31,7 +31,7 @@ import { TUTORIAL_OPEN_EVENT } from '../tutorial/WardrobeTutorialModal';
 import { cn } from '../../utils/cn';
 
 const renderWeatherIcon = (iconName: string) => {
-  const iconClass = 'w-3.5 h-3.5 text-[#52664A] dark:text-[#78916C]';
+  const iconClass = 'w-3.5 h-3.5 text-[#23483E] dark:text-[#79A896]';
   if (iconName === 'sun') return <Sun className={iconClass} />;
   if (iconName === 'cloud-sun') return <CloudSun className={iconClass} />;
   if (iconName === 'cloud-rain') return <CloudRain className={iconClass} />;
@@ -73,7 +73,7 @@ export const TopBar: React.FC = () => {
 
   return (
     <>
-      <header className="lg:hidden sticky top-0 z-30 bg-[#FAFAF7]/95 dark:bg-[#1C1B18]/95 backdrop-blur-md border-b border-[#DFE2DB] dark:border-[#302E29] px-3.5 py-2.5 flex items-center justify-between transition-colors">
+      <header className="lg:hidden sticky top-0 z-30 bg-[#F5F1E8]/95 dark:bg-[#1C1B18]/95 backdrop-blur-md border-b border-[#DDD8CC] dark:border-[#343B36] px-3.5 py-2.5 flex items-center justify-between transition-colors">
         {/* Brand */}
         <TailorBirdLogo size="sm" onClick={() => navigate('/daily-fit')} />
 
@@ -82,7 +82,7 @@ export const TopBar: React.FC = () => {
           {/* Compact Weather chip */}
           <button
             onClick={() => navigate('/daily-fit')}
-            className="flex items-center gap-1 h-9 bg-[#EAECE7] dark:bg-[#24221F] text-[#20231F] dark:text-[#F2EFE9] px-2.5 rounded-[2px] text-xs font-medium border border-[#DFE2DB] dark:border-[#302E29] cursor-pointer"
+            className="flex items-center gap-1 h-9 bg-[#EFEAE0] dark:bg-[#262C28] text-[#232923] dark:text-[#F5F1E8] px-2.5 rounded-[2px] text-xs font-medium border border-[#DDD8CC] dark:border-[#343B36] cursor-pointer"
             aria-label="Weather"
           >
             {isWeatherLoading ? (
@@ -93,14 +93,14 @@ export const TopBar: React.FC = () => {
                 <span className="text-[11px] font-semibold tabular-nums">{weather.temp}°C</span>
               </>
             ) : (
-              <CloudSun className="w-3.5 h-3.5 text-[#52664A] dark:text-[#78916C]" />
+              <CloudSun className="w-3.5 h-3.5 text-[#23483E] dark:text-[#79A896]" />
             )}
           </button>
 
           {/* Theme Toggle */}
           <button
             onClick={toggleTheme}
-            className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[#747970] dark:text-[#A3A098] hover:bg-[#EAECE7] dark:hover:bg-[#24221F] transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[#656A63] dark:text-[#A3ABA5] hover:bg-[#EFEAE0] dark:hover:bg-[#262C28] transition-colors cursor-pointer"
             aria-label="Toggle Theme"
           >
             {resolvedTheme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -109,7 +109,7 @@ export const TopBar: React.FC = () => {
           {/* All Options Mobile Drawer Trigger */}
           <button
             onClick={() => setMenuOpen(true)}
-            className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[#20231F] dark:text-[#F2EFE9] bg-[#FAFAF7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] cursor-pointer"
+            className="w-9 h-9 rounded-[2px] flex items-center justify-center text-[#232923] dark:text-[#F5F1E8] bg-[#F5F1E8] dark:bg-[#262C28] border border-[#DDD8CC] dark:border-[#343B36] cursor-pointer"
             aria-label="Open Navigation Menu"
           >
             <Menu className="w-4 h-4" />
@@ -120,22 +120,22 @@ export const TopBar: React.FC = () => {
       {/* Mobile Slide-Over Wardrobe Menu Drawer */}
       {menuOpen && (
         <div
-          className="fixed inset-0 z-50 lg:hidden bg-[#20231F]/50 dark:bg-black/65 backdrop-blur-xs flex justify-end"
+          className="fixed inset-0 z-50 lg:hidden bg-[#232923]/50 dark:bg-black/65 backdrop-blur-xs flex justify-end"
           onClick={() => setMenuOpen(false)}
         >
           <div
-            className="w-72 max-w-[85vw] h-full bg-white dark:bg-[#1C1B18] border-l border-[#DFE2DB] dark:border-[#302E29] flex flex-col justify-between p-4 overflow-y-auto shadow-soft-xl"
+            className="w-72 max-w-[85vw] h-full bg-white dark:bg-[#1C1B18] border-l border-[#DDD8CC] dark:border-[#343B36] flex flex-col justify-between p-4 overflow-y-auto shadow-soft-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#DFE2DB] dark:border-[#302E29]">
+              <div className="flex items-center justify-between pb-3 border-b border-[#DDD8CC] dark:border-[#343B36]">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Avatar src={currentUser.avatar} alt={currentUser.name} size="sm" />
                   <div className="min-w-0">
-                    <p className="text-xs font-semibold text-[#20231F] dark:text-[#F2EFE9] truncate">
+                    <p className="text-xs font-semibold text-[#232923] dark:text-[#F5F1E8] truncate">
                       {currentUser.name}
                     </p>
-                    <p className="text-[11px] text-[#747970] dark:text-[#A3A098] truncate">
+                    <p className="text-[11px] text-[#656A63] dark:text-[#A3ABA5] truncate">
                       @{currentUser.username}
                     </p>
                   </div>
@@ -143,7 +143,7 @@ export const TopBar: React.FC = () => {
                 <button
                   onClick={() => setMenuOpen(false)}
                   aria-label="Close Menu"
-                  className="p-1.5 rounded-[2px] text-[#747970] hover:text-[#20231F] dark:hover:text-[#F2EFE9] cursor-pointer"
+                  className="p-1.5 rounded-[2px] text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -161,8 +161,8 @@ export const TopBar: React.FC = () => {
                         cn(
                           'flex items-center justify-between px-3 py-2.5 rounded-[3px] text-xs font-sans font-medium transition-colors',
                           isActive
-                            ? 'bg-[#EAECE7] dark:bg-[#2A2824] text-[#20231F] dark:text-[#F2EFE9] font-semibold'
-                            : 'text-[#747970] dark:text-[#A3A098] hover:bg-[#FAFAF7] dark:hover:bg-[#24221F] hover:text-[#20231F] dark:hover:text-[#F2EFE9]'
+                            ? 'bg-[#EFEAE0] dark:bg-[#2A2824] text-[#232923] dark:text-[#F5F1E8] font-semibold'
+                            : 'text-[#656A63] dark:text-[#A3ABA5] hover:bg-[#F5F1E8] dark:hover:bg-[#262C28] hover:text-[#232923] dark:hover:text-[#F5F1E8]'
                         )
                       }
                     >
@@ -171,7 +171,7 @@ export const TopBar: React.FC = () => {
                         <span>{item.name}</span>
                       </span>
                       {typeof item.count === 'number' && item.count > 0 && (
-                        <span className="text-[11px] tabular-nums px-1.5 py-0.5 rounded-[2px] bg-[#FAFAF7] dark:bg-[#24221F] text-[#52664A] dark:text-[#78916C]">
+                        <span className="text-[11px] tabular-nums px-1.5 py-0.5 rounded-[2px] bg-[#F5F1E8] dark:bg-[#262C28] text-[#23483E] dark:text-[#79A896]">
                           {item.count}
                         </span>
                       )}
@@ -181,13 +181,13 @@ export const TopBar: React.FC = () => {
               </nav>
             </div>
 
-            <div className="pt-4 border-t border-[#DFE2DB] dark:border-[#302E29] space-y-2">
+            <div className="pt-4 border-t border-[#DDD8CC] dark:border-[#343B36] space-y-2">
               <button
                 onClick={() => {
                   setMenuOpen(false);
                   window.dispatchEvent(new Event(TUTORIAL_OPEN_EVENT));
                 }}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[3px] text-xs font-sans font-medium text-[#52664A] dark:text-[#78916C] bg-[#FAFAF7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] cursor-pointer"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[3px] text-xs font-sans font-medium text-[#23483E] dark:text-[#79A896] bg-[#F5F1E8] dark:bg-[#262C28] border border-[#DDD8CC] dark:border-[#343B36] cursor-pointer"
               >
                 <BookOpen className="w-4 h-4" />
                 <span>Wardrobe Guide</span>
@@ -195,7 +195,7 @@ export const TopBar: React.FC = () => {
 
               <button
                 onClick={handleLogout}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[3px] text-xs font-sans font-medium text-[#52664A] dark:text-[#78916C] hover:bg-[#FAFAF7] dark:hover:bg-[#24221F] cursor-pointer"
+                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-[3px] text-xs font-sans font-medium text-[#23483E] dark:text-[#79A896] hover:bg-[#F5F1E8] dark:hover:bg-[#262C28] cursor-pointer"
               >
                 <LogOut className="w-4 h-4" />
                 <span>Sign Out</span>

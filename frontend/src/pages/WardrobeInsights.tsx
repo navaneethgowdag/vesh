@@ -159,119 +159,119 @@ export const WardrobeInsights: React.FC = () => {
         />
 
         {/* Editorial Summary Strip */}
-        <div className="grid grid-cols-2 md:grid-cols-4 bg-white dark:bg-[#201E1B] border-y border-[#DFE2DB] dark:border-[#302E29] divide-y md:divide-y-0 md:divide-x divide-[#DFE2DB] dark:divide-[#302E29]">
+        <div className="grid grid-cols-2 md:grid-cols-4 bg-white dark:bg-[#1F2421] border-y border-[#DDD8CC] dark:border-[#343B36] divide-y md:divide-y-0 md:divide-x divide-[#DDD8CC] dark:divide-[#343B36]">
           <div className="p-5 sm:p-6">
-            <div className="flex items-center justify-between text-[#747970] dark:text-[#A3A098] mb-2">
+            <div className="flex items-center justify-between text-[#656A63] dark:text-[#A3ABA5] mb-2">
               <span className="text-xs font-medium">Cataloged pieces</span>
-              <Shirt className="w-4 h-4 text-[#52664A] dark:text-[#78916C]" />
+              <Shirt className="w-4 h-4 text-[#23483E] dark:text-[#79A896]" />
             </div>
-            <p className="text-3xl sm:text-4xl font-serif text-[#20231F] dark:text-[#F2EFE9]">{activeItems.length}</p>
-            <p className="text-xs text-[#747970] dark:text-[#A3A098] mt-1">
+            <p className="text-3xl sm:text-4xl font-serif text-[#232923] dark:text-[#F5F1E8]">{activeItems.length}</p>
+            <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] mt-1">
               {pendingReviewCount > 0 ? `${pendingReviewCount} pending review` : 'All accepted'}
             </p>
           </div>
 
           <div className="p-5 sm:p-6">
-            <div className="flex items-center justify-between text-[#747970] dark:text-[#A3A098] mb-2">
+            <div className="flex items-center justify-between text-[#656A63] dark:text-[#A3ABA5] mb-2">
               <span className="text-xs font-medium">Wardrobe health</span>
-              <Award className="w-4 h-4 text-[#52664A] dark:text-[#78916C]" />
+              <Award className="w-4 h-4 text-[#23483E] dark:text-[#79A896]" />
             </div>
-            <p className="text-3xl sm:text-4xl font-serif text-[#20231F] dark:text-[#F2EFE9]">
-              {healthScore} <span className="text-sm font-sans text-[#747970] dark:text-[#A3A098]">/ 100</span>
+            <p className="text-3xl sm:text-4xl font-serif text-[#232923] dark:text-[#F5F1E8]">
+              {healthScore} <span className="text-sm font-sans text-[#656A63] dark:text-[#A3ABA5]">/ 100</span>
             </p>
-            <p className="text-xs text-[#52664A] dark:text-[#78916C] mt-1 font-medium">
+            <p className="text-xs text-[#23483E] dark:text-[#79A896] mt-1 font-medium">
               {healthScore >= 80 ? 'Highly versatile' : healthScore >= 60 ? 'Well balanced' : 'Building essentials'}
             </p>
           </div>
 
           <div className="p-5 sm:p-6">
-            <div className="flex items-center justify-between text-[#747970] dark:text-[#A3A098] mb-2">
+            <div className="flex items-center justify-between text-[#656A63] dark:text-[#A3ABA5] mb-2">
               <span className="text-xs font-medium">Distinct colors</span>
-              <PieChart className="w-4 h-4 text-[#747970] dark:text-[#A3A098]" />
+              <PieChart className="w-4 h-4 text-[#656A63] dark:text-[#A3ABA5]" />
             </div>
-            <p className="text-3xl sm:text-4xl font-serif text-[#20231F] dark:text-[#F2EFE9]">{colorCounts.length}</p>
-            <p className="text-xs text-[#747970] dark:text-[#A3A098] mt-1">Palettes cataloged</p>
+            <p className="text-3xl sm:text-4xl font-serif text-[#232923] dark:text-[#F5F1E8]">{colorCounts.length}</p>
+            <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] mt-1">Palettes cataloged</p>
           </div>
 
           <div className="p-5 sm:p-6">
-            <div className="flex items-center justify-between text-[#747970] dark:text-[#A3A098] mb-2">
+            <div className="flex items-center justify-between text-[#656A63] dark:text-[#A3ABA5] mb-2">
               <span className="text-xs font-medium">Identified gaps</span>
-              <Layers className="w-4 h-4 text-[#52664A] dark:text-[#78916C]" />
+              <Layers className="w-4 h-4 text-[#23483E] dark:text-[#79A896]" />
             </div>
-            <p className="text-3xl sm:text-4xl font-serif text-[#20231F] dark:text-[#F2EFE9]">
+            <p className="text-3xl sm:text-4xl font-serif text-[#232923] dark:text-[#F5F1E8]">
               {data?.gaps ? data.gaps.length : 0}
             </p>
-            <p className="text-xs text-[#747970] dark:text-[#A3A098] mt-1">Opportunities to unlock fits</p>
+            <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] mt-1">Opportunities to unlock fits</p>
           </div>
         </div>
 
         {/* Section 1: Formality & Readiness Spectrum */}
-        <div className="p-5 sm:p-6 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-4">
+        <div className="p-5 sm:p-6 rounded-[3px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-[#52664A]" />
-              <h2 className="text-lg font-serif text-[#20231F] dark:text-[#F2EFE9]">
+              <Sparkles className="w-4 h-4 text-[#23483E]" />
+              <h2 className="text-lg font-serif text-[#232923] dark:text-[#F5F1E8]">
                 Formality & Lifestyle Balance
               </h2>
             </div>
-            <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] dark:text-[#78916C]">100% Total Wardrobe</span>
+            <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#656A63] dark:text-[#79A896]">100% Total Wardrobe</span>
           </div>
 
           {/* Formality Progress Bar */}
-          <div className="w-full h-3 rounded-[2px] overflow-hidden flex bg-[#EAECE7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29]">
+          <div className="w-full h-3 rounded-[2px] overflow-hidden flex bg-[#EFEAE0] dark:bg-[#262C28] border border-[#DDD8CC] dark:border-[#343B36]">
             <div
               style={{ width: `${formalityScores.casual}%` }}
-              className="bg-[#52664A] transition-all duration-500"
+              className="bg-[#23483E] transition-all duration-500"
               title={`Casual: ${formalityScores.casual}%`}
             />
             <div
               style={{ width: `${formalityScores.smartCasual}%` }}
-              className="bg-[#52664A] transition-all duration-500"
+              className="bg-[#23483E] transition-all duration-500"
               title={`Smart Casual: ${formalityScores.smartCasual}%`}
             />
             <div
               style={{ width: `${formalityScores.formal}%` }}
-              className="bg-[#20231F] dark:bg-[#F2EFE9] transition-all duration-500"
+              className="bg-[#232923] dark:bg-[#F5F1E8] transition-all duration-500"
               title={`Formal / Evening: ${formalityScores.formal}%`}
             />
           </div>
 
           <div className="grid grid-cols-3 gap-3 text-center pt-2">
-            <div className="p-3.5 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29]">
+            <div className="p-3.5 rounded-[2px] bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36]">
               <div className="flex items-center justify-center gap-1.5 mb-1">
-                <span className="inline-block w-2 h-2 rounded-[1px] bg-[#52664A]" />
-                <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] dark:text-[#78916C]">Casual</span>
+                <span className="inline-block w-2 h-2 rounded-[1px] bg-[#23483E]" />
+                <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#656A63] dark:text-[#79A896]">Casual</span>
               </div>
-              <p className="text-xl font-serif text-[#20231F] dark:text-[#F2EFE9]">
+              <p className="text-xl font-serif text-[#232923] dark:text-[#F5F1E8]">
                 {formalityScores.casual}%
               </p>
-              <p className="text-[10px] font-sans text-[#747970] dark:text-[#A3A098] mt-0.5">
+              <p className="text-[10px] font-sans text-[#656A63] dark:text-[#A3ABA5] mt-0.5">
                 {formalityScores.counts.casual} pieces
               </p>
             </div>
 
-            <div className="p-3.5 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29]">
+            <div className="p-3.5 rounded-[2px] bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36]">
               <div className="flex items-center justify-center gap-1.5 mb-1">
-                <span className="inline-block w-2 h-2 rounded-[1px] bg-[#52664A]" />
-                <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] dark:text-[#78916C]">Smart Casual</span>
+                <span className="inline-block w-2 h-2 rounded-[1px] bg-[#23483E]" />
+                <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#656A63] dark:text-[#79A896]">Smart Casual</span>
               </div>
-              <p className="text-xl font-serif text-[#20231F] dark:text-[#F2EFE9]">
+              <p className="text-xl font-serif text-[#232923] dark:text-[#F5F1E8]">
                 {formalityScores.smartCasual}%
               </p>
-              <p className="text-[10px] font-sans text-[#747970] dark:text-[#A3A098] mt-0.5">
+              <p className="text-[10px] font-sans text-[#656A63] dark:text-[#A3ABA5] mt-0.5">
                 {formalityScores.counts.smartCasual} pieces
               </p>
             </div>
 
-            <div className="p-3.5 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29]">
+            <div className="p-3.5 rounded-[2px] bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36]">
               <div className="flex items-center justify-center gap-1.5 mb-1">
-                <span className="inline-block w-2 h-2 rounded-[1px] bg-[#20231F] dark:bg-[#F2EFE9]" />
-                <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] dark:text-[#78916C]">Formal</span>
+                <span className="inline-block w-2 h-2 rounded-[1px] bg-[#232923] dark:bg-[#F5F1E8]" />
+                <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#656A63] dark:text-[#79A896]">Formal</span>
               </div>
-              <p className="text-xl font-serif text-[#20231F] dark:text-[#F2EFE9]">
+              <p className="text-xl font-serif text-[#232923] dark:text-[#F5F1E8]">
                 {formalityScores.formal}%
               </p>
-              <p className="text-[10px] font-sans text-[#747970] dark:text-[#A3A098] mt-0.5">
+              <p className="text-[10px] font-sans text-[#656A63] dark:text-[#A3ABA5] mt-0.5">
                 {formalityScores.counts.formal} pieces
               </p>
             </div>
@@ -281,13 +281,13 @@ export const WardrobeInsights: React.FC = () => {
         {/* Section 2: Category Distribution & Color Breakdown */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Categories */}
-          <div className="p-5 sm:p-6 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-4">
-            <h3 className="text-base font-serif text-[#20231F] dark:text-[#F2EFE9]">
+          <div className="p-5 sm:p-6 rounded-[3px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] space-y-4">
+            <h3 className="text-base font-serif text-[#232923] dark:text-[#F5F1E8]">
               Garment Categories
             </h3>
             <div className="space-y-3">
               {categoryCounts.length === 0 ? (
-                <p className="text-xs font-sans uppercase tracking-[0.12em] text-[#747970] py-4 text-center">
+                <p className="text-xs font-sans uppercase tracking-[0.12em] text-[#656A63] py-4 text-center">
                   No accepted items in your wardrobe yet.
                 </p>
               ) : (
@@ -296,15 +296,15 @@ export const WardrobeInsights: React.FC = () => {
                   return (
                     <div key={cat} className="space-y-1">
                       <div className="flex justify-between text-xs">
-                        <span className="text-[#20231F] dark:text-[#F2EFE9] capitalize font-sans">{cat}</span>
-                        <span className="text-[#747970] dark:text-[#A3A098] font-sans text-[10px]">
+                        <span className="text-[#232923] dark:text-[#F5F1E8] capitalize font-sans">{cat}</span>
+                        <span className="text-[#656A63] dark:text-[#A3ABA5] font-sans text-[10px]">
                           {count} ({pct}%)
                         </span>
                       </div>
-                      <div className="w-full h-1.5 rounded-[1px] bg-[#EAECE7] dark:bg-[#24221F] overflow-hidden">
+                      <div className="w-full h-1.5 rounded-[1px] bg-[#EFEAE0] dark:bg-[#262C28] overflow-hidden">
                         <div
                           style={{ width: `${pct}%` }}
-                          className="h-full bg-[#20231F] dark:bg-[#F2EFE9] rounded-[1px]"
+                          className="h-full bg-[#232923] dark:bg-[#F5F1E8] rounded-[1px]"
                         />
                       </div>
                     </div>
@@ -315,13 +315,13 @@ export const WardrobeInsights: React.FC = () => {
           </div>
 
           {/* Color Palettes */}
-          <div className="p-5 sm:p-6 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-4">
-            <h3 className="text-base font-serif text-[#20231F] dark:text-[#F2EFE9]">
+          <div className="p-5 sm:p-6 rounded-[3px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] space-y-4">
+            <h3 className="text-base font-serif text-[#232923] dark:text-[#F5F1E8]">
               Top Colors in Rotation
             </h3>
             <div className="space-y-3">
               {colorCounts.length === 0 ? (
-                <p className="text-xs font-sans uppercase tracking-[0.12em] text-[#747970] py-4 text-center">
+                <p className="text-xs font-sans uppercase tracking-[0.12em] text-[#656A63] py-4 text-center">
                   No color data cataloged yet.
                 </p>
               ) : (
@@ -330,15 +330,15 @@ export const WardrobeInsights: React.FC = () => {
                   return (
                     <div key={color} className="space-y-1">
                       <div className="flex justify-between text-xs">
-                        <span className="text-[#20231F] dark:text-[#F2EFE9] capitalize font-sans">{color}</span>
-                        <span className="text-[#747970] dark:text-[#A3A098] font-sans text-[10px]">
+                        <span className="text-[#232923] dark:text-[#F5F1E8] capitalize font-sans">{color}</span>
+                        <span className="text-[#656A63] dark:text-[#A3ABA5] font-sans text-[10px]">
                           {count} ({pct}%)
                         </span>
                       </div>
-                      <div className="w-full h-1.5 rounded-[1px] bg-[#EAECE7] dark:bg-[#24221F] overflow-hidden">
+                      <div className="w-full h-1.5 rounded-[1px] bg-[#EFEAE0] dark:bg-[#262C28] overflow-hidden">
                         <div
                           style={{ width: `${pct}%` }}
-                          className="h-full bg-[#52664A] rounded-[1px]"
+                          className="h-full bg-[#23483E] rounded-[1px]"
                         />
                       </div>
                     </div>
@@ -350,14 +350,14 @@ export const WardrobeInsights: React.FC = () => {
         </div>
 
         {/* Section 3: Occasion Readiness Matrix */}
-        <div className="p-5 sm:p-6 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-4">
+        <div className="p-5 sm:p-6 rounded-[3px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] space-y-4">
           <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-[#52664A]" />
-            <h3 className="text-base font-serif text-[#20231F] dark:text-[#F2EFE9]">
+            <Calendar className="w-4 h-4 text-[#23483E]" />
+            <h3 className="text-base font-serif text-[#232923] dark:text-[#F5F1E8]">
               Occasion Readiness
             </h3>
           </div>
-          <p className="text-xs text-[#747970] dark:text-[#A3A098]">
+          <p className="text-xs text-[#656A63] dark:text-[#A3ABA5]">
             How prepared your current inventory is to assemble cohesive outfits for common occasions:
           </p>
 
@@ -393,21 +393,21 @@ export const WardrobeInsights: React.FC = () => {
             ].map((item) => (
               <div
                 key={item.occasion}
-                className="p-3.5 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] flex flex-col justify-between"
+                className="p-3.5 rounded-[2px] bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] flex flex-col justify-between"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-serif text-[#20231F] dark:text-[#F2EFE9]">{item.occasion}</span>
+                  <span className="text-xs font-serif text-[#232923] dark:text-[#F5F1E8]">{item.occasion}</span>
                   {item.ready ? (
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
                   ) : (
-                    <AlertCircle className="w-3.5 h-3.5 text-[#52664A]" />
+                    <AlertCircle className="w-3.5 h-3.5 text-[#23483E]" />
                   )}
                 </div>
                 <span
                   className={`text-[9px] font-sans uppercase tracking-[0.14em] px-2 py-0.5 rounded-[2px] inline-block self-start border ${
                     item.ready
                       ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800/50'
-                      : 'bg-[#52664A]/15 text-[#20231F] dark:text-[#DFE2DB] border-[#52664A]/30'
+                      : 'bg-[#23483E]/15 text-[#232923] dark:text-[#DDD8CC] border-[#23483E]/30'
                   }`}
                 >
                   {item.label}

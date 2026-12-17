@@ -100,24 +100,24 @@ export const SavedCollection: React.FC = () => {
               {[1, 2].map((idx) => (
                 <div
                   key={idx}
-                  className="p-6 rounded-[4px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-4 animate-pulse"
+                  className="p-6 rounded-[4px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] space-y-4 animate-pulse"
                 >
-                  <div className="h-5 w-48 bg-[#EAECE7] dark:bg-[#24221F] rounded-[2px]" />
+                  <div className="h-5 w-48 bg-[#EFEAE0] dark:bg-[#262C28] rounded-[2px]" />
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                     {[1, 2, 3].map((p) => (
-                      <div key={p} className="aspect-[3/4] rounded-[4px] bg-[#EAECE7] dark:bg-[#24221F]" />
+                      <div key={p} className="aspect-[3/4] rounded-[4px] bg-[#EFEAE0] dark:bg-[#262C28]" />
                     ))}
                   </div>
                 </div>
               ))}
             </div>
           ) : error ? (
-            <div className="p-8 rounded-[4px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-center space-y-3">
+            <div className="p-8 rounded-[4px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] text-center space-y-3">
               <AlertCircle className="w-8 h-8 text-[#B44D4D] mx-auto" />
-              <h2 className="text-lg font-display font-semibold text-[#20231F] dark:text-[#F2EFE9]">
+              <h2 className="text-lg font-display font-semibold text-[#232923] dark:text-[#F5F1E8]">
                 Unable to load saved outfits
               </h2>
-              <p className="text-sm text-[#747970] dark:text-[#A3A098] max-w-md mx-auto">
+              <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] max-w-md mx-auto">
                 {error}
               </p>
               <Button variant="primary" size="sm" onClick={() => loadSaved()}>
@@ -125,13 +125,13 @@ export const SavedCollection: React.FC = () => {
               </Button>
             </div>
           ) : outfits.length === 0 ? (
-            <div className="py-16 px-6 rounded-[4px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-center space-y-4">
-              <Bookmark className="w-9 h-9 text-[#52664A] dark:text-[#78916C] mx-auto opacity-75" />
+            <div className="py-16 px-6 rounded-[4px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] text-center space-y-4">
+              <Bookmark className="w-9 h-9 text-[#23483E] dark:text-[#79A896] mx-auto opacity-75" />
               <div className="space-y-1.5">
-                <h2 className="text-xl font-display font-semibold text-[#20231F] dark:text-[#F2EFE9]">
+                <h2 className="text-xl font-display font-semibold text-[#232923] dark:text-[#F5F1E8]">
                   No saved outfits yet
                 </h2>
-                <p className="text-sm text-[#747970] dark:text-[#A3A098] max-w-md mx-auto">
+                <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] max-w-md mx-auto">
                   Save any look from Daily Fit to keep your favorite combinations ready to wear.
                 </p>
               </div>
@@ -148,22 +148,22 @@ export const SavedCollection: React.FC = () => {
                 return (
                   <article
                     key={outfit.id}
-                    className="p-5 sm:p-6 rounded-[4px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-5 transition-colors"
+                    className="p-5 sm:p-6 rounded-[4px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] space-y-5 transition-colors"
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#DFE2DB] dark:border-[#302E29]">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#DDD8CC] dark:border-[#343B36]">
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-lg sm:text-xl font-display font-semibold text-[#20231F] dark:text-[#F2EFE9]">
+                          <h2 className="text-lg sm:text-xl font-display font-semibold text-[#232923] dark:text-[#F5F1E8]">
                             {outfit.name || `${outfit.occasion || 'Everyday'} Outfit`}
                           </h2>
                           {outfit.occasion && (
-                            <span className="px-2.5 py-0.5 rounded-[2px] bg-[#E0E8DB] dark:bg-[#273124] text-[#52664A] dark:text-[#78916C] text-xs font-medium">
+                            <span className="px-2.5 py-0.5 rounded-[2px] bg-[#DCE7E2] dark:bg-[#1D3830] text-[#23483E] dark:text-[#79A896] text-xs font-medium">
                               {outfit.occasion}
                             </span>
                           )}
                         </div>
                         {outfit.description && (
-                          <p className="text-sm text-[#747970] dark:text-[#A3A098]">
+                          <p className="text-sm text-[#656A63] dark:text-[#A3ABA5]">
                             {outfit.description}
                           </p>
                         )}

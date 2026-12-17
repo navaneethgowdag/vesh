@@ -20,24 +20,24 @@ export const EditorialPageHeader: React.FC<EditorialPageHeaderProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`mb-8 sm:mb-10 pb-6 border-b border-[#DFE2DB] dark:border-[#302E29] ${className}`}>
+    <div className={`mb-8 sm:mb-10 pb-6 border-b border-[#DDD8CC] dark:border-[#343B36] ${className}`}>
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
         <div className="max-w-2xl">
           {eyebrow && (
-            <span className="block text-xs font-medium tracking-wide text-[#52664A] dark:text-[#78916C] mb-1.5 select-none">
+            <span className="block text-xs font-medium tracking-wide text-[#23483E] dark:text-[#79A896] mb-1.5 select-none">
               {eyebrow}
             </span>
           )}
-          <h1 className="type-page-title font-serif text-[#20231F] dark:text-[#F2EFE9]">
+          <h1 className="type-page-title font-serif text-[#232923] dark:text-[#F5F1E8]">
             <span>{title}</span>
             {italicTitle && (
-              <span className="italic font-normal font-serif text-[#52664A] dark:text-[#78916C] ml-2">
+              <span className="italic font-normal font-serif text-[#23483E] dark:text-[#79A896] ml-2">
                 {italicTitle}
               </span>
             )}
           </h1>
           {description && (
-            <p className="mt-2 type-body-secondary text-[#747970] dark:text-[#A3A098]">
+            <p className="mt-2 type-body-secondary text-[#656A63] dark:text-[#A3ABA5]">
               {description}
             </p>
           )}

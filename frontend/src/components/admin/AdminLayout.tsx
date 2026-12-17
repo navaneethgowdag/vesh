@@ -70,19 +70,19 @@ export const AdminLayout: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-[#161218] text-[#F2EFE9] flex flex-col md:flex-row antialiased selection:bg-[#52664A] selection:text-white">
+    <div className="min-h-screen bg-[#161218] text-[#F5F1E8] flex flex-col md:flex-row antialiased selection:bg-[#23483E] selection:text-white">
       {/* Mobile Top Bar */}
-      <header className="md:hidden flex items-center justify-between px-4 py-3 bg-[#201E1B] border-b border-[#302E29] sticky top-0 z-50">
+      <header className="md:hidden flex items-center justify-between px-4 py-3 bg-[#1F2421] border-b border-[#343B36] sticky top-0 z-50">
         <div className="flex items-center gap-2.5">
           <TailorBirdMark size={30} variant="dark" />
           <div>
             <div className="text-sm font-sans font-bold tracking-tight text-white">TailorBird</div>
-            <div className="text-[10px] tracking-wider uppercase text-[#78916C] font-sans font-medium">Admin Console</div>
+            <div className="text-[10px] tracking-wider uppercase text-[#79A896] font-sans font-medium">Admin Console</div>
           </div>
         </div>
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-2 rounded-[2px] bg-[#20231F] text-[#78916C] hover:text-white focus:outline-none cursor-pointer"
+          className="p-2 rounded-[2px] bg-[#232923] text-[#79A896] hover:text-white focus:outline-none cursor-pointer"
           aria-label="Toggle Navigation"
         >
           {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
@@ -91,7 +91,7 @@ export const AdminLayout: React.FC = () => {
 
       {/* Sidebar Navigation */}
       <aside
-        className={`fixed md:sticky top-0 left-0 h-screen w-72 bg-[#201E1B] border-r border-[#302E29] flex flex-col justify-between z-40 transition-transform duration-200 ease-in-out md:translate-x-0 ${
+        className={`fixed md:sticky top-0 left-0 h-screen w-72 bg-[#1F2421] border-r border-[#343B36] flex flex-col justify-between z-40 transition-transform duration-200 ease-in-out md:translate-x-0 ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         }`}
       >
@@ -102,22 +102,22 @@ export const AdminLayout: React.FC = () => {
             <div>
               <div className="text-base font-sans font-bold tracking-tight text-white flex items-center gap-1.5">
                 TailorBird
-                <span className="text-[9px] font-sans font-semibold px-1.5 py-0.2 rounded-[2px] bg-[#52664A]/20 text-[#78916C] border border-[#52664A]/30">
+                <span className="text-[9px] font-sans font-semibold px-1.5 py-0.2 rounded-[2px] bg-[#23483E]/20 text-[#79A896] border border-[#23483E]/30">
                   ADMIN
                 </span>
               </div>
-              <div className="text-xs text-[#747970] font-sans">Model Operations</div>
+              <div className="text-xs text-[#656A63] font-sans">Model Operations</div>
             </div>
           </div>
 
           {/* System Status Pill */}
-          <div className="px-3 py-2 rounded-[2px] bg-[#201E1B] border border-[#302E29] flex items-center justify-between">
+          <div className="px-3 py-2 rounded-[2px] bg-[#1F2421] border border-[#343B36] flex items-center justify-between">
             <div className="flex items-center gap-2">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
               </span>
-              <span className="text-xs font-sans text-[#F2EFE9]">Cluster: Active</span>
+              <span className="text-xs font-sans text-[#F5F1E8]">Cluster: Active</span>
             </div>
             <span className="text-[10px] font-sans text-emerald-300 bg-emerald-950/60 px-1.5 py-0.5 rounded-[2px] border border-emerald-800/50">
               Dual AI Loaded
@@ -126,7 +126,7 @@ export const AdminLayout: React.FC = () => {
 
           {/* Navigation Items */}
           <nav className="flex flex-col gap-1.5">
-            <div className="text-[10px] font-sans font-semibold uppercase tracking-[0.16em] text-[#747970] px-3 py-1">
+            <div className="text-[10px] font-sans font-semibold uppercase tracking-[0.16em] text-[#656A63] px-3 py-1">
               Model Management
             </div>
             {navItems.map((item) => {
@@ -142,20 +142,20 @@ export const AdminLayout: React.FC = () => {
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center justify-between px-3.5 py-2.5 rounded-[2px] text-xs font-sans uppercase tracking-[0.12em] transition-all ${
                     isActive
-                      ? 'bg-[#20231F] text-[#F2EFE9] border border-[#52664A]/60 shadow-xs'
-                      : 'text-[#747970] hover:text-[#F2EFE9] hover:bg-[#201E1B]'
+                      ? 'bg-[#232923] text-[#F5F1E8] border border-[#23483E]/60 shadow-xs'
+                      : 'text-[#656A63] hover:text-[#F5F1E8] hover:bg-[#1F2421]'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <Icon size={16} className={isActive ? 'text-[#78916C]' : 'text-[#747970]'} />
+                    <Icon size={16} className={isActive ? 'text-[#79A896]' : 'text-[#656A63]'} />
                     <span>{item.label}</span>
                   </div>
                   {item.badge && (
                     <span
                       className={`text-[9px] font-sans px-1.5 py-0.2 rounded-[2px] ${
                         isActive
-                          ? 'bg-[#52664A]/30 text-[#78916C] border border-[#52664A]/40'
-                          : 'bg-[#161218] text-[#747970]'
+                          ? 'bg-[#23483E]/30 text-[#79A896] border border-[#23483E]/40'
+                          : 'bg-[#161218] text-[#656A63]'
                       }`}
                     >
                       {item.badge}
@@ -168,28 +168,28 @@ export const AdminLayout: React.FC = () => {
         </div>
 
         {/* Footer: Admin Profile & Logout */}
-        <div className="p-4 border-t border-[#302E29] bg-[#161218] flex flex-col gap-3">
+        <div className="p-4 border-t border-[#343B36] bg-[#161218] flex flex-col gap-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-[2px] bg-[#201E1B] border border-[#302E29] flex items-center justify-center font-sans text-xs font-bold text-[#78916C]">
-                <Shield size={14} className="text-[#78916C]" />
+              <div className="w-8 h-8 rounded-[2px] bg-[#1F2421] border border-[#343B36] flex items-center justify-center font-sans text-xs font-bold text-[#79A896]">
+                <Shield size={14} className="text-[#79A896]" />
               </div>
               <div className="text-left">
-                <div className="text-xs font-semibold text-[#F2EFE9]">Administrator</div>
-                <div className="text-[10px] text-[#747970] font-sans">admin@tailorbird</div>
+                <div className="text-xs font-semibold text-[#F5F1E8]">Administrator</div>
+                <div className="text-[10px] text-[#656A63] font-sans">admin@tailorbird</div>
               </div>
             </div>
             <button
               onClick={handleLogout}
               disabled={isLoggingOut}
               title="Sign out of Admin Console"
-              className="p-2 rounded-[2px] bg-[#201E1B] hover:bg-[#52664A]/30 hover:text-rose-300 text-[#747970] border border-[#302E29] hover:border-[#52664A]/50 transition-colors cursor-pointer"
+              className="p-2 rounded-[2px] bg-[#1F2421] hover:bg-[#23483E]/30 hover:text-rose-300 text-[#656A63] border border-[#343B36] hover:border-[#23483E]/50 transition-colors cursor-pointer"
             >
               <LogOut size={16} />
             </button>
           </div>
 
-          <div className="text-[10px] text-center text-[#747970] font-sans">
+          <div className="text-[10px] text-center text-[#656A63] font-sans">
             TailorBird Production AI v1.0.0
           </div>
         </div>

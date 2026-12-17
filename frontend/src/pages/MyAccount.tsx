@@ -213,7 +213,7 @@ export const MyAccount: React.FC = () => {
           />
 
           {/* Clean Profile Summary Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#DFE2DB] dark:border-[#302E29]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#DDD8CC] dark:border-[#343B36]">
             <div className="flex items-center gap-4">
               <Avatar
                 src={currentUser.avatar}
@@ -222,11 +222,11 @@ export const MyAccount: React.FC = () => {
                 isVerified={currentUser.isVerified}
               />
               <div>
-                <h2 className="text-xl font-display font-semibold text-[#20231F] dark:text-[#F2EFE9]">
+                <h2 className="text-xl font-display font-semibold text-[#232923] dark:text-[#F5F1E8]">
                   {currentUser.name}
                 </h2>
-                <p className="text-sm text-[#747970] dark:text-[#A3A098]">{currentUser.email}</p>
-                <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-[#747970] dark:text-[#A3A098]">
+                <p className="text-sm text-[#656A63] dark:text-[#A3ABA5]">{currentUser.email}</p>
+                <div className="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-[#656A63] dark:text-[#A3ABA5]">
                   {currentUser.location && (
                     <span className="inline-flex items-center gap-1">
                       <MapPin className="w-3.5 h-3.5" />
@@ -265,14 +265,14 @@ export const MyAccount: React.FC = () => {
                     className={cn(
                       'flex items-center gap-3 px-3.5 py-2.5 min-h-[44px] rounded-[3px] text-sm font-medium whitespace-nowrap transition-colors cursor-pointer text-left',
                       active
-                        ? 'bg-[#E0E8DB] dark:bg-[#273124] text-[#20231F] dark:text-[#F2EFE9] font-semibold'
-                        : 'text-[#747970] dark:text-[#A3A098] hover:text-[#20231F] dark:hover:text-[#F2EFE9] hover:bg-[#F0F1EC] dark:hover:bg-[#24221F]'
+                        ? 'bg-[#DCE7E2] dark:bg-[#1D3830] text-[#232923] dark:text-[#F5F1E8] font-semibold'
+                        : 'text-[#656A63] dark:text-[#A3ABA5] hover:text-[#232923] dark:hover:text-[#F5F1E8] hover:bg-[#EDE7DA] dark:hover:bg-[#262C28]'
                     )}
                   >
                     <Icon
                       className={cn(
                         'w-4 h-4 shrink-0',
-                        active ? 'text-[#52664A] dark:text-[#78916C]' : 'text-[#747970] dark:text-[#A3A098]'
+                        active ? 'text-[#23483E] dark:text-[#79A896]' : 'text-[#656A63] dark:text-[#A3ABA5]'
                       )}
                     />
                     <span>{item.label}</span>
@@ -282,14 +282,14 @@ export const MyAccount: React.FC = () => {
             </nav>
 
             {/* Section Content */}
-            <div className="lg:col-span-8 bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] rounded-[4px] p-5 sm:p-6">
+            <div className="lg:col-span-8 bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] rounded-[4px] p-5 sm:p-6">
               {section === 'profile' && (
                 <form onSubmit={handleSaveProfile} className="space-y-6">
                   <div>
-                    <h3 className="text-lg font-display font-semibold text-[#20231F] dark:text-[#F2EFE9]">
+                    <h3 className="text-lg font-display font-semibold text-[#232923] dark:text-[#F5F1E8]">
                       Personal Profile
                     </h3>
-                    <p className="text-sm text-[#747970] dark:text-[#A3A098] mt-0.5">
+                    <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] mt-0.5">
                       Update your photo, display name, and default city for weather-matched outfits.
                     </p>
                   </div>
@@ -298,7 +298,7 @@ export const MyAccount: React.FC = () => {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-[#20231F] dark:text-[#F2EFE9] mb-1.5">
+                      <label className="block text-xs font-medium text-[#232923] dark:text-[#F5F1E8] mb-1.5">
                         Display Name
                       </label>
                       <input
@@ -310,12 +310,12 @@ export const MyAccount: React.FC = () => {
                             account: { ...formData.account, name: e.target.value },
                           })
                         }
-                        className="w-full px-3.5 py-2.5 min-h-[44px] rounded-[3px] bg-[#FAFAF7] dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] text-sm text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] rounded-[3px] bg-[#F5F1E8] dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] text-sm text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:border-[#23483E]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-[#20231F] dark:text-[#F2EFE9] mb-1.5">
+                      <label className="block text-xs font-medium text-[#232923] dark:text-[#F5F1E8] mb-1.5">
                         City / Location
                       </label>
                       <input
@@ -328,7 +328,7 @@ export const MyAccount: React.FC = () => {
                           })
                         }
                         placeholder="e.g. Bengaluru, London, New York"
-                        className="w-full px-3.5 py-2.5 min-h-[44px] rounded-[3px] bg-[#FAFAF7] dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] text-sm text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] rounded-[3px] bg-[#F5F1E8] dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] text-sm text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:border-[#23483E]"
                       />
                     </div>
                   </div>
@@ -349,10 +349,10 @@ export const MyAccount: React.FC = () => {
               {section === 'styling' && (
                 <div className="space-y-4">
                   <div>
-                    <h3 className="text-lg font-display font-semibold text-[#20231F] dark:text-[#F2EFE9]">
+                    <h3 className="text-lg font-display font-semibold text-[#232923] dark:text-[#F5F1E8]">
                       Styling Preferences &amp; Routine
                     </h3>
-                    <p className="text-sm text-[#747970] dark:text-[#A3A098] mt-0.5">
+                    <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] mt-0.5">
                       Your authoritative style, color, fit, and weekly routine preferences used for Daily Fit and Weekly Planner.
                     </p>
                   </div>
@@ -364,10 +364,10 @@ export const MyAccount: React.FC = () => {
                 <form onSubmit={handleSaveLaundry} className="space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                      <h3 className="text-lg font-display font-semibold text-[#20231F] dark:text-[#F2EFE9]">
+                      <h3 className="text-lg font-display font-semibold text-[#232923] dark:text-[#F5F1E8]">
                         Laundry &amp; Wear Rules
                       </h3>
-                      <p className="text-sm text-[#747970] dark:text-[#A3A098] mt-0.5">
+                      <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] mt-0.5">
                         Control how many times garments are worn before washing and how long they stay unavailable.
                       </p>
                     </div>
@@ -383,15 +383,15 @@ export const MyAccount: React.FC = () => {
                   </div>
 
                   {isLoadingLaundry ? (
-                    <p className="text-sm text-[#747970]">Loading laundry rules...</p>
+                    <p className="text-sm text-[#656A63]">Loading laundry rules...</p>
                   ) : (
                     <div className="space-y-5">
                       <div>
                         <div className="flex justify-between text-sm mb-1.5">
-                          <span className="font-medium text-[#20231F] dark:text-[#F2EFE9]">
+                          <span className="font-medium text-[#232923] dark:text-[#F5F1E8]">
                             Default Wear Limit
                           </span>
-                          <span className="text-[#52664A] dark:text-[#78916C] font-semibold">
+                          <span className="text-[#23483E] dark:text-[#79A896] font-semibold">
                             {laundryData.default_max_wears} {laundryData.default_max_wears === 1 ? 'wear' : 'wears'}
                           </span>
                         </div>
@@ -403,16 +403,16 @@ export const MyAccount: React.FC = () => {
                           onChange={(e) =>
                             setLaundryData({ ...laundryData, default_max_wears: parseInt(e.target.value, 10) || 1 })
                           }
-                          className="w-full accent-[#52664A]"
+                          className="w-full accent-[#23483E]"
                         />
                       </div>
 
                       <div>
                         <div className="flex justify-between text-sm mb-1.5">
-                          <span className="font-medium text-[#20231F] dark:text-[#F2EFE9]">
+                          <span className="font-medium text-[#232923] dark:text-[#F5F1E8]">
                             Laundry Turnaround Days
                           </span>
-                          <span className="text-[#52664A] dark:text-[#78916C] font-semibold">
+                          <span className="text-[#23483E] dark:text-[#79A896] font-semibold">
                             {laundryData.default_wash_days} {laundryData.default_wash_days === 1 ? 'day' : 'days'}
                           </span>
                         </div>
@@ -424,16 +424,16 @@ export const MyAccount: React.FC = () => {
                           onChange={(e) =>
                             setLaundryData({ ...laundryData, default_wash_days: parseInt(e.target.value, 10) || 0 })
                           }
-                          className="w-full accent-[#52664A]"
+                          className="w-full accent-[#23483E]"
                         />
                       </div>
 
                       <div>
                         <div className="flex justify-between text-sm mb-1.5">
-                          <span className="font-medium text-[#20231F] dark:text-[#F2EFE9]">
+                          <span className="font-medium text-[#232923] dark:text-[#F5F1E8]">
                             Same-Item Rest Cooldown
                           </span>
-                          <span className="text-[#52664A] dark:text-[#78916C] font-semibold">
+                          <span className="text-[#23483E] dark:text-[#79A896] font-semibold">
                             {laundryData.same_item_cooldown_days} {laundryData.same_item_cooldown_days === 1 ? 'day' : 'days'}
                           </span>
                         </div>
@@ -445,18 +445,18 @@ export const MyAccount: React.FC = () => {
                           onChange={(e) =>
                             setLaundryData({ ...laundryData, same_item_cooldown_days: parseInt(e.target.value, 10) || 0 })
                           }
-                          className="w-full accent-[#52664A]"
+                          className="w-full accent-[#23483E]"
                         />
                       </div>
 
-                      <label className="flex items-center gap-3 cursor-pointer text-sm text-[#20231F] dark:text-[#F2EFE9]">
+                      <label className="flex items-center gap-3 cursor-pointer text-sm text-[#232923] dark:text-[#F5F1E8]">
                         <input
                           type="checkbox"
                           checked={laundryData.auto_return_from_laundry}
                           onChange={(e) =>
                             setLaundryData({ ...laundryData, auto_return_from_laundry: e.target.checked })
                           }
-                          className="w-4 h-4 accent-[#52664A]"
+                          className="w-4 h-4 accent-[#23483E]"
                         />
                         <span>Automatically return garments to clean status after turnaround days</span>
                       </label>
@@ -475,10 +475,10 @@ export const MyAccount: React.FC = () => {
                 <div className="space-y-8">
                   <div className="space-y-4">
                     <div>
-                      <h3 className="text-lg font-display font-semibold text-[#20231F] dark:text-[#F2EFE9]">
+                      <h3 className="text-lg font-display font-semibold text-[#232923] dark:text-[#F5F1E8]">
                         Theme Preference
                       </h3>
-                      <p className="text-sm text-[#747970] dark:text-[#A3A098] mt-0.5">
+                      <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] mt-0.5">
                         Choose light, warm charcoal dark, or match your device setting.
                       </p>
                     </div>
@@ -499,8 +499,8 @@ export const MyAccount: React.FC = () => {
                             className={cn(
                               'flex flex-col items-center justify-center gap-2 p-4 min-h-[76px] rounded-[4px] border text-sm font-medium transition-colors cursor-pointer',
                               active
-                                ? 'bg-[#E0E8DB] dark:bg-[#273124] border-[#52664A] text-[#20231F] dark:text-[#F2EFE9]'
-                                : 'bg-[#FAFAF7] dark:bg-[#171614] border-[#DFE2DB] dark:border-[#302E29] text-[#747970] dark:text-[#A3A098] hover:border-[#52664A]'
+                                ? 'bg-[#DCE7E2] dark:bg-[#1D3830] border-[#23483E] text-[#232923] dark:text-[#F5F1E8]'
+                                : 'bg-[#F5F1E8] dark:bg-[#171A18] border-[#DDD8CC] dark:border-[#343B36] text-[#656A63] dark:text-[#A3ABA5] hover:border-[#23483E]'
                             )}
                           >
                             <Icon className="w-4 h-4" />
@@ -511,13 +511,13 @@ export const MyAccount: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="pt-6 border-t border-[#DFE2DB] dark:border-[#302E29] space-y-4">
+                  <div className="pt-6 border-t border-[#DDD8CC] dark:border-[#343B36] space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
-                        <h3 className="text-lg font-display font-semibold text-[#20231F] dark:text-[#F2EFE9]">
+                        <h3 className="text-lg font-display font-semibold text-[#232923] dark:text-[#F5F1E8]">
                           Recommendation Personalization
                         </h3>
-                        <p className="text-sm text-[#747970] dark:text-[#A3A098] mt-0.5">
+                        <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] mt-0.5">
                           {isLoadingLearned
                             ? 'Loading personalization signals...'
                             : `Personalization confidence: ${confidencePercent}%`}
@@ -553,10 +553,10 @@ export const MyAccount: React.FC = () => {
                 <form onSubmit={handleUpdatePassword} className="space-y-5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-lg font-display font-semibold text-[#20231F] dark:text-[#F2EFE9]">
+                      <h3 className="text-lg font-display font-semibold text-[#232923] dark:text-[#F5F1E8]">
                         Password &amp; Security
                       </h3>
-                      <p className="text-sm text-[#747970] dark:text-[#A3A098] mt-0.5">
+                      <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] mt-0.5">
                         {currentUser.has_password === false
                           ? 'Create a password for your account.'
                           : 'Update your account password.'}
@@ -565,7 +565,7 @@ export const MyAccount: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setShowPasswordFields(!showPasswordFields)}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#747970] hover:text-[#20231F] dark:hover:text-[#F2EFE9] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8] cursor-pointer"
                     >
                       {showPasswordFields ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       <span>{showPasswordFields ? 'Hide' : 'Show'}</span>
@@ -580,39 +580,39 @@ export const MyAccount: React.FC = () => {
 
                   {(currentUser.has_password ?? true) && (
                     <div>
-                      <label className="block text-xs font-medium text-[#20231F] dark:text-[#F2EFE9] mb-1.5">
+                      <label className="block text-xs font-medium text-[#232923] dark:text-[#F5F1E8] mb-1.5">
                         Current Password
                       </label>
                       <input
                         type={showPasswordFields ? 'text' : 'password'}
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
-                        className="w-full px-3.5 py-2.5 min-h-[44px] rounded-[3px] bg-[#FAFAF7] dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] text-sm text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] rounded-[3px] bg-[#F5F1E8] dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] text-sm text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:border-[#23483E]"
                       />
                     </div>
                   )}
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-medium text-[#20231F] dark:text-[#F2EFE9] mb-1.5">
+                      <label className="block text-xs font-medium text-[#232923] dark:text-[#F5F1E8] mb-1.5">
                         New Password
                       </label>
                       <input
                         type={showPasswordFields ? 'text' : 'password'}
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
-                        className="w-full px-3.5 py-2.5 min-h-[44px] rounded-[3px] bg-[#FAFAF7] dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] text-sm text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] rounded-[3px] bg-[#F5F1E8] dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] text-sm text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:border-[#23483E]"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-medium text-[#20231F] dark:text-[#F2EFE9] mb-1.5">
+                      <label className="block text-xs font-medium text-[#232923] dark:text-[#F5F1E8] mb-1.5">
                         Confirm New Password
                       </label>
                       <input
                         type={showPasswordFields ? 'text' : 'password'}
                         value={confirmNewPassword}
                         onChange={(e) => setConfirmNewPassword(e.target.value)}
-                        className="w-full px-3.5 py-2.5 min-h-[44px] rounded-[3px] bg-[#FAFAF7] dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] text-sm text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
+                        className="w-full px-3.5 py-2.5 min-h-[44px] rounded-[3px] bg-[#F5F1E8] dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] text-sm text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:border-[#23483E]"
                       />
                     </div>
                   </div>

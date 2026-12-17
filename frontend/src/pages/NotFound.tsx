@@ -8,7 +8,7 @@ export const NotFound: React.FC = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-[#FAFAF7] dark:bg-[#161218] text-[#20231F] dark:text-[#FAFAF7] flex flex-col justify-between p-6 sm:p-12 transition-colors duration-200">
+    <div className="min-h-screen bg-[#F5F1E8] dark:bg-[#161218] text-[#232923] dark:text-[#F5F1E8] flex flex-col justify-between p-6 sm:p-12 transition-colors duration-200">
       {/* Top Bar */}
       <header className="flex items-center justify-between max-w-6xl mx-auto w-full">
         <TailorBirdLogo size="sm" onClick={() => navigate('/daily-fit')} />
@@ -16,15 +16,15 @@ export const NotFound: React.FC = () => {
 
       {/* Main Content */}
       <main className="max-w-xl mx-auto w-full text-center py-12">
-        <h1 className="text-7xl sm:text-8xl font-sans font-extrabold text-[#20231F] dark:text-[#FAFAF7] mb-2">
+        <h1 className="text-7xl sm:text-8xl font-sans font-extrabold text-[#232923] dark:text-[#F5F1E8] mb-2">
           404
         </h1>
 
-        <h2 className="text-2xl sm:text-3xl font-sans font-bold text-[#20231F] dark:text-[#FAFAF7] mb-3">
+        <h2 className="text-2xl sm:text-3xl font-sans font-bold text-[#232923] dark:text-[#F5F1E8] mb-3">
           Page not found
         </h2>
 
-        <p className="text-sm text-[#747970] dark:text-[#A3A098] leading-relaxed max-w-md mx-auto mb-8 font-sans">
+        <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] leading-relaxed max-w-md mx-auto mb-8 font-sans">
           The page you are looking for does not exist or has been moved.
         </p>
 
@@ -33,7 +33,7 @@ export const NotFound: React.FC = () => {
             variant="primary"
             size="lg"
             onClick={() => navigate('/daily-fit')}
-            className="rounded-[2px] bg-[#52664A] hover:bg-[#5E2F3A] text-white font-sans text-xs font-semibold uppercase tracking-[0.12em]"
+            className="rounded-[2px] bg-[#23483E] hover:bg-[#5E2F3A] text-white font-sans text-xs font-semibold uppercase tracking-[0.12em]"
             icon={<Home className="w-3.5 h-3.5" />}
           >
             Go Home
@@ -60,7 +60,7 @@ export const NotFound: React.FC = () => {
       </main>
 
       {/* Footer */}
-      <footer className="text-center text-xs font-sans text-[#747970] dark:text-[#A3A098] max-w-6xl mx-auto w-full pt-8 border-t border-[#DFE2DB] dark:border-[#302E29]">
+      <footer className="text-center text-xs font-sans text-[#656A63] dark:text-[#A3ABA5] max-w-6xl mx-auto w-full pt-8 border-t border-[#DDD8CC] dark:border-[#343B36]">
         TailorBird
       </footer>
     </div>

@@ -73,7 +73,7 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
     <div className={`space-y-1.5 ${className}`} ref={containerRef}>
       {/* Label and Badge Row */}
       <div className="flex items-center justify-between gap-1.5 text-xs min-h-[22px]">
-        <label className="font-semibold text-[#20231F] dark:text-[#F2EFE9] flex items-center gap-1 font-sans">
+        <label className="font-semibold text-[#232923] dark:text-[#F5F1E8] flex items-center gap-1 font-sans">
           {label}
           {required && <span className="text-[#A33D42]">*</span>}
         </label>
@@ -83,18 +83,18 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
             <button
               type="button"
               onClick={onToggleUnconfirmed}
-              className="text-[10px] text-[#747970] hover:text-[#20231F] dark:hover:text-[#F2EFE9] underline mr-1 cursor-pointer"
+              className="text-[10px] text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8] underline mr-1 cursor-pointer"
             >
               {isUnconfirmed ? 'Confirm' : 'Leave Unconfirmed'}
             </button>
           )}
 
           {isUnconfirmed ? (
-            <span className="text-[10px] uppercase font-sans font-bold tracking-wider px-1.5 py-0.5 rounded-[2px] bg-[#DFE2DB] dark:bg-[#302E29] text-[#747970] dark:text-[#A3A098] border border-[#DFE2DB] dark:border-[#302E29]">
+            <span className="text-[10px] uppercase font-sans font-bold tracking-wider px-1.5 py-0.5 rounded-[2px] bg-[#DDD8CC] dark:bg-[#343B36] text-[#656A63] dark:text-[#A3ABA5] border border-[#DDD8CC] dark:border-[#343B36]">
               Unconfirmed
             </span>
           ) : isEdited ? (
-            <span className="text-[10px] uppercase font-sans font-bold tracking-wider px-1.5 py-0.5 rounded-[2px] bg-[#52664A]/15 text-[#52664A] dark:text-[#78916C] border border-[#52664A]/30">
+            <span className="text-[10px] uppercase font-sans font-bold tracking-wider px-1.5 py-0.5 rounded-[2px] bg-[#23483E]/15 text-[#23483E] dark:text-[#79A896] border border-[#23483E]/30">
               User Corrected
             </span>
           ) : (
@@ -133,21 +133,21 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className={`w-full min-h-[40px] px-3.5 py-2 text-left text-xs sm:text-sm rounded-[3px] border transition-all flex items-center justify-between gap-2 bg-[#FFFFFF] dark:bg-[#201E1B] cursor-pointer ${
+          className={`w-full min-h-[40px] px-3.5 py-2 text-left text-xs sm:text-sm rounded-[3px] border transition-all flex items-center justify-between gap-2 bg-[#FFFFFF] dark:bg-[#1F2421] cursor-pointer ${
             isOpen
-              ? 'border-[#52664A] dark:border-[#78916C] ring-1 ring-[#52664A]/20'
+              ? 'border-[#23483E] dark:border-[#79A896] ring-1 ring-[#23483E]/20'
               : isLowConfidence
               ? 'border-amber-400/80 dark:border-amber-500/60 shadow-xs'
-              : 'border-[#DFE2DB] dark:border-[#302E29] hover:border-[#747970]'
+              : 'border-[#DDD8CC] dark:border-[#343B36] hover:border-[#656A63]'
           }`}
           aria-haspopup="listbox"
           aria-expanded={isOpen}
         >
-          <span className={`truncate font-medium ${value ? 'text-[#20231F] dark:text-[#F2EFE9]' : 'text-[#747970]'}`}>
+          <span className={`truncate font-medium ${value ? 'text-[#232923] dark:text-[#F5F1E8]' : 'text-[#656A63]'}`}>
             {value || placeholder}
           </span>
           <ChevronDown
-            className={`w-4 h-4 text-[#747970] transition-transform duration-200 flex-shrink-0 ${
+            className={`w-4 h-4 text-[#656A63] transition-transform duration-200 flex-shrink-0 ${
               isOpen ? 'rotate-180' : ''
             }`}
           />
@@ -155,18 +155,18 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
 
         {/* Dropdown Popover */}
         {isOpen && (
-          <div className="absolute z-50 left-0 right-0 mt-1 bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] rounded-[3px] shadow-lg overflow-hidden animate-in fade-in-50 zoom-in-95 duration-100">
+          <div className="absolute z-50 left-0 right-0 mt-1 bg-[#FFFFFF] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] rounded-[3px] shadow-lg overflow-hidden animate-in fade-in-50 zoom-in-95 duration-100">
             {/* Search Input Filter */}
-            <div className="p-2 border-b border-[#DFE2DB] dark:border-[#302E29] bg-[#F2EFE9] dark:bg-[#171614]">
+            <div className="p-2 border-b border-[#DDD8CC] dark:border-[#343B36] bg-[#F5F1E8] dark:bg-[#171A18]">
               <div className="relative flex items-center">
-                <Search className="w-3.5 h-3.5 absolute left-2.5 text-[#747970] pointer-events-none" />
+                <Search className="w-3.5 h-3.5 absolute left-2.5 text-[#656A63] pointer-events-none" />
                 <input
                   ref={searchInputRef}
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={`Search ${options.length} options...`}
-                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-[2px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] placeholder:text-[#747970] focus:outline-none focus:border-[#52664A] dark:focus:border-[#78916C]"
+                  className="w-full pl-8 pr-3 py-1.5 text-xs rounded-[2px] bg-[#FFFFFF] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] placeholder:text-[#656A63] focus:outline-none focus:border-[#23483E] dark:focus:border-[#79A896]"
                 />
               </div>
             </div>

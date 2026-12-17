@@ -9,6 +9,7 @@ import {
   TUTORIAL_STORAGE_KEY,
   TUTORIAL_OPEN_EVENT,
 } from '../tutorial/WardrobeTutorialModal';
+import { schedulePriorityPrefetch } from '../../utils/routePrefetch';
 
 interface AppShellProps {
   children: ReactNode;
@@ -24,6 +25,10 @@ export const AppShell: React.FC<AppShellProps> = ({
   const [tutorialOpen, setTutorialOpen] = useState(false);
 
   useEffect(() => {
+    return schedulePriorityPrefetch();
+  }, []);
+
+  useEffect(() => {
     try {
       const done = localStorage.getItem(TUTORIAL_STORAGE_KEY);
       if (done !== 'true') {
@@ -36,13 +41,17 @@ export const AppShell: React.FC<AppShellProps> = ({
   }, []);
 
   useEffect(() => {
+    return schedulePriorityPrefetch();
+  }, []);
+
+  useEffect(() => {
     const onOpen = () => setTutorialOpen(true);
     window.addEventListener(TUTORIAL_OPEN_EVENT, onOpen);
     return () => window.removeEventListener(TUTORIAL_OPEN_EVENT, onOpen);
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FAFAF7] dark:bg-[#171614] text-[#20231F] dark:text-[#F2EFE9] flex flex-col antialiased transition-colors duration-200">
+    <div className="min-h-screen bg-[#F5F1E8] dark:bg-[#171A18] text-[#232923] dark:text-[#F5F1E8] flex flex-col antialiased transition-colors duration-200">
       {/* Top bar on Mobile / Tablet */}
       <TopBar />
 
