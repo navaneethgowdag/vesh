@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { motion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { TailorBirdLogo } from '../components/brand/TailorBirdLogo';
 import { useApp } from '../context/AppContext';
@@ -61,14 +61,13 @@ function Photo({
 }
 
 function Reveal({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  const reduce = useReducedMotion();
   return (
     <motion.div
       className={className}
-      initial={reduce ? false : { opacity: 0, y: 22 }}
+      initial={{ opacity: 0, y: 22 }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: reduce ? 0 : 0.55, ease }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: 0.55, ease }}
     >
       {children}
     </motion.div>
@@ -102,20 +101,23 @@ const storyPanels = [
     bg: '#EBD386',
     fg: '#232923',
     items: [
-      { label: 'Wardrobe Rack', image: images.wardrobeRack, from: { x: -28, y: 24, rotate: -3 } },
-      { label: 'Folded Wardrobe', image: images.foldedClothes, from: { x: 28, y: 24, rotate: 3 } },
+      { label: 'Wardrobe Rack', image: images.wardrobeRack, from: { x: -32, y: 18, rotate: -4 } },
+      { label: 'Folded Wardrobe', image: images.foldedClothes, from: { x: 0, y: 36, rotate: 3 } },
+      { label: 'Closet Rail', image: images.wardrobe, from: { x: 24, y: -26, rotate: -3 } },
+      { label: 'Sorted Pieces', image: images.uploadClothes, from: { x: 32, y: 26, rotate: 4 } },
     ],
   },
   {
     step: '03',
     title: 'Every day, a new way to wear it.',
-    body: 'Clothing pieces come together in natural order — Shirt, Pants, Shoes.',
+    body: 'Clothing pieces come together in natural order — Shirt, Jacket, Pants, Shoes.',
     bg: '#A3B8CE',
     fg: '#1D2927',
     items: [
-      { label: 'Shirt', image: images.shirt, from: { x: -20, y: -16, rotate: -3 } },
-      { label: 'Pants', image: images.pants, from: { x: 0, y: 24, rotate: 0 } },
-      { label: 'Shoes', image: images.shoes, from: { x: 20, y: 28, rotate: 3 } },
+      { label: 'Shirt', image: images.shirt, from: { x: -24, y: -16, rotate: -3 } },
+      { label: 'Jacket', image: images.jacket, from: { x: 0, y: -24, rotate: 2 } },
+      { label: 'Pants', image: images.pants, from: { x: 0, y: 24, rotate: -2 } },
+      { label: 'Shoes', image: images.shoes, from: { x: 24, y: 28, rotate: 3 } },
     ],
   },
   {
@@ -138,7 +140,10 @@ const storyPanels = [
     bg: '#DCE7E2',
     fg: '#23483E',
     items: [
-      { label: 'Wardrobe', image: images.wardrobe, from: { x: 0, y: 20, rotate: 0 } },
+      { label: 'Work', image: 'photo-1507679799987-c73779587ccf', from: { x: -28, y: 18, rotate: -3 } },
+      { label: 'Everyday', image: 'photo-1490481651871-ab68de25d43d', from: { x: 0, y: 30, rotate: 2 } },
+      { label: 'Travel', image: 'photo-1485230895905-ec40ba36b9bc', from: { x: 18, y: -22, rotate: -2 } },
+      { label: 'Celebrations', image: 'photo-1610030469983-98e550d6193c', from: { x: 28, y: 22, rotate: 3 } },
     ],
   },
 ] as const;
@@ -205,8 +210,8 @@ function bindStoryScroll(section: HTMLElement, stage: HTMLElement, viewport: HTM
     viewWidth = viewport.clientWidth;
     section.style.setProperty('--tb-view-width', viewWidth + 'px');
 
-    // For small/short viewports and reduced motion, keep every story panel reachable.
-    mode = reduced.matches ? 'static' : desktop.matches && usableHeight >= 450 && viewWidth >= 740 ? 'scroll' : 'swipe';
+    // Keep horizontal scroll-story active on desktop/laptop viewports.
+    mode = desktop.matches && usableHeight >= 450 && viewWidth >= 740 ? 'scroll' : 'swipe';
     section.dataset.mode = mode;
     if (mode === 'scroll') {
       viewport.scrollLeft = 0;
@@ -380,7 +385,7 @@ export const Landing: React.FC = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
-  const reduce = Boolean(useReducedMotion());
+  const reduce = false;
   const heroRef = useRef<HTMLElement | null>(null);
 
   const { scrollYProgress } = useScroll();
@@ -777,8 +782,4 @@ const styles = `
   .tb-footer nav{gap:12px}
 }
 @media(max-height:840px){.tb-story-sticky{gap:12px;padding-block:14px}.tb-h-panel{padding:14px 18px;gap:10px}.tb-h-card>div,.tb-h-panel-grid:has(.tb-h-card:only-child) .tb-h-card>div{max-height:155px}.tb-week-demo{height:140px}}
-@media(prefers-reduced-motion:reduce){
-  .tb-landing *,.tb-landing *:before,.tb-landing *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-  .tb-story{height:auto!important}.tb-story-sticky{min-height:0!important;transform:none!important}.tb-h-track{transform:none!important;will-change:auto!important}.tb-h-card{opacity:1!important;transform:none!important}.tb-progress-track{display:none!important}
-}
 `;
