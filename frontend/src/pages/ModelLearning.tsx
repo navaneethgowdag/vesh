@@ -33,7 +33,6 @@ const HEAD_NAMES: Record<string, string> = {
   article_type: 'Article Type',
   master_category: 'Master Category',
   sub_category: 'Subcategory',
-  gender: 'Gender',
   base_colour: 'Base Colour',
   season: 'Season',
   usage: 'Occasion / Usage',
@@ -206,18 +205,18 @@ export const ModelLearning: React.FC = () => {
           italicTitle="Studio."
           description="Personal fine-tuning pipeline for TailorBird's Vision AI clothing classifier. Learns from your confirmed attribute reviews to improve your wardrobe recommendations."
           actions={
-            <div className="flex items-center gap-3 bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] px-3.5 py-2">
-              <div className="w-2 h-2 rounded-full bg-[#713D46] animate-pulse" />
+            <div className="flex items-center gap-3 bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] rounded-[2px] px-3.5 py-2">
+              <div className="w-2 h-2 rounded-full bg-[#52664A] animate-pulse" />
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D]">
+                  <span className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#747970] dark:text-[#78916C]">
                     Active Production
                   </span>
-                  <span className="px-1.5 py-0.2 rounded-[2px] text-[9px] font-sans font-semibold bg-[#713D46]/15 text-[#713D46] dark:text-[#B3747D] border border-[#713D46]/30">
+                  <span className="px-1.5 py-0.2 rounded-[2px] text-[9px] font-sans font-semibold bg-[#52664A]/15 text-[#52664A] dark:text-[#78916C] border border-[#52664A]/30">
                     LIVE
                   </span>
                 </div>
-                <div className="text-xs font-sans font-bold text-[#222321] dark:text-[#F2EFE9]">
+                <div className="text-xs font-sans font-bold text-[#20231F] dark:text-[#F2EFE9]">
                   {activeProductionVersion.version_tag}
                 </div>
               </div>
@@ -229,69 +228,60 @@ export const ModelLearning: React.FC = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#713D46]" />
-              <h2 className="text-base font-serif text-[#222321] dark:text-[#F2EFE9]">
+              <Layers className="w-4 h-4 text-[#52664A]" />
+              <h2 className="text-base font-display font-semibold text-[#20231F] dark:text-[#F2EFE9]">
                 Personal Wardrobe Training Set
               </h2>
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={fetchData}
-              icon={<RefreshCw className="w-3.5 h-3.5" />}
-              className="rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]"
-            >
-              Refresh
-            </Button>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-5 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29]">
-              <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] block">
+            <div className="p-5 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29]">
+              <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] dark:text-[#78916C] block">
                 Reviewed Garments
               </span>
-              <div className="mt-2 text-3xl font-serif text-[#222321] dark:text-[#F2EFE9]">
+              <div className="mt-2 text-3xl font-serif text-[#20231F] dark:text-[#F2EFE9]">
                 {stats?.total_reviewed_garments ?? 0}
               </div>
-              <span className="text-[10px] font-sans text-[#73736D] dark:text-[#A3A098] mt-1 block">
+              <span className="text-[10px] font-sans text-[#747970] dark:text-[#A3A098] mt-1 block">
                 Out of {stats?.total_wardrobe_items ?? 0} total wardrobe pieces
               </span>
             </div>
 
-            <div className="p-5 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29]">
-              <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#713D46] dark:text-[#B3747D] block">
+            <div className="p-5 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29]">
+              <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#52664A] dark:text-[#78916C] block">
                 Eligible Training Samples
               </span>
-              <div className="mt-2 text-3xl font-serif text-[#222321] dark:text-[#F2EFE9]">
+              <div className="mt-2 text-3xl font-serif text-[#20231F] dark:text-[#F2EFE9]">
                 {stats?.total_eligible_training_examples ?? 0}
               </div>
-              <span className="text-[10px] font-sans text-[#73736D] dark:text-[#A3A098] mt-1 block">
+              <span className="text-[10px] font-sans text-[#747970] dark:text-[#A3A098] mt-1 block">
                 With confirmed labels & original images
               </span>
             </div>
 
-            <div className="p-5 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29]">
-              <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] block">
+            <div className="p-5 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29]">
+              <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] dark:text-[#78916C] block">
                 Confirmed Attributes
               </span>
               <div className="mt-2 flex items-baseline gap-2">
                 <span className="text-2xl font-serif text-emerald-600 dark:text-emerald-400">
                   {stats?.total_accepted_attributes ?? 0}
                 </span>
-                <span className="text-[10px] font-sans text-[#73736D]">acc</span>
-                <span className="text-[#DEDDD7] dark:text-[#302E29]">·</span>
-                <span className="text-2xl font-serif text-[#713D46] dark:text-[#B3747D]">
+                <span className="text-[10px] font-sans text-[#747970]">acc</span>
+                <span className="text-[#DFE2DB] dark:text-[#302E29]">·</span>
+                <span className="text-2xl font-serif text-[#52664A] dark:text-[#78916C]">
                   {stats?.total_corrected_attributes ?? 0}
                 </span>
-                <span className="text-[10px] font-sans text-[#73736D]">corr</span>
+                <span className="text-[10px] font-sans text-[#747970]">corr</span>
               </div>
-              <span className="text-[10px] font-sans text-[#73736D] dark:text-[#A3A098] mt-1 block">
+              <span className="text-[10px] font-sans text-[#747970] dark:text-[#A3A098] mt-1 block">
                 {stats?.total_unconfirmed_attributes ?? 0} unconfirmed (masked from loss)
               </span>
             </div>
 
-            <div className="p-5 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29]">
-              <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] block">
+            <div className="p-5 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29]">
+              <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] dark:text-[#78916C] block">
                 Dataset Readiness
               </span>
               <div className="mt-2 flex items-center gap-2">
@@ -304,14 +294,14 @@ export const ModelLearning: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <AlertTriangle className="w-5 h-5 text-[#626B54]" />
-                    <span className="text-sm font-serif font-medium text-[#713D46] dark:text-[#B3747D]">
+                    <AlertTriangle className="w-5 h-5 text-[#52664A]" />
+                    <span className="text-sm font-serif font-medium text-[#52664A] dark:text-[#78916C]">
                       Awaiting Reviews
                     </span>
                   </>
                 )}
               </div>
-              <span className="text-[10px] font-sans text-[#73736D] dark:text-[#A3A098] mt-1 block truncate" title={stats?.readiness_summary}>
+              <span className="text-[10px] font-sans text-[#747970] dark:text-[#A3A098] mt-1 block truncate" title={stats?.readiness_summary}>
                 {stats?.readiness_summary || 'Review garments in wardrobe to enable training.'}
               </span>
             </div>
@@ -319,13 +309,13 @@ export const ModelLearning: React.FC = () => {
 
           {/* Head Class Representation Explorer */}
           {stats?.class_counts_per_head && (
-            <div className="p-5 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] space-y-4">
+            <div className="p-5 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-base font-serif text-[#222321] dark:text-[#F2EFE9]">
+                  <h3 className="text-base font-serif text-[#20231F] dark:text-[#F2EFE9]">
                     Class Distribution per Prediction Head
                   </h3>
-                  <p className="text-xs text-[#73736D] dark:text-[#A3A098]">
+                  <p className="text-xs text-[#747970] dark:text-[#A3A098]">
                     Inspect confirmed samples per class. Classes with &lt; 3 samples are marked as insufficient for reliable evaluation.
                   </p>
                 </div>
@@ -334,7 +324,7 @@ export const ModelLearning: React.FC = () => {
                 <select
                   value={selectedHead}
                   onChange={(e) => setSelectedHead(e.target.value)}
-                  className="px-3 py-1.5 rounded-[2px] text-xs font-sans bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
+                  className="px-3 py-1.5 rounded-[2px] text-xs font-sans bg-[#EAECE7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
                 >
                   {Object.entries(HEAD_NAMES).map(([k, label]) => (
                     <option key={k} value={k}>
@@ -347,7 +337,7 @@ export const ModelLearning: React.FC = () => {
               {/* Class Badges Grid */}
               <div className="flex flex-wrap gap-2 pt-1">
                 {Object.keys(stats.class_counts_per_head[selectedHead] || {}).length === 0 ? (
-                  <div className="text-xs font-sans uppercase tracking-[0.1em] text-[#73736D] italic py-2">
+                  <div className="text-xs font-sans uppercase tracking-[0.1em] text-[#747970] italic py-2">
                     No confirmed attributes for {HEAD_NAMES[selectedHead]} yet.
                   </div>
                 ) : (
@@ -359,8 +349,8 @@ export const ModelLearning: React.FC = () => {
                         className={cn(
                           'flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] text-xs font-sans border transition-colors',
                           isInsufficient
-                            ? 'bg-[#EDEBE6] dark:bg-[#24221F] text-[#713D46] dark:text-[#B3747D] border-[#713D46]/30'
-                            : 'bg-white dark:bg-[#201E1B] text-[#222321] dark:text-[#F2EFE9] border-[#DEDDD7] dark:border-[#302E29]'
+                            ? 'bg-[#EAECE7] dark:bg-[#24221F] text-[#52664A] dark:text-[#78916C] border-[#52664A]/30'
+                            : 'bg-white dark:bg-[#201E1B] text-[#20231F] dark:text-[#F2EFE9] border-[#DFE2DB] dark:border-[#302E29]'
                         )}
                       >
                         <span>{cls}</span>
@@ -368,8 +358,8 @@ export const ModelLearning: React.FC = () => {
                           className={cn(
                             'px-1.5 py-0.2 rounded-[2px] text-[10px] font-sans font-bold',
                             isInsufficient
-                              ? 'bg-[#713D46]/15 text-[#713D46] dark:text-[#B3747D]'
-                              : 'bg-[#EDEBE6] dark:bg-[#24221F] text-[#73736D] dark:text-[#A3A098]'
+                              ? 'bg-[#52664A]/15 text-[#52664A] dark:text-[#78916C]'
+                              : 'bg-[#EAECE7] dark:bg-[#24221F] text-[#747970] dark:text-[#A3A098]'
                           )}
                         >
                           {count}
@@ -387,8 +377,8 @@ export const ModelLearning: React.FC = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Sliders className="w-4 h-4 text-[#713D46]" />
-              <h2 className="text-base font-serif text-[#222321] dark:text-[#F2EFE9]">
+              <Sliders className="w-4 h-4 text-[#52664A]" />
+              <h2 className="text-base font-serif text-[#20231F] dark:text-[#F2EFE9]">
                 Personal Fine-Tuning Execution
               </h2>
             </div>
@@ -410,7 +400,7 @@ export const ModelLearning: React.FC = () => {
                 onClick={handleStartTraining}
                 disabled={Boolean(activeJobId) || isStartingTraining || !stats?.dataset_ready}
                 icon={<Play className="w-3.5 h-3.5" />}
-                className="bg-[#713D46] hover:bg-[#5C2F3A] text-white rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]"
+                className="bg-[#52664A] hover:bg-[#5C2F3A] text-white rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]"
               >
                 {activeJobId ? 'Training in Progress...' : 'Start Fine-Tuning'}
               </Button>
@@ -422,35 +412,35 @@ export const ModelLearning: React.FC = () => {
             <div className="p-5 rounded-[3px] border border-[#302E29] bg-[#201E1B] text-[#F2EFE9] space-y-3 font-sans text-xs">
               <div className="flex items-center justify-between border-b border-[#302E29] pb-3">
                 <div className="flex items-center gap-2">
-                  <Terminal className="w-4 h-4 text-[#B3747D]" />
+                  <Terminal className="w-4 h-4 text-[#78916C]" />
                   <span className="font-serif text-sm text-[#F2EFE9]">Training Job Console</span>
                   <span
                     className={cn(
                       'px-2 py-0.5 rounded-[2px] text-[9px] font-sans uppercase tracking-[0.14em]',
                       activeJobData.status === 'processing'
-                        ? 'bg-[#626B54]/20 text-[#B3747D] border border-[#626B54]/40 animate-pulse'
+                        ? 'bg-[#52664A]/20 text-[#78916C] border border-[#52664A]/40 animate-pulse'
                         : activeJobData.status === 'completed'
                         ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                        : 'bg-[#713D46]/20 text-rose-300 border border-[#713D46]/40'
+                        : 'bg-[#52664A]/20 text-rose-300 border border-[#52664A]/40'
                     )}
                   >
                     {activeJobData.status}
                   </span>
                 </div>
-                <span className="text-[#73736D] text-[10px]">Job ID: {activeJobData.id}</span>
+                <span className="text-[#747970] text-[10px]">Job ID: {activeJobData.id}</span>
               </div>
 
               {/* Log Stream Window */}
               <div className="max-h-56 overflow-y-auto space-y-1 p-3 rounded-[2px] bg-[#161218] border border-[#302E29] text-[11px] leading-relaxed">
                 {activeJobData.logs && activeJobData.logs.length > 0 ? (
                   activeJobData.logs.map((log: string, idx: number) => (
-                    <div key={idx} className="text-[#DEDDD7]">
-                      <span className="text-[#B3747D] select-none mr-1.5">›</span>
+                    <div key={idx} className="text-[#DFE2DB]">
+                      <span className="text-[#78916C] select-none mr-1.5">›</span>
                       {log}
                     </div>
                   ))
                 ) : (
-                  <div className="text-[#73736D] italic">Waiting for training job logs...</div>
+                  <div className="text-[#747970] italic">Waiting for training job logs...</div>
                 )}
               </div>
             </div>
@@ -461,8 +451,8 @@ export const ModelLearning: React.FC = () => {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-[#713D46]" />
-              <h2 className="text-base font-serif text-[#222321] dark:text-[#F2EFE9]">
+              <TrendingUp className="w-4 h-4 text-[#52664A]" />
+              <h2 className="text-base font-serif text-[#20231F] dark:text-[#F2EFE9]">
                 Model Comparison (Candidate vs Active Production)
               </h2>
             </div>
@@ -482,21 +472,21 @@ export const ModelLearning: React.FC = () => {
           </div>
 
           {activeCandidate ? (
-            <div className="p-6 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] space-y-6">
+            <div className="p-6 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-6">
               {/* Promotion Eligibility Banner */}
               <div
                 className={cn(
                   'flex items-center justify-between p-4 rounded-[2px] border',
                   comparison.comparison?.promotion_eligible
                     ? 'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800/40 text-emerald-900 dark:text-emerald-200'
-                    : 'bg-[#EDEBE6] dark:bg-[#24221F] border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9]'
+                    : 'bg-[#EAECE7] dark:bg-[#24221F] border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9]'
                 )}
               >
                 <div className="flex items-center gap-3">
                   {comparison.comparison?.promotion_eligible ? (
                     <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   ) : (
-                    <AlertTriangle className="w-5 h-5 text-[#713D46] shrink-0" />
+                    <AlertTriangle className="w-5 h-5 text-[#52664A] shrink-0" />
                   )}
                   <div>
                     <div className="font-serif text-sm">
@@ -504,7 +494,7 @@ export const ModelLearning: React.FC = () => {
                         ? 'Candidate Passed Evaluation Criteria'
                         : 'Candidate Has Metric Regressions'}
                     </div>
-                    <div className="text-xs text-[#73736D] dark:text-[#A3A098] mt-0.5">
+                    <div className="text-xs text-[#747970] dark:text-[#A3A098] mt-0.5">
                       {comparison.comparison?.eligibility_summary}
                     </div>
                   </div>
@@ -528,7 +518,7 @@ export const ModelLearning: React.FC = () => {
                       setShowPromoteModal(true);
                     }}
                     icon={<Check className="w-3.5 h-3.5" />}
-                    className="bg-[#713D46] hover:bg-[#5C2F3A] text-white rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]"
+                    className="bg-[#52664A] hover:bg-[#5C2F3A] text-white rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]"
                   >
                     Promote Candidate
                   </Button>
@@ -537,16 +527,16 @@ export const ModelLearning: React.FC = () => {
 
               {/* Overall Metrics Side-by-Side */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="p-4 rounded-[2px] bg-[#EDEBE6] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] text-center">
-                  <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] block">
+                <div className="p-4 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-center">
+                  <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] dark:text-[#78916C] block">
                     Overall Accuracy
                   </span>
                   <div className="mt-2 flex items-center justify-center gap-3">
-                    <span className="text-lg font-sans text-[#73736D]">
+                    <span className="text-lg font-sans text-[#747970]">
                       {(comparison.comparison?.production_overall_accuracy * 100).toFixed(1)}%
                     </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#73736D]" />
-                    <span className="text-2xl font-serif text-[#222321] dark:text-[#F2EFE9]">
+                    <ArrowRight className="w-3.5 h-3.5 text-[#747970]" />
+                    <span className="text-2xl font-serif text-[#20231F] dark:text-[#F2EFE9]">
                       {(comparison.comparison?.candidate_overall_accuracy * 100).toFixed(1)}%
                     </span>
                   </div>
@@ -555,7 +545,7 @@ export const ModelLearning: React.FC = () => {
                       'text-[10px] font-sans uppercase tracking-[0.1em] font-semibold mt-1',
                       comparison.comparison?.delta_overall_accuracy >= 0
                         ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-[#713D46] dark:text-[#B3747D]'
+                        : 'text-[#52664A] dark:text-[#78916C]'
                     )}
                   >
                     {comparison.comparison?.delta_overall_accuracy >= 0 ? '+' : ''}
@@ -563,16 +553,16 @@ export const ModelLearning: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-[2px] bg-[#EDEBE6] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] text-center">
-                  <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] block">
+                <div className="p-4 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-center">
+                  <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] dark:text-[#78916C] block">
                     Overall Macro F1
                   </span>
                   <div className="mt-2 flex items-center justify-center gap-3">
-                    <span className="text-lg font-sans text-[#73736D]">
+                    <span className="text-lg font-sans text-[#747970]">
                       {(comparison.comparison?.production_overall_macro_f1 * 100).toFixed(1)}%
                     </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#73736D]" />
-                    <span className="text-2xl font-serif text-[#222321] dark:text-[#F2EFE9]">
+                    <ArrowRight className="w-3.5 h-3.5 text-[#747970]" />
+                    <span className="text-2xl font-serif text-[#20231F] dark:text-[#F2EFE9]">
                       {(comparison.comparison?.candidate_overall_macro_f1 * 100).toFixed(1)}%
                     </span>
                   </div>
@@ -581,7 +571,7 @@ export const ModelLearning: React.FC = () => {
                       'text-[10px] font-sans uppercase tracking-[0.1em] font-semibold mt-1',
                       comparison.comparison?.delta_overall_macro_f1 >= 0
                         ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-[#713D46] dark:text-[#B3747D]'
+                        : 'text-[#52664A] dark:text-[#78916C]'
                     )}
                   >
                     {comparison.comparison?.delta_overall_macro_f1 >= 0 ? '+' : ''}
@@ -589,24 +579,24 @@ export const ModelLearning: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-[2px] bg-[#EDEBE6] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] text-center">
-                  <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] block">
+                <div className="p-4 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-center">
+                  <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] dark:text-[#78916C] block">
                     Held-Out Test Set Size
                   </span>
-                  <div className="mt-2 text-2xl font-serif text-[#222321] dark:text-[#F2EFE9]">
+                  <div className="mt-2 text-2xl font-serif text-[#20231F] dark:text-[#F2EFE9]">
                     {comparison.comparison?.test_sample_count ?? 0} samples
                   </div>
-                  <span className="text-[10px] font-sans text-[#73736D] mt-1 block">
+                  <span className="text-[10px] font-sans text-[#747970] mt-1 block">
                     Isolated held-out test split
                   </span>
                 </div>
               </div>
 
               {/* Per-Head Comparison Breakdown Table */}
-              <div className="border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] overflow-hidden">
+              <div className="border border-[#DFE2DB] dark:border-[#302E29] rounded-[2px] overflow-hidden">
                 <table className="w-full text-left border-collapse text-xs">
                   <thead>
-                    <tr className="bg-[#EDEBE6] dark:bg-[#24221F] text-[#73736D] dark:text-[#B3747D] font-sans uppercase tracking-[0.12em] text-[10px] border-b border-[#DEDDD7] dark:border-[#302E29]">
+                    <tr className="bg-[#EAECE7] dark:bg-[#24221F] text-[#747970] dark:text-[#78916C] font-sans uppercase tracking-[0.12em] text-[10px] border-b border-[#DFE2DB] dark:border-[#302E29]">
                       <th className="py-2.5 px-4">Prediction Head</th>
                       <th className="py-2.5 px-4 text-center">Production Acc</th>
                       <th className="py-2.5 px-4 text-center">Candidate Acc</th>
@@ -615,7 +605,7 @@ export const ModelLearning: React.FC = () => {
                       <th className="py-2.5 px-4 text-right">Test Support</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#DEDDD7] dark:divide-[#302E29]">
+                  <tbody className="divide-y divide-[#DFE2DB] dark:divide-[#302E29]">
                     {Object.entries(HEAD_NAMES).map(([headKey, headLabel]) => {
                       const headData = comparison.comparison?.heads?.[headKey];
                       if (!headData) return null;
@@ -623,14 +613,14 @@ export const ModelLearning: React.FC = () => {
                       const deltaF1 = headData.delta_macro_f1;
 
                       return (
-                        <tr key={headKey} className="hover:bg-[#EDEBE6]/50 dark:hover:bg-[#201E1B]">
-                          <td className="py-2.5 px-4 font-serif text-sm text-[#222321] dark:text-[#F2EFE9]">
+                        <tr key={headKey} className="hover:bg-[#EAECE7]/50 dark:hover:bg-[#201E1B]">
+                          <td className="py-2.5 px-4 font-serif text-sm text-[#20231F] dark:text-[#F2EFE9]">
                             {headLabel}
                           </td>
-                          <td className="py-2.5 px-4 text-center font-sans text-[#73736D]">
+                          <td className="py-2.5 px-4 text-center font-sans text-[#747970]">
                             {(headData.production?.accuracy * 100).toFixed(1)}%
                           </td>
-                          <td className="py-2.5 px-4 text-center font-sans font-semibold text-[#222321] dark:text-[#F2EFE9]">
+                          <td className="py-2.5 px-4 text-center font-sans font-semibold text-[#20231F] dark:text-[#F2EFE9]">
                             {(headData.candidate?.accuracy * 100).toFixed(1)}%
                           </td>
                           <td className="py-2.5 px-4 text-center">
@@ -640,8 +630,8 @@ export const ModelLearning: React.FC = () => {
                                 deltaAcc > 0
                                   ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300'
                                   : deltaAcc < 0
-                                  ? 'bg-[#713D46]/15 text-[#713D46] dark:text-[#B3747D] border border-[#713D46]/30'
-                                  : 'text-[#73736D]'
+                                  ? 'bg-[#52664A]/15 text-[#52664A] dark:text-[#78916C] border border-[#52664A]/30'
+                                  : 'text-[#747970]'
                               )}
                             >
                               {deltaAcc > 0 ? '+' : ''}
@@ -655,15 +645,15 @@ export const ModelLearning: React.FC = () => {
                                 deltaF1 > 0
                                   ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300'
                                   : deltaF1 < 0
-                                  ? 'bg-[#713D46]/15 text-[#713D46] dark:text-[#B3747D] border border-[#713D46]/30'
-                                  : 'text-[#73736D]'
+                                  ? 'bg-[#52664A]/15 text-[#52664A] dark:text-[#78916C] border border-[#52664A]/30'
+                                  : 'text-[#747970]'
                               )}
                             >
                               {deltaF1 > 0 ? '+' : ''}
                               {(deltaF1 * 100).toFixed(1)}%
                             </span>
                           </td>
-                          <td className="py-2.5 px-4 text-right font-sans text-[#73736D]">
+                          <td className="py-2.5 px-4 text-right font-sans text-[#747970]">
                             {headData.candidate?.support ?? 0}
                           </td>
                         </tr>
@@ -674,12 +664,12 @@ export const ModelLearning: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="p-8 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] text-center space-y-3">
-              <Cpu className="w-8 h-8 text-[#73736D] mx-auto" />
-              <h3 className="text-base font-serif text-[#222321] dark:text-[#F2EFE9]">
+            <div className="p-8 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-center space-y-3">
+              <Cpu className="w-8 h-8 text-[#747970] mx-auto" />
+              <h3 className="text-base font-serif text-[#20231F] dark:text-[#F2EFE9]">
                 No Candidate Model Available for Comparison
               </h3>
-              <p className="text-xs text-[#73736D] dark:text-[#A3A098] max-w-md mx-auto">
+              <p className="text-xs text-[#747970] dark:text-[#A3A098] max-w-md mx-auto">
                 Fine-tune a candidate model above to evaluate accuracy improvements side-by-side with your active production model.
               </p>
             </div>
@@ -688,14 +678,14 @@ export const ModelLearning: React.FC = () => {
 
         {/* Model Versions Audit Trail */}
         <div className="space-y-4">
-          <h2 className="text-base font-serif text-[#222321] dark:text-[#F2EFE9]">
+          <h2 className="text-base font-serif text-[#20231F] dark:text-[#F2EFE9]">
             Model Version Repository
           </h2>
 
-          <div className="border border-[#DEDDD7] dark:border-[#302E29] rounded-[3px] overflow-hidden bg-white dark:bg-[#201E1B]">
+          <div className="border border-[#DFE2DB] dark:border-[#302E29] rounded-[3px] overflow-hidden bg-white dark:bg-[#201E1B]">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-[#EDEBE6] dark:bg-[#24221F] text-[#73736D] dark:text-[#B3747D] font-sans uppercase tracking-[0.12em] text-[10px] border-b border-[#DEDDD7] dark:border-[#302E29]">
+                <tr className="bg-[#EAECE7] dark:bg-[#24221F] text-[#747970] dark:text-[#78916C] font-sans uppercase tracking-[0.12em] text-[10px] border-b border-[#DFE2DB] dark:border-[#302E29]">
                   <th className="py-3 px-4">Version Tag</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4">Created Date</th>
@@ -703,10 +693,10 @@ export const ModelLearning: React.FC = () => {
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DEDDD7] dark:divide-[#302E29]">
+              <tbody className="divide-y divide-[#DFE2DB] dark:divide-[#302E29]">
                 {versions.map((v) => (
-                  <tr key={v.version_tag} className="hover:bg-[#EDEBE6]/50 dark:hover:bg-[#201E1B]">
-                    <td className="py-3 px-4 font-sans font-bold text-[#222321] dark:text-[#F2EFE9]">
+                  <tr key={v.version_tag} className="hover:bg-[#EAECE7]/50 dark:hover:bg-[#201E1B]">
+                    <td className="py-3 px-4 font-sans font-bold text-[#20231F] dark:text-[#F2EFE9]">
                       {v.version_tag}
                     </td>
                     <td className="py-3 px-4">
@@ -714,21 +704,21 @@ export const ModelLearning: React.FC = () => {
                         className={cn(
                           'px-2 py-0.5 rounded-[2px] text-[9px] font-sans uppercase tracking-[0.12em]',
                           v.status === 'production'
-                            ? 'bg-[#713D46]/15 text-[#713D46] dark:text-[#B3747D] border border-[#713D46]/30'
+                            ? 'bg-[#52664A]/15 text-[#52664A] dark:text-[#78916C] border border-[#52664A]/30'
                             : v.status === 'candidate'
-                            ? 'bg-[#626B54]/20 text-[#222321] dark:text-[#DEDDD7] border border-[#626B54]/40'
+                            ? 'bg-[#52664A]/20 text-[#20231F] dark:text-[#DFE2DB] border border-[#52664A]/40'
                             : v.status === 'rejected'
                             ? 'bg-rose-100 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300'
-                            : 'bg-[#EDEBE6] dark:bg-[#24221F] text-[#73736D]'
+                            : 'bg-[#EAECE7] dark:bg-[#24221F] text-[#747970]'
                         )}
                       >
                         {v.status}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-[#73736D] font-sans text-[11px]">
+                    <td className="py-3 px-4 text-[#747970] font-sans text-[11px]">
                       {v.created_at ? new Date(v.created_at).toLocaleDateString() : 'N/A'}
                     </td>
-                    <td className="py-3 px-4 font-sans text-[#73736D] text-[11px] truncate max-w-xs" title={v.checkpoint_path}>
+                    <td className="py-3 px-4 font-sans text-[#747970] text-[11px] truncate max-w-xs" title={v.checkpoint_path}>
                       {v.checkpoint_path?.split(/[\\/]/).pop()}
                     </td>
                     <td className="py-3 px-4 text-right">
@@ -763,7 +753,7 @@ export const ModelLearning: React.FC = () => {
         >
           <div className="space-y-4 pt-2">
             <div>
-              <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] mb-1">
+              <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] mb-1">
                 Epochs
               </label>
               <input
@@ -772,30 +762,30 @@ export const ModelLearning: React.FC = () => {
                 max={30}
                 value={epochs}
                 onChange={(e) => setEpochs(parseInt(e.target.value) || 5)}
-                className="w-full px-3 py-2 rounded-[2px] text-sm bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
+                className="w-full px-3 py-2 rounded-[2px] text-sm bg-[#EAECE7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
               />
-              <span className="text-[10px] font-sans text-[#73736D] mt-1 block">
+              <span className="text-[10px] font-sans text-[#747970] mt-1 block">
                 Recommended: 5 to 10 epochs for controlled fine-tuning without overfitting.
               </span>
             </div>
 
             <div>
-              <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] mb-1">
+              <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] mb-1">
                 Learning Rate
               </label>
               <input
                 type="text"
                 value={learningRate}
                 onChange={(e) => setLearningRate(e.target.value)}
-                className="w-full px-3 py-2 rounded-[2px] text-sm bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9] font-sans focus:outline-none focus:border-[#713D46]"
+                className="w-full px-3 py-2 rounded-[2px] text-sm bg-[#EAECE7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] font-sans focus:outline-none focus:border-[#52664A]"
               />
-              <span className="text-[10px] font-sans text-[#73736D] mt-1 block">
+              <span className="text-[10px] font-sans text-[#747970] mt-1 block">
                 Default: 0.0001 (gentle fine-tuning rate).
               </span>
             </div>
 
             <div>
-              <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] mb-1">
+              <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] mb-1">
                 Batch Size
               </label>
               <input
@@ -804,15 +794,15 @@ export const ModelLearning: React.FC = () => {
                 max={64}
                 value={batchSize}
                 onChange={(e) => setBatchSize(parseInt(e.target.value) || 16)}
-                className="w-full px-3 py-2 rounded-[2px] text-sm bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
+                className="w-full px-3 py-2 rounded-[2px] text-sm bg-[#EAECE7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-[#DEDDD7] dark:border-[#302E29]">
+            <div className="flex justify-end gap-2 pt-4 border-t border-[#DFE2DB] dark:border-[#302E29]">
               <Button variant="ghost" onClick={() => setShowConfigModal(false)} className="rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]">
                 Cancel
               </Button>
-              <Button variant="primary" onClick={() => setShowConfigModal(false)} className="bg-[#713D46] text-white rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]">
+              <Button variant="primary" onClick={() => setShowConfigModal(false)} className="bg-[#52664A] text-white rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]">
                 Save & Apply
               </Button>
             </div>
@@ -828,16 +818,16 @@ export const ModelLearning: React.FC = () => {
           maxWidth="md"
         >
           <div className="space-y-4 pt-2">
-            <div className="p-4 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9] text-xs leading-relaxed">
+            <div className="p-4 rounded-[2px] bg-[#EAECE7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] text-xs leading-relaxed">
               <strong className="font-serif">Notice:</strong> Promoting this candidate model will immediately update the active production checkpoint.
               All future garment uploads and AI predictions will use this model. You can roll back at any time.
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-[#DEDDD7] dark:border-[#302E29]">
+            <div className="flex justify-end gap-2 pt-4 border-t border-[#DFE2DB] dark:border-[#302E29]">
               <Button variant="ghost" onClick={() => setShowPromoteModal(false)} disabled={isPromoting} className="rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]">
                 Cancel
               </Button>
-              <Button variant="primary" onClick={handlePromoteCandidate} disabled={isPromoting} className="bg-[#713D46] text-white rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]">
+              <Button variant="primary" onClick={handlePromoteCandidate} disabled={isPromoting} className="bg-[#52664A] text-white rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]">
                 {isPromoting ? 'Promoting...' : 'Confirm Promotion'}
               </Button>
             </div>
@@ -853,16 +843,16 @@ export const ModelLearning: React.FC = () => {
           maxWidth="md"
         >
           <div className="space-y-4 pt-2">
-            <div className="p-4 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7] dark:border-[#302E29] text-xs text-[#222321] dark:text-[#F2EFE9] leading-relaxed">
+            <div className="p-4 rounded-[2px] bg-[#EAECE7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] text-xs text-[#20231F] dark:text-[#F2EFE9] leading-relaxed">
               The active production model will be reverted to the previous working production checkpoint or baseline <code>best_model.pt</code>.
               Live predictions will immediately switch back.
             </div>
 
-            <div className="flex justify-end gap-2 pt-4 border-t border-[#DEDDD7] dark:border-[#302E29]">
+            <div className="flex justify-end gap-2 pt-4 border-t border-[#DFE2DB] dark:border-[#302E29]">
               <Button variant="ghost" onClick={() => setShowRollbackModal(false)} disabled={isRollingBack} className="rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]">
                 Cancel
               </Button>
-              <Button variant="primary" onClick={handleRollback} disabled={isRollingBack} className="bg-[#713D46] text-white rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]">
+              <Button variant="primary" onClick={handleRollback} disabled={isRollingBack} className="bg-[#52664A] text-white rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]">
                 {isRollingBack ? 'Rolling back...' : 'Confirm Rollback'}
               </Button>
             </div>

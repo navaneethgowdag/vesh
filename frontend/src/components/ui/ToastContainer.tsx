@@ -26,18 +26,18 @@ export const ToastContainer: React.FC = () => {
             key={toast.id}
             className={cn(
               'pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg shadow-lg border text-sm backdrop-blur-md transition-all animate-toast-enter',
-              isHeart && 'bg-white dark:bg-[#201E1B] border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9]',
-              isSave && 'bg-white dark:bg-[#201E1B] border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9]',
-              isSuccess && 'bg-[#222321] dark:bg-[#F2EFE9] text-white dark:text-[#222321] border-[#302E29] dark:border-[#DEDDD7]',
+              isHeart && 'bg-white dark:bg-[#201E1B] border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9]',
+              isSave && 'bg-white dark:bg-[#201E1B] border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9]',
+              isSuccess && 'bg-[#20231F] dark:bg-[#F2EFE9] text-white dark:text-[#20231F] border-[#302E29] dark:border-[#DFE2DB]',
               isError && 'bg-rose-50 dark:bg-rose-950/80 border-rose-200 dark:border-rose-800 text-rose-900 dark:text-rose-100',
-              toast.type === 'info' && 'bg-white dark:bg-[#201E1B] border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9]'
+              toast.type === 'info' && 'bg-white dark:bg-[#201E1B] border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9]'
             )}
           >
             {isHeart && <Heart className="w-4 h-4 text-rose-500 fill-rose-500 flex-shrink-0" />}
-            {isSave && <Bookmark className="w-4 h-4 text-[#713D46] dark:text-[#B3747D] fill-current flex-shrink-0" />}
+            {isSave && <Bookmark className="w-4 h-4 text-[#52664A] dark:text-[#78916C] fill-current flex-shrink-0" />}
             {isSuccess && <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 flex-shrink-0" />}
             {isError && <AlertCircle className="w-4 h-4 text-rose-500 flex-shrink-0" />}
-            {toast.type === 'info' && <Info className="w-4 h-4 text-[#713D46] dark:text-[#B3747D] flex-shrink-0" />}
+            {toast.type === 'info' && <Info className="w-4 h-4 text-[#52664A] dark:text-[#78916C] flex-shrink-0" />}
 
             <span className="flex-1 font-medium text-xs sm:text-sm">{toast.message}</span>
 

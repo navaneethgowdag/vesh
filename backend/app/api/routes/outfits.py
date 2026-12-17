@@ -16,10 +16,13 @@ router = APIRouter(prefix="/outfits", tags=["outfits"])
 def list_outfits(
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    saved_only: bool = Query(False),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     service = OutfitService(db)
+    if saved_only:
+        return service.list_saved_outfits(user_id=current_user.id, limit=limit, offset=offset)
     return service.list_outfits(user_id=current_user.id, limit=limit, offset=offset)
 
 
@@ -63,6 +66,17 @@ def update_outfit(
     service = OutfitService(db)
     data = update_in.model_dump(exclude_unset=True)
     return service.update_outfit(outfit_id=outfit_id, user_id=current_user.id, **data)
+
+
+@router.delete("/{outfit_id}/save", status_code=status.HTTP_204_NO_CONTENT)
+def unsave_outfit(
+    outfit_id: UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    service = OutfitService(db)
+    service.unsave_outfit(outfit_id=outfit_id, user_id=current_user.id)
+    return None
 
 
 @router.delete("/{outfit_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -119,7 +119,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
           opacity: pullDistance > 10 || isRefreshing ? 1 : 0,
         }}
       >
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] shadow-sm">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-md bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] shadow-sm">
           <div
             style={{
               transform: isRefreshing ? undefined : `rotate(${progress * 270}deg)`,
@@ -127,7 +127,7 @@ export const PullToRefresh: React.FC<PullToRefreshProps> = ({
           >
             <AtelierSpinner size="sm" className={!isRefreshing ? '[&_*]:animate-none' : undefined} />
           </div>
-          <span className="text-[11px] font-medium tracking-wide text-[#222321] dark:text-[#F2EFE9]">
+          <span className="text-[11px] font-medium tracking-wide text-[#20231F] dark:text-[#F2EFE9]">
             {isRefreshing
               ? 'Refreshing...'
               : pullDistance >= pullThreshold

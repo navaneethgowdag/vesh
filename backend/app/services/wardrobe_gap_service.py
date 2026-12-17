@@ -47,15 +47,25 @@ class WardrobeGapService:
         Reuses `preloaded_items` when provided to avoid duplicate DB scans during Daily Fit generation.
         """
         user_key = str(user_id)
-        excluded_statuses = ("queued", "processing", "ready_for_review", "manual_review_required", "failed")
+        excluded_statuses = (
+            "predictions_ready",
+            "queued",
+            "processing",
+            "ready_for_review",
+            "manual_review_required",
+            "failed",
+        )
+
+        def _is_accepted(item: Clothing) -> bool:
+            return (
+                bool(getattr(item, "is_finalized", True))
+                and not bool(getattr(item, "review_required", False))
+                and getattr(item, "processing_status", "completed") not in excluded_statuses
+            )
 
         items: Optional[List[Clothing]] = None
         if preloaded_items is not None:
-            items = [
-                i for i in preloaded_items
-                if not getattr(i, "review_required", False)
-                and getattr(i, "processing_status", "completed") not in excluded_statuses
-            ]
+            items = [i for i in preloaded_items if _is_accepted(i)]
             wardrobe_sig = "|".join(
                 sorted(f"{i.id}:{getattr(i, 'category', '')}:{getattr(i, 'color', '')}:{getattr(i, 'updated_at', '')}" for i in items)
             )
@@ -64,44 +74,12 @@ class WardrobeGapService:
                 if cached_sig == wardrobe_sig and (datetime.now(timezone.utc) - cached_time) < timedelta(hours=6):
                     return cached_data
         else:
-            # Fast lightweight signature check before full ORM hydration when cache exists
-            if not force_refresh and user_key in self._CACHE:
-                try:
-                    sig_rows = (
-                        self.db.query(
-                            Clothing.id,
-                            Clothing.category,
-                            Clothing.color,
-                            Clothing.updated_at,
-                            Clothing.review_required,
-                            Clothing.processing_status,
-                        )
-                        .filter(Clothing.user_id == user_id)
-                        .all()
-                    )
-                    wardrobe_sig_fast = "|".join(
-                        sorted(
-                            f"{r[0]}:{r[1] or ''}:{r[2] or ''}:{r[3] or ''}"
-                            for r in sig_rows
-                            if not bool(r[4]) and (r[5] or "completed") not in excluded_statuses
-                        )
-                    )
-                    cached_time, cached_sig, cached_data = self._CACHE[user_key]
-                    if cached_sig == wardrobe_sig_fast and (datetime.now(timezone.utc) - cached_time) < timedelta(hours=6):
-                        return cached_data
-                except Exception:
-                    pass
-
             raw_items = (
                 self.db.query(Clothing)
                 .filter(Clothing.user_id == user_id)
                 .all()
             )
-            items = [
-                i for i in raw_items
-                if not getattr(i, "review_required", False)
-                and getattr(i, "processing_status", "completed") not in excluded_statuses
-            ]
+            items = [i for i in raw_items if _is_accepted(i)]
             wardrobe_sig = "|".join(
                 sorted(f"{i.id}:{getattr(i, 'category', '')}:{getattr(i, 'color', '')}:{getattr(i, 'updated_at', '')}" for i in items)
             )

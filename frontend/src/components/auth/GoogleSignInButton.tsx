@@ -13,7 +13,7 @@ interface GoogleSignInButtonProps {
 
 export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
   label = 'Continue with Google',
-  destination = '/home',
+  destination = '/daily-fit',
   action = 'login',
   disabled = false,
   className = '',

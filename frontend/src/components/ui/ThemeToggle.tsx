@@ -24,7 +24,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
     return (
       <div
         className={cn(
-          'inline-flex items-center p-1 rounded-xl bg-[#F1EEE7] dark:bg-[#252A26] border border-[#DEDDD7] dark:border-[#2D342F]',
+          'inline-flex items-center p-1 rounded-xl bg-[#F1EEE7] dark:bg-[#252A26] border border-[#DFE2DB] dark:border-[#2D342F]',
           className
         )}
         role="group"
@@ -40,8 +40,8 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
               className={cn(
                 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer select-none min-h-[36px]',
                 isActive
-                  ? 'bg-white dark:bg-[#1A1D1A] text-[#222321] dark:text-[#F7F6F2] shadow-subtle border border-[#DEDDD7] dark:border-[#2D342F]'
-                  : 'text-[#777C75] dark:text-[#A3ABA0] hover:text-[#222321] dark:hover:text-[#F7F6F2]'
+                  ? 'bg-white dark:bg-[#1A1D1A] text-[#20231F] dark:text-[#FAFAF7] shadow-subtle border border-[#DFE2DB] dark:border-[#2D342F]'
+                  : 'text-[#777C75] dark:text-[#A3ABA0] hover:text-[#20231F] dark:hover:text-[#FAFAF7]'
               )}
               aria-pressed={isActive}
             >
@@ -58,17 +58,17 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
     return (
       <div
         className={cn(
-          'flex items-center justify-between p-2.5 rounded-xl bg-[#F1EEE7] dark:bg-[#252A26] border border-[#DEDDD7] dark:border-[#2D342F]',
+          'flex items-center justify-between p-2.5 rounded-xl bg-[#F1EEE7] dark:bg-[#252A26] border border-[#DFE2DB] dark:border-[#2D342F]',
           className
         )}
       >
         <div className="flex items-center gap-2 pl-2">
           {resolvedTheme === 'dark' ? (
-            <Moon className="w-4 h-4 text-[#F7F6F2]" />
+            <Moon className="w-4 h-4 text-[#FAFAF7]" />
           ) : (
-            <Sun className="w-4 h-4 text-[#222321]" />
+            <Sun className="w-4 h-4 text-[#20231F]" />
           )}
-          <span className="text-xs font-semibold text-[#222321] dark:text-[#F7F6F2]">
+          <span className="text-xs font-semibold text-[#20231F] dark:text-[#FAFAF7]">
             {resolvedTheme === 'dark' ? 'Dark' : 'Light'} Mode
           </span>
         </div>
@@ -100,7 +100,7 @@ export const ThemeToggle: React.FC<ThemeToggleProps> = ({
       type="button"
       onClick={toggleTheme}
       className={cn(
-        'w-10 h-10 flex items-center justify-center rounded-xl border border-[#DEDDD7] dark:border-[#2D342F] bg-white dark:bg-[#1A1D1A] text-[#50564E] dark:text-[#A3ABA0] hover:text-[#222321] dark:hover:text-[#F7F6F2] hover:bg-[#F1EEE7] dark:hover:bg-[#252A26] transition-all cursor-pointer shadow-subtle',
+        'w-10 h-10 flex items-center justify-center rounded-xl border border-[#DFE2DB] dark:border-[#2D342F] bg-white dark:bg-[#1A1D1A] text-[#50564E] dark:text-[#A3ABA0] hover:text-[#20231F] dark:hover:text-[#FAFAF7] hover:bg-[#F1EEE7] dark:hover:bg-[#252A26] transition-all cursor-pointer shadow-subtle',
         className
       )}
       title={`Switch to ${resolvedTheme === 'dark' ? 'Light' : 'Dark'} mode`}

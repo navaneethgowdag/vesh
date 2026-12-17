@@ -28,6 +28,8 @@ import { WardrobeLoader } from '../components/ui/LuxuryPageLoader';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { useApp } from '../context/AppContext';
+import { sortOutfitPieces } from '../utils/outfitOrder';
+import { formatGarmentName } from '../utils/garmentName';
 import { api } from '../services/api';
 import {
   WeeklyPlan,
@@ -370,12 +372,12 @@ export const WeeklyPlanner: React.FC = () => {
     <AppShell wide>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10 select-none">
         {/* Workspace Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-[#DEDDD7] dark:border-[#302E29]">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6 border-b border-[#DFE2DB] dark:border-[#302E29]">
           <div className="space-y-1.5">
-            <h1 className="text-3xl sm:text-4xl font-sans font-extrabold text-[#222321] dark:text-[#F2EFE9] tracking-tight">
-              Weekly <span className="text-[#713D46] dark:text-[#B3747D]">Planner</span>
+            <h1 className="text-3xl sm:text-4xl font-sans font-extrabold text-[#20231F] dark:text-[#F2EFE9] tracking-tight">
+              Weekly <span className="text-[#52664A] dark:text-[#78916C]">Planner</span>
             </h1>
-            <p className="text-xs sm:text-sm text-[#73736D] dark:text-[#A3A098] max-w-xl font-sans leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#747970] dark:text-[#A3A098] max-w-xl font-sans leading-relaxed">
               Seven days planned together with calendar events, local weather, and fresh daily tops.
             </p>
           </div>
@@ -383,23 +385,23 @@ export const WeeklyPlanner: React.FC = () => {
           {/* Navigation Controls & Action Buttons */}
           <div className="flex items-center gap-3 flex-wrap">
             {/* Week navigation strip */}
-            <div className="flex items-center bg-white dark:bg-[#171614] rounded-[2px] p-1 border border-[#DEDDD7] dark:border-[#302E29] shadow-2xs">
+            <div className="flex items-center bg-white dark:bg-[#171614] rounded-[2px] p-1 border border-[#DFE2DB] dark:border-[#302E29] shadow-2xs">
               <button
                 onClick={() => shiftWeek(-1)}
-                className="p-2 rounded-[2px] hover:bg-[#EDEBE6] dark:hover:bg-[#201E1B] text-[#222321] dark:text-[#F2EFE9] transition-colors cursor-pointer"
+                className="p-2 rounded-[2px] hover:bg-[#EAECE7] dark:hover:bg-[#201E1B] text-[#20231F] dark:text-[#F2EFE9] transition-colors cursor-pointer"
                 title="Previous Week"
                 aria-label="Previous week"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              <span className="px-3.5 text-xs font-sans font-semibold text-[#222321] dark:text-[#F2EFE9] min-w-[140px] text-center">
+              <span className="px-3.5 text-xs font-sans font-semibold text-[#20231F] dark:text-[#F2EFE9] min-w-[140px] text-center">
                 {formatWeekRange(currentWeekStart)}
               </span>
 
               <button
                 onClick={() => shiftWeek(1)}
-                className="p-2 rounded-[2px] hover:bg-[#EDEBE6] dark:hover:bg-[#201E1B] text-[#222321] dark:text-[#F2EFE9] transition-colors cursor-pointer"
+                className="p-2 rounded-[2px] hover:bg-[#EAECE7] dark:hover:bg-[#201E1B] text-[#20231F] dark:text-[#F2EFE9] transition-colors cursor-pointer"
                 title="Next Week"
                 aria-label="Next week"
               >
@@ -410,7 +412,7 @@ export const WeeklyPlanner: React.FC = () => {
             {/* Today shortcut */}
             <button
               onClick={jumpToToday}
-              className="px-3.5 py-2.5 rounded-[2px] bg-white dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] text-xs font-sans font-semibold uppercase tracking-[0.14em] text-[#222321] dark:text-[#F2EFE9] hover:border-[#713D46] dark:hover:border-[#B3747D] transition-colors cursor-pointer shadow-2xs"
+              className="px-3.5 py-2.5 rounded-[2px] bg-white dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] text-xs font-sans font-semibold uppercase tracking-[0.14em] text-[#20231F] dark:text-[#F2EFE9] hover:border-[#52664A] dark:hover:border-[#78916C] transition-colors cursor-pointer shadow-2xs"
             >
               Today
             </button>
@@ -420,7 +422,7 @@ export const WeeklyPlanner: React.FC = () => {
               onClick={() => handleGeneratePlan(plan !== null)}
               isLoading={generating}
               variant="primary"
-              className="rounded-[2px] bg-[#222321] hover:bg-[#713D46] dark:bg-[#F2EFE9] dark:text-[#222321] dark:hover:bg-[#FFFFFF] text-white uppercase tracking-[0.16em] text-xs font-semibold px-5 py-2.5 shadow-sm"
+              className="rounded-[2px] bg-[#20231F] hover:bg-[#52664A] dark:bg-[#F2EFE9] dark:text-[#20231F] dark:hover:bg-[#FFFFFF] text-white uppercase tracking-[0.16em] text-xs font-semibold px-5 py-2.5 shadow-sm"
             >
               {generating ? (
                 <span>Composing...</span>
@@ -445,7 +447,7 @@ export const WeeklyPlanner: React.FC = () => {
         {planError && !loading && (
           <div
             role="alert"
-            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-[2px] bg-[#FDF2F2] dark:bg-[#2A181D] border border-[#E5B8B8] dark:border-[#6B3340] text-[#713D46] dark:text-[#F2C6CC]"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-[2px] bg-[#FDF2F2] dark:bg-[#2A181D] border border-[#E5B8B8] dark:border-[#6B3340] text-[#52664A] dark:text-[#F2C6CC]"
           >
             <div className="flex items-start gap-3">
               <AlertCircle className="w-5 h-5 mt-0.5 shrink-0" />
@@ -460,7 +462,7 @@ export const WeeklyPlanner: React.FC = () => {
               onClick={() => handleGeneratePlan(plan !== null)}
               isLoading={generating}
               variant="secondary"
-              className="shrink-0 rounded-[2px] border border-[#713D46]/40 text-xs font-semibold uppercase tracking-[0.12em] px-4 py-2"
+              className="shrink-0 rounded-[2px] border border-[#52664A]/40 text-xs font-semibold uppercase tracking-[0.12em] px-4 py-2"
             >
               Retry
             </Button>
@@ -474,17 +476,17 @@ export const WeeklyPlanner: React.FC = () => {
           />
         ) : !plan || plan.days.length === 0 ? (
           /* Empty Week Plan State */
-          <div className="bg-white dark:bg-[#171614] rounded-[2px] p-12 sm:p-16 border border-[#DEDDD7] dark:border-[#302E29] text-center max-w-xl mx-auto shadow-xs space-y-6">
-            <div className="w-16 h-16 rounded-[2px] bg-[#EDEBE6] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] flex items-center justify-center mx-auto text-[#713D46] dark:text-[#B3747D]">
+          <div className="bg-white dark:bg-[#171614] rounded-[2px] p-12 sm:p-16 border border-[#DFE2DB] dark:border-[#302E29] text-center max-w-xl mx-auto shadow-xs space-y-6">
+            <div className="w-16 h-16 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] flex items-center justify-center mx-auto text-[#52664A] dark:text-[#78916C]">
               {planError ? <AlertCircle className="w-8 h-8" /> : <CalendarIcon className="w-8 h-8" />}
             </div>
             <div className="space-y-2">
-              <h3 className="text-2xl font-sans font-bold text-[#222321] dark:text-[#F2EFE9]">
+              <h3 className="text-2xl font-sans font-bold text-[#20231F] dark:text-[#F2EFE9]">
                 {planError
                   ? 'Could Not Build Week Plan'
                   : `No Outfits Planned for ${formatWeekRange(currentWeekStart)}`}
               </h3>
-              <p className="text-xs sm:text-sm text-[#73736D] dark:text-[#A3A098] max-w-sm mx-auto leading-relaxed font-sans">
+              <p className="text-xs sm:text-sm text-[#747970] dark:text-[#A3A098] max-w-sm mx-auto leading-relaxed font-sans">
                 {planError
                   ? planError
                   : 'Create a 7-day plan matched to your calendar events, weather forecast, and wardrobe.'}
@@ -494,7 +496,7 @@ export const WeeklyPlanner: React.FC = () => {
               onClick={() => handleGeneratePlan(false)}
               isLoading={generating}
               variant="primary"
-              className="rounded-[2px] bg-[#222321] hover:bg-[#713D46] dark:bg-[#F2EFE9] dark:text-[#222321] text-white uppercase tracking-[0.16em] text-xs font-semibold px-8 py-3"
+              className="rounded-[2px] bg-[#20231F] hover:bg-[#52664A] dark:bg-[#F2EFE9] dark:text-[#20231F] text-white uppercase tracking-[0.16em] text-xs font-semibold px-8 py-3"
             >
               <CalendarDays className="w-4 h-4 mr-2" />
               {planError ? 'Retry Generation' : 'Generate 7-Day Looks'}
@@ -506,13 +508,13 @@ export const WeeklyPlanner: React.FC = () => {
             {/* 7 SIDE-BY-SIDE WARDROBE DAY STACKS (MON - SUN)          */}
             {/* ------------------------------------------------------- */}
             <div className="space-y-3">
-              <div className="flex items-center justify-between px-1 text-[11px] font-sans font-medium text-[#73736D] dark:text-[#A3A098]">
+              <div className="flex items-center justify-between px-1 text-[11px] font-sans font-medium text-[#747970] dark:text-[#A3A098]">
                 <span>Monday – Sunday</span>
                 <span>Select a day to view or swap its outfit</span>
               </div>
 
               {/* Lookbook Header */}
-              <div className="flex items-center justify-between px-1 pb-2 border-b border-[#DEDDD7] dark:border-[#302E29] text-xs font-sans text-[#73736D] dark:text-[#A3A098]">
+              <div className="flex items-center justify-between px-1 pb-2 border-b border-[#DFE2DB] dark:border-[#302E29] text-xs font-sans text-[#747970] dark:text-[#A3A098]">
                 <span>Monday – Sunday Lookbook</span>
                 <span>Select a day to view or swap its outfit</span>
               </div>
@@ -558,12 +560,12 @@ export const WeeklyPlanner: React.FC = () => {
                       }}
                       className={cn(
                         'flex flex-col rounded-[4px] bg-white dark:bg-[#201E1B] border transition-all duration-200 cursor-pointer overflow-hidden group select-none relative text-left',
-                        'hover:-translate-y-0.5 hover:border-[#626B54] dark:hover:border-[#8C967B]',
+                        'hover:-translate-y-0.5 hover:border-[#52664A] dark:hover:border-[#78916C]',
                         isSelected
-                          ? 'border-[#713D46] dark:border-[#B3747D] ring-1 ring-[#713D46]/30 dark:ring-[#B3747D]/30 -translate-y-0.5'
+                          ? 'border-[#52664A] dark:border-[#78916C] ring-1 ring-[#52664A]/30 dark:ring-[#78916C]/30 -translate-y-0.5'
                           : isToday
-                          ? 'border-[#626B54] dark:border-[#8C967B]'
-                          : 'border-[#DEDDD7] dark:border-[#302E29]'
+                          ? 'border-[#52664A] dark:border-[#78916C]'
+                          : 'border-[#DFE2DB] dark:border-[#302E29]'
                       )}
                     >
                       {/* Day Header */}
@@ -571,24 +573,24 @@ export const WeeklyPlanner: React.FC = () => {
                         className={cn(
                           'p-2.5 border-b flex items-center justify-between',
                           isSelected
-                            ? 'bg-[#713D46] text-white'
+                            ? 'bg-[#52664A] text-white'
                             : isToday
-                            ? 'bg-[#EDEBE6] dark:bg-[#201E1B] border-[#626B54] text-[#222321] dark:text-[#F2EFE9]'
-                            : 'bg-[#EDEBE6]/70 dark:bg-[#24221F]/50 border-[#DEDDD7] dark:border-[#302E29]'
+                            ? 'bg-[#EAECE7] dark:bg-[#201E1B] border-[#52664A] text-[#20231F] dark:text-[#F2EFE9]'
+                            : 'bg-[#EAECE7]/70 dark:bg-[#24221F]/50 border-[#DFE2DB] dark:border-[#302E29]'
                         )}
                       >
                         <div>
                           <div className="flex items-center gap-1.5">
                             <span className={cn(
                               'text-[10px] font-sans font-bold uppercase tracking-[0.16em]',
-                              isSelected ? 'text-white' : 'text-[#713D46] dark:text-[#B3747D]'
+                              isSelected ? 'text-white' : 'text-[#52664A] dark:text-[#78916C]'
                             )}>
                               {weekdayShort}
                             </span>
                             {isToday && (
                               <span className={cn(
                                 'text-[8px] px-1 py-0.2 rounded-[2px] font-sans font-bold uppercase',
-                                isSelected ? 'bg-white text-[#713D46]' : 'bg-[#713D46] text-white'
+                                isSelected ? 'bg-white text-[#52664A]' : 'bg-[#52664A] text-white'
                               )}>
                                 Today
                               </span>
@@ -596,7 +598,7 @@ export const WeeklyPlanner: React.FC = () => {
                           </div>
                           <p className={cn(
                             'text-xs font-serif font-semibold mt-0.5',
-                            isSelected ? 'text-white' : 'text-[#222321] dark:text-[#F2EFE9]'
+                            isSelected ? 'text-white' : 'text-[#20231F] dark:text-[#F2EFE9]'
                           )}>
                             {dateShort}
                           </p>
@@ -606,7 +608,7 @@ export const WeeklyPlanner: React.FC = () => {
                           <span
                             className={cn(
                               'w-5 h-5 rounded-full flex items-center justify-center text-[10px]',
-                              isSelected ? 'bg-white text-[#713D46]' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
+                              isSelected ? 'bg-white text-[#52664A]' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
                             )}
                             title="Marked as Worn"
                           >
@@ -621,14 +623,14 @@ export const WeeklyPlanner: React.FC = () => {
                       </div>
 
                       {/* Occasion & Piece Count Strip */}
-                      <div className="px-2.5 pt-2 pb-1 flex items-center justify-between gap-1 border-b border-dashed border-[#DEDDD7] dark:border-[#302E29]">
+                      <div className="px-2.5 pt-2 pb-1 flex items-center justify-between gap-1 border-b border-dashed border-[#DFE2DB] dark:border-[#302E29]">
                         <div className="flex items-center gap-1 min-w-0">
-                          <span className="text-[10px] font-serif font-bold text-[#222321] dark:text-[#F2EFE9] truncate">
+                          <span className="text-[10px] font-serif font-bold text-[#20231F] dark:text-[#F2EFE9] truncate">
                             {outfit?.name || context.occasion || exp.occasion || 'Daily Look'}
                           </span>
                           {isCalendarDriven && (
                             <span
-                              className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-[2px] bg-[#713D46]/10 text-[#713D46] dark:bg-[#B3747D]/15 dark:text-[#B3747D] text-[8px] font-sans uppercase shrink-0"
+                              className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-[2px] bg-[#52664A]/10 text-[#52664A] dark:bg-[#78916C]/15 dark:text-[#78916C] text-[8px] font-sans uppercase shrink-0"
                               title={calMeta?.event_title ? `Calendar: ${calMeta.event_title}` : 'Matched from Google Calendar'}
                             >
                               <CalendarIcon className="w-2.5 h-2.5" />
@@ -637,7 +639,7 @@ export const WeeklyPlanner: React.FC = () => {
                           )}
                         </div>
                         {items.length > 0 && (
-                          <span className="garment-tag shrink-0 text-[#73736D] dark:text-[#A3A098]">
+                          <span className="garment-tag shrink-0 text-[#747970] dark:text-[#A3A098]">
                             {items.length} pcs
                           </span>
                         )}
@@ -647,32 +649,33 @@ export const WeeklyPlanner: React.FC = () => {
                       <div key={`${day.id}-${outfit?.id || 'empty'}`} className="p-2.5 space-y-2 flex-1 flex flex-col justify-between animate-fade-in">
                         {outfit && items.length > 0 ? (
                           <div className="space-y-1.5">
-                            {items.map((item) => {
+                            {sortOutfitPieces(items).map((item) => {
                               const isPieceReused = reusedIds.has(String(item.id));
+                              const cleanName = formatGarmentName(item.name, item.category, (item as any).color);
                               return (
                                 <div
                                   key={item.id}
-                                  className="flex items-center gap-2 p-1.5 rounded-[3px] bg-[#F7F6F2] dark:bg-[#171614] border border-[#DEDDD7]/70 dark:border-[#302E29] group-hover:border-[#DEDDD7] dark:group-hover:border-[#3D3A34] transition-colors"
+                                  className="flex items-center gap-2 p-1.5 rounded-[3px] bg-[#FAFAF7] dark:bg-[#171614] border border-[#DFE2DB]/80 dark:border-[#302E29] transition-colors"
                                 >
-                                  <div className="w-10 h-12 rounded-[2px] overflow-hidden bg-white dark:bg-[#201E1B] shrink-0">
+                                  <div className="w-10 h-12 rounded-[2px] overflow-hidden bg-[#EAECE7] dark:bg-[#24221F] shrink-0">
                                     <img
                                       src={resolveImageUrl(item.preferred_image_url || item.image_url)}
-                                      alt={item.name}
+                                      alt={cleanName}
                                       loading="lazy"
                                       decoding="async"
                                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                                     />
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <p className="text-[11px] font-sans font-medium text-[#222321] dark:text-[#F2EFE9] truncate">
-                                      {item.name}
+                                    <p className="text-[11px] font-sans font-medium text-[#20231F] dark:text-[#F2EFE9] truncate">
+                                      {cleanName}
                                     </p>
                                     <div className="flex items-center gap-1.5 mt-0.5">
-                                      <span className="text-[10px] text-[#73736D] dark:text-[#A3A098] truncate">
+                                      <span className="text-[10px] text-[#747970] dark:text-[#A3A098] truncate">
                                         {item.category}
                                       </span>
                                       {isPieceReused && (
-                                        <span className="text-[9px] px-1.5 py-0.2 rounded-[2px] bg-[#EDEBE6] text-[#73736D] dark:bg-[#24221F] dark:text-[#A3A098]">
+                                        <span className="text-[9px] px-1.5 py-0.2 rounded-[2px] bg-[#EAECE7] text-[#747970] dark:bg-[#24221F] dark:text-[#A3A098]">
                                           Re-styled
                                         </span>
                                       )}
@@ -683,7 +686,7 @@ export const WeeklyPlanner: React.FC = () => {
                             })}
                           </div>
                         ) : (
-                          <div className="flex-1 min-h-[140px] rounded-[3px] border border-dashed border-[#DEDDD7] dark:border-[#302E29] flex flex-col items-center justify-center text-center p-3 text-[#73736D] dark:text-[#A3A098] bg-[#F7F6F2]/60 dark:bg-[#171614]/40">
+                          <div className="flex-1 min-h-[140px] rounded-[3px] border border-dashed border-[#DFE2DB] dark:border-[#302E29] flex flex-col items-center justify-center text-center p-3 text-[#747970] dark:text-[#A3A098] bg-[#FAFAF7]/60 dark:bg-[#171614]/40">
                             <Shirt className="w-5 h-5 mb-1.5 opacity-40" />
                             <span className="text-[11px] font-medium">
                               {exp.status === 'WARDROBE_GAP' || day.status === 'needs_manual_selection' ? 'Wardrobe gap' : 'Unassigned'}
@@ -696,17 +699,17 @@ export const WeeklyPlanner: React.FC = () => {
 
                         <div className="pt-1.5 space-y-1">
                           {hasReused && (
-                            <div className="text-[10px] text-[#73736D] dark:text-[#A3A098] bg-[#EDEBE6]/80 dark:bg-[#24221F] px-2 py-0.5 rounded-[2px] text-center">
+                            <div className="text-[10px] text-[#747970] dark:text-[#A3A098] bg-[#EAECE7]/80 dark:bg-[#24221F] px-2 py-0.5 rounded-[2px] text-center">
                               Includes re-styled piece
                             </div>
                           )}
                           {dayEvents.length > 0 && (
-                            <div className="pt-1 border-t border-[#DEDDD7] dark:border-[#302E29] flex items-center gap-1.5 text-[10px] font-sans text-[#713D46] dark:text-[#B3747D] truncate">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#713D46] shrink-0" />
+                            <div className="pt-1 border-t border-[#DFE2DB] dark:border-[#302E29] flex items-center gap-1.5 text-[10px] font-sans text-[#52664A] dark:text-[#78916C] truncate">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#52664A] shrink-0" />
                               <span className="truncate font-medium">{dayEvents[0].display_title}</span>
                             </div>
                           )}
-                          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-center text-[#73736D] dark:text-[#A3A098] opacity-0 group-hover:opacity-100 transition-opacity pt-0.5">
+                          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-center text-[#747970] dark:text-[#A3A098] opacity-0 group-hover:opacity-100 transition-opacity pt-0.5">
                             Click to view recommendation →
                           </div>
                         </div>
@@ -722,34 +725,34 @@ export const WeeklyPlanner: React.FC = () => {
             {/* ------------------------------------------------------- */}
             {isDayCardOpen && selectedDayObj && (
               <div
-                className="fixed inset-0 z-50 bg-[#222321]/45 dark:bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 animate-fadeIn"
+                className="fixed inset-0 z-50 bg-[#20231F]/45 dark:bg-black/65 backdrop-blur-xs flex items-center justify-center p-4 sm:p-6 animate-fadeIn"
                 onClick={() => setIsDayCardOpen(false)}
               >
                 <div
-                  className="bg-white dark:bg-[#171614] rounded-[4px] border border-[#DEDDD7] dark:border-[#302E29] w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6 shadow-soft-xl relative"
+                  className="bg-white dark:bg-[#171614] rounded-[4px] border border-[#DFE2DB] dark:border-[#302E29] w-full max-w-4xl max-h-[90vh] overflow-y-auto p-6 sm:p-8 space-y-6 shadow-soft-xl relative"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <button
                     onClick={() => setIsDayCardOpen(false)}
                     aria-label="Close day recommendation"
-                    className="absolute top-4 right-4 p-2 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] text-[#73736D] hover:text-[#222321] dark:hover:text-[#F2EFE9] hover:border-[#713D46] transition-colors cursor-pointer"
+                    className="absolute top-4 right-4 p-2 rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] text-[#747970] hover:text-[#20231F] dark:hover:text-[#F2EFE9] hover:border-[#52664A] transition-colors cursor-pointer"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 {/* Panel Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#DEDDD7] dark:border-[#302E29]">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#DFE2DB] dark:border-[#302E29]">
                   <div>
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#713D46] dark:text-[#B3747D]">
+                      <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#52664A] dark:text-[#78916C]">
                         Selected Day Blueprint
                       </span>
                       {selectedDayObj.plan_date === todayStr && (
-                        <span className="px-2 py-0.5 rounded-[1px] bg-[#713D46] text-white text-[9px] font-sans font-bold uppercase">
+                        <span className="px-2 py-0.5 rounded-[1px] bg-[#52664A] text-white text-[9px] font-sans font-bold uppercase">
                           Today
                         </span>
                       )}
                     </div>
-                    <h2 className="text-2xl sm:text-3xl font-serif text-[#222321] dark:text-[#F2EFE9]">
+                    <h2 className="text-2xl sm:text-3xl font-serif text-[#20231F] dark:text-[#F2EFE9]">
                       {new Date(selectedDayObj.plan_date + 'T00:00:00').toLocaleDateString(undefined, {
                         weekday: 'long',
                         month: 'long',
@@ -766,7 +769,7 @@ export const WeeklyPlanner: React.FC = () => {
                       <button
                         onClick={() => handleUpdateStatus(selectedDayObj.id, 'worn')}
                         disabled={actionDayId === selectedDayObj.id}
-                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[2px] bg-[#222321] hover:bg-[#713D46] dark:bg-[#F2EFE9] dark:text-[#222321] text-white text-xs font-sans font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer shadow-xs"
+                        className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[2px] bg-[#20231F] hover:bg-[#52664A] dark:bg-[#F2EFE9] dark:text-[#20231F] text-white text-xs font-sans font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer shadow-xs"
                       >
                         <Check className="w-3.5 h-3.5" />
                         <span>Wear This Outfit</span>
@@ -782,7 +785,7 @@ export const WeeklyPlanner: React.FC = () => {
                         <button
                           onClick={() => handleUpdateStatus(selectedDayObj.id, 'planned')}
                           disabled={actionDayId === selectedDayObj.id}
-                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] hover:border-[#713D46] text-xs font-sans font-semibold uppercase tracking-[0.12em] text-[#713D46] dark:text-[#B3747D] transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] hover:border-[#52664A] text-xs font-sans font-semibold uppercase tracking-[0.12em] text-[#52664A] dark:text-[#78916C] transition-colors cursor-pointer"
                           title="Undo Worn"
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
@@ -794,7 +797,7 @@ export const WeeklyPlanner: React.FC = () => {
                     {/* Change / Customize Outfit */}
                     <button
                       onClick={() => openOutfitPicker(selectedDayObj)}
-                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] text-xs font-sans font-semibold uppercase tracking-[0.14em] text-[#222321] dark:text-[#F2EFE9] hover:border-[#713D46] dark:hover:border-[#B3747D] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] text-xs font-sans font-semibold uppercase tracking-[0.14em] text-[#20231F] dark:text-[#F2EFE9] hover:border-[#52664A] dark:hover:border-[#78916C] transition-colors cursor-pointer"
                     >
                       <Shirt className="w-3.5 h-3.5" />
                       <span>Change Outfit</span>
@@ -804,11 +807,11 @@ export const WeeklyPlanner: React.FC = () => {
                     <button
                       onClick={() => handleRegenerateDay(selectedDayObj.id)}
                       disabled={regeneratingDayId === selectedDayObj.id}
-                      className="p-2.5 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9] hover:border-[#713D46] dark:hover:border-[#B3747D] transition-colors cursor-pointer"
+                      className="p-2.5 rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#F2EFE9] hover:border-[#52664A] dark:hover:border-[#78916C] transition-colors cursor-pointer"
                       title="Regenerate this day with AI"
                       aria-label="Regenerate look"
                     >
-                      <RefreshCw className={cn('w-4 h-4', regeneratingDayId === selectedDayObj.id && 'animate-spin text-[#713D46]')} />
+                      <RefreshCw className={cn('w-4 h-4', regeneratingDayId === selectedDayObj.id && 'animate-spin text-[#52664A]')} />
                     </button>
                   </div>
                 </div>
@@ -819,13 +822,13 @@ export const WeeklyPlanner: React.FC = () => {
                   <div className="lg:col-span-5 space-y-6">
                     {/* Calendar Events Section */}
                     <div className="space-y-3">
-                      <div className="flex items-center gap-2 text-xs font-sans font-bold uppercase tracking-[0.16em] text-[#73736D] dark:text-[#A3A098]">
+                      <div className="flex items-center gap-2 text-xs font-sans font-bold uppercase tracking-[0.16em] text-[#747970] dark:text-[#A3A098]">
                         <CalendarIcon className="w-3.5 h-3.5" />
                         <span>Scheduled Events ({selectedDayEvents.length})</span>
                       </div>
 
                       {selectedDayEvents.length === 0 ? (
-                        <div className="p-3.5 rounded-[2px] bg-[#EDEBE6] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] text-xs text-[#73736D] dark:text-[#A3A098] font-sans">
+                        <div className="p-3.5 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] text-xs text-[#747970] dark:text-[#A3A098] font-sans">
                           No calendar events scheduled for this day. Styled for flexible everyday wear.
                         </div>
                       ) : (
@@ -833,18 +836,18 @@ export const WeeklyPlanner: React.FC = () => {
                           {selectedDayEvents.map((evt) => (
                             <div
                               key={evt.id}
-                              className="p-3.5 rounded-[2px] bg-[#EDEBE6] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] flex items-start justify-between gap-3 text-xs"
+                              className="p-3.5 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] flex items-start justify-between gap-3 text-xs"
                             >
                               <div>
-                                <p className="font-semibold text-[#222321] dark:text-[#F2EFE9]">
+                                <p className="font-semibold text-[#20231F] dark:text-[#F2EFE9]">
                                   {evt.display_title}
                                 </p>
-                                <p className="text-[11px] text-[#73736D] dark:text-[#A3A098] mt-0.5">
+                                <p className="text-[11px] text-[#747970] dark:text-[#A3A098] mt-0.5">
                                   {evt.is_all_day ? 'All Day' : evt.start_time ? `${evt.start_time.slice(0, 5)} - ${evt.end_time?.slice(0, 5) || ''}` : 'Scheduled'}
                                 </p>
                               </div>
                               {evt.occasion && (
-                                <span className="text-[10px] font-sans px-2 py-0.5 rounded-[1px] bg-white dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] text-[#713D46] dark:text-[#B3747D]">
+                                <span className="text-[10px] font-sans px-2 py-0.5 rounded-[1px] bg-white dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] text-[#52664A] dark:text-[#78916C]">
                                   {evt.occasion}
                                 </span>
                               )}
@@ -856,23 +859,23 @@ export const WeeklyPlanner: React.FC = () => {
 
                     {/* Styling Notes */}
                     <div className="space-y-3">
-                      <div className="flex items-center gap-2 text-xs font-sans font-bold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098]">
-                        <Shirt className="w-3.5 h-3.5 text-[#713D46] dark:text-[#B3747D]" />
+                      <div className="flex items-center gap-2 text-xs font-sans font-bold uppercase tracking-[0.14em] text-[#747970] dark:text-[#A3A098]">
+                        <Shirt className="w-3.5 h-3.5 text-[#52664A] dark:text-[#78916C]" />
                         <span>Why This Outfit Fits</span>
                       </div>
 
-                      <div className="p-4 rounded-[2px] bg-[#EDEBE6] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] space-y-2 text-xs font-sans">
-                        <p className="font-semibold text-[#222321] dark:text-[#F2EFE9]">
+                      <div className="p-4 rounded-[2px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-2 text-xs font-sans">
+                        <p className="font-semibold text-[#20231F] dark:text-[#F2EFE9]">
                           {selectedDayObj.explanation_data?.summary || 'Daily Outfit'}
                         </p>
                         {selectedDayObj.explanation_data?.reasons?.map((reason, i) => (
-                          <div key={i} className="flex items-start gap-2 text-[#73736D] dark:text-[#A3A098] text-xs">
-                            <span className="text-[#713D46] dark:text-[#B3747D] font-bold">•</span>
+                          <div key={i} className="flex items-start gap-2 text-[#747970] dark:text-[#A3A098] text-xs">
+                            <span className="text-[#52664A] dark:text-[#78916C] font-bold">•</span>
                             <span>{reason}</span>
                           </div>
                         ))}
                         {selectedDayObj.explanation_data?.wardrobe_limitation && (
-                          <div className="mt-2 pt-2 border-t border-[#DEDDD7] dark:border-[#302E29] text-[11px] text-amber-800 dark:text-amber-300">
+                          <div className="mt-2 pt-2 border-t border-[#DFE2DB] dark:border-[#302E29] text-[11px] text-amber-800 dark:text-amber-300">
                             {selectedDayObj.explanation_data.wardrobe_limitation}
                           </div>
                         )}
@@ -882,24 +885,24 @@ export const WeeklyPlanner: React.FC = () => {
 
                   {/* Right Column: Garment Pieces Cards Grid */}
                   <div className="lg:col-span-7 space-y-4">
-                    <div className="flex items-center justify-between text-xs font-sans font-bold uppercase tracking-[0.16em] text-[#73736D] dark:text-[#A3A098]">
+                    <div className="flex items-center justify-between text-xs font-sans font-bold uppercase tracking-[0.16em] text-[#747970] dark:text-[#A3A098]">
                       <span>Ensemble Pieces ({selectedDayObj.outfit?.clothing_items?.length || 0})</span>
                       <span>Verified Wardrobe Items</span>
                     </div>
 
                     {!selectedDayObj.outfit || !selectedDayObj.outfit.clothing_items || selectedDayObj.outfit.clothing_items.length === 0 ? (
-                      <div className="p-8 text-center rounded-[2px] border border-dashed border-[#DEDDD7] dark:border-[#302E29] space-y-3">
-                        <AlertCircle className="w-8 h-8 mx-auto text-[#713D46] opacity-70" />
-                        <p className="text-xs font-semibold text-[#222321] dark:text-[#F2EFE9] font-sans">
+                      <div className="p-8 text-center rounded-[2px] border border-dashed border-[#DFE2DB] dark:border-[#302E29] space-y-3">
+                        <AlertCircle className="w-8 h-8 mx-auto text-[#52664A] opacity-70" />
+                        <p className="text-xs font-semibold text-[#20231F] dark:text-[#F2EFE9] font-sans">
                           {selectedDayObj.explanation_data?.status === 'WARDROBE_GAP'
                             ? `Wardrobe Gap (${selectedDayObj.explanation_data?.requested_occasion || 'Selected Occasion'})`
                             : 'No ensemble assigned to this date yet.'}
                         </p>
-                        <p className="text-xs text-[#73736D] dark:text-[#A3A098] font-sans max-w-md mx-auto">
+                        <p className="text-xs text-[#747970] dark:text-[#A3A098] font-sans max-w-md mx-auto">
                           {selectedDayObj.explanation_data?.reason || selectedDayObj.explanation_data?.summary || 'Select garments manually or add items to your wardrobe for this occasion.'}
                         </p>
                         {Array.isArray(selectedDayObj.explanation_data?.suggested_additions) && selectedDayObj.explanation_data.suggested_additions.length > 0 && (
-                          <p className="text-[11px] text-[#713D46] dark:text-[#B3747D] font-sans">
+                          <p className="text-[11px] text-[#52664A] dark:text-[#78916C] font-sans">
                             Suggested additions: {selectedDayObj.explanation_data.suggested_additions.join(', ')}
                           </p>
                         )}
@@ -922,7 +925,7 @@ export const WeeklyPlanner: React.FC = () => {
                           return (
                             <div
                               key={item.id}
-                              className="bg-[#EDEBE6] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] overflow-hidden group shadow-2xs"
+                              className="bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] rounded-[2px] overflow-hidden group shadow-2xs"
                             >
                               <div className="aspect-[4/5] bg-white dark:bg-[#171614] overflow-hidden relative">
                                 <img
@@ -939,10 +942,10 @@ export const WeeklyPlanner: React.FC = () => {
                                 )}
                               </div>
                               <div className="p-3.5 space-y-1">
-                                <p className="text-xs font-serif font-bold text-[#222321] dark:text-[#F2EFE9] truncate">
+                                <p className="text-xs font-serif font-bold text-[#20231F] dark:text-[#F2EFE9] truncate">
                                   {item.name}
                                 </p>
-                                <div className="flex items-center justify-between text-[11px] text-[#73736D] dark:text-[#A3A098] font-sans">
+                                <div className="flex items-center justify-between text-[11px] text-[#747970] dark:text-[#A3A098] font-sans">
                                   <span>{item.category}</span>
                                   <span>{item.color}</span>
                                 </div>
@@ -970,9 +973,9 @@ export const WeeklyPlanner: React.FC = () => {
             title="Customize Day Look"
           >
             <div className="space-y-6 select-none max-h-[75vh] overflow-y-auto px-1">
-              <p className="text-xs text-[#73736D] dark:text-[#A3A098] font-sans">
+              <p className="text-xs text-[#747970] dark:text-[#A3A098] font-sans">
                 Choose garments from your verified wardrobe to assign to{' '}
-                <span className="font-semibold text-[#222321] dark:text-[#F2EFE9]">
+                <span className="font-semibold text-[#20231F] dark:text-[#F2EFE9]">
                   {new Date(changeOutfitModalDay.plan_date + 'T00:00:00').toLocaleDateString(undefined, {
                     weekday: 'long',
                     month: 'short',
@@ -984,10 +987,10 @@ export const WeeklyPlanner: React.FC = () => {
 
               {/* Top Piece Selection */}
               <div className="space-y-2">
-                <label className="text-xs font-sans font-bold uppercase tracking-[0.14em] text-[#222321] dark:text-[#F2EFE9] block">
+                <label className="text-xs font-sans font-bold uppercase tracking-[0.14em] text-[#20231F] dark:text-[#F2EFE9] block">
                   1. Select Top Piece
                 </label>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-48 overflow-y-auto p-1 border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px]">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-48 overflow-y-auto p-1 border border-[#DFE2DB] dark:border-[#302E29] rounded-[2px]">
                   {wardrobeTops.map((top) => (
                     <div
                       key={top.id}
@@ -995,8 +998,8 @@ export const WeeklyPlanner: React.FC = () => {
                       className={cn(
                         'aspect-[3/4] rounded-[2px] overflow-hidden border cursor-pointer relative',
                         selectedTopId === top.id
-                          ? 'border-[#713D46] ring-2 ring-[#713D46]'
-                          : 'border-[#DEDDD7] dark:border-[#302E29] opacity-75 hover:opacity-100'
+                          ? 'border-[#52664A] ring-2 ring-[#52664A]'
+                          : 'border-[#DFE2DB] dark:border-[#302E29] opacity-75 hover:opacity-100'
                       )}
                     >
                       <img
@@ -1005,7 +1008,7 @@ export const WeeklyPlanner: React.FC = () => {
                         className="w-full h-full object-cover"
                       />
                       {selectedTopId === top.id && (
-                        <span className="absolute top-1 right-1 bg-[#713D46] text-white text-[9px] px-1 rounded-full">
+                        <span className="absolute top-1 right-1 bg-[#52664A] text-white text-[9px] px-1 rounded-full">
                           ✓
                         </span>
                       )}
@@ -1016,10 +1019,10 @@ export const WeeklyPlanner: React.FC = () => {
 
               {/* Bottom Piece Selection */}
               <div className="space-y-2">
-                <label className="text-xs font-sans font-bold uppercase tracking-[0.14em] text-[#222321] dark:text-[#F2EFE9] block">
+                <label className="text-xs font-sans font-bold uppercase tracking-[0.14em] text-[#20231F] dark:text-[#F2EFE9] block">
                   2. Select Bottom Piece
                 </label>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-48 overflow-y-auto p-1 border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px]">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-48 overflow-y-auto p-1 border border-[#DFE2DB] dark:border-[#302E29] rounded-[2px]">
                   {wardrobeBottoms.map((bot) => (
                     <div
                       key={bot.id}
@@ -1027,8 +1030,8 @@ export const WeeklyPlanner: React.FC = () => {
                       className={cn(
                         'aspect-[3/4] rounded-[2px] overflow-hidden border cursor-pointer relative',
                         selectedBottomId === bot.id
-                          ? 'border-[#713D46] ring-2 ring-[#713D46]'
-                          : 'border-[#DEDDD7] dark:border-[#302E29] opacity-75 hover:opacity-100'
+                          ? 'border-[#52664A] ring-2 ring-[#52664A]'
+                          : 'border-[#DFE2DB] dark:border-[#302E29] opacity-75 hover:opacity-100'
                       )}
                     >
                       <img
@@ -1037,7 +1040,7 @@ export const WeeklyPlanner: React.FC = () => {
                         className="w-full h-full object-cover"
                       />
                       {selectedBottomId === bot.id && (
-                        <span className="absolute top-1 right-1 bg-[#713D46] text-white text-[9px] px-1 rounded-full">
+                        <span className="absolute top-1 right-1 bg-[#52664A] text-white text-[9px] px-1 rounded-full">
                           ✓
                         </span>
                       )}
@@ -1048,10 +1051,10 @@ export const WeeklyPlanner: React.FC = () => {
 
               {/* Shoes Selection */}
               <div className="space-y-2">
-                <label className="text-xs font-sans font-bold uppercase tracking-[0.14em] text-[#222321] dark:text-[#F2EFE9] block">
+                <label className="text-xs font-sans font-bold uppercase tracking-[0.14em] text-[#20231F] dark:text-[#F2EFE9] block">
                   3. Select Footwear
                 </label>
-                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-48 overflow-y-auto p-1 border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px]">
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2.5 max-h-48 overflow-y-auto p-1 border border-[#DFE2DB] dark:border-[#302E29] rounded-[2px]">
                   {wardrobeShoes.map((sho) => (
                     <div
                       key={sho.id}
@@ -1059,8 +1062,8 @@ export const WeeklyPlanner: React.FC = () => {
                       className={cn(
                         'aspect-[3/4] rounded-[2px] overflow-hidden border cursor-pointer relative',
                         selectedShoesId === sho.id
-                          ? 'border-[#713D46] ring-2 ring-[#713D46]'
-                          : 'border-[#DEDDD7] dark:border-[#302E29] opacity-75 hover:opacity-100'
+                          ? 'border-[#52664A] ring-2 ring-[#52664A]'
+                          : 'border-[#DFE2DB] dark:border-[#302E29] opacity-75 hover:opacity-100'
                       )}
                     >
                       <img
@@ -1069,7 +1072,7 @@ export const WeeklyPlanner: React.FC = () => {
                         className="w-full h-full object-cover"
                       />
                       {selectedShoesId === sho.id && (
-                        <span className="absolute top-1 right-1 bg-[#713D46] text-white text-[9px] px-1 rounded-full">
+                        <span className="absolute top-1 right-1 bg-[#52664A] text-white text-[9px] px-1 rounded-full">
                           ✓
                         </span>
                       )}
@@ -1079,7 +1082,7 @@ export const WeeklyPlanner: React.FC = () => {
               </div>
 
               {/* Modal Actions */}
-              <div className="pt-4 border-t border-[#DEDDD7] dark:border-[#302E29] flex items-center justify-end gap-3">
+              <div className="pt-4 border-t border-[#DFE2DB] dark:border-[#302E29] flex items-center justify-end gap-3">
                 <Button
                   variant="outline"
                   size="sm"
@@ -1093,7 +1096,7 @@ export const WeeklyPlanner: React.FC = () => {
                   size="sm"
                   onClick={handleSaveManualOutfit}
                   isLoading={actionDayId === changeOutfitModalDay.id}
-                  className="text-xs uppercase tracking-[0.14em] bg-[#222321] hover:bg-[#713D46] text-white"
+                  className="text-xs uppercase tracking-[0.14em] bg-[#20231F] hover:bg-[#52664A] text-white"
                 >
                   Assign Look
                 </Button>

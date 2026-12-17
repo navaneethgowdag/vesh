@@ -614,7 +614,7 @@ export const api = {
       }
     },
 
-    async getGoogleAuthUrl(destination: string = '/home', action: string = 'login'): Promise<{ authorization_url: string; state: string }> {
+    async getGoogleAuthUrl(destination: string = '/daily-fit', action: string = 'login'): Promise<{ authorization_url: string; state: string }> {
       const origin = typeof window !== 'undefined' && window.location ? window.location.origin : '';
       const params = new URLSearchParams({ destination, action });
       if (origin) {
@@ -1564,14 +1564,25 @@ export const api = {
     },
   },
 
-  // --- SOCIAL (follows persisted in Neon) ---
-
-  // --- NOTIFICATIONS ---
-
-  // --- RECOMMENDATIONS / DAILY FIT ---
+  // --- RECOMMENDATIONS / DAILY FIT / SAVED COLLECTION ---
   outfits: {
     async list(): Promise<any[]> {
       return request<any[]>('/outfits');
+    },
+    async listSaved(): Promise<any[]> {
+      const data = await request<any[]>('/outfits?saved_only=true');
+      return Array.isArray(data) ? data : [];
+    },
+    async unsave(outfitId: string): Promise<void> {
+      await request<void>(`/outfits/${outfitId}/save`, { method: 'DELETE' });
+      apiCache.invalidate('outfits');
+      apiCache.invalidate('saved');
+    },
+    async markAsWorn(outfitId: string): Promise<any> {
+      const res = await request<any>(`/outfits/${outfitId}/wear`, { method: 'POST' });
+      apiCache.invalidate('wardrobe');
+      apiCache.invalidate('recommendations');
+      return res;
     },
   },
 

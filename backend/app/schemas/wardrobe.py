@@ -193,7 +193,6 @@ class ClothingAttributesUpdateRequest(BaseModel):
     subcategory: Optional[str] = None
     base_colour: Optional[str] = None
     color: Optional[str] = None
-    gender: Optional[str] = None
     usage: Optional[str] = None
     usages: Optional[List[str]] = None
     age_group: Optional[str] = None

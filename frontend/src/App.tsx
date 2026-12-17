@@ -9,19 +9,18 @@ import { LuxuryPageLoader } from './components/ui/LuxuryPageLoader';
 const Landing = lazy(() => import('./pages/Landing').then((m) => ({ default: m.Landing })));
 const Login = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })));
 const Signup = lazy(() => import('./pages/Signup').then((m) => ({ default: m.Signup })));
-const Home = lazy(() => import('./pages/Home').then((m) => ({ default: m.Home })));
 const OAuthCallback = lazy(() => import('./pages/OAuthCallback').then((m) => ({ default: m.OAuthCallback })));
 const CreatePassword = lazy(() => import('./pages/CreatePassword').then((m) => ({ default: m.CreatePassword })));
 const NotFound = lazy(() => import('./pages/NotFound').then((m) => ({ default: m.NotFound })));
 
 const Wardrobe = lazy(() => import('./pages/Wardrobe').then((m) => ({ default: m.Wardrobe })));
 const DailyFit = lazy(() => import('./pages/DailyFit').then((m) => ({ default: m.DailyFit })));
+const SavedCollection = lazy(() => import('./pages/SavedCollection').then((m) => ({ default: m.SavedCollection })));
 
 // Code-split auxiliary feature routes (loaded on-demand as separate chunks)
 const Onboarding = lazy(() => import('./pages/Onboarding').then((m) => ({ default: m.Onboarding })));
 const ClothingDetail = lazy(() => import('./pages/ClothingDetail').then((m) => ({ default: m.ClothingDetail })));
-const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
-const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })));
+const MyAccount = lazy(() => import('./pages/MyAccount').then((m) => ({ default: m.MyAccount })));
 const Calendar = lazy(() => import('./pages/Calendar').then((m) => ({ default: m.Calendar })));
 const WeeklyPlanner = lazy(() => import('./pages/WeeklyPlanner').then((m) => ({ default: m.WeeklyPlanner })));
 const WardrobeGap = lazy(() => import('./pages/WardrobeGap').then((m) => ({ default: m.WardrobeGap })));
@@ -130,14 +129,7 @@ export const App: React.FC = () => {
                 />
 
                 {/* Core Protected Application Routes */}
-                <Route
-                  path="/home"
-                  element={
-                    <ProtectedRoute>
-                      <Home />
-                    </ProtectedRoute>
-                  }
-                />
+                <Route path="/home" element={<Navigate to="/daily-fit" replace />} />
                 <Route
                   path="/wardrobe"
                   element={
@@ -151,6 +143,14 @@ export const App: React.FC = () => {
                   element={
                     <ProtectedRoute>
                       <DailyFit />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/saved"
+                  element={
+                    <ProtectedRoute>
+                      <SavedCollection />
                     </ProtectedRoute>
                   }
                 />
@@ -233,21 +233,15 @@ export const App: React.FC = () => {
                   }
                 />
                 <Route
-                  path="/profile"
+                  path="/account"
                   element={
                     <ProtectedRoute>
-                      <Profile />
+                      <MyAccount />
                     </ProtectedRoute>
                   }
                 />
-                <Route
-                  path="/settings"
-                  element={
-                    <ProtectedRoute>
-                      <Settings />
-                    </ProtectedRoute>
-                  }
-                />
+                <Route path="/profile" element={<Navigate to="/account" replace />} />
+                <Route path="/settings" element={<Navigate to="/account" replace />} />
 
                 {/* Admin Authentication & Governance Routes */}
                 <Route path="/admin/login" element={<AdminLogin />} />

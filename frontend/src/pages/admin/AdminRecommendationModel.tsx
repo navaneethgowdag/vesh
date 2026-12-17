@@ -183,12 +183,12 @@ export const AdminRecommendationModel: React.FC = () => {
             <span className="text-[10px] font-sans font-semibold uppercase tracking-[0.16em] px-2 py-0.5 rounded-[2px] bg-emerald-950/40 text-emerald-300 border border-emerald-800/50">
               TABULAR REGRESSOR
             </span>
-            <span className="text-[10px] font-sans text-[#73736D]">Active: {modelInfo?.version || 'v1.0.0'}</span>
+            <span className="text-[10px] font-sans text-[#747970]">Active: {modelInfo?.version || 'v1.0.0'}</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-serif text-[#F2EFE9] tracking-tight">
-            Recommendation ML <span className="italic font-normal text-[#B3747D]">Atelier.</span>
+            Recommendation ML <span className="italic font-normal text-[#78916C]">Atelier.</span>
           </h1>
-          <p className="text-xs sm:text-sm text-[#73736D] mt-1 font-sans">
+          <p className="text-xs sm:text-sm text-[#747970] mt-1 font-sans">
             Random Forest Regressor predicting preference affinity [0.0 - 1.0] across exact 42 tabular fashion attributes.
           </p>
         </div>
@@ -197,7 +197,7 @@ export const AdminRecommendationModel: React.FC = () => {
           <button
             onClick={handleRollback}
             disabled={isRollingBack}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-[2px] bg-[#201E1B] hover:bg-[#222321] text-[10px] font-sans uppercase tracking-[0.14em] text-[#F2EFE9] border border-[#302E29] hover:border-[#713D46] transition-colors cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-2 px-3.5 py-2 rounded-[2px] bg-[#201E1B] hover:bg-[#20231F] text-[10px] font-sans uppercase tracking-[0.14em] text-[#F2EFE9] border border-[#302E29] hover:border-[#52664A] transition-colors cursor-pointer disabled:opacity-50"
           >
             <RotateCcw size={12} className={isRollingBack ? 'animate-spin' : ''} />
             <span>Rollback to Baseline (v1.0.0)</span>
@@ -207,11 +207,11 @@ export const AdminRecommendationModel: React.FC = () => {
 
       {/* Synthetic Warning Banner */}
       {modelInfo?.data_type === 'synthetic' && (
-        <div className="p-4 rounded-[2px] bg-[#201E1B] border border-[#626B54]/40 text-[#F2EFE9] text-xs flex items-start gap-3">
-          <ShieldAlert size={16} className="text-[#626B54] shrink-0 mt-0.5" />
+        <div className="p-4 rounded-[2px] bg-[#201E1B] border border-[#52664A]/40 text-[#F2EFE9] text-xs flex items-start gap-3">
+          <ShieldAlert size={16} className="text-[#52664A] shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <div className="font-serif text-sm text-[#626B54]">Notice: Synthetic Preference Label Baseline</div>
-            <p className="text-[#73736D] leading-relaxed">
+            <div className="font-serif text-sm text-[#52664A]">Notice: Synthetic Preference Label Baseline</div>
+            <p className="text-[#747970] leading-relaxed">
               {modelInfo?.warning ||
                 'This model was trained on synthetic preference labels. Its evaluation metrics do not establish real-world user recommendation quality.'}
             </p>
@@ -224,7 +224,7 @@ export const AdminRecommendationModel: React.FC = () => {
           className={`p-4 rounded-[2px] text-xs font-sans flex items-center gap-3 ${
             actionMessage.type === 'success'
               ? 'bg-emerald-950/40 border border-emerald-800/50 text-emerald-300'
-              : 'bg-[#713D46]/20 border border-[#713D46]/50 text-rose-300'
+              : 'bg-[#52664A]/20 border border-[#52664A]/50 text-rose-300'
           }`}
         >
           {actionMessage.type === 'success' ? <CheckCircle size={15} /> : <AlertCircle size={15} />}
@@ -235,37 +235,37 @@ export const AdminRecommendationModel: React.FC = () => {
       {/* Overview Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-4">
-          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#73736D]">Algorithm</div>
+          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#747970]">Algorithm</div>
           <div className="text-base font-serif text-[#F2EFE9] mt-1 truncate">
             {modelInfo?.algorithm ? 'TailorBird Outfit Ranker' : 'Outfit Ranker'}
           </div>
-          <div className="text-[10px] text-[#73736D] font-sans mt-0.5">
+          <div className="text-[10px] text-[#747970] font-sans mt-0.5">
             Ranking Engine v1.0
           </div>
         </div>
 
         <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-4">
-          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#73736D]">Feature Count</div>
+          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#747970]">Feature Count</div>
           <div className="text-base font-serif text-emerald-400 mt-1">
             {modelInfo?.feature_count || 43} Features
           </div>
-          <div className="text-[10px] text-[#73736D] font-sans mt-0.5">3-Ranker Suite</div>
+          <div className="text-[10px] text-[#747970] font-sans mt-0.5">3-Ranker Suite</div>
         </div>
 
         <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-4">
-          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#73736D]">Test MAE</div>
-          <div className="text-base font-serif text-[#B3747D] mt-1">
+          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#747970]">Test MAE</div>
+          <div className="text-base font-serif text-[#78916C] mt-1">
             {metrics?.mae ? metrics.mae.toFixed(4) : '0.0811'}
           </div>
-          <div className="text-[10px] text-[#73736D] font-sans mt-0.5">Mean Absolute Error</div>
+          <div className="text-[10px] text-[#747970] font-sans mt-0.5">Mean Absolute Error</div>
         </div>
 
         <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-4">
-          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#73736D]">Test R² Score</div>
-          <div className="text-base font-serif text-[#626B54] mt-1">
+          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-[#747970]">Test R² Score</div>
+          <div className="text-base font-serif text-[#52664A] mt-1">
             {metrics?.r2 ? metrics.r2.toFixed(4) : '0.5953'}
           </div>
-          <div className="text-[10px] text-[#73736D] font-sans mt-0.5">Variance Explained</div>
+          <div className="text-[10px] text-[#747970] font-sans mt-0.5">Variance Explained</div>
         </div>
       </div>
 
@@ -275,8 +275,8 @@ export const AdminRecommendationModel: React.FC = () => {
           onClick={() => setActiveTab('features')}
           className={`pb-3 text-[10px] font-sans uppercase tracking-[0.16em] transition-all border-b-2 cursor-pointer shrink-0 ${
             activeTab === 'features'
-              ? 'border-[#713D46] text-[#F2EFE9]'
-              : 'border-transparent text-[#73736D] hover:text-[#F2EFE9]'
+              ? 'border-[#52664A] text-[#F2EFE9]'
+              : 'border-transparent text-[#747970] hover:text-[#F2EFE9]'
           }`}
         >
           42-Feature Schema
@@ -285,8 +285,8 @@ export const AdminRecommendationModel: React.FC = () => {
           onClick={() => setActiveTab('dataset')}
           className={`pb-3 text-[10px] font-sans uppercase tracking-[0.16em] transition-all border-b-2 cursor-pointer shrink-0 ${
             activeTab === 'dataset'
-              ? 'border-[#713D46] text-[#F2EFE9]'
-              : 'border-transparent text-[#73736D] hover:text-[#F2EFE9]'
+              ? 'border-[#52664A] text-[#F2EFE9]'
+              : 'border-transparent text-[#747970] hover:text-[#F2EFE9]'
           }`}
         >
           Dataset Composition
@@ -295,8 +295,8 @@ export const AdminRecommendationModel: React.FC = () => {
           onClick={() => setActiveTab('retrain')}
           className={`pb-3 text-[10px] font-sans uppercase tracking-[0.16em] transition-all border-b-2 cursor-pointer shrink-0 ${
             activeTab === 'retrain'
-              ? 'border-[#713D46] text-[#F2EFE9]'
-              : 'border-transparent text-[#73736D] hover:text-[#F2EFE9]'
+              ? 'border-[#52664A] text-[#F2EFE9]'
+              : 'border-transparent text-[#747970] hover:text-[#F2EFE9]'
           }`}
         >
           Retrain & Candidate Evaluation
@@ -305,8 +305,8 @@ export const AdminRecommendationModel: React.FC = () => {
           onClick={() => setActiveTab('versions')}
           className={`pb-3 text-[10px] font-sans uppercase tracking-[0.16em] transition-all border-b-2 cursor-pointer shrink-0 ${
             activeTab === 'versions'
-              ? 'border-[#713D46] text-[#F2EFE9]'
-              : 'border-transparent text-[#73736D] hover:text-[#F2EFE9]'
+              ? 'border-[#52664A] text-[#F2EFE9]'
+              : 'border-transparent text-[#747970] hover:text-[#F2EFE9]'
           }`}
         >
           Version Registry
@@ -405,29 +405,29 @@ export const AdminRecommendationModel: React.FC = () => {
         <div className="space-y-6">
           <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-6">
             <h3 className="text-base font-serif text-[#F2EFE9] mb-2">Training Dataset Composition</h3>
-            <p className="text-xs text-[#73736D] mb-6">
+            <p className="text-xs text-[#747970] mb-6">
               Evaluation split uses user-level GroupShuffleSplit ensuring outfit evaluations from the same user never leak across train/test splits.
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
               <div className="p-4 rounded-[2px] bg-[#201E1B] border border-[#302E29]">
-                <div className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D]">Synthetic Training Baseline</div>
+                <div className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970]">Synthetic Training Baseline</div>
                 <div className="text-xl font-serif text-[#F2EFE9] mt-1">10,109 Rows</div>
-                <div className="text-[10px] font-sans text-[#73736D] mt-1">400 synthetic user personas</div>
+                <div className="text-[10px] font-sans text-[#747970] mt-1">400 synthetic user personas</div>
               </div>
 
               <div className="p-4 rounded-[2px] bg-[#201E1B] border border-[#302E29]">
-                <div className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D]">Synthetic Holdout Split</div>
-                <div className="text-xl font-serif text-[#B3747D] mt-1">2,624 Rows</div>
-                <div className="text-[10px] font-sans text-[#73736D] mt-1">100 unseen user personas</div>
+                <div className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970]">Synthetic Holdout Split</div>
+                <div className="text-xl font-serif text-[#78916C] mt-1">2,624 Rows</div>
+                <div className="text-[10px] font-sans text-[#747970] mt-1">100 unseen user personas</div>
               </div>
 
               <div className="p-4 rounded-[2px] bg-[#201E1B] border border-[#302E29]">
-                <div className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#B3747D]">Live User Feedback</div>
+                <div className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#78916C]">Live User Feedback</div>
                 <div className="text-xl font-serif text-[#F2EFE9] mt-1">
                   {datasetPreview?.real_feedback_records || 69} Records
                 </div>
-                <div className="text-[10px] font-sans text-[#73736D] mt-1">24 distinct application users</div>
+                <div className="text-[10px] font-sans text-[#747970] mt-1">24 distinct application users</div>
               </div>
             </div>
           </div>
@@ -440,7 +440,7 @@ export const AdminRecommendationModel: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="lg:col-span-2 bg-[#201E1B] border border-[#302E29] rounded-[3px] p-6">
               <h3 className="text-base font-serif text-[#F2EFE9] mb-2">Execute Random Forest Retraining</h3>
-              <p className="text-xs text-[#73736D] mb-6 leading-relaxed">
+              <p className="text-xs text-[#747970] mb-6 leading-relaxed">
                 Trains a candidate model checkpoint in the background. Once completed, evaluation metrics are shown
                 for direct comparison against current production before manual promotion.
               </p>
@@ -448,7 +448,7 @@ export const AdminRecommendationModel: React.FC = () => {
               <form onSubmit={handleStartRetraining} className="space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] mb-1.5">
+                    <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] mb-1.5">
                       n_estimators (Trees)
                     </label>
                     <input
@@ -457,13 +457,13 @@ export const AdminRecommendationModel: React.FC = () => {
                       max="300"
                       value={nEstimators}
                       onChange={(e) => setNEstimators(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-[#201E1B] border border-[#302E29] rounded-[2px] text-xs font-sans text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
+                      className="w-full px-3.5 py-2.5 bg-[#201E1B] border border-[#302E29] rounded-[2px] text-xs font-sans text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
                     />
-                    <div className="text-[10px] font-sans text-[#73736D] mt-1">Default: 100 trees</div>
+                    <div className="text-[10px] font-sans text-[#747970] mt-1">Default: 100 trees</div>
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] mb-1.5">
+                    <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] mb-1.5">
                       max_depth
                     </label>
                     <input
@@ -472,19 +472,19 @@ export const AdminRecommendationModel: React.FC = () => {
                       max="30"
                       value={maxDepth}
                       onChange={(e) => setMaxDepth(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-[#201E1B] border border-[#302E29] rounded-[2px] text-xs font-sans text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
+                      className="w-full px-3.5 py-2.5 bg-[#201E1B] border border-[#302E29] rounded-[2px] text-xs font-sans text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
                     />
-                    <div className="text-[10px] font-sans text-[#73736D] mt-1">Default: 10 (controls overfitting)</div>
+                    <div className="text-[10px] font-sans text-[#747970] mt-1">Default: 10 (controls overfitting)</div>
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] mb-1.5">
+                    <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] mb-1.5">
                       Holdout Test Split Ratio
                     </label>
                     <select
                       value={testSize}
                       onChange={(e) => setTestSize(e.target.value)}
-                      className="w-full px-3.5 py-2.5 bg-[#201E1B] border border-[#302E29] rounded-[2px] text-xs font-sans text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
+                      className="w-full px-3.5 py-2.5 bg-[#201E1B] border border-[#302E29] rounded-[2px] text-xs font-sans text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
                     >
                       <option value="0.15">15% Test Split</option>
                       <option value="0.20">20% Test Split (Recommended)</option>
@@ -498,11 +498,11 @@ export const AdminRecommendationModel: React.FC = () => {
                         type="checkbox"
                         checked={blendSynthetic}
                         onChange={(e) => setBlendSynthetic(e.target.checked)}
-                        className="rounded-[2px] border-[#302E29] bg-[#201E1B] text-[#713D46] focus:ring-0 w-4 h-4"
+                        className="rounded-[2px] border-[#302E29] bg-[#201E1B] text-[#52664A] focus:ring-0 w-4 h-4"
                       />
                       <span className="text-xs text-[#F2EFE9] font-sans">Blend with Synthetic Baseline</span>
                     </label>
-                    <div className="text-[10px] font-sans text-[#73736D] mt-1">
+                    <div className="text-[10px] font-sans text-[#747970] mt-1">
                       Enriches real user feedback with domain knowledge
                     </div>
                   </div>
@@ -512,7 +512,7 @@ export const AdminRecommendationModel: React.FC = () => {
                   <button
                     type="submit"
                     disabled={isRetraining}
-                    className="px-5 py-2.5 rounded-[2px] bg-[#713D46] hover:bg-[#8E4B5A] text-[#F2EFE9] font-sans text-[10px] uppercase tracking-[0.14em] flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-[2px] bg-[#52664A] hover:bg-[#8E4B5A] text-[#F2EFE9] font-sans text-[10px] uppercase tracking-[0.14em] flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                   >
                     {isRetraining ? (
                       <>
@@ -536,22 +536,22 @@ export const AdminRecommendationModel: React.FC = () => {
               {trainStatus ? (
                 <div className="space-y-3 font-sans text-xs">
                   <div className="p-3 rounded-[2px] bg-[#201E1B] border border-[#302E29]">
-                    <div className="text-[#73736D] text-[10px] uppercase tracking-[0.12em]">Job ID</div>
+                    <div className="text-[#747970] text-[10px] uppercase tracking-[0.12em]">Job ID</div>
                     <div className="text-[#F2EFE9] font-bold">{trainStatus.job_id}</div>
                   </div>
                   <div className="p-3 rounded-[2px] bg-[#201E1B] border border-[#302E29]">
-                    <div className="text-[#73736D] text-[10px] uppercase tracking-[0.12em]">Status</div>
-                    <div className="text-[#B3747D] font-bold uppercase">{trainStatus.status}</div>
+                    <div className="text-[#747970] text-[10px] uppercase tracking-[0.12em]">Status</div>
+                    <div className="text-[#78916C] font-bold uppercase">{trainStatus.status}</div>
                   </div>
                   {trainStatus.progress_percent !== undefined && (
                     <div className="space-y-1">
-                      <div className="flex justify-between text-[#73736D] text-[10px] uppercase tracking-[0.12em]">
+                      <div className="flex justify-between text-[#747970] text-[10px] uppercase tracking-[0.12em]">
                         <span>Progress</span>
                         <span>{trainStatus.progress_percent}%</span>
                       </div>
                       <div className="w-full h-1.5 bg-[#201E1B] border border-[#302E29] rounded-[1px] overflow-hidden">
                         <div
-                          className="h-full bg-[#713D46] transition-all duration-300"
+                          className="h-full bg-[#52664A] transition-all duration-300"
                           style={{ width: `${trainStatus.progress_percent}%` }}
                         />
                       </div>
@@ -559,7 +559,7 @@ export const AdminRecommendationModel: React.FC = () => {
                   )}
                 </div>
               ) : (
-                <div className="text-xs text-[#73736D] font-sans italic p-6 text-center">
+                <div className="text-xs text-[#747970] font-sans italic p-6 text-center">
                   No active retraining job in execution.
                 </div>
               )}
@@ -568,16 +568,16 @@ export const AdminRecommendationModel: React.FC = () => {
 
           {/* Candidate Evaluation Modal / Comparison Panel */}
           {candidateResult && (
-            <div className="bg-[#201E1B] border border-[#713D46]/40 rounded-[3px] p-6">
+            <div className="bg-[#201E1B] border border-[#52664A]/40 rounded-[3px] p-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                 <div>
                   <div className="flex items-center gap-2">
-                    <Sparkles size={18} className="text-[#B3747D]" />
+                    <Sparkles size={18} className="text-[#78916C]" />
                     <h3 className="text-base font-serif text-[#F2EFE9]">
                       Candidate Model Ready: {candidateResult.candidate_version || 'v1.1.0'}
                     </h3>
                   </div>
-                  <p className="text-xs text-[#73736D] mt-1">
+                  <p className="text-xs text-[#747970] mt-1">
                     Compare candidate evaluation metrics against active production baseline before promoting.
                   </p>
                 </div>
@@ -585,7 +585,7 @@ export const AdminRecommendationModel: React.FC = () => {
                 <button
                   onClick={handlePromoteCandidate}
                   disabled={isPromoting}
-                  className="px-4 py-2 rounded-[2px] bg-[#713D46] hover:bg-[#8E4B5A] text-[#F2EFE9] font-sans text-[10px] uppercase tracking-[0.14em] flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-[2px] bg-[#52664A] hover:bg-[#8E4B5A] text-[#F2EFE9] font-sans text-[10px] uppercase tracking-[0.14em] flex items-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                 >
                   {isPromoting ? (
                     <Loader2 size={14} className="animate-spin" />
@@ -598,36 +598,36 @@ export const AdminRecommendationModel: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="p-4 rounded-[2px] bg-[#201E1B] border border-[#302E29]">
-                  <div className="text-[10px] font-sans text-[#73736D] uppercase tracking-[0.12em]">Test MAE (Lower is better)</div>
+                  <div className="text-[10px] font-sans text-[#747970] uppercase tracking-[0.12em]">Test MAE (Lower is better)</div>
                   <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-xl font-serif text-[#B3747D]">
+                    <span className="text-xl font-serif text-[#78916C]">
                       {candidateResult.metrics?.mae?.toFixed(4) || '0.0792'}
                     </span>
-                    <span className="text-xs font-sans text-[#73736D]">
+                    <span className="text-xs font-sans text-[#747970]">
                       vs {metrics?.mae?.toFixed(4) || '0.0811'}
                     </span>
                   </div>
                 </div>
 
                 <div className="p-4 rounded-[2px] bg-[#201E1B] border border-[#302E29]">
-                  <div className="text-[10px] font-sans text-[#73736D] uppercase tracking-[0.12em]">Test RMSE (Lower is better)</div>
+                  <div className="text-[10px] font-sans text-[#747970] uppercase tracking-[0.12em]">Test RMSE (Lower is better)</div>
                   <div className="flex items-baseline gap-2 mt-1">
-                    <span className="text-xl font-serif text-[#B3747D]">
+                    <span className="text-xl font-serif text-[#78916C]">
                       {candidateResult.metrics?.rmse?.toFixed(4) || '0.1012'}
                     </span>
-                    <span className="text-xs font-sans text-[#73736D]">
+                    <span className="text-xs font-sans text-[#747970]">
                       vs {metrics?.rmse?.toFixed(4) || '0.1027'}
                     </span>
                   </div>
                 </div>
 
                 <div className="p-4 rounded-[2px] bg-[#201E1B] border border-[#302E29]">
-                  <div className="text-[10px] font-sans text-[#73736D] uppercase tracking-[0.12em]">Test R² Score (Higher is better)</div>
+                  <div className="text-[10px] font-sans text-[#747970] uppercase tracking-[0.12em]">Test R² Score (Higher is better)</div>
                   <div className="flex items-baseline gap-2 mt-1">
                     <span className="text-xl font-serif text-[#F2EFE9]">
                       {candidateResult.metrics?.r2?.toFixed(4) || '0.6120'}
                     </span>
-                    <span className="text-xs font-sans text-[#73736D]">
+                    <span className="text-xs font-sans text-[#747970]">
                       vs {metrics?.r2?.toFixed(4) || '0.5953'}
                     </span>
                   </div>
@@ -642,7 +642,7 @@ export const AdminRecommendationModel: React.FC = () => {
       {activeTab === 'versions' && (
         <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-6">
           <h3 className="text-base font-serif text-[#F2EFE9] mb-2">Recommendation Model Registry</h3>
-          <p className="text-xs text-[#73736D] mb-6">
+          <p className="text-xs text-[#747970] mb-6">
             Trained HistGradientBoostingRegressor ranker bundles in recommendation_engine/models/.
           </p>
 
@@ -656,19 +656,19 @@ export const AdminRecommendationModel: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-[#F2EFE9] text-sm">{ver.version_tag}</span>
                     {ver.version_tag === modelInfo?.version && (
-                      <span className="px-2 py-0.5 rounded-[2px] text-[9px] font-sans uppercase tracking-[0.12em] bg-[#713D46]/30 text-[#B3747D] border border-[#713D46]/40">
+                      <span className="px-2 py-0.5 rounded-[2px] text-[9px] font-sans uppercase tracking-[0.12em] bg-[#52664A]/30 text-[#78916C] border border-[#52664A]/40">
                         Current Production
                       </span>
                     )}
                   </div>
-                  <div className="text-[#73736D] text-[11px] mt-1 font-sans">
+                  <div className="text-[#747970] text-[11px] mt-1 font-sans">
                     Promoted: {ver.promoted_at ? new Date(ver.promoted_at).toLocaleString() : 'Baseline'}
                   </div>
                 </div>
 
                 <div className="text-right">
-                  <div className="text-[#73736D] text-[10px] uppercase tracking-[0.12em]">Checkpoint Path</div>
-                  <div className="text-[#B3747D] text-xs">{ver.checkpoint_path?.split('/').pop()}</div>
+                  <div className="text-[#747970] text-[10px] uppercase tracking-[0.12em]">Checkpoint Path</div>
+                  <div className="text-[#78916C] text-xs">{ver.checkpoint_path?.split('/').pop()}</div>
                 </div>
               </div>
             ))}

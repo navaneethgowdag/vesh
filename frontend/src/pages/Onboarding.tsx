@@ -257,7 +257,7 @@ export const Onboarding: React.FC = () => {
 
       showToast('Styling profile configured! Welcome to TailorBird.', 'success');
       await refreshData();
-      navigate('/home', { replace: true });
+      navigate('/daily-fit', { replace: true });
     } catch (err: any) {
       showToast(err?.message || 'Could not save profile.', 'error');
     } finally {
@@ -266,14 +266,14 @@ export const Onboarding: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#171614] text-[#222321] dark:text-[#F7F6F2] flex flex-col justify-between p-4 sm:p-6 lg:p-8 transition-colors duration-200">
+    <div className="min-h-screen bg-[#FAFAF7] dark:bg-[#171614] text-[#20231F] dark:text-[#FAFAF7] flex flex-col justify-between p-4 sm:p-6 lg:p-8 transition-colors duration-200">
       {/* Top Header */}
-      <div className="max-w-3xl mx-auto w-full flex items-center justify-between pb-4 border-b border-[#DEDDD7] dark:border-[#302E29]">
+      <div className="max-w-3xl mx-auto w-full flex items-center justify-between pb-4 border-b border-[#DFE2DB] dark:border-[#302E29]">
         <div className="flex items-center gap-3">
           <TailorBirdMark size={34} />
           <div>
-            <h1 className="text-base font-sans font-bold text-[#222321] dark:text-[#F7F6F2]">Wardrobe Setup</h1>
-            <p className="text-[11px] font-sans uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098]">Step {step} of 6</p>
+            <h1 className="text-base font-sans font-bold text-[#20231F] dark:text-[#FAFAF7]">Wardrobe Setup</h1>
+            <p className="text-[11px] font-sans uppercase tracking-[0.14em] text-[#747970] dark:text-[#A3A098]">Step {step} of 6</p>
           </div>
         </div>
 
@@ -284,10 +284,10 @@ export const Onboarding: React.FC = () => {
               key={i}
               className={`h-1 rounded-[1px] transition-all duration-300 ${
                 i === step
-                  ? 'w-7 bg-[#713D46] dark:bg-[#B3747D]'
+                  ? 'w-7 bg-[#52664A] dark:bg-[#78916C]'
                   : i < step
-                  ? 'w-2.5 bg-[#73736D]'
-                  : 'w-2.5 bg-[#DEDDD7] dark:bg-[#302E29]'
+                  ? 'w-2.5 bg-[#747970]'
+                  : 'w-2.5 bg-[#DFE2DB] dark:bg-[#302E29]'
               }`}
             />
           ))}
@@ -309,16 +309,16 @@ export const Onboarding: React.FC = () => {
               className="space-y-6"
             >
               <div>
-                <span className="text-[10px] font-sans font-semibold text-[#713D46] dark:text-[#B3747D] uppercase tracking-[0.2em] block">
+                <span className="text-[10px] font-sans font-semibold text-[#52664A] dark:text-[#78916C] uppercase tracking-[0.2em] block">
                   Lifestyle Foundation
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-serif text-[#222321] dark:text-[#F7F6F2] tracking-tight mt-1">
+                <h2 className="text-2xl sm:text-3xl font-serif text-[#20231F] dark:text-[#FAFAF7] tracking-tight mt-1">
                   <span>What is your</span>{' '}
-                  <span className="italic font-normal font-serif text-[#713D46] dark:text-[#B3747D]">
+                  <span className="italic font-normal font-serif text-[#52664A] dark:text-[#78916C]">
                     primary daily activity?
                   </span>
                 </h2>
-                <p className="text-xs sm:text-sm text-[#73736D] dark:text-[#A3A098] mt-1 font-sans">
+                <p className="text-xs sm:text-sm text-[#747970] dark:text-[#A3A098] mt-1 font-sans">
                   TailorBird adapts recommendations around your real day-to-day lifestyle.
                 </p>
               </div>
@@ -334,15 +334,15 @@ export const Onboarding: React.FC = () => {
                       onClick={() => setOccupation(item.id)}
                       className={`p-4 rounded-[4px] border cursor-pointer transition-all ${
                         isSelected
-                          ? 'bg-[#F7F6F2] text-[#222321] dark:bg-[#2E2432] dark:text-[#F7F6F2] border-[#713D46] dark:border-[#B3747D] ring-1 ring-[#713D46] dark:ring-[#B3747D] shadow-xs'
-                          : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DEDDD7] dark:border-[#302E29] hover:border-[#713D46]/50'
+                          ? 'bg-[#FAFAF7] text-[#20231F] dark:bg-[#2E2432] dark:text-[#FAFAF7] border-[#52664A] dark:border-[#78916C] ring-1 ring-[#52664A] dark:ring-[#78916C] shadow-xs'
+                          : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DFE2DB] dark:border-[#302E29] hover:border-[#52664A]/50'
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <Icon className={`w-5 h-5 ${isSelected ? 'text-[#713D46] dark:text-[#B3747D]' : 'text-[#73736D] dark:text-[#A3A098]'}`} />
+                        <Icon className={`w-5 h-5 ${isSelected ? 'text-[#52664A] dark:text-[#78916C]' : 'text-[#747970] dark:text-[#A3A098]'}`} />
                         <span className="font-semibold text-sm font-sans">{item.label}</span>
                       </div>
-                      <p className={`text-xs mt-2 font-sans ${isSelected ? 'text-[#73736D] dark:text-[#B3747D]' : 'text-[#73736D] dark:text-[#A3A098]'}`}>
+                      <p className={`text-xs mt-2 font-sans ${isSelected ? 'text-[#747970] dark:text-[#78916C]' : 'text-[#747970] dark:text-[#A3A098]'}`}>
                         {item.desc}
                       </p>
                     </div>
@@ -352,17 +352,17 @@ export const Onboarding: React.FC = () => {
 
               {/* Dynamic Conditional Questions */}
               {occupation === 'student' && (
-                <div className="p-4 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] space-y-4">
-                  <h3 className="text-[10px] font-sans font-semibold uppercase tracking-[0.16em] text-[#713D46] dark:text-[#B3747D]">
+                <div className="p-4 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-4">
+                  <h3 className="text-[10px] font-sans font-semibold uppercase tracking-[0.16em] text-[#52664A] dark:text-[#78916C]">
                     Student Details
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs font-sans">
                     <div>
-                      <label className="block font-medium mb-1 text-[#73736D] dark:text-[#A3A098]">Campus Environment</label>
+                      <label className="block font-medium mb-1 text-[#747970] dark:text-[#A3A098]">Campus Environment</label>
                       <select
                         value={studentDetails.campusDress}
                         onChange={(e) => setStudentDetails({ ...studentDetails, campusDress: e.target.value })}
-                        className="w-full p-2.5 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] bg-[#F7F6F2] dark:bg-[#171614] text-[#222321] dark:text-[#F7F6F2] focus:border-[#713D46]"
+                        className="w-full p-2.5 rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] bg-[#FAFAF7] dark:bg-[#171614] text-[#20231F] dark:text-[#FAFAF7] focus:border-[#52664A]"
                       >
                         <option value="Casual">Casual / Relaxed</option>
                         <option value="Smart casual">Smart Casual</option>
@@ -371,13 +371,13 @@ export const Onboarding: React.FC = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="block font-medium mb-1 text-[#73736D] dark:text-[#A3A098]">Major or Field (Optional)</label>
+                      <label className="block font-medium mb-1 text-[#747970] dark:text-[#A3A098]">Major or Field (Optional)</label>
                       <input
                         type="text"
                         placeholder="e.g. Design, Law, Computer Science"
                         value={studentDetails.fieldOfStudy}
                         onChange={(e) => setStudentDetails({ ...studentDetails, fieldOfStudy: e.target.value })}
-                        className="w-full p-2.5 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] bg-[#F7F6F2] dark:bg-[#171614] text-[#222321] dark:text-[#F7F6F2] focus:border-[#713D46]"
+                        className="w-full p-2.5 rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] bg-[#FAFAF7] dark:bg-[#171614] text-[#20231F] dark:text-[#FAFAF7] focus:border-[#52664A]"
                       />
                     </div>
                   </div>
@@ -385,17 +385,17 @@ export const Onboarding: React.FC = () => {
               )}
 
               {occupation === 'working_professional' && (
-                <div className="p-4 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] space-y-4">
-                  <h3 className="text-[10px] font-sans font-semibold uppercase tracking-[0.16em] text-[#713D46] dark:text-[#B3747D]">
+                <div className="p-4 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-4">
+                  <h3 className="text-[10px] font-sans font-semibold uppercase tracking-[0.16em] text-[#52664A] dark:text-[#78916C]">
                     Workplace Context
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs font-sans">
                     <div>
-                      <label className="block font-medium mb-1 text-[#73736D] dark:text-[#A3A098]">Industry</label>
+                      <label className="block font-medium mb-1 text-[#747970] dark:text-[#A3A098]">Industry</label>
                       <select
                         value={workDetails.industry}
                         onChange={(e) => setWorkDetails({ ...workDetails, industry: e.target.value })}
-                        className="w-full p-2.5 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] bg-[#F7F6F2] dark:bg-[#171614] text-[#222321] dark:text-[#F7F6F2] focus:border-[#713D46]"
+                        className="w-full p-2.5 rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] bg-[#FAFAF7] dark:bg-[#171614] text-[#20231F] dark:text-[#FAFAF7] focus:border-[#52664A]"
                       >
                         <option value="Technology">Technology</option>
                         <option value="Finance & Corporate">Finance & Corporate</option>
@@ -407,11 +407,11 @@ export const Onboarding: React.FC = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="block font-medium mb-1 text-[#73736D] dark:text-[#A3A098]">Workplace Dress Code</label>
+                      <label className="block font-medium mb-1 text-[#747970] dark:text-[#A3A098]">Workplace Dress Code</label>
                       <select
                         value={workDetails.dressCode}
                         onChange={(e) => setWorkDetails({ ...workDetails, dressCode: e.target.value })}
-                        className="w-full p-2.5 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] bg-[#F7F6F2] dark:bg-[#171614] text-[#222321] dark:text-[#F7F6F2] focus:border-[#713D46]"
+                        className="w-full p-2.5 rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] bg-[#FAFAF7] dark:bg-[#171614] text-[#20231F] dark:text-[#FAFAF7] focus:border-[#52664A]"
                       >
                         <option value="Smart Casual">Smart Casual</option>
                         <option value="Business Casual">Business Casual</option>
@@ -421,11 +421,11 @@ export const Onboarding: React.FC = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="block font-medium mb-1 text-[#73736D] dark:text-[#A3A098]">Work Mode</label>
+                      <label className="block font-medium mb-1 text-[#747970] dark:text-[#A3A098]">Work Mode</label>
                       <select
                         value={workDetails.workMode}
                         onChange={(e) => setWorkDetails({ ...workDetails, workMode: e.target.value })}
-                        className="w-full p-2.5 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] bg-[#F7F6F2] dark:bg-[#171614] text-[#222321] dark:text-[#F7F6F2] focus:border-[#713D46]"
+                        className="w-full p-2.5 rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] bg-[#FAFAF7] dark:bg-[#171614] text-[#20231F] dark:text-[#FAFAF7] focus:border-[#52664A]"
                       >
                         <option value="Hybrid">Hybrid (2-3 days office)</option>
                         <option value="In-office">In-Office Full Time</option>
@@ -450,38 +450,38 @@ export const Onboarding: React.FC = () => {
               className="space-y-6"
             >
               <div>
-                <span className="text-[10px] font-sans font-semibold text-[#713D46] dark:text-[#B3747D] uppercase tracking-[0.2em] block">
+                <span className="text-[10px] font-sans font-semibold text-[#52664A] dark:text-[#78916C] uppercase tracking-[0.2em] block">
                   Weekly Rhythm
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-serif text-[#222321] dark:text-[#F7F6F2] tracking-tight mt-1">
+                <h2 className="text-2xl sm:text-3xl font-serif text-[#20231F] dark:text-[#FAFAF7] tracking-tight mt-1">
                   <span>Your Typical</span>{' '}
-                  <span className="italic font-normal font-serif text-[#713D46] dark:text-[#B3747D]">
+                  <span className="italic font-normal font-serif text-[#52664A] dark:text-[#78916C]">
                     Monday to Sunday Routine
                   </span>
                 </h2>
-                <p className="text-xs sm:text-sm text-[#73736D] dark:text-[#A3A098] mt-1 font-sans">
+                <p className="text-xs sm:text-sm text-[#747970] dark:text-[#A3A098] mt-1 font-sans">
                   On days without calendar events, Daily Fit uses this schedule to tailor your outfit dress code.
                 </p>
               </div>
 
               {/* Template Shortcuts */}
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-semibold text-[#73736D] dark:text-[#A3A098] mr-1 font-sans">Quick Apply:</span>
+                <span className="text-xs font-semibold text-[#747970] dark:text-[#A3A098] mr-1 font-sans">Quick Apply:</span>
                 <button
                   onClick={() => applyRoutineTemplate('work')}
-                  className="px-3 py-1 text-xs rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] bg-[#FFFFFF] dark:bg-[#201E1B] hover:border-[#713D46] transition-colors font-sans cursor-pointer"
+                  className="px-3 py-1 text-xs rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] bg-[#FFFFFF] dark:bg-[#201E1B] hover:border-[#52664A] transition-colors font-sans cursor-pointer"
                 >
                   9-to-5 Office Weekdays
                 </button>
                 <button
                   onClick={() => applyRoutineTemplate('college')}
-                  className="px-3 py-1 text-xs rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] bg-[#FFFFFF] dark:bg-[#201E1B] hover:border-[#713D46] transition-colors font-sans cursor-pointer"
+                  className="px-3 py-1 text-xs rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] bg-[#FFFFFF] dark:bg-[#201E1B] hover:border-[#52664A] transition-colors font-sans cursor-pointer"
                 >
                   College Campus
                 </button>
                 <button
                   onClick={() => applyRoutineTemplate('hybrid')}
-                  className="px-3 py-1 text-xs rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] bg-[#FFFFFF] dark:bg-[#201E1B] hover:border-[#713D46] transition-colors font-sans cursor-pointer"
+                  className="px-3 py-1 text-xs rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] bg-[#FFFFFF] dark:bg-[#201E1B] hover:border-[#52664A] transition-colors font-sans cursor-pointer"
                 >
                   Hybrid Work Routine
                 </button>
@@ -492,13 +492,13 @@ export const Onboarding: React.FC = () => {
                 {weeklyRoutine.map((item, idx) => (
                   <div
                     key={item.day}
-                    className="p-3.5 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                    className="p-3.5 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                   >
-                    <div className="w-24 font-serif font-bold text-base text-[#222321] dark:text-[#F7F6F2]">{item.day}</div>
+                    <div className="w-24 font-serif font-bold text-base text-[#20231F] dark:text-[#FAFAF7]">{item.day}</div>
 
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 flex-1 font-sans">
                       <div>
-                        <label className="block text-[10px] text-[#73736D] dark:text-[#A3A098] font-medium">Activity</label>
+                        <label className="block text-[10px] text-[#747970] dark:text-[#A3A098] font-medium">Activity</label>
                         <select
                           value={item.activity}
                           onChange={(e) => {
@@ -506,7 +506,7 @@ export const Onboarding: React.FC = () => {
                             updated[idx].activity = e.target.value;
                             setWeeklyRoutine(updated);
                           }}
-                          className="w-full p-2 rounded-[2px] bg-[#F7F6F2] dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F7F6F2] font-medium"
+                          className="w-full p-2 rounded-[2px] bg-[#FAFAF7] dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#FAFAF7] font-medium"
                         >
                           <option value="Work">Work / Office</option>
                           <option value="College">College / Study</option>
@@ -518,7 +518,7 @@ export const Onboarding: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="block text-[10px] text-[#73736D] dark:text-[#A3A098] font-medium">Dress Code</label>
+                        <label className="block text-[10px] text-[#747970] dark:text-[#A3A098] font-medium">Dress Code</label>
                         <select
                           value={item.dress_code}
                           onChange={(e) => {
@@ -526,7 +526,7 @@ export const Onboarding: React.FC = () => {
                             updated[idx].dress_code = e.target.value;
                             setWeeklyRoutine(updated);
                           }}
-                          className="w-full p-2 rounded-[2px] bg-[#F7F6F2] dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F7F6F2] font-medium"
+                          className="w-full p-2 rounded-[2px] bg-[#FAFAF7] dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#FAFAF7] font-medium"
                         >
                           <option value="Smart Casual">Smart Casual</option>
                           <option value="Business Casual">Business Casual</option>
@@ -538,7 +538,7 @@ export const Onboarding: React.FC = () => {
                       </div>
 
                       <div className="col-span-2 sm:col-span-1">
-                        <label className="block text-[10px] text-[#73736D] dark:text-[#A3A098] font-medium">Time Window</label>
+                        <label className="block text-[10px] text-[#747970] dark:text-[#A3A098] font-medium">Time Window</label>
                         <input
                           type="text"
                           value={item.time_range}
@@ -547,7 +547,7 @@ export const Onboarding: React.FC = () => {
                             updated[idx].time_range = e.target.value;
                             setWeeklyRoutine(updated);
                           }}
-                          className="w-full p-2 rounded-[2px] bg-[#F7F6F2] dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F7F6F2] font-medium"
+                          className="w-full p-2 rounded-[2px] bg-[#FAFAF7] dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#FAFAF7] font-medium"
                           placeholder="e.g. 09:00 - 17:00"
                         />
                       </div>
@@ -570,23 +570,23 @@ export const Onboarding: React.FC = () => {
               className="space-y-6"
             >
               <div>
-                <span className="text-[10px] font-sans font-semibold text-[#713D46] dark:text-[#B3747D] uppercase tracking-[0.2em] block">
+                <span className="text-[10px] font-sans font-semibold text-[#52664A] dark:text-[#78916C] uppercase tracking-[0.2em] block">
                   Personal Aesthetics
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-serif text-[#222321] dark:text-[#F7F6F2] tracking-tight mt-1">
+                <h2 className="text-2xl sm:text-3xl font-serif text-[#20231F] dark:text-[#FAFAF7] tracking-tight mt-1">
                   <span>How do you like</span>{' '}
-                  <span className="italic font-normal font-serif text-[#713D46] dark:text-[#B3747D]">
+                  <span className="italic font-normal font-serif text-[#52664A] dark:text-[#78916C]">
                     to dress?
                   </span>
                 </h2>
-                <p className="text-xs sm:text-sm text-[#73736D] dark:text-[#A3A098] mt-1 font-sans">
+                <p className="text-xs sm:text-sm text-[#747970] dark:text-[#A3A098] mt-1 font-sans">
                   Select your core aesthetics and color preferences.
                 </p>
               </div>
 
               {/* Style Aesthetic Chips */}
               <div className="space-y-2">
-                <label className="text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098]">
+                <label className="text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#747970] dark:text-[#A3A098]">
                   Style Aesthetics (Select up to 4)
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -598,12 +598,12 @@ export const Onboarding: React.FC = () => {
                         onClick={() => toggleItem(selectedStyles, st.id, setSelectedStyles)}
                         className={`p-3.5 rounded-[4px] border text-xs cursor-pointer transition-all ${
                           isSelected
-                            ? 'bg-[#F7F6F2] text-[#222321] dark:bg-[#2E2432] dark:text-[#F7F6F2] border-[#713D46] dark:border-[#B3747D] ring-1 ring-[#713D46] dark:ring-[#B3747D] shadow-xs'
-                            : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DEDDD7] dark:border-[#302E29] hover:border-[#713D46]/50'
+                            ? 'bg-[#FAFAF7] text-[#20231F] dark:bg-[#2E2432] dark:text-[#FAFAF7] border-[#52664A] dark:border-[#78916C] ring-1 ring-[#52664A] dark:ring-[#78916C] shadow-xs'
+                            : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DFE2DB] dark:border-[#302E29] hover:border-[#52664A]/50'
                         }`}
                       >
                         <p className="font-semibold font-sans">{st.label}</p>
-                        <p className={`text-[11px] mt-1 line-clamp-2 font-sans ${isSelected ? 'text-[#713D46] dark:text-[#B3747D]' : 'text-[#73736D] dark:text-[#A3A098]'}`}>
+                        <p className={`text-[11px] mt-1 line-clamp-2 font-sans ${isSelected ? 'text-[#52664A] dark:text-[#78916C]' : 'text-[#747970] dark:text-[#A3A098]'}`}>
                           {st.desc}
                         </p>
                       </div>
@@ -615,7 +615,7 @@ export const Onboarding: React.FC = () => {
               {/* Color Preferences */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div className="space-y-2">
-                  <label className="text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098]">
+                  <label className="text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#747970] dark:text-[#A3A098]">
                     Favorite Colors
                   </label>
                   <div className="flex flex-wrap gap-1.5">
@@ -628,8 +628,8 @@ export const Onboarding: React.FC = () => {
                           onClick={() => toggleItem(preferredColors, c.name, setPreferredColors)}
                           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-medium border cursor-pointer transition-all font-sans ${
                             isSelected
-                              ? 'bg-[#222321] text-white dark:bg-[#F7F6F2] dark:text-[#222321] border-transparent shadow-xs'
-                              : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F7F6F2]'
+                              ? 'bg-[#20231F] text-white dark:bg-[#FAFAF7] dark:text-[#20231F] border-transparent shadow-xs'
+                              : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#FAFAF7]'
                           }`}
                         >
                           <span
@@ -644,7 +644,7 @@ export const Onboarding: React.FC = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <label className="text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098]">
+                  <label className="text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#747970] dark:text-[#A3A098]">
                     Disliked Colors (Avoid)
                   </label>
                   <div className="flex flex-wrap gap-1.5">
@@ -657,8 +657,8 @@ export const Onboarding: React.FC = () => {
                           onClick={() => toggleItem(dislikedColors, c.name, setDislikedColors)}
                           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] text-xs font-medium border cursor-pointer transition-all font-sans ${
                             isDisliked
-                              ? 'bg-[#9E3B40] text-white border-transparent'
-                              : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F7F6F2]'
+                              ? 'bg-[#B44D4D] text-white border-transparent'
+                              : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DFE2DB] dark:border-[#302E29] text-[#20231F] dark:text-[#FAFAF7]'
                           }`}
                         >
                           <span
@@ -675,8 +675,8 @@ export const Onboarding: React.FC = () => {
 
               {/* Sliders: Comfort vs Style & Simple vs Experimental */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 font-sans">
-                <div className="p-4 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] space-y-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098]">Comfort vs. Appearance</span>
+                <div className="p-4 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#747970] dark:text-[#A3A098]">Comfort vs. Appearance</span>
                   <div className="flex gap-2 text-xs">
                     {(['comfort', 'balanced', 'style'] as const).map((val) => (
                       <button
@@ -685,8 +685,8 @@ export const Onboarding: React.FC = () => {
                         onClick={() => setComfortVsAppearance(val)}
                         className={`flex-1 py-2 rounded-[2px] font-semibold capitalize border cursor-pointer transition-colors ${
                           comfortVsAppearance === val
-                            ? 'bg-[#222321] text-white dark:bg-[#F7F6F2] dark:text-[#222321] border-transparent'
-                            : 'border-[#DEDDD7] dark:border-[#302E29] text-[#73736D] dark:text-[#A3A098]'
+                            ? 'bg-[#20231F] text-white dark:bg-[#FAFAF7] dark:text-[#20231F] border-transparent'
+                            : 'border-[#DFE2DB] dark:border-[#302E29] text-[#747970] dark:text-[#A3A098]'
                         }`}
                       >
                         {val === 'comfort' ? 'Comfort First' : val === 'style' ? 'Style First' : 'Balanced'}
@@ -695,8 +695,8 @@ export const Onboarding: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] space-y-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098]">Simple vs. Experimental</span>
+                <div className="p-4 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-2">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#747970] dark:text-[#A3A098]">Simple vs. Experimental</span>
                   <div className="flex gap-2 text-xs">
                     {(['simple', 'balanced', 'experimental'] as const).map((val) => (
                       <button
@@ -705,8 +705,8 @@ export const Onboarding: React.FC = () => {
                         onClick={() => setSimpleVsExperimental(val)}
                         className={`flex-1 py-2 rounded-[2px] font-semibold capitalize border cursor-pointer transition-colors ${
                           simpleVsExperimental === val
-                            ? 'bg-[#222321] text-white dark:bg-[#F7F6F2] dark:text-[#222321] border-transparent'
-                            : 'border-[#DEDDD7] dark:border-[#302E29] text-[#73736D] dark:text-[#A3A098]'
+                            ? 'bg-[#20231F] text-white dark:bg-[#FAFAF7] dark:text-[#20231F] border-transparent'
+                            : 'border-[#DFE2DB] dark:border-[#302E29] text-[#747970] dark:text-[#A3A098]'
                         }`}
                       >
                         {val === 'simple' ? 'Simple & Familiar' : val === 'experimental' ? 'Experimental' : 'Balanced'}
@@ -730,16 +730,16 @@ export const Onboarding: React.FC = () => {
               className="space-y-6"
             >
               <div>
-                <span className="text-[10px] font-sans font-semibold text-[#713D46] dark:text-[#B3747D] uppercase tracking-[0.2em] block">
+                <span className="text-[10px] font-sans font-semibold text-[#52664A] dark:text-[#78916C] uppercase tracking-[0.2em] block">
                   Occasion Focus
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-serif text-[#222321] dark:text-[#F7F6F2] tracking-tight mt-1">
+                <h2 className="text-2xl sm:text-3xl font-serif text-[#20231F] dark:text-[#FAFAF7] tracking-tight mt-1">
                   <span>Which occasions do you</span>{' '}
-                  <span className="italic font-normal font-serif text-[#713D46] dark:text-[#B3747D]">
+                  <span className="italic font-normal font-serif text-[#52664A] dark:text-[#78916C]">
                     dress for regularly?
                   </span>
                 </h2>
-                <p className="text-xs sm:text-sm text-[#73736D] dark:text-[#A3A098] mt-1 font-sans">
+                <p className="text-xs sm:text-sm text-[#747970] dark:text-[#A3A098] mt-1 font-sans">
                   Select all occasions that match your lifestyle.
                 </p>
               </div>
@@ -753,12 +753,12 @@ export const Onboarding: React.FC = () => {
                       onClick={() => toggleItem(selectedOccasions, occ, setSelectedOccasions)}
                       className={`p-3.5 rounded-[4px] border flex items-center justify-between cursor-pointer transition-all font-sans ${
                         isSelected
-                          ? 'bg-[#F7F6F2] text-[#222321] dark:bg-[#2E2432] dark:text-[#F7F6F2] border-[#713D46] dark:border-[#B3747D] ring-1 ring-[#713D46] dark:ring-[#B3747D] shadow-xs'
-                          : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DEDDD7] dark:border-[#302E29] hover:border-[#713D46]/50 text-[#222321] dark:text-[#F7F6F2]'
+                          ? 'bg-[#FAFAF7] text-[#20231F] dark:bg-[#2E2432] dark:text-[#FAFAF7] border-[#52664A] dark:border-[#78916C] ring-1 ring-[#52664A] dark:ring-[#78916C] shadow-xs'
+                          : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DFE2DB] dark:border-[#302E29] hover:border-[#52664A]/50 text-[#20231F] dark:text-[#FAFAF7]'
                       }`}
                     >
                       <span className="font-semibold text-xs">{occ}</span>
-                      {isSelected && <Check className="w-4 h-4 shrink-0 text-[#713D46] dark:text-[#B3747D]" />}
+                      {isSelected && <Check className="w-4 h-4 shrink-0 text-[#52664A] dark:text-[#78916C]" />}
                     </div>
                   );
                 })}
@@ -778,23 +778,23 @@ export const Onboarding: React.FC = () => {
               className="space-y-6"
             >
               <div>
-                <span className="text-[10px] font-sans font-semibold text-[#713D46] dark:text-[#B3747D] uppercase tracking-[0.2em] block">
+                <span className="text-[10px] font-sans font-semibold text-[#52664A] dark:text-[#78916C] uppercase tracking-[0.2em] block">
                   Shopping & Budget Habits (Optional)
                 </span>
-                <h2 className="text-2xl sm:text-3xl font-serif text-[#222321] dark:text-[#F7F6F2] tracking-tight mt-1">
+                <h2 className="text-2xl sm:text-3xl font-serif text-[#20231F] dark:text-[#FAFAF7] tracking-tight mt-1">
                   <span>How do you like</span>{' '}
-                  <span className="italic font-normal font-serif text-[#713D46] dark:text-[#B3747D]">
+                  <span className="italic font-normal font-serif text-[#52664A] dark:text-[#78916C]">
                     to shop for clothing?
                   </span>
                 </h2>
-                <p className="text-xs sm:text-sm text-[#73736D] dark:text-[#A3A098] mt-1 font-sans">
+                <p className="text-xs sm:text-sm text-[#747970] dark:text-[#A3A098] mt-1 font-sans">
                   Helps our Wardrobe Gap stylist surface relevant brand discoveries within your taste.
                 </p>
               </div>
 
               {/* Budget Tier */}
               <div className="space-y-2 font-sans">
-                <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098]">
+                <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#747970] dark:text-[#A3A098]">
                   Budget Preference
                 </label>
                 <div className="grid grid-cols-3 gap-3">
@@ -808,12 +808,12 @@ export const Onboarding: React.FC = () => {
                       onClick={() => setBudgetTier(tier.id)}
                       className={`p-3.5 rounded-[4px] border text-xs cursor-pointer transition-all ${
                         budgetTier === tier.id
-                          ? 'bg-[#F7F6F2] text-[#222321] dark:bg-[#2E2432] dark:text-[#F7F6F2] border-[#713D46] dark:border-[#B3747D] ring-1 ring-[#713D46] dark:ring-[#B3747D] shadow-xs'
-                          : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DEDDD7] dark:border-[#302E29]'
+                          ? 'bg-[#FAFAF7] text-[#20231F] dark:bg-[#2E2432] dark:text-[#FAFAF7] border-[#52664A] dark:border-[#78916C] ring-1 ring-[#52664A] dark:ring-[#78916C] shadow-xs'
+                          : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DFE2DB] dark:border-[#302E29]'
                       }`}
                     >
                       <p className="font-semibold">{tier.label}</p>
-                      <p className={`text-[11px] mt-1 ${budgetTier === tier.id ? 'text-[#713D46] dark:text-[#B3747D]' : 'text-[#73736D] dark:text-[#A3A098]'}`}>
+                      <p className={`text-[11px] mt-1 ${budgetTier === tier.id ? 'text-[#52664A] dark:text-[#78916C]' : 'text-[#747970] dark:text-[#A3A098]'}`}>
                         {tier.desc}
                       </p>
                     </div>
@@ -823,7 +823,7 @@ export const Onboarding: React.FC = () => {
 
               {/* Philosophy */}
               <div className="space-y-2 font-sans">
-                <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098]">
+                <label className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#747970] dark:text-[#A3A098]">
                   Shopping Philosophy
                 </label>
                 <div className="grid grid-cols-3 gap-3 text-xs">
@@ -837,8 +837,8 @@ export const Onboarding: React.FC = () => {
                       onClick={() => setShoppingPhilosophy(p.id)}
                       className={`p-3 rounded-[4px] border text-center font-medium cursor-pointer transition-all ${
                         shoppingPhilosophy === p.id
-                          ? 'bg-[#F7F6F2] text-[#222321] dark:bg-[#2E2432] dark:text-[#F7F6F2] border-[#713D46] dark:border-[#B3747D] ring-1 ring-[#713D46] dark:ring-[#B3747D]'
-                          : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DEDDD7] dark:border-[#302E29]'
+                          ? 'bg-[#FAFAF7] text-[#20231F] dark:bg-[#2E2432] dark:text-[#FAFAF7] border-[#52664A] dark:border-[#78916C] ring-1 ring-[#52664A] dark:ring-[#78916C]'
+                          : 'bg-[#FFFFFF] dark:bg-[#201E1B] border-[#DFE2DB] dark:border-[#302E29]'
                       }`}
                     >
                       {p.label}
@@ -848,7 +848,7 @@ export const Onboarding: React.FC = () => {
               </div>
 
               {/* Note */}
-              <p className="text-[11px] text-[#73736D] dark:text-[#A3A098] italic font-sans">
+              <p className="text-[11px] text-[#747970] dark:text-[#A3A098] italic font-sans">
                 * Note: TailorBird never requests financial or payment card details.
               </p>
             </motion.div>
@@ -866,22 +866,22 @@ export const Onboarding: React.FC = () => {
               className="space-y-6"
             >
               <div>
-                <h2 className="text-2xl sm:text-3xl font-sans font-bold text-[#222321] dark:text-[#F7F6F2] tracking-tight mt-1">
+                <h2 className="text-2xl sm:text-3xl font-sans font-bold text-[#20231F] dark:text-[#FAFAF7] tracking-tight mt-1">
                   Outfit{' '}
-                  <span className="text-[#713D46] dark:text-[#B3747D]">
+                  <span className="text-[#52664A] dark:text-[#78916C]">
                     preferences
                   </span>
                 </h2>
-                <p className="text-xs sm:text-sm text-[#73736D] dark:text-[#A3A098] mt-1 font-sans">
+                <p className="text-xs sm:text-sm text-[#747970] dark:text-[#A3A098] mt-1 font-sans">
                   Choose how often items can repeat and how adventurous your suggestions should be.
                 </p>
               </div>
 
               <div className="space-y-4 font-sans">
-                <div className="p-4 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] space-y-2">
+                <div className="p-4 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-2">
                   <div className="flex justify-between text-xs font-bold">
                     <span>Repeat Frequency Behavior</span>
-                    <span className="text-[#713D46] dark:text-[#B3747D] uppercase">{repeatFrequency}</span>
+                    <span className="text-[#52664A] dark:text-[#78916C] uppercase">{repeatFrequency}</span>
                   </div>
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     {[
@@ -895,8 +895,8 @@ export const Onboarding: React.FC = () => {
                         onClick={() => setRepeatFrequency(opt.id)}
                         className={`p-2.5 rounded-[2px] border text-center font-medium cursor-pointer transition-colors ${
                           repeatFrequency === opt.id
-                            ? 'bg-[#222321] text-white dark:bg-[#F7F6F2] dark:text-[#222321] border-transparent'
-                            : 'border-[#DEDDD7] dark:border-[#302E29]'
+                            ? 'bg-[#20231F] text-white dark:bg-[#FAFAF7] dark:text-[#20231F] border-transparent'
+                            : 'border-[#DFE2DB] dark:border-[#302E29]'
                         }`}
                       >
                         {opt.label}
@@ -905,10 +905,10 @@ export const Onboarding: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="p-4 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] space-y-2">
+                <div className="p-4 rounded-[4px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-2">
                   <div className="flex justify-between text-xs font-bold">
                     <span>Familiarity vs. New Pairings</span>
-                    <span className="text-[#713D46] dark:text-[#B3747D] uppercase">{familiarVsNew}</span>
+                    <span className="text-[#52664A] dark:text-[#78916C] uppercase">{familiarVsNew}</span>
                   </div>
                   <div className="grid grid-cols-3 gap-2 text-xs">
                     {[
@@ -922,8 +922,8 @@ export const Onboarding: React.FC = () => {
                         onClick={() => setFamiliarVsNew(opt.id)}
                         className={`p-2.5 rounded-[2px] border text-center font-medium cursor-pointer transition-colors ${
                           familiarVsNew === opt.id
-                            ? 'bg-[#222321] text-white dark:bg-[#F7F6F2] dark:text-[#222321] border-transparent'
-                            : 'border-[#DEDDD7] dark:border-[#302E29]'
+                            ? 'bg-[#20231F] text-white dark:bg-[#FAFAF7] dark:text-[#20231F] border-transparent'
+                            : 'border-[#DFE2DB] dark:border-[#302E29]'
                         }`}
                       >
                         {opt.label}
@@ -938,7 +938,7 @@ export const Onboarding: React.FC = () => {
       </div>
 
       {/* Navigation Buttons */}
-      <div className="max-w-3xl mx-auto w-full pt-4 border-t border-[#DEDDD7] dark:border-[#302E29] flex items-center justify-between font-sans">
+      <div className="max-w-3xl mx-auto w-full pt-4 border-t border-[#DFE2DB] dark:border-[#302E29] flex items-center justify-between font-sans">
         {step > 1 ? (
           <Button
             variant="outline"

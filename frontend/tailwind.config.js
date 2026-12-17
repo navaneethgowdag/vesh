@@ -27,21 +27,25 @@ export default {
           darkSubtle: '#2A2622',
         },
 
-        // Intelligent Wardrobe Official Palette
+        // Modern Fashion Utility Official Palette
         wardrobe: {
-          bg: '#F7F6F2',
-          stone: '#EDEBE6',
-          surface: '#FFFFFF',
-          ink: '#222321',
-          muted: '#73736D',
-          olive: '#626B54',
-          burgundy: '#713D46',
-          border: '#DEDDD7',
+          bg: '#FAFAF7',
+          surface: '#F0F1EC',
+          garment: '#EAECE7',
+          ink: '#20231F',
+          muted: '#747970',
+          accent: '#52664A',
+          accentHover: '#3E5137',
+          accentSoft: '#E0E8DB',
+          border: '#DFE2DB',
+          error: '#B44D4D',
           darkBg: '#171614',
           darkSurface: '#201E1B',
+          darkGarment: '#24221F',
           darkBorder: '#302E29',
           darkText: '#F2EFE9',
           darkMuted: '#A3A098',
+          darkAccent: '#78916C',
         },
 
         // Editorial Atelier Official Palette (aligned to Intelligent Wardrobe)
@@ -203,11 +207,18 @@ export default {
       },
       fontFamily: {
         sans: [
-          '"Manrope"',
+          '"Inter"',
           '-apple-system',
           'BlinkMacSystemFont',
           '"Segoe UI"',
           'Roboto',
+          'sans-serif',
+        ],
+        display: [
+          '"Plus Jakarta Sans"',
+          '"Inter"',
+          '-apple-system',
+          'BlinkMacSystemFont',
           'sans-serif',
         ],
         serif: [
@@ -221,7 +232,7 @@ export default {
           'serif',
         ],
         mono: [
-          '"Manrope"',
+          '"Inter"',
           'ui-sans-serif',
           'system-ui',
           'sans-serif',

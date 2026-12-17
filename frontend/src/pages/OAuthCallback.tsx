@@ -17,7 +17,7 @@ export const OAuthCallback: React.FC = () => {
     hasExchangedRef.current = true;
 
     const ticket = searchParams.get('ticket');
-    const destination = searchParams.get('destination') || '/home';
+    const destination = searchParams.get('destination') || '/daily-fit';
 
     if (!ticket) {
       navigate('/login?error=missing_ticket&message=Authentication+ticket+missing.+Please+try+again.', {
@@ -51,7 +51,7 @@ export const OAuthCallback: React.FC = () => {
         showToast('Welcome to TailorBird! Signed in with Google.', 'success');
         const target = isNewAccount
           ? '/create-password'
-          : (res.destination && res.destination !== '/onboarding' ? res.destination : (destination !== '/onboarding' ? destination : '/home'));
+          : (res.destination && res.destination !== '/onboarding' ? res.destination : (destination !== '/onboarding' ? destination : '/daily-fit'));
         navigate(target, { replace: true });
       } catch (err: any) {
         const errorMsg = encodeURIComponent(

@@ -42,7 +42,7 @@ export const AppShell: React.FC<AppShellProps> = ({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#171614] text-[#222321] dark:text-[#F2EFE9] flex flex-col antialiased transition-colors duration-200">
+    <div className="min-h-screen bg-[#FAFAF7] dark:bg-[#171614] text-[#20231F] dark:text-[#F2EFE9] flex flex-col antialiased transition-colors duration-200">
       {/* Top bar on Mobile / Tablet */}
       <TopBar />
 

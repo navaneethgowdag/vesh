@@ -287,10 +287,12 @@ class ClothingPredictionService:
 
             # If name is generic or unformatted filename, give it an informative default
             raw_name = (clothing.name or "").strip()
+            low_name = raw_name.lower()
             is_generic_name = (
                 not raw_name
-                or raw_name.lower().startswith(("item ", "piece ", "upload ", "img", "photo", "image", "dsc", "new "))
-                or raw_name.lower() in ("clothing", "piece", "wardrobe item", "item")
+                or low_name.startswith(("item ", "piece ", "upload ", "img", "photo", "image", "dsc", "pxl", "screenshot", "whatsapp", "new "))
+                or low_name in ("clothing", "piece", "wardrobe item", "item", "white tops", "new piece")
+                or raw_name.isdigit()
             )
             if is_generic_name and pred_color and art_type:
                 clothing.name = f"{pred_color} {art_type}".strip()
@@ -460,7 +462,6 @@ class ClothingPredictionService:
             "master_category": getattr(clothing, "master_category", None) or verified.get("master_category") or pred_attrs.get("master_category") or verified.get("category_group"),
             "sub_category": clothing.subcategory or verified.get("sub_category") or pred_attrs.get("sub_category"),
             "subcategory": clothing.subcategory or verified.get("subcategory") or verified.get("sub_category") or pred_attrs.get("subcategory"),
-            "gender": verified.get("gender") or pred_attrs.get("gender"),
             "base_colour": clothing.color or verified.get("base_colour") or verified.get("primary_color") or pred_attrs.get("base_colour"),
             "color": clothing.color or verified.get("color") or verified.get("base_colour") or pred_attrs.get("color"),
             "season": verified.get("season") or clothing.season or pred_attrs.get("season"),
@@ -642,8 +643,6 @@ class ClothingPredictionService:
                 else:
                     verified_attrs["occasion"] = str(new_val)
                     clothing.occasion = str(new_val)
-            elif attr == "gender":
-                pass
             elif attr == "age_group":
                 pass
             elif attr == "brand":
@@ -788,7 +787,7 @@ class ClothingPredictionService:
             user_corrs = fv.get("user_corrections", [])
             corr_heads = {c.get("attribute_name"): c.get("corrected_value") for c in user_corrs}
 
-            for head in ["article_type", "master_category", "sub_category", "gender", "base_colour", "season", "usage", "pattern", "age_group"]:
+            for head in ["article_type", "master_category", "sub_category", "base_colour", "season", "usage", "pattern", "age_group"]:
                 v = verified.get(head) or pred_attrs.get(head)
                 if v:
                     confirmed[head] = v

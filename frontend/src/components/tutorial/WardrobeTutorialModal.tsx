@@ -84,7 +84,7 @@ const STEPS: TutorialStep[] = [
       'Flags reused pieces transparently when wardrobe alternatives are limited.',
       'Reopen this guide anytime from the sidebar.',
     ],
-    route: '/home',
+    route: '/daily-fit',
     ctaLabel: 'Start Styling',
     icon: RotateCcw,
   },
@@ -139,24 +139,24 @@ export const WardrobeTutorialModal: React.FC<WardrobeTutorialModalProps> = ({ is
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#222321]/55 dark:bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#20231F]/55 dark:bg-black/70 backdrop-blur-xs flex items-center justify-center p-4"
       onClick={handleFinish}
     >
       <div
-        className="w-full max-w-xl bg-white dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] rounded-[4px] shadow-soft-xl overflow-hidden"
+        className="w-full max-w-xl bg-white dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] rounded-[4px] shadow-soft-xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="wardrobe-rail" />
 
         {/* Header */}
-        <div className="px-6 pt-5 pb-4 border-b border-[#DEDDD7] dark:border-[#302E29] flex items-center justify-between bg-[#EDEBE6] dark:bg-[#201E1B]">
+        <div className="px-6 pt-5 pb-4 border-b border-[#DFE2DB] dark:border-[#302E29] flex items-center justify-between bg-[#EAECE7] dark:bg-[#201E1B]">
           <div className="flex items-center gap-2.5">
             <TailorBirdMark size={32} />
             <div>
-              <p className="text-[10px] font-sans font-bold uppercase tracking-[0.16em] text-[#713D46] dark:text-[#B3747D]">
+              <p className="text-[10px] font-sans font-bold uppercase tracking-[0.16em] text-[#52664A] dark:text-[#78916C]">
                 {step.badge}
               </p>
-              <h2 className="text-lg font-sans font-bold text-[#222321] dark:text-[#F2EFE9]">
+              <h2 className="text-lg font-sans font-bold text-[#20231F] dark:text-[#F2EFE9]">
                 Quick Guide
               </h2>
             </div>
@@ -165,7 +165,7 @@ export const WardrobeTutorialModal: React.FC<WardrobeTutorialModalProps> = ({ is
           <button
             onClick={handleFinish}
             aria-label="Close tutorial"
-            className="p-1.5 rounded-[2px] text-[#73736D] hover:text-[#222321] dark:hover:text-[#F2EFE9] cursor-pointer"
+            className="p-1.5 rounded-[2px] text-[#747970] hover:text-[#20231F] dark:hover:text-[#F2EFE9] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -174,27 +174,27 @@ export const WardrobeTutorialModal: React.FC<WardrobeTutorialModalProps> = ({ is
         {/* Body */}
         <div className="p-6 sm:p-7 space-y-5">
           <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-[3px] bg-[#F2EFE9] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] flex items-center justify-center text-[#713D46] dark:text-[#B3747D] shrink-0">
+            <div className="w-12 h-12 rounded-[3px] bg-[#F2EFE9] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] flex items-center justify-center text-[#52664A] dark:text-[#78916C] shrink-0">
               <Icon className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-2xl font-serif text-[#222321] dark:text-[#F2EFE9] leading-tight">
+              <h3 className="text-2xl font-serif text-[#20231F] dark:text-[#F2EFE9] leading-tight">
                 {step.title}
               </h3>
-              <p className="text-xs font-sans uppercase tracking-[0.12em] text-[#73736D] dark:text-[#A3A098] mt-1">
+              <p className="text-xs font-sans uppercase tracking-[0.12em] text-[#747970] dark:text-[#A3A098] mt-1">
                 {step.subtitle}
               </p>
             </div>
           </div>
 
-          <p className="text-sm text-[#222321]/85 dark:text-[#F2EFE9]/85 leading-relaxed font-sans">
+          <p className="text-sm text-[#20231F]/85 dark:text-[#F2EFE9]/85 leading-relaxed font-sans">
             {step.description}
           </p>
 
-          <div className="p-4 rounded-[3px] bg-[#EDEBE6] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] space-y-2">
+          <div className="p-4 rounded-[3px] bg-[#EAECE7] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-2">
             {step.highlights.map((h, i) => (
-              <div key={i} className="flex items-start gap-2.5 text-xs text-[#73736D] dark:text-[#A3A098] font-sans">
-                <CheckCircle2 className="w-4 h-4 text-[#713D46] dark:text-[#B3747D] shrink-0 mt-0.5" />
+              <div key={i} className="flex items-start gap-2.5 text-xs text-[#747970] dark:text-[#A3A098] font-sans">
+                <CheckCircle2 className="w-4 h-4 text-[#52664A] dark:text-[#78916C] shrink-0 mt-0.5" />
                 <span>{h}</span>
               </div>
             ))}
@@ -210,8 +210,8 @@ export const WardrobeTutorialModal: React.FC<WardrobeTutorialModalProps> = ({ is
                 className={cn(
                   'h-1.5 rounded-full transition-all cursor-pointer',
                   idx === stepIdx
-                    ? 'w-7 bg-[#713D46] dark:bg-[#B3747D]'
-                    : 'w-2 bg-[#DEDDD7] dark:bg-[#302E29] hover:bg-[#626B54]'
+                    ? 'w-7 bg-[#52664A] dark:bg-[#78916C]'
+                    : 'w-2 bg-[#DFE2DB] dark:bg-[#302E29] hover:bg-[#52664A]'
                 )}
               />
             ))}
@@ -219,12 +219,12 @@ export const WardrobeTutorialModal: React.FC<WardrobeTutorialModalProps> = ({ is
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-[#DEDDD7] dark:border-[#302E29] bg-[#EDEBE6]/60 dark:bg-[#24221F]/50 flex items-center justify-between gap-3 flex-wrap">
+        <div className="px-6 py-4 border-t border-[#DFE2DB] dark:border-[#302E29] bg-[#EAECE7]/60 dark:bg-[#24221F]/50 flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
             {stepIdx > 0 ? (
               <button
                 onClick={() => setStepIdx((i) => Math.max(0, i - 1))}
-                className="inline-flex items-center gap-1 px-3 py-2 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] text-xs font-sans font-semibold text-[#222321] dark:text-[#F2EFE9] hover:border-[#713D46] cursor-pointer"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-[2px] border border-[#DFE2DB] dark:border-[#302E29] text-xs font-sans font-semibold text-[#20231F] dark:text-[#F2EFE9] hover:border-[#52664A] cursor-pointer"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
                 <span>Back</span>
@@ -232,7 +232,7 @@ export const WardrobeTutorialModal: React.FC<WardrobeTutorialModalProps> = ({ is
             ) : (
               <button
                 onClick={handleFinish}
-                className="px-3 py-2 text-xs font-sans uppercase tracking-[0.12em] text-[#73736D] hover:text-[#222321] dark:hover:text-[#F2EFE9] cursor-pointer"
+                className="px-3 py-2 text-xs font-sans uppercase tracking-[0.12em] text-[#747970] hover:text-[#20231F] dark:hover:text-[#F2EFE9] cursor-pointer"
               >
                 Skip Tour
               </button>
@@ -242,7 +242,7 @@ export const WardrobeTutorialModal: React.FC<WardrobeTutorialModalProps> = ({ is
           <div className="flex items-center gap-2">
             <button
               onClick={handleJump}
-              className="px-3.5 py-2 rounded-[2px] border border-[#713D46]/40 text-xs font-sans font-semibold text-[#713D46] dark:text-[#B3747D] hover:bg-[#713D46]/10 cursor-pointer"
+              className="px-3.5 py-2 rounded-[2px] border border-[#52664A]/40 text-xs font-sans font-semibold text-[#52664A] dark:text-[#78916C] hover:bg-[#52664A]/10 cursor-pointer"
             >
               {step.ctaLabel}
             </button>
@@ -250,14 +250,14 @@ export const WardrobeTutorialModal: React.FC<WardrobeTutorialModalProps> = ({ is
             {isLast ? (
               <button
                 onClick={handleFinish}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] bg-[#222321] dark:bg-[#F2EFE9] text-white dark:text-[#222321] text-xs font-sans font-semibold uppercase tracking-[0.12em] hover:bg-[#713D46] dark:hover:bg-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] bg-[#20231F] dark:bg-[#F2EFE9] text-white dark:text-[#20231F] text-xs font-sans font-semibold uppercase tracking-[0.12em] hover:bg-[#52664A] dark:hover:bg-white cursor-pointer"
               >
                 <span>Finish Guide</span>
               </button>
             ) : (
               <button
                 onClick={() => setStepIdx((i) => Math.min(STEPS.length - 1, i + 1))}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] bg-[#222321] dark:bg-[#F2EFE9] text-white dark:text-[#222321] text-xs font-sans font-semibold uppercase tracking-[0.12em] hover:bg-[#713D46] dark:hover:bg-white cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[2px] bg-[#20231F] dark:bg-[#F2EFE9] text-white dark:text-[#20231F] text-xs font-sans font-semibold uppercase tracking-[0.12em] hover:bg-[#52664A] dark:hover:bg-white cursor-pointer"
               >
                 <span>Next</span>
                 <ChevronRight className="w-3.5 h-3.5" />

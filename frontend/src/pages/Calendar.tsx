@@ -468,27 +468,17 @@ export const Calendar: React.FC = () => {
           description="Sync calendar events and plan outfits for upcoming days."
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <button
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                title="Refresh calendar"
-                className="p-2.5 min-h-[42px] min-w-[42px] rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] text-[#73736D] hover:text-[#713D46] bg-white dark:bg-[#201E1B] hover:bg-[#EDEBE6] dark:hover:bg-[#24221F] transition-all cursor-pointer flex items-center justify-center shadow-xs"
-                aria-label="Refresh calendar"
-              >
-                <RefreshCw className={cn('w-4 h-4', isRefreshing && 'animate-spin')} />
-              </button>
-
               <Button
                 variant="primary"
                 size="sm"
                 onClick={() => handleOpenPlanModal()}
                 icon={<Plus className="w-4 h-4" />}
-                className="rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                className="rounded-[2px] bg-[#52664A] hover:bg-[#3E5137] text-white uppercase tracking-[0.14em] text-xs font-semibold"
               >
                 Plan Outfit
               </Button>
 
-              <div className="flex items-center gap-1.5 bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] p-1 min-h-[42px] shadow-xs">
+              <div className="flex items-center gap-1.5 bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] rounded-[2px] p-1 min-h-[42px] shadow-xs">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -498,10 +488,10 @@ export const Calendar: React.FC = () => {
                 >
                   Prev
                 </Button>
-                <Button variant="outline" size="sm" onClick={handleToday} className="rounded-[2px] border-[#DEDDD7] text-xs uppercase tracking-[0.08em]">
+                <Button variant="outline" size="sm" onClick={handleToday} className="rounded-[2px] border-[#DFE2DB] text-xs uppercase tracking-[0.08em]">
                   Today
                 </Button>
-                <span className="px-2 text-xs sm:text-sm font-serif font-normal text-[#222321] dark:text-[#F2EFE9] min-w-[130px] text-center">
+                <span className="px-2 text-xs sm:text-sm font-serif font-normal text-[#20231F] dark:text-[#F2EFE9] min-w-[130px] text-center">
                   {monthNames[month]} {year}
                 </span>
                 <Button
@@ -521,14 +511,14 @@ export const Calendar: React.FC = () => {
         {/* Google Calendar Connection Status Banner */}
         <div className="mb-8">
           {calStatus?.is_connected ? (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-5 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] shadow-xs">
               <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] text-[#713D46] dark:text-[#B3747D] flex items-center justify-center flex-shrink-0 border border-[#DEDDD7] dark:border-[#302E29]">
+                <div className="w-10 h-10 rounded-[2px] bg-[#EAECE7] dark:bg-[#24221F] text-[#52664A] dark:text-[#78916C] flex items-center justify-center flex-shrink-0 border border-[#DFE2DB] dark:border-[#302E29]">
                   <CalendarCheck className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-serif text-base font-normal text-[#222321] dark:text-[#F2EFE9]">
+                    <span className="font-serif text-base font-normal text-[#20231F] dark:text-[#F2EFE9]">
                       Google Calendar Connected
                     </span>
                     <span className="inline-flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.12em] px-2 py-0.5 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 border border-emerald-300/40">
@@ -536,7 +526,7 @@ export const Calendar: React.FC = () => {
                       Synced
                     </span>
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#73736D] dark:text-[#DEDDD7] mt-0.5 font-sans">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#747970] dark:text-[#DFE2DB] mt-0.5 font-sans">
                     {calStatus.google_email && <span>{calStatus.google_email}</span>}
                     <span>•</span>
                     <span className="font-sans">
@@ -561,7 +551,7 @@ export const Calendar: React.FC = () => {
                   onClick={handleSyncGoogle}
                   isLoading={isSyncingGoogle}
                   icon={<RefreshCw className={cn('w-3.5 h-3.5', isSyncingGoogle && 'animate-spin')} />}
-                  className="rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.1em] text-xs"
+                  className="rounded-[2px] border-[#DFE2DB] uppercase tracking-[0.1em] text-xs"
                 >
                   Sync Now
                 </Button>
@@ -580,7 +570,7 @@ export const Calendar: React.FC = () => {
                   onClick={handleDisconnectGoogle}
                   isLoading={isDisconnectingGoogle}
                   title="Disconnect Google Calendar"
-                  className="!text-[#73736D] hover:!text-rose-600 rounded-[2px] text-xs uppercase tracking-[0.1em]"
+                  className="!text-[#747970] hover:!text-rose-600 rounded-[2px] text-xs uppercase tracking-[0.1em]"
                   icon={<Unlink className="w-3.5 h-3.5" />}
                 >
                   Disconnect
@@ -588,16 +578,16 @@ export const Calendar: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-[3px] bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7] dark:border-[#302E29] shadow-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 rounded-[3px] bg-[#EAECE7] dark:bg-[#24221F] border border-[#DFE2DB] dark:border-[#302E29] shadow-xs">
               <div className="flex items-start sm:items-center gap-3.5">
-                <div className="w-10 h-10 rounded-[2px] bg-white dark:bg-[#201E1B] text-[#713D46] dark:text-[#B3747D] flex items-center justify-center flex-shrink-0 border border-[#DEDDD7] dark:border-[#302E29]">
+                <div className="w-10 h-10 rounded-[2px] bg-white dark:bg-[#201E1B] text-[#52664A] dark:text-[#78916C] flex items-center justify-center flex-shrink-0 border border-[#DFE2DB] dark:border-[#302E29]">
                   <CalendarIcon className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-serif font-normal text-[#222321] dark:text-[#F2EFE9]">
+                  <h3 className="text-base font-serif font-normal text-[#20231F] dark:text-[#F2EFE9]">
                     Connect Your Google Calendar
                   </h3>
-                  <p className="text-xs text-[#73736D] dark:text-[#DEDDD7] mt-0.5 max-w-xl font-sans">
+                  <p className="text-xs text-[#747970] dark:text-[#DFE2DB] mt-0.5 max-w-xl font-sans">
                     Import meetings, flights, and dinners into TailorBird. Get personalized outfit recommendations automatically tuned to each event&apos;s dress code, formality, and local weather.
                   </p>
                 </div>
@@ -609,7 +599,7 @@ export const Calendar: React.FC = () => {
                 onClick={handleConnectGoogle}
                 isLoading={isConnectingGoogle || isLoadingStatus}
                 icon={<CalendarCheck className="w-4 h-4" />}
-                className="self-start sm:self-auto flex-shrink-0 rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                className="self-start sm:self-auto flex-shrink-0 rounded-[2px] bg-[#52664A] hover:bg-[#3E5137] text-white uppercase tracking-[0.14em] text-xs font-semibold"
               >
                 Connect Calendar
               </Button>
@@ -618,8 +608,8 @@ export const Calendar: React.FC = () => {
         </div>
 
         {/* Source Filter Tabs */}
-        <div className="flex items-center gap-2 mb-8 border-b border-[#DEDDD7] dark:border-[#302E29] pb-3">
-          <span className="text-xs font-sans uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] flex items-center gap-1 mr-1">
+        <div className="flex items-center gap-2 mb-8 border-b border-[#DFE2DB] dark:border-[#302E29] pb-3">
+          <span className="text-xs font-sans uppercase tracking-[0.14em] text-[#747970] dark:text-[#78916C] flex items-center gap-1 mr-1">
             <Filter className="w-3.5 h-3.5" /> Source:
           </span>
           {(['all', 'google', 'tailorbird'] as const).map((filter) => (
@@ -629,8 +619,8 @@ export const Calendar: React.FC = () => {
               className={cn(
                 'px-3.5 py-1.5 rounded-[2px] text-[10px] font-medium uppercase tracking-[0.12em] transition-all cursor-pointer border',
                 sourceFilter === filter
-                  ? 'bg-[#222321] dark:bg-[#F2EFE9] text-[#F2EFE9] dark:text-[#222321] border-transparent shadow-xs'
-                  : 'bg-white dark:bg-[#201E1B] border-[#DEDDD7] dark:border-[#302E29] text-[#73736D] hover:bg-[#EDEBE6] dark:hover:bg-[#24221F]'
+                  ? 'bg-[#20231F] dark:bg-[#F2EFE9] text-[#F2EFE9] dark:text-[#20231F] border-transparent shadow-xs'
+                  : 'bg-white dark:bg-[#201E1B] border-[#DFE2DB] dark:border-[#302E29] text-[#747970] hover:bg-[#EAECE7] dark:hover:bg-[#24221F]'
               )}
             >
               {filter === 'all'
@@ -655,9 +645,9 @@ export const Calendar: React.FC = () => {
         {/* Main Grid: Calendar Matrix (Left) + Selected Day Agenda (Right) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Calendar Monthly Matrix (8 cols) */}
-          <div className="lg:col-span-7 xl:col-span-8 bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] p-5 shadow-xs">
+          <div className="lg:col-span-7 xl:col-span-8 bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DFE2DB] dark:border-[#302E29] p-5 shadow-xs">
             {/* Day of Week Header */}
-            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center mb-2 pb-2 border-b border-[#DEDDD7] dark:border-[#302E29] text-[10px] font-sans font-medium uppercase tracking-[0.16em] text-[#73736D] dark:text-[#B3747D]">
+            <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center mb-2 pb-2 border-b border-[#DFE2DB] dark:border-[#302E29] text-[10px] font-sans font-medium uppercase tracking-[0.16em] text-[#747970] dark:text-[#78916C]">
               <span>Sun</span>
               <span>Mon</span>
               <span>Tue</span>
@@ -691,10 +681,10 @@ export const Calendar: React.FC = () => {
                     className={cn(
                       'aspect-square rounded-[2px] p-2 flex flex-col justify-between transition-all border text-left relative group cursor-pointer',
                       isSelected
-                        ? 'bg-[#222321] dark:bg-[#F2EFE9] text-[#F2EFE9] dark:text-[#222321] border-transparent font-medium shadow-xs'
+                        ? 'bg-[#20231F] dark:bg-[#F2EFE9] text-[#F2EFE9] dark:text-[#20231F] border-transparent font-medium shadow-xs'
                         : isToday
-                          ? 'bg-[#EDEBE6] dark:bg-[#24221F] text-[#222321] dark:text-[#F2EFE9] border-[#713D46] font-medium'
-                          : 'bg-[#EDEBE6]/40 dark:bg-[#24221F]/40 text-[#222321] dark:text-[#F2EFE9] border-[#DEDDD7] dark:border-[#302E29] hover:border-[#713D46]'
+                          ? 'bg-[#EAECE7] dark:bg-[#24221F] text-[#20231F] dark:text-[#F2EFE9] border-[#52664A] font-medium'
+                          : 'bg-[#EAECE7]/40 dark:bg-[#24221F]/40 text-[#20231F] dark:text-[#F2EFE9] border-[#DFE2DB] dark:border-[#302E29] hover:border-[#52664A]'
                     )}
                   >
                     <div className="flex items-center justify-between w-full">
@@ -702,8 +692,8 @@ export const Calendar: React.FC = () => {
                         className={cn(
                           'text-xs font-sans font-medium',
                           isSelected
-                            ? 'text-[#F2EFE9] dark:text-[#222321]'
-                            : 'text-[#222321] dark:text-[#F2EFE9]'
+                            ? 'text-[#F2EFE9] dark:text-[#20231F]'
+                            : 'text-[#20231F] dark:text-[#F2EFE9]'
                         )}
                       >
                         {dayNum}
@@ -740,8 +730,8 @@ export const Calendar: React.FC = () => {
                                   : ev.status === 'completed'
                                     ? 'bg-emerald-500'
                                     : isSelected
-                                      ? 'bg-white dark:bg-[#222321]'
-                                      : 'bg-[#713D46]'
+                                      ? 'bg-white dark:bg-[#20231F]'
+                                      : 'bg-[#52664A]'
                               )}
                               title={`${ev.title || ev.occasion || 'Event'}: ${ev.status}`}
                             />
@@ -752,8 +742,8 @@ export const Calendar: React.FC = () => {
                             className={cn(
                               'text-[10px] font-sans font-bold',
                               isSelected
-                                ? 'text-[#F2EFE9] dark:text-[#222321]'
-                                : 'text-[#73736D] dark:text-[#B3747D]'
+                                ? 'text-[#F2EFE9] dark:text-[#20231F]'
+                                : 'text-[#747970] dark:text-[#78916C]'
                             )}
                           >
                             +{dayEvts.length - 3}
@@ -769,13 +759,13 @@ export const Calendar: React.FC = () => {
 
           {/* Selected Day Agenda (4 cols) */}
           <div className="lg:col-span-5 xl:col-span-4 space-y-4">
-            <div className="bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] p-5 shadow-xs">
-              <div className="flex items-center justify-between border-b border-[#DEDDD7] dark:border-[#302E29] pb-3.5 mb-4">
+            <div className="bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DFE2DB] dark:border-[#302E29] p-5 shadow-xs">
+              <div className="flex items-center justify-between border-b border-[#DFE2DB] dark:border-[#302E29] pb-3.5 mb-4">
                 <div>
-                  <span className="text-[10px] font-sans uppercase tracking-[0.16em] text-[#73736D] dark:text-[#B3747D]">
+                  <span className="text-[10px] font-sans uppercase tracking-[0.16em] text-[#747970] dark:text-[#78916C]">
                     Agenda for
                   </span>
-                  <h3 className="text-base font-serif font-normal text-[#222321] dark:text-[#F2EFE9]">
+                  <h3 className="text-base font-serif font-normal text-[#20231F] dark:text-[#F2EFE9]">
                     {new Date(`${selectedDate}T00:00:00`).toLocaleDateString(undefined, {
                       weekday: 'short',
                       month: 'short',
@@ -789,7 +779,7 @@ export const Calendar: React.FC = () => {
                     size="sm"
                     onClick={() => handleOpenPlanModal(selectedDate)}
                     icon={<Plus className="w-3.5 h-3.5" />}
-                    className="rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.1em] text-xs"
+                    className="rounded-[2px] border-[#DFE2DB] uppercase tracking-[0.1em] text-xs"
                   >
                     Plan
                   </Button>
@@ -798,7 +788,7 @@ export const Calendar: React.FC = () => {
                     size="sm"
                     onClick={() => navigate(`/daily-fit?date=${selectedDate}`)}
                     icon={<Sparkles className="w-3.5 h-3.5" />}
-                    className="rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                    className="rounded-[2px] bg-[#52664A] hover:bg-[#3E5137] text-white uppercase tracking-[0.14em] text-xs font-semibold"
                   >
                     Curate
                   </Button>
@@ -807,7 +797,7 @@ export const Calendar: React.FC = () => {
 
               {/* Day Harmonizer: Multi-Event Analysis Card */}
               {dayAgenda && dayAgenda.event_count > 1 && (
-                <div className="mb-4 p-4 rounded-xl border bg-[#F1EEE7]/80 dark:bg-[#242A25]/60 border-[#DEDDD7] dark:border-[#2D342F]">
+                <div className="mb-4 p-4 rounded-xl border bg-[#F1EEE7]/80 dark:bg-[#242A25]/60 border-[#DFE2DB] dark:border-[#2D342F]">
                   <div className="flex items-start gap-2.5">
                     <div className="p-1 rounded-lg bg-[#899783]/20 text-[#727D69] dark:text-[#A3ABA0] mt-0.5 flex-shrink-0">
                       <Layers className="w-3.5 h-3.5" />
@@ -827,13 +817,13 @@ export const Calendar: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <p className="text-xs text-[#222321] dark:text-[#F7F6F2] mt-1.5 leading-relaxed">
+                      <p className="text-xs text-[#20231F] dark:text-[#FAFAF7] mt-1.5 leading-relaxed">
                         {dayAgenda.reason}
                       </p>
-                      <div className="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-[#DEDDD7] dark:border-[#2D342F] text-[11px] text-[#777C75] dark:text-[#A3ABA0]">
-                        <span>Target: <strong className="text-[#222321] dark:text-[#F7F6F2] font-semibold">{dayAgenda.suggested_overall_occasion}</strong></span>
+                      <div className="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-[#DFE2DB] dark:border-[#2D342F] text-[11px] text-[#777C75] dark:text-[#A3ABA0]">
+                        <span>Target: <strong className="text-[#20231F] dark:text-[#FAFAF7] font-semibold">{dayAgenda.suggested_overall_occasion}</strong></span>
                         <span>•</span>
-                        <span>Style: <strong className="text-[#222321] dark:text-[#F7F6F2] font-semibold">{dayAgenda.suggested_dress_code}</strong></span>
+                        <span>Style: <strong className="text-[#20231F] dark:text-[#FAFAF7] font-semibold">{dayAgenda.suggested_dress_code}</strong></span>
                       </div>
                     </div>
                   </div>
@@ -846,12 +836,12 @@ export const Calendar: React.FC = () => {
                   Loading scheduled fits...
                 </div>
               ) : dayEvents.length === 0 ? (
-                <div className="py-10 text-center rounded-2xl bg-[#F7F6F2]/60 dark:bg-[#141715]/40 border border-dashed border-[#DEDDD7] dark:border-[#2D342F] p-6">
+                <div className="py-10 text-center rounded-2xl bg-[#FAFAF7]/60 dark:bg-[#141715]/40 border border-dashed border-[#DFE2DB] dark:border-[#2D342F] p-6">
                   <Shirt className="w-8 h-8 text-[#899783] mx-auto mb-2 opacity-70" />
-                  <p className="font-serif font-bold text-[#222321] dark:text-[#F7F6F2] text-sm">
+                  <p className="font-serif font-bold text-[#20231F] dark:text-[#FAFAF7] text-sm">
                     No Outfits or Events
                   </p>
-                  <p className="text-xs text-[#73736D] dark:text-[#DEDDD7] mt-1 max-w-[220px] mx-auto leading-relaxed">
+                  <p className="text-xs text-[#747970] dark:text-[#DFE2DB] mt-1 max-w-[220px] mx-auto leading-relaxed">
                     Add an outfit manually or let TailorBird pick one for this day.
                   </p>
                   <div className="flex items-center justify-center gap-2 mt-4">
@@ -894,10 +884,10 @@ export const Calendar: React.FC = () => {
                       <div
                         key={event.id}
                         className={cn(
-                          'p-4 rounded-xl border transition-all bg-[#F7F6F2]/60 dark:bg-[#242A25]/40',
+                          'p-4 rounded-xl border transition-all bg-[#FAFAF7]/60 dark:bg-[#242A25]/40',
                           event.status === 'cancelled'
-                            ? 'border-[#DEDDD7] dark:border-[#2D342F] opacity-60'
-                            : 'border-[#DEDDD7] dark:border-[#2D342F] hover:border-[#899783]'
+                            ? 'border-[#DFE2DB] dark:border-[#2D342F] opacity-60'
+                            : 'border-[#DFE2DB] dark:border-[#2D342F] hover:border-[#899783]'
                         )}
                       >
                         <div className="flex items-start gap-3">
@@ -922,7 +912,7 @@ export const Calendar: React.FC = () => {
                                     Google Calendar
                                   </span>
                                 ) : (
-                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E9E6DE] dark:bg-[#1C201D] text-[#222321] dark:text-[#F7F6F2]">
+                                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#E9E6DE] dark:bg-[#1C201D] text-[#20231F] dark:text-[#FAFAF7]">
                                     TailorBird
                                   </span>
                                 )}
@@ -941,7 +931,7 @@ export const Calendar: React.FC = () => {
                                     ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20'
                                     : event.status === 'cancelled'
                                       ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20'
-                                      : 'bg-[#E9E6DE] dark:bg-[#1C201D] text-[#222321] dark:text-[#F7F6F2]'
+                                      : 'bg-[#E9E6DE] dark:bg-[#1C201D] text-[#20231F] dark:text-[#FAFAF7]'
                                 )}
                               >
                                 {event.status === 'completed' && <Check className="w-2.5 h-2.5" />}
@@ -950,7 +940,7 @@ export const Calendar: React.FC = () => {
                             </div>
 
                             {/* Event Title */}
-                            <h4 className="text-sm font-semibold text-[#222321] dark:text-[#F7F6F2] truncate">
+                            <h4 className="text-sm font-semibold text-[#20231F] dark:text-[#FAFAF7] truncate">
                               {eventTitle}
                             </h4>
 

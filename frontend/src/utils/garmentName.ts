@@ -29,6 +29,16 @@ export function isImageFilenameLike(raw?: string | null): boolean {
     return true;
   }
 
+  // Catch random product/storage IDs with no spaces (e.g. 61Zdo8EzwWL, 410Dman9HrL, 10000163847)
+  if (!txt.includes(' ')) {
+    if (/^\d{6,}$/.test(txt)) {
+      return true;
+    }
+    if (txt.length >= 8 && digits >= 2 && letters >= 3 && /^[A-Za-z0-9_-]+$/.test(txt)) {
+      return true;
+    }
+  }
+
   return false;
 }
 

@@ -56,7 +56,7 @@ export const AdminLogin: React.FC = () => {
             <TailorBirdMark size={44} variant="dark" />
           </div>
           <h1 className="text-3xl font-sans font-bold text-[#F2EFE9] tracking-tight">
-            TailorBird <span className="text-[#B3747D]">Admin</span>
+            TailorBird <span className="text-[#78916C]">Admin</span>
           </h1>
           <p className="text-xs text-[#A3A098] mt-1.5 font-sans">
             Model management & system controls
@@ -66,19 +66,19 @@ export const AdminLogin: React.FC = () => {
         {/* Login Form Container */}
         <div className="bg-[#201E1B] border border-[#302E29] rounded-[3px] p-6 sm:p-8 shadow-xl">
           {error && (
-            <div className="mb-6 p-3.5 rounded-[2px] bg-[#713D46]/20 border border-[#713D46]/50 text-rose-200 text-xs flex items-start gap-2.5 font-sans">
-              <AlertCircle size={16} className="mt-0.5 shrink-0 text-[#B3747D]" />
+            <div className="mb-6 p-3.5 rounded-[2px] bg-[#52664A]/20 border border-[#52664A]/50 text-rose-200 text-xs flex items-start gap-2.5 font-sans">
+              <AlertCircle size={16} className="mt-0.5 shrink-0 text-[#78916C]" />
               <span>{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] mb-1.5">
+              <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] mb-1.5">
                 Admin Username
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#73736D]">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#747970]">
                   <User size={15} />
                 </div>
                 <input
@@ -88,17 +88,17 @@ export const AdminLogin: React.FC = () => {
                   placeholder="admin"
                   autoComplete="username"
                   required
-                  className="w-full pl-10 pr-4 py-2.5 bg-[#201E1B] border border-[#302E29] rounded-[2px] text-xs text-[#F2EFE9] placeholder-[#73736D] focus:outline-none focus:border-[#713D46] transition-colors font-sans"
+                  className="w-full pl-10 pr-4 py-2.5 bg-[#201E1B] border border-[#302E29] rounded-[2px] text-xs text-[#F2EFE9] placeholder-[#747970] focus:outline-none focus:border-[#52664A] transition-colors font-sans"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] mb-1.5">
+              <label className="block text-[10px] font-sans uppercase tracking-[0.14em] text-[#747970] mb-1.5">
                 Master Password
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#73736D]">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#747970]">
                   <Lock size={15} />
                 </div>
                 <input
@@ -108,7 +108,7 @@ export const AdminLogin: React.FC = () => {
                   placeholder="••••••••••••"
                   autoComplete="current-password"
                   required
-                  className="w-full pl-10 pr-4 py-2.5 bg-[#201E1B] border border-[#302E29] rounded-[2px] text-xs text-[#F2EFE9] placeholder-[#73736D] focus:outline-none focus:border-[#713D46] transition-colors font-sans"
+                  className="w-full pl-10 pr-4 py-2.5 bg-[#201E1B] border border-[#302E29] rounded-[2px] text-xs text-[#F2EFE9] placeholder-[#747970] focus:outline-none focus:border-[#52664A] transition-colors font-sans"
                 />
               </div>
             </div>
@@ -117,7 +117,7 @@ export const AdminLogin: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="w-full py-2.5 px-4 rounded-[2px] bg-[#713D46] hover:bg-[#5C2F3A] text-white font-sans text-xs uppercase tracking-[0.14em] flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-[2px] bg-[#52664A] hover:bg-[#5C2F3A] text-white font-sans text-xs uppercase tracking-[0.14em] flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
               >
                 {isSubmitting ? (
                   <>
@@ -136,7 +136,7 @@ export const AdminLogin: React.FC = () => {
 
           <div className="mt-6 pt-5 border-t border-[#302E29] text-center">
             <div className="text-[11px] text-[#A3A098] flex items-center justify-center gap-1.5 font-sans">
-              <Shield size={12} className="text-[#B3747D]" />
+              <Shield size={12} className="text-[#78916C]" />
               <span>Authorized administrators only</span>
             </div>
           </div>
@@ -145,8 +145,8 @@ export const AdminLogin: React.FC = () => {
         {/* Back Link */}
         <div className="text-center mt-6">
           <button
-            onClick={() => navigate('/home')}
-            className="text-xs font-sans font-medium text-[#A3A098] hover:text-[#B3747D] transition-colors cursor-pointer"
+            onClick={() => navigate('/daily-fit')}
+            className="text-xs font-sans font-medium text-[#A3A098] hover:text-[#78916C] transition-colors cursor-pointer"
           >
             ← Back to TailorBird
           </button>

@@ -237,7 +237,7 @@ const SuggestionThumb: React.FC<{
   if (!imageUrl || failed) {
     return (
       <div
-        className={`${sizeClass} rounded-[2px] bg-[#F7F6F2] dark:bg-[#1A1815] border border-[#EDEBE6] dark:border-[#302E29] flex items-center justify-center shrink-0 text-[#626B54] dark:text-[#C2AB95]`}
+        className={`${sizeClass} rounded-[2px] bg-[#FAFAF7] dark:bg-[#1A1815] border border-[#EAECE7] dark:border-[#302E29] flex items-center justify-center shrink-0 text-[#52664A] dark:text-[#C2AB95]`}
       >
         {fallback}
       </div>
@@ -249,7 +249,7 @@ const SuggestionThumb: React.FC<{
       src={imageUrl}
       alt={alt}
       onError={() => setFailed(true)}
-      className={`${sizeClass} rounded-[2px] object-cover border border-[#EDEBE6] dark:border-[#302E29] shrink-0 bg-[#EDEBE6]`}
+      className={`${sizeClass} rounded-[2px] object-cover border border-[#EAECE7] dark:border-[#302E29] shrink-0 bg-[#EAECE7]`}
     />
   );
 };
@@ -281,17 +281,17 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
     <div className="space-y-5 pt-4">
       {/* 1. WEATHER ESSENTIALS (Hardcoded wardrobe-aware climate essentials) */}
       {(weatherSuggestions.length > 0 || weatherStatus?.available === false) && (
-        <section className="rounded-[4px] bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EDEBE6] dark:border-[#302E29] p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#EDEBE6] dark:border-[#302E29] pb-3">
+        <section className="rounded-[4px] bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EAECE7] dark:border-[#302E29] p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#EAECE7] dark:border-[#302E29] pb-3">
             <div>
-              <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#626B54] dark:text-[#C2AB95] block">
+              <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#52664A] dark:text-[#C2AB95] block">
                 WEATHER ESSENTIALS
               </span>
-              <h3 className="text-lg sm:text-xl font-serif text-[#222321] dark:text-[#F7F6F2] mt-0.5">
+              <h3 className="text-lg sm:text-xl font-serif text-[#20231F] dark:text-[#FAFAF7] mt-0.5">
                 Weather-Ready Pieces
               </h3>
             </div>
-            <span className="text-[#626B54] dark:text-[#C2AB95]">
+            <span className="text-[#52664A] dark:text-[#C2AB95]">
               {weatherStatus?.available === false ? (
                 <AtelierCloudOffIcon className="w-4 h-4" />
               ) : (
@@ -301,7 +301,7 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
           </div>
 
           {weatherStatus?.available === false && weatherSuggestions.length === 0 ? (
-            <div className="p-3.5 rounded-[3px] bg-[#F7F6F2] dark:bg-[#1A1815] border border-[#EDEBE6] dark:border-[#302E29] text-xs text-[#A68B72] dark:text-[#B8A99A]">
+            <div className="p-3.5 rounded-[3px] bg-[#FAFAF7] dark:bg-[#1A1815] border border-[#EAECE7] dark:border-[#302E29] text-xs text-[#A68B72] dark:text-[#B8A99A]">
               {weatherStatus.message || 'Weather feed temporarily unavailable — outfit curated from your wardrobe fit.'}
             </div>
           ) : (
@@ -314,8 +314,8 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
                     onClick={() => ws.is_owned && ws.clothing_id && navigate(`/wardrobe/${ws.clothing_id}`)}
                     className={`rounded-[3px] border p-3.5 flex items-start gap-3 transition-colors ${
                       ws.is_owned
-                        ? 'bg-[#F7F6F2] dark:bg-[#1A1815] border-[#EDEBE6] dark:border-[#302E29] cursor-pointer hover:border-[#526052]'
-                        : 'bg-[#FFFFFF] dark:bg-[#25221F] border-[#EDEBE6] dark:border-[#302E29]'
+                        ? 'bg-[#FAFAF7] dark:bg-[#1A1815] border-[#EAECE7] dark:border-[#302E29] cursor-pointer hover:border-[#526052]'
+                        : 'bg-[#FFFFFF] dark:bg-[#25221F] border-[#EAECE7] dark:border-[#302E29]'
                     }`}
                   >
                     <SuggestionThumb
@@ -326,14 +326,14 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
                     />
                     <div className="space-y-1 flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-serif font-medium text-[#222321] dark:text-[#F7F6F2]">
+                        <span className="text-xs font-serif font-medium text-[#20231F] dark:text-[#FAFAF7]">
                           {ws.title}
                         </span>
                         <span
                           className={`text-[9px] font-sans uppercase tracking-[0.1em] px-1.5 py-0.5 rounded-[2px] shrink-0 ${
                             ws.is_owned
                               ? 'bg-[#526052]/15 text-[#526052] dark:text-[#9CB39C]'
-                              : 'bg-[#626B54]/12 text-[#626B54] dark:text-[#C2AB95]'
+                              : 'bg-[#52664A]/12 text-[#52664A] dark:text-[#C2AB95]'
                           }`}
                         >
                           {ws.is_owned ? 'From Wardrobe' : 'Recommended'}
@@ -353,13 +353,13 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
 
       {/* 2. SUGGESTED ACCESSORIES (Watch, Chain, Bag + Finishing Touches) */}
       {complements.length > 0 && (
-        <section className="rounded-[4px] bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EDEBE6] dark:border-[#302E29] p-5 sm:p-6 space-y-4">
-          <div className="flex items-center justify-between border-b border-[#EDEBE6] dark:border-[#302E29] pb-3">
+        <section className="rounded-[4px] bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EAECE7] dark:border-[#302E29] p-5 sm:p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-[#EAECE7] dark:border-[#302E29] pb-3">
             <div>
-              <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#626B54] dark:text-[#C2AB95] block">
+              <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#52664A] dark:text-[#C2AB95] block">
                 SUGGESTED ACCESSORIES
               </span>
-              <h3 className="text-lg sm:text-xl font-serif text-[#222321] dark:text-[#F7F6F2] mt-0.5">
+              <h3 className="text-lg sm:text-xl font-serif text-[#20231F] dark:text-[#FAFAF7] mt-0.5">
                 Watch, Chain &amp; Bag Pairings
               </h3>
             </div>
@@ -377,8 +377,8 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
                   onClick={() => comp.is_owned && comp.clothing_id && navigate(`/wardrobe/${comp.clothing_id}`)}
                   className={`rounded-[3px] border p-3.5 flex flex-col justify-between gap-3 transition-colors ${
                     comp.is_owned
-                      ? 'bg-[#F7F6F2] dark:bg-[#1A1815] border-[#EDEBE6] dark:border-[#302E29] hover:border-[#526052] cursor-pointer'
-                      : 'bg-[#FFFFFF] dark:bg-[#25221F] border-dashed border-[#EDEBE6] dark:border-[#302E29]'
+                      ? 'bg-[#FAFAF7] dark:bg-[#1A1815] border-[#EAECE7] dark:border-[#302E29] hover:border-[#526052] cursor-pointer'
+                      : 'bg-[#FFFFFF] dark:bg-[#25221F] border-dashed border-[#EAECE7] dark:border-[#302E29]'
                   }`}
                 >
                   <div className="flex items-start gap-3">
@@ -395,7 +395,7 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
                           className={`text-[9px] font-sans uppercase tracking-[0.12em] px-1.5 py-0.5 rounded-[2px] ${
                             comp.is_owned
                               ? 'bg-[#526052]/15 text-[#526052] dark:text-[#9CB39C]'
-                              : 'bg-[#626B54]/12 text-[#626B54] dark:text-[#C2AB95]'
+                              : 'bg-[#52664A]/12 text-[#52664A] dark:text-[#C2AB95]'
                           }`}
                         >
                           {comp.is_owned
@@ -405,7 +405,7 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
                             : 'Suggested'}
                         </span>
                       </div>
-                      <h4 className="text-xs font-serif font-medium text-[#222321] dark:text-[#F7F6F2] truncate">
+                      <h4 className="text-xs font-serif font-medium text-[#20231F] dark:text-[#FAFAF7] truncate">
                         {comp.name}
                       </h4>
                       <p className="text-[11px] text-[#A68B72] dark:text-[#B8A99A] leading-snug">
@@ -424,17 +424,17 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
       {(wardrobeGaps.length > 0 || showLiveProducts) && (
         <div className={`grid grid-cols-1 ${wardrobeGaps.length > 0 && showLiveProducts ? 'lg:grid-cols-2' : ''} gap-4`}>
           {wardrobeGaps.length > 0 && (
-            <section className="rounded-[4px] bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EDEBE6] dark:border-[#302E29] p-5 space-y-3.5">
-              <div className="flex items-center justify-between border-b border-[#EDEBE6] dark:border-[#302E29] pb-2.5">
+            <section className="rounded-[4px] bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EAECE7] dark:border-[#302E29] p-5 space-y-3.5">
+              <div className="flex items-center justify-between border-b border-[#EAECE7] dark:border-[#302E29] pb-2.5">
                 <div className="flex items-center gap-2.5">
-                  <span className="text-[#626B54] dark:text-[#C2AB95]">
+                  <span className="text-[#52664A] dark:text-[#C2AB95]">
                     <AtelierGapRulerIcon className="w-4 h-4" />
                   </span>
                   <div>
-                    <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#626B54] dark:text-[#C2AB95] block">
+                    <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#52664A] dark:text-[#C2AB95] block">
                       WARDROBE GAPS
                     </span>
-                    <h3 className="text-base font-serif text-[#222321] dark:text-[#F7F6F2]">
+                    <h3 className="text-base font-serif text-[#20231F] dark:text-[#FAFAF7]">
                       Pieces That Unlock More Outfits
                     </h3>
                   </div>
@@ -442,7 +442,7 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
                 <button
                   type="button"
                   onClick={() => navigate('/wardrobe-gap')}
-                  className="text-[10px] font-sans uppercase tracking-[0.12em] text-[#626B54] dark:text-[#C2AB95] hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-[10px] font-sans uppercase tracking-[0.12em] text-[#52664A] dark:text-[#C2AB95] hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <span>Full Studio</span>
                   <AtelierArrowRightIcon className="w-3 h-3" />
@@ -453,13 +453,13 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
                 {wardrobeGaps.map((g, idx) => (
                   <div
                     key={g.gap_id || idx}
-                    className="p-3 rounded-[3px] bg-[#F7F6F2] dark:bg-[#1A1815] border border-[#EDEBE6] dark:border-[#302E29] space-y-1"
+                    className="p-3 rounded-[3px] bg-[#FAFAF7] dark:bg-[#1A1815] border border-[#EAECE7] dark:border-[#302E29] space-y-1"
                   >
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-serif font-medium text-[#222321] dark:text-[#F7F6F2]">
+                      <span className="text-xs font-serif font-medium text-[#20231F] dark:text-[#FAFAF7]">
                         {g.title}
                       </span>
-                      <span className="text-[9px] font-sans uppercase tracking-[0.12em] text-[#626B54]">
+                      <span className="text-[9px] font-sans uppercase tracking-[0.12em] text-[#52664A]">
                         {g.priority}
                       </span>
                     </div>
@@ -473,13 +473,13 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
           )}
 
           {showLiveProducts && (
-            <section className="rounded-[4px] bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EDEBE6] dark:border-[#302E29] p-5 space-y-3.5">
-              <div className="flex items-center justify-between border-b border-[#EDEBE6] dark:border-[#302E29] pb-2.5">
+            <section className="rounded-[4px] bg-[#FFFFFF] dark:bg-[#211E1B] border border-[#EAECE7] dark:border-[#302E29] p-5 space-y-3.5">
+              <div className="flex items-center justify-between border-b border-[#EAECE7] dark:border-[#302E29] pb-2.5">
                 <div>
-                  <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#626B54] dark:text-[#C2AB95] block">
+                  <span className="text-[10px] font-sans font-bold uppercase tracking-[0.2em] text-[#52664A] dark:text-[#C2AB95] block">
                     DISCOVER PRODUCTS
                   </span>
-                  <h3 className="text-base font-serif text-[#222321] dark:text-[#F7F6F2]">
+                  <h3 className="text-base font-serif text-[#20231F] dark:text-[#FAFAF7]">
                     Verified Matches
                   </h3>
                 </div>
@@ -495,7 +495,7 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
                     href={prod.product_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-3 rounded-[3px] bg-[#F7F6F2] dark:bg-[#1A1815] border border-[#EDEBE6] dark:border-[#302E29] hover:border-[#626B54] flex items-center gap-3 transition-colors"
+                    className="p-3 rounded-[3px] bg-[#FAFAF7] dark:bg-[#1A1815] border border-[#EAECE7] dark:border-[#302E29] hover:border-[#52664A] flex items-center gap-3 transition-colors"
                   >
                     {prod.image_url && (
                       <img
@@ -504,14 +504,14 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
                         }}
-                        className="w-11 h-11 rounded-[2px] object-cover border border-[#EDEBE6] shrink-0"
+                        className="w-11 h-11 rounded-[2px] object-cover border border-[#EAECE7] shrink-0"
                       />
                     )}
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-serif text-[#222321] dark:text-[#F7F6F2] truncate">
+                      <p className="text-xs font-serif text-[#20231F] dark:text-[#FAFAF7] truncate">
                         {prod.title}
                       </p>
-                      <p className="text-[10px] font-sans text-[#626B54] dark:text-[#C2AB95]">
+                      <p className="text-[10px] font-sans text-[#52664A] dark:text-[#C2AB95]">
                         {prod.brand} · {prod.currency === 'INR' ? '₹' : '$'}
                         {prod.price.toLocaleString()}
                       </p>

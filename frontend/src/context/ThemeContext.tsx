@@ -48,7 +48,7 @@ function applyThemeToDom(resolved: ResolvedTheme) {
     meta.setAttribute('name', 'theme-color');
     document.head.appendChild(meta);
   }
-  meta.setAttribute('content', resolved === 'dark' ? '#171614' : '#F7F6F2');
+  meta.setAttribute('content', resolved === 'dark' ? '#171614' : '#FAFAF7');
 }
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {

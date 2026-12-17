@@ -59,7 +59,6 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
   const [baseColour, setBaseColour] = useState('');
   const [secondaryColor, setSecondaryColor] = useState('');
   const [pattern, setPattern] = useState('');
-  const [gender, setGender] = useState('');
   const [season, setSeason] = useState('');
   const [usage, setUsage] = useState('');
   const [ageGroup, setAgeGroup] = useState('');
@@ -142,7 +141,6 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
         setBaseColour(cur.base_colour || cur.primary_color || currentItem.color || '');
         setSecondaryColor(cur.secondary_color || currentItem.secondaryColor || currentItem.secondary_color || '');
         setPattern(cur.pattern || currentItem.pattern || '');
-        setGender(cur.gender || pred.gender || '');
         setSeason(cur.season && String(cur.season).toLowerCase() !== 'nan' ? cur.season : '');
         setUsage(cur.usage && String(cur.usage).toLowerCase() !== 'nan' ? cur.usage : '');
         setSeasons(Array.isArray(cur.seasons) ? cur.seasons : (cur.season && String(cur.season).toLowerCase() !== 'nan' ? [cur.season] : []));
@@ -244,7 +242,6 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
       setSubCategory(cur.sub_category || pred.sub_category || '');
       setBaseColour(cur.base_colour || cur.primary_color || '');
       setPattern(cur.pattern || '');
-      setGender(cur.gender || pred.gender || '');
       setSeason(cur.season || '');
       setUsage(cur.usage || pred.usage || '');
       setAgeGroup(cur.age_group || pred.age_group || '');
@@ -320,7 +317,6 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
         article_type: articleType || undefined,
         master_category: masterCategory || undefined,
         sub_category: subCategory || undefined,
-        gender: gender || undefined,
         base_colour: baseColour || undefined,
         color: baseColour || undefined,
         season: seasons.length > 0 ? seasons.join(', ') : (season || undefined),
@@ -349,7 +345,6 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
         article_type: { status: unconfirmedHeads.article_type ? 'unconfirmed' : editedFields.article_type ? 'corrected' : 'accepted', value: articleType },
         master_category: { status: unconfirmedHeads.master_category ? 'unconfirmed' : editedFields.master_category ? 'corrected' : 'accepted', value: masterCategory },
         sub_category: { status: unconfirmedHeads.sub_category ? 'unconfirmed' : editedFields.sub_category ? 'corrected' : 'accepted', value: subCategory },
-        gender: { status: unconfirmedHeads.gender ? 'unconfirmed' : editedFields.gender ? 'corrected' : 'accepted', value: gender },
         base_colour: { status: unconfirmedHeads.base_colour ? 'unconfirmed' : editedFields.base_colour ? 'corrected' : 'accepted', value: baseColour },
         season: { status: unconfirmedHeads.season ? 'unconfirmed' : editedFields.season ? 'corrected' : 'accepted', value: season },
         usage: { status: unconfirmedHeads.usage ? 'unconfirmed' : editedFields.usage ? 'corrected' : 'accepted', value: usage },
@@ -437,7 +432,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
       <div className="space-y-6">
         {/* Batch Navigation Header */}
         {items.length > 1 && (
-          <div className="flex items-center justify-between p-2.5 rounded-[3px] bg-[#F2EFE9] dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29]">
+          <div className="flex items-center justify-between p-2.5 rounded-[3px] bg-[#F2EFE9] dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29]">
             <Button
               variant="ghost"
               size="sm"
@@ -448,7 +443,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
             >
               Previous
             </Button>
-            <div className="flex items-center gap-1.5 text-xs font-sans font-medium text-[#222321] dark:text-[#F2EFE9]">
+            <div className="flex items-center gap-1.5 text-xs font-sans font-medium text-[#20231F] dark:text-[#F2EFE9]">
               <span>Look {currentIndex + 1} / {items.length}</span>
             </div>
             <Button
@@ -469,7 +464,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
           {/* Left Column: Garment Image & AI Analysis Metadata */}
           <div className="md:col-span-5 space-y-3">
             {/* Uncropped Garment Image */}
-            <div className="aspect-[3/4] rounded-[3px] overflow-hidden bg-[#F2EFE9] dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] relative group shadow-xs">
+            <div className="aspect-[3/4] rounded-[3px] overflow-hidden bg-[#F2EFE9] dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] relative group shadow-xs">
               <img
                 src={imgUrl}
                 alt={currentItem.name}
@@ -481,17 +476,17 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-102"
               />
               <div className="absolute top-2 left-2">
-                <span className="text-[10px] uppercase font-sans font-semibold tracking-wider px-2 py-0.5 rounded-[2px] bg-[#222321]/85 text-white backdrop-blur-xs">
+                <span className="text-[10px] uppercase font-sans font-semibold tracking-wider px-2 py-0.5 rounded-[2px] bg-[#20231F]/85 text-white backdrop-blur-xs">
                   Original Upload
                 </span>
               </div>
             </div>
 
             {/* AI Classifier Diagnostics Card */}
-            <div className="p-3.5 rounded-[3px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] space-y-2 text-xs">
-              <div className="flex items-center justify-between font-semibold text-[#222321] dark:text-[#F2EFE9]">
+            <div className="p-3.5 rounded-[3px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-2 text-xs">
+              <div className="flex items-center justify-between font-semibold text-[#20231F] dark:text-[#F2EFE9]">
                 <span className="flex items-center gap-1.5 font-sans">
-                  <Sparkles className="w-3.5 h-3.5 text-[#713D46] dark:text-[#B3747D]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#52664A] dark:text-[#78916C]" />
                   Multi-Task Classifier
                 </span>
                 {overallConf !== null && (
@@ -500,7 +495,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                   </span>
                 )}
               </div>
-              <p className="text-[11px] text-[#73736D] dark:text-[#A3A098] leading-relaxed">
+              <p className="text-[11px] text-[#747970] dark:text-[#A3A098] leading-relaxed">
                 Attributes extracted across 9 multi-task prediction heads. Edits automatically improve your personal styling recommendations.
               </p>
               <div className="pt-1 flex items-center justify-end">
@@ -522,8 +517,8 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
           {/* Right Column: Structured Attribute Editor */}
           <div className="md:col-span-7 space-y-5">
             {isLoadingAttributes ? (
-              <div className="py-16 text-center text-xs text-[#73736D] dark:text-[#A3A098] flex flex-col items-center justify-center gap-2">
-                <RefreshCw className="w-5 h-5 animate-spin text-[#713D46] dark:text-[#B3747D]" />
+              <div className="py-16 text-center text-xs text-[#747970] dark:text-[#A3A098] flex flex-col items-center justify-center gap-2">
+                <RefreshCw className="w-5 h-5 animate-spin text-[#52664A] dark:text-[#78916C]" />
                 <span className="font-sans">Loading extracted garment attributes...</span>
               </div>
             ) : (
@@ -531,7 +526,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                 {/* Header Inputs: Name & Brand */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[11px] font-sans font-bold uppercase tracking-wider text-[#73736D] dark:text-[#A3A098] mb-1">
+                    <label className="block text-[11px] font-sans font-bold uppercase tracking-wider text-[#747970] dark:text-[#A3A098] mb-1">
                       Garment Name *
                     </label>
                     <input
@@ -542,12 +537,12 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                         markFieldEdited('name');
                       }}
                       placeholder="e.g. Linen Button-Down Shirt"
-                      className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[3px] px-3 py-2 text-xs sm:text-sm text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
+                      className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] rounded-[3px] px-3 py-2 text-xs sm:text-sm text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-sans font-bold uppercase tracking-wider text-[#73736D] dark:text-[#A3A098] mb-1">
+                    <label className="block text-[11px] font-sans font-bold uppercase tracking-wider text-[#747970] dark:text-[#A3A098] mb-1">
                       Brand (Optional)
                     </label>
                     <input
@@ -558,18 +553,18 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                         markFieldEdited('brand');
                       }}
                       placeholder="e.g. Celine, Toteme, Uniqlo"
-                      className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[3px] px-3 py-2 text-xs sm:text-sm text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
+                      className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] rounded-[3px] px-3 py-2 text-xs sm:text-sm text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
                     />
                   </div>
                 </div>
 
                 {/* GROUP 1: Essential Details */}
                 <div className="space-y-3 pt-1">
-                  <div className="flex items-center justify-between pb-1.5 border-b border-[#DEDDD7] dark:border-[#302E29]">
-                    <span className="font-serif font-bold text-sm text-[#222321] dark:text-[#F2EFE9]">
+                  <div className="flex items-center justify-between pb-1.5 border-b border-[#DFE2DB] dark:border-[#302E29]">
+                    <span className="font-serif font-bold text-sm text-[#20231F] dark:text-[#F2EFE9]">
                       1. Essential Details
                     </span>
-                    <span className="text-[10px] font-sans text-[#73736D] dark:text-[#A3A098]">
+                    <span className="text-[10px] font-sans text-[#747970] dark:text-[#A3A098]">
                       Primary Clothing Anatomy
                     </span>
                   </div>
@@ -649,18 +644,18 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
 
                 {/* GROUP 2: Classification Details */}
                 <div className="space-y-3 pt-2">
-                  <div className="flex items-center justify-between pb-1.5 border-b border-[#DEDDD7] dark:border-[#302E29]">
-                    <span className="font-serif font-bold text-sm text-[#222321] dark:text-[#F2EFE9]">
+                  <div className="flex items-center justify-between pb-1.5 border-b border-[#DFE2DB] dark:border-[#302E29]">
+                    <span className="font-serif font-bold text-sm text-[#20231F] dark:text-[#F2EFE9]">
                       2. Classification & Lifestyle
                     </span>
-                    <span className="text-[10px] font-sans text-[#73736D] dark:text-[#A3A098]">
+                    <span className="text-[10px] font-sans text-[#747970] dark:text-[#A3A098]">
                       Styling Context
                     </span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-medium text-[#222321] dark:text-[#F2EFE9] mb-1.5">
+                      <label className="block text-xs font-medium text-[#20231F] dark:text-[#F2EFE9] mb-1.5">
                         Usage Suitability
                       </label>
                       <div className="flex flex-wrap gap-1.5">
@@ -678,8 +673,8 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                               }}
                               className={`px-2 py-1 text-[11px] rounded-[2px] border transition-colors ${
                                 selected
-                                  ? 'bg-[#713D46] text-[#F2EFE9] border-[#713D46] dark:bg-[#B3747D] dark:text-[#222321] font-medium'
-                                  : 'bg-white dark:bg-[#19131C] text-[#5C535E] dark:text-[#C5BAC2] border-[#DEDDD7] dark:border-[#302E29]'
+                                  ? 'bg-[#52664A] text-[#F2EFE9] border-[#52664A] dark:bg-[#78916C] dark:text-[#20231F] font-medium'
+                                  : 'bg-white dark:bg-[#19131C] text-[#5C535E] dark:text-[#C5BAC2] border-[#DFE2DB] dark:border-[#302E29]'
                               }`}
                             >
                               {opt}
@@ -690,7 +685,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-medium text-[#222321] dark:text-[#F2EFE9] mb-1.5">
+                      <label className="block text-xs font-medium text-[#20231F] dark:text-[#F2EFE9] mb-1.5">
                         Suitable Seasons
                       </label>
                       <div className="flex flex-wrap gap-1.5">
@@ -708,8 +703,8 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                               }}
                               className={`px-2 py-1 text-[11px] rounded-[2px] border transition-colors ${
                                 selected
-                                  ? 'bg-[#222321] text-[#F2EFE9] border-[#222321] dark:bg-[#F2EFE9] dark:text-[#222321] font-medium'
-                                  : 'bg-white dark:bg-[#19131C] text-[#5C535E] dark:text-[#C5BAC2] border-[#DEDDD7] dark:border-[#302E29]'
+                                  ? 'bg-[#20231F] text-[#F2EFE9] border-[#20231F] dark:bg-[#F2EFE9] dark:text-[#20231F] font-medium'
+                                  : 'bg-white dark:bg-[#19131C] text-[#5C535E] dark:text-[#C5BAC2] border-[#DFE2DB] dark:border-[#302E29]'
                               }`}
                             >
                               {opt}
@@ -739,12 +734,12 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowAdditional(!showAdditional)}
-                    className="w-full flex items-center justify-between pb-1.5 border-b border-[#DEDDD7] dark:border-[#302E29] text-left cursor-pointer group"
+                    className="w-full flex items-center justify-between pb-1.5 border-b border-[#DFE2DB] dark:border-[#302E29] text-left cursor-pointer group"
                   >
-                    <span className="font-serif font-bold text-sm text-[#222321] dark:text-[#F2EFE9] group-hover:text-[#713D46] transition-colors">
+                    <span className="font-serif font-bold text-sm text-[#20231F] dark:text-[#F2EFE9] group-hover:text-[#52664A] transition-colors">
                       3. Additional Details & Fit
                     </span>
-                    <span className="text-[11px] font-sans text-[#73736D] dark:text-[#A3A098] flex items-center gap-1">
+                    <span className="text-[11px] font-sans text-[#747970] dark:text-[#A3A098] flex items-center gap-1">
                       {showAdditional ? 'Hide' : 'Expand'}
                       {showAdditional ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                     </span>
@@ -754,7 +749,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                     <div className="space-y-3 animate-fade-in pt-1">
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
-                          <label className="block text-[11px] font-sans font-bold uppercase tracking-wider text-[#73736D] dark:text-[#A3A098] mb-1">
+                          <label className="block text-[11px] font-sans font-bold uppercase tracking-wider text-[#747970] dark:text-[#A3A098] mb-1">
                             Fit Silhouette
                           </label>
                           <select
@@ -763,7 +758,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                               setFit(e.target.value);
                               markFieldEdited('fit');
                             }}
-                            className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[3px] px-2.5 py-2 text-xs text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
+                            className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] rounded-[3px] px-2.5 py-2 text-xs text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
                           >
                             <option value="">Not specified</option>
                             {FIT_OPTIONS.map((f) => (
@@ -782,7 +777,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                               setMaterial(e.target.value);
                               markFieldEdited('material');
                             }}
-                            className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[3px] px-2.5 py-2 text-xs text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
+                            className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] rounded-[3px] px-2.5 py-2 text-xs text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
                           >
                             <option value="">Not specified</option>
                             {MATERIAL_OPTIONS.map((m) => (
@@ -801,7 +796,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                               setSize(e.target.value);
                               markFieldEdited('size');
                             }}
-                            className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[3px] px-2.5 py-2 text-xs text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
+                            className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] rounded-[3px] px-2.5 py-2 text-xs text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
                           >
                             <option value="">Not specified</option>
                             {SIZE_OPTIONS.map((s) => (
@@ -812,7 +807,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-sans font-bold uppercase tracking-wider text-[#73736D] dark:text-[#A3A098] mb-1">
+                        <label className="block text-[11px] font-sans font-bold uppercase tracking-wider text-[#747970] dark:text-[#A3A098] mb-1">
                           Secondary Accent Colour
                         </label>
                         <input
@@ -823,7 +818,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                             markFieldEdited('secondary_color');
                           }}
                           placeholder="e.g. Cream, Navy, Gold"
-                          className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[3px] px-3 py-2 text-xs text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
+                          className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] rounded-[3px] px-3 py-2 text-xs text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
                         />
                       </div>
                     </div>
@@ -831,20 +826,20 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                 </div>
 
                 {/* GROUP 4: Occasion Vault & Model Learning Controls */}
-                <div className="p-4 rounded-[3px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] space-y-3.5 text-xs">
+                <div className="p-4 rounded-[3px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DFE2DB] dark:border-[#302E29] space-y-3.5 text-xs">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 font-bold text-[#222321] dark:text-[#F2EFE9] font-serif text-sm">
-                      <Crown className="w-4 h-4 text-[#713D46] dark:text-[#B3747D]" />
+                    <div className="flex items-center gap-1.5 font-bold text-[#20231F] dark:text-[#F2EFE9] font-serif text-sm">
+                      <Crown className="w-4 h-4 text-[#52664A] dark:text-[#78916C]" />
                       <span>Occasion Vault & Garment Protection</span>
                     </div>
-                    <span className="text-[10px] font-sans text-[#73736D] dark:text-[#A3A098]">
+                    <span className="text-[10px] font-sans text-[#747970] dark:text-[#A3A098]">
                       Rotation Controls
                     </span>
                   </div>
 
                   {/* Wear Tier Radio Buttons */}
                   <div>
-                    <label className="block text-[11px] font-sans font-semibold text-[#73736D] dark:text-[#A3A098] mb-1">
+                    <label className="block text-[11px] font-sans font-semibold text-[#747970] dark:text-[#A3A098] mb-1">
                       Wear Tier
                     </label>
                     <div className="grid grid-cols-3 gap-2">
@@ -862,8 +857,8 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                           }}
                           className={`py-1.5 px-2 rounded-[2px] border text-center transition-all cursor-pointer font-medium text-[11px] font-sans ${
                             wearTier === t.key
-                              ? 'bg-[#713D46]/10 border-[#713D46] text-[#713D46] dark:text-[#B3747D] font-bold'
-                              : 'bg-[#F2EFE9] dark:bg-[#171614] border-[#DEDDD7] dark:border-[#302E29] text-[#73736D] dark:text-[#A3A098]'
+                              ? 'bg-[#52664A]/10 border-[#52664A] text-[#52664A] dark:text-[#78916C] font-bold'
+                              : 'bg-[#F2EFE9] dark:bg-[#171614] border-[#DFE2DB] dark:border-[#302E29] text-[#747970] dark:text-[#A3A098]'
                           }`}
                         >
                           {t.label}
@@ -874,7 +869,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
 
                   {/* Luxury Toggle & Price */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                    <label className="flex items-center gap-2 p-2 rounded-[2px] bg-[#F2EFE9] dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] cursor-pointer">
+                    <label className="flex items-center gap-2 p-2 rounded-[2px] bg-[#F2EFE9] dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] cursor-pointer">
                       <input
                         type="checkbox"
                         checked={isLuxury}
@@ -882,9 +877,9 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                           setIsLuxury(e.target.checked);
                           markFieldEdited('is_luxury');
                         }}
-                        className="w-3.5 h-3.5 accent-[#713D46] rounded cursor-pointer"
+                        className="w-3.5 h-3.5 accent-[#52664A] rounded cursor-pointer"
                       />
-                      <span className="text-[11px] font-sans font-medium text-[#222321] dark:text-[#F2EFE9]">
+                      <span className="text-[11px] font-sans font-medium text-[#20231F] dark:text-[#F2EFE9]">
                         Mark as Luxury Piece
                       </span>
                     </label>
@@ -898,19 +893,19 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                           markFieldEdited('purchase_price');
                         }}
                         placeholder="Purchase price ($)"
-                        className="w-full bg-[#FFFFFF] dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] px-2.5 py-1.5 text-xs text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
+                        className="w-full bg-[#FFFFFF] dark:bg-[#171614] border border-[#DFE2DB] dark:border-[#302E29] rounded-[2px] px-2.5 py-1.5 text-xs text-[#20231F] dark:text-[#F2EFE9] focus:outline-none focus:border-[#52664A]"
                       />
                     </div>
                   </div>
 
                   {/* Personal Model Learning Consent Toggle */}
-                  <div className="pt-2 border-t border-[#DEDDD7]/80 dark:border-[#302E29]/80 flex items-center justify-between">
+                  <div className="pt-2 border-t border-[#DFE2DB]/80 dark:border-[#302E29]/80 flex items-center justify-between">
                     <div className="space-y-0.5">
-                      <div className="text-xs font-semibold text-[#222321] dark:text-[#F2EFE9] flex items-center gap-1.5 font-sans">
-                        <Cpu className="w-3.5 h-3.5 text-[#73736D] dark:text-[#A3A098]" />
+                      <div className="text-xs font-semibold text-[#20231F] dark:text-[#F2EFE9] flex items-center gap-1.5 font-sans">
+                        <Cpu className="w-3.5 h-3.5 text-[#747970] dark:text-[#A3A098]" />
                         <span>Model Training Eligibility</span>
                       </div>
-                      <p className="text-[10px] text-[#73736D] dark:text-[#A3A098]">
+                      <p className="text-[10px] text-[#747970] dark:text-[#A3A098]">
                         {excludeFromTraining
                           ? 'Excluded from candidate model fine-tuning.'
                           : 'Eligible to train personal recommendation model.'}
@@ -924,7 +919,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                         onChange={(e) => setExcludeFromTraining(!e.target.checked)}
                         className="sr-only peer"
                       />
-                      <div className="w-9 h-5 bg-[#DEDDD7] peer-focus:outline-none rounded-full peer dark:bg-[#302E29] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#713D46]"></div>
+                      <div className="w-9 h-5 bg-[#DFE2DB] peer-focus:outline-none rounded-full peer dark:bg-[#302E29] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#52664A]"></div>
                     </label>
                   </div>
                 </div>
@@ -934,7 +929,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-[#DEDDD7] dark:border-[#302E29]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-4 border-t border-[#DFE2DB] dark:border-[#302E29]">
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -943,13 +938,13 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
               onClick={handleReject}
               disabled={isSaving}
               icon={<X className="w-3.5 h-3.5" />}
-              className="text-[#A33D42] hover:bg-[#A33D42]/10 border-[#DEDDD7] font-sans text-xs"
+              className="text-[#A33D42] hover:bg-[#A33D42]/10 border-[#DFE2DB] font-sans text-xs"
             >
               Reject Item
             </Button>
-            <div className="text-xs text-[#73736D] dark:text-[#A3A098] hidden sm:block font-sans">
+            <div className="text-xs text-[#747970] dark:text-[#A3A098] hidden sm:block font-sans">
               {Object.keys(editedFields).length > 0 ? (
-                <span className="text-[#713D46] dark:text-[#B3747D] font-semibold">
+                <span className="text-[#52664A] dark:text-[#78916C] font-semibold">
                   {Object.keys(editedFields).length} attribute(s) edited
                 </span>
               ) : (
@@ -980,7 +975,7 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
               isLoading={isSaving}
               loadingText="Verifying..."
               icon={<Check className="w-4 h-4" />}
-              className="font-sans text-xs bg-[#713D46] hover:bg-[#5C3139] text-white"
+              className="font-sans text-xs bg-[#52664A] hover:bg-[#3E5137] text-white"
             >
               {items.length > 1 && currentIndex < items.length - 1
                 ? 'Confirm & Next'

@@ -14,42 +14,45 @@
     --heritage-stone: #B8A99A;
     --heritage-white: #FFFFFF;
 
-    /* Intelligent Wardrobe Design Tokens (Light) */
-    --color-primary: #222321;          /* Charcoal */
-    --color-background: #F7F6F2;       /* Warm Off-White */
-    --color-secondary-bg: #EDEBE6;     /* Soft Stone */
-    --color-accent: #626B54;           /* Muted Olive */
-    --color-burgundy: #713D46;         /* Deep Burgundy */
-    --color-accent-soft: #C8A4A8;      /* Soft Rose Stone */
-    --color-support: #B5A895;          /* Warm Taupe */
+    /* Modern Fashion Utility Design Tokens (Light) */
+    --color-primary: #20231F;          /* Primary Text */
+    --color-background: #FAFAF7;       /* Main Background */
+    --color-secondary-bg: #F0F1EC;     /* Secondary Surface */
+    --color-garment-bg: #EAECE7;       /* Garment Image Background */
+    --color-accent: #52664A;           /* Primary Accent */
+    --color-accent-hover: #3E5137;     /* Accent Hover */
+    --color-accent-subtle: #E0E8DB;    /* Subtle Accent Surface */
+    --color-burgundy: #52664A;         /* Unified Primary Accent */
+    --color-accent-soft: #E0E8DB;
+    --color-support: #747970;
     --color-surface: #FFFFFF;          /* Clean Surface */
-    --color-secondary: #73736D;        /* Muted Grey */
-    --color-border: #DEDDD7;           /* Subtle Stone Grey */
-    --color-error: #9E3B40;
-    --color-success: #4D6B53;
+    --color-secondary: #747970;        /* Secondary Text */
+    --color-border: #DFE2DB;           /* Border */
+    --color-error: #B44D4D;
+    --color-success: #52664A;
 
-    /* TailorBird Fashion-Editorial Design Tokens (Light Theme) */
-    --luxury-bg: #F7F6F2;
+    /* TailorBird Modern Utility Design Tokens (Light Theme) */
+    --luxury-bg: #FAFAF7;
     --luxury-surface: #FFFFFF;
-    --luxury-surface-subtle: #EDEBE6;
+    --luxury-surface-subtle: #F0F1EC;
     --luxury-elevated: #FFFFFF;
-    --luxury-text: #222321;
-    --luxury-text-muted: #73736D;
-    --luxury-primary: #626B54;
-    --luxury-secondary: #713D46;
-    --luxury-muted: #73736D;
-    --luxury-champagne: #B5A895;
-    --luxury-olive: #626B54;
-    --luxury-border: #DEDDD7;
-    --luxury-border-subtle: #EAE8E2;
-    --luxury-espresso: #222321;
+    --luxury-text: #20231F;
+    --luxury-text-muted: #747970;
+    --luxury-primary: #52664A;
+    --luxury-secondary: #52664A;
+    --luxury-muted: #747970;
+    --luxury-champagne: #EAECE7;
+    --luxury-olive: #52664A;
+    --luxury-border: #DFE2DB;
+    --luxury-border-subtle: #EAECE7;
+    --luxury-espresso: #20231F;
 
     /* Legacy compatibility variables */
-    --cream-bg: #F7F6F2;
+    --cream-bg: #FAFAF7;
     --card-bg: #FFFFFF;
-    --sand-subtle: #EDEBE6;
-    --charcoal-main: #222321;
-    --cognac-accent: #713D46;
+    --sand-subtle: #F0F1EC;
+    --charcoal-main: #20231F;
+    --cognac-accent: #52664A;
   }
 
   .dark {
@@ -168,46 +171,46 @@
 
 @layer utilities {
   .type-display {
-    font-family: "Cormorant Garamond", Georgia, serif;
-    font-size: clamp(2.5rem, 5vw, 4.25rem);
-    line-height: 1.04;
-    letter-spacing: -0.02em;
-    font-weight: 500;
+    font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: clamp(2.25rem, 4.5vw, 3.75rem);
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    font-weight: 600;
   }
 
   .type-page-title {
-    font-family: "Cormorant Garamond", Georgia, serif;
-    font-size: clamp(1.875rem, 3.2vw, 2.75rem);
-    line-height: 1.12;
-    letter-spacing: -0.015em;
-    font-weight: 500;
+    font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: clamp(1.625rem, 2.8vw, 2.25rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-weight: 600;
   }
 
   .type-section-heading {
-    font-family: "Cormorant Garamond", Georgia, serif;
-    font-size: clamp(1.375rem, 2.2vw, 1.75rem);
-    line-height: 1.2;
-    letter-spacing: -0.01em;
-    font-weight: 500;
+    font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    font-weight: 600;
   }
 
   .type-card-title {
-    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 1rem;
+    font-family: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.9375rem;
     line-height: 1.35;
     letter-spacing: -0.01em;
     font-weight: 600;
   }
 
   .type-body {
-    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 0.9375rem;
-    line-height: 1.65;
+    line-height: 1.6;
     font-weight: 400;
   }
 
   .type-body-secondary {
-    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 0.875rem;
     line-height: 1.55;
     font-weight: 400;
