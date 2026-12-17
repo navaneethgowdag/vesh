@@ -1457,6 +1457,9 @@ class WeeklyPlannerService:
         user_id: UUID,
         plan_id: UUID,
         day_id: UUID,
+        city: Optional[str] = None,
+        latitude: Optional[float] = None,
+        longitude: Optional[float] = None,
     ) -> WeeklyPlanDay:
         """
         Regenerates an individual day's outfit recommendation without altering other days.
@@ -1516,7 +1519,9 @@ class WeeklyPlannerService:
             dress_code=day_ctx.get("dress_code"),
             formality=day_ctx.get("formality"),
             target_date=target_day.plan_date,
-            city=user_city,
+            city=(city.strip() if isinstance(city, str) and city.strip() else user_city),
+            latitude=latitude,
+            longitude=longitude,
             limit=12,
             force_regenerate=True,
             item_ids_worn_yesterday=adjacent_garments,

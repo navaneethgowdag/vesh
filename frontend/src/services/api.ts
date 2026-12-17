@@ -2403,9 +2403,18 @@ export const api = {
       return this.pollWeeklyJob(jobId, weekStartDate, options);
     },
 
-    async regenerateDay(planId: string, dayId: string): Promise<WeeklyPlanDay> {
+    async regenerateDay(
+      planId: string,
+      dayId: string,
+      location?: { city?: string; latitude?: number; longitude?: number }
+    ): Promise<WeeklyPlanDay> {
       apiCache.invalidate('planner');
-      return request<WeeklyPlanDay>(`/planner/weekly/${planId}/days/${dayId}/regenerate`, {
+      const q = new URLSearchParams();
+      if (location?.city) q.set('city', location.city);
+      if (location?.latitude !== undefined && location?.latitude !== null) q.set('latitude', String(location.latitude));
+      if (location?.longitude !== undefined && location?.longitude !== null) q.set('longitude', String(location.longitude));
+      const qs = q.toString() ? `?${q.toString()}` : '';
+      return request<WeeklyPlanDay>(`/planner/weekly/${planId}/days/${dayId}/regenerate${qs}`, {
         method: 'POST',
       });
     },

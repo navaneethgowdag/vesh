@@ -174,6 +174,9 @@ async def generate_weekly_plan(
 async def regenerate_plan_day(
     plan_id: UUID,
     day_id: UUID,
+    city: Optional[str] = Query(None),
+    latitude: Optional[float] = Query(None),
+    longitude: Optional[float] = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -183,6 +186,9 @@ async def regenerate_plan_day(
         user_id=current_user.id,
         plan_id=plan_id,
         day_id=day_id,
+        city=city,
+        latitude=latitude,
+        longitude=longitude,
     )
 
 

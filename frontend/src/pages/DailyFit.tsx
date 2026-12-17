@@ -82,6 +82,7 @@ export const DailyFit: React.FC = () => {
     showToast,
     refreshData,
     selectedCity,
+    setSelectedCity,
     isLiveLocation,
     liveCoordinates,
   } = useApp();
@@ -100,7 +101,49 @@ export const DailyFit: React.FC = () => {
   const [loadingToday, setLoadingToday] = useState<boolean>(true);
   const [todayError, setTodayError] = useState<string | null>(null);
   const [isRecordingWear, setIsRecordingWear] = useState<boolean>(false);
+  const [isAdjustingWeather, setIsAdjustingWeather] = useState<boolean>(false);
+  const [showCityInput, setShowCityInput] = useState<boolean>(false);
+  const [cityInput, setCityInput] = useState<string>('');
   const isRecordingWearRef = useRef<boolean>(false);
+
+  const handleAdjustForWeather = async () => {
+    if (!weeklyPlan || !todayDay || todayDay.status === 'worn' || isAdjustingWeather) return;
+    setIsAdjustingWeather(true);
+    try {
+      const cityVal = selectedCity?.trim() || currentUser?.location?.trim() || undefined;
+      const lat = isLiveLocation && liveCoordinates ? liveCoordinates.latitude : undefined;
+      const lon = isLiveLocation && liveCoordinates ? liveCoordinates.longitude : undefined;
+      const updatedDay = await api.planner.regenerateDay(weeklyPlan.id, todayDay.id, {
+        city: cityVal,
+        latitude: lat,
+        longitude: lon,
+      });
+      setTodayDay(updatedDay);
+      setWeeklyPlan((prev) =>
+        prev
+          ? {
+              ...prev,
+              days: prev.days.map((d) => (d.id === updatedDay.id ? updatedDay : d)),
+            }
+          : prev
+      );
+      apiCache.invalidate('planner');
+      showToast("Today's outfit updated for the current weather.", 'success');
+    } catch {
+      showToast("Couldn't adjust today's outfit right now.", 'info');
+    } finally {
+      setIsAdjustingWeather(false);
+    }
+  };
+
+  const handleApplyManualCity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = cityInput.trim();
+    if (!trimmed) return;
+    setSelectedCity(trimmed);
+    setShowCityInput(false);
+    await requestWeather({ city: trimmed, force: true });
+  };
 
   const loadTodayFromPlanner = useCallback(async () => {
     if (!currentUser?.id) return;
@@ -496,15 +539,42 @@ export const DailyFit: React.FC = () => {
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => requestWeather({ useGps: true, force: true })}
-              title="Use local weather to recommend suitable outfits."
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EBD386]/70 hover:bg-[#EBD386] dark:bg-[#262C28] text-xs font-medium text-[#232923] dark:text-[#F5F1E8] border border-[#DFC36B] dark:border-[#343B36] transition-colors cursor-pointer self-start sm:self-auto"
-            >
-              <MapPin className="w-3.5 h-3.5 text-[#23483E] dark:text-[#EBD386]" />
-              <span>Enable Location</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              <button
+                type="button"
+                onClick={() => requestWeather({ useGps: true, force: true })}
+                title="Use local weather to recommend suitable outfits."
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EBD386]/70 hover:bg-[#EBD386] dark:bg-[#262C28] text-xs font-medium text-[#232923] dark:text-[#F5F1E8] border border-[#DFC36B] dark:border-[#343B36] transition-colors cursor-pointer"
+              >
+                <MapPin className="w-3.5 h-3.5 text-[#23483E] dark:text-[#EBD386]" />
+                <span>Enable Location</span>
+              </button>
+              {showCityInput ? (
+                <form onSubmit={handleApplyManualCity} className="flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={cityInput}
+                    onChange={(e) => setCityInput(e.target.value)}
+                    placeholder="Enter city..."
+                    className="px-2.5 py-1 text-xs rounded-[3px] bg-white dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] w-32 focus:outline-none focus:border-[#23483E]"
+                  />
+                  <button
+                    type="submit"
+                    className="px-2.5 py-1 text-xs font-medium rounded-[3px] bg-[#23483E] text-[#F5F1E8] cursor-pointer"
+                  >
+                    Set
+                  </button>
+                </form>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowCityInput(true)}
+                  className="text-xs text-[#656A63] dark:text-[#A3ABA5] hover:text-[#232923] dark:hover:text-[#F5F1E8] underline cursor-pointer"
+                >
+                  Enter city
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -610,6 +680,39 @@ export const DailyFit: React.FC = () => {
                       <p className="text-sm text-[#232923] dark:text-[#F5F1E8] bg-[#F5F1E8]/75 dark:bg-[#1F2421]/80 rounded-[3px] px-4 py-3 border border-[#DDD8CC]/80 dark:border-[#343B36]">
                         {todayGuidance}
                       </p>
+                    )}
+
+                    {/* Weather-Aware Styling Banner & Adjust Action */}
+                    {weatherStatus === 'available' && typeof weather?.temp === 'number' && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[3px] bg-[#F5F1E8]/90 dark:bg-[#1F2421] px-4 py-3 border border-[#DDD8CC] dark:border-[#343B36]">
+                        <div className="flex items-center gap-2.5 text-xs text-[#232923] dark:text-[#F5F1E8]">
+                          <SunMedium className="w-4 h-4 text-[#C96C4B] shrink-0" />
+                          <span>
+                            <span className="font-semibold">
+                              {Math.round(weather.temp)}°C{weather.condition ? ` · ${weather.condition}` : ''}
+                            </span>
+                            {' — '}
+                            {(weather.condition || '').toLowerCase().includes('rain')
+                              ? 'Practical footwear and an outer layer recommended.'
+                              : weather.temp >= 25
+                                ? 'Breathable, lightweight fabrics suit today’s warm weather.'
+                                : weather.temp < 19
+                                  ? 'Layering with a jacket or sweater fits today’s cooler weather.'
+                                  : 'Comfortable all-day weather for your planned look.'}
+                          </span>
+                        </div>
+                        {!isWornToday && (
+                          <button
+                            type="button"
+                            disabled={isAdjustingWeather}
+                            onClick={handleAdjustForWeather}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#23483E] hover:bg-[#1A362E] text-[#F5F1E8] text-xs font-medium transition-colors cursor-pointer shrink-0"
+                          >
+                            <RefreshCw className={cn('w-3 h-3', isAdjustingWeather && 'animate-spin')} />
+                            <span>{isAdjustingWeather ? 'Adjusting...' : "Adjust for today's weather"}</span>
+                          </button>
+                        )}
+                      </div>
                     )}
 
                     {/* Complete the look (complementary wardrobe items) */}
