@@ -427,6 +427,17 @@ class ExtraTreesRankerService:
         row["comfort_preference"] = comfort_preference if comfort_preference in ("Comfort", "Balanced", "Style") else "Balanced"
         return row
 
+    @staticmethod
+    def supports_extratrees_structure(items: List[Clothing]) -> bool:
+        """Returns True only for Top + Bottom + Footwear (+ optional Outerwear) structures."""
+        roles = [classify_rotation_role(i) for i in items]
+        if "one_piece" in roles:
+            return False
+        has_top = "primary_top" in roles
+        has_bottom = "primary_bottom" in roles
+        has_footwear = "footwear" in roles
+        return has_top and has_bottom and has_footwear
+
     def predict_candidate_scores(
         self,
         candidate_item_lists: List[List[Clothing]],
@@ -440,18 +451,26 @@ class ExtraTreesRankerService:
     ) -> Optional[List[float]]:
         """
         Batch-predict candidate scores using the loaded ExtraTreesRegressor pipeline.
-        Returns None if model is unavailable or inference fails (triggering graceful fallback).
+        Only routes Top + Bottom + Footwear (+ optional Outerwear) candidates through the model;
+        complete-garment structures (Dress, Saree, Lehenga, Jumpsuit) fall back cleanly to rule-based scoring.
         """
         if not candidate_item_lists:
             return []
         if not self.is_loaded and not self.load():
             return None
 
+        supported_indices = [
+            idx for idx, items in enumerate(candidate_item_lists)
+            if self.supports_extratrees_structure(items)
+        ]
+        if not supported_indices:
+            return None
+
         t0 = time.perf_counter()
         try:
             rows = [
                 self._build_candidate_row(
-                    items,
+                    candidate_item_lists[idx],
                     occasion=occasion,
                     season=season,
                     weather=weather,
@@ -459,12 +478,17 @@ class ExtraTreesRankerService:
                     preferred_style=preferred_style,
                     comfort_preference=comfort_preference,
                 )
-                for items in candidate_item_lists
+                for idx in supported_indices
             ]
             frame = pd.DataFrame(rows)
             X = prepare_features(frame)
             raw_preds = self.model.predict(X)
-            scores = [float(np.clip(float(v), 0.0, 1.0)) for v in raw_preds]
+            supported_scores = {
+                idx: float(np.clip(float(val), 0.0, 1.0))
+                for idx, val in zip(supported_indices, raw_preds)
+            }
+            # Neutral fallback score (0.5) for any unsupported complete-garment structures in mixed batches
+            scores = [supported_scores.get(i, 0.5) for i in range(len(candidate_item_lists))]
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             self.inference_count += 1
             self.total_latency_ms += elapsed_ms

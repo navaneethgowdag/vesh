@@ -61,6 +61,7 @@ class WardrobeGapService:
                 bool(getattr(item, "is_finalized", True))
                 and not bool(getattr(item, "review_required", False))
                 and getattr(item, "processing_status", "completed") not in excluded_statuses
+                and not bool(getattr(item, "is_vault_item", False))
             )
 
         items: Optional[List[Clothing]] = None

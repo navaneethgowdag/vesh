@@ -181,6 +181,7 @@ class RAGOrchestrator:
             i for i in raw_items
             if not getattr(i, "review_required", False)
             and getattr(i, "processing_status", "completed") not in ("queued", "processing", "ready_for_review", "manual_review_required", "failed")
+            and not bool(getattr(i, "is_vault_item", False))
         ]
 
         pref = self.db.query(UserPreference).filter(UserPreference.user_id == user_id).first()

@@ -2823,6 +2823,44 @@ class RecommendationService:
 
             s_data["context"]["missing_components"] = missing_components
 
+            # Stage 7: Automatically include up to 2 compatible accessories from the SAME collection scope
+            is_vault_scope = (wardrobe_group or "").lower().strip() == "luxury_vault"
+            selected_ids = {i.id for i in selected_items}
+            acc_keywords = (
+                "belt", "watch", "tie", "cufflink", "bag", "handbag",
+                "jewel", "earring", "necklace", "scarf", "sunglass", "dupatta",
+            )
+            acc_picked: List[Clothing] = []
+            seen_acc_types: Set[str] = set()
+            occ_low = (target_occasion or "").lower()
+            for cand_acc in (raw_wardrobe or []):
+                if cand_acc.id in selected_ids:
+                    continue
+                if bool(getattr(cand_acc, "is_vault_item", False)) != is_vault_scope:
+                    continue
+                if not getattr(cand_acc, "is_finalized", True) or getattr(cand_acc, "review_required", False):
+                    continue
+                avail = laundry_service.is_available(cand_acc, target_date, laundry_settings)[0]
+                if not avail:
+                    continue
+                cat_low = f"{getattr(cand_acc, 'category', '')} {getattr(cand_acc, 'subcategory', '')}".lower()
+                if not any(k in cat_low for k in acc_keywords):
+                    continue
+                if "sunglass" in cat_low and weather_available and ("rain" in (condition or "").lower() or temp < 15.0):
+                    continue
+                if ("tie" in cat_low or "cufflink" in cat_low) and not any(k in occ_low for k in ("office", "business", "formal", "wedding", "gala", "interview")):
+                    continue
+                acc_bucket = next((k for k in acc_keywords if k in cat_low), cat_low)
+                if acc_bucket in seen_acc_types:
+                    continue
+                seen_acc_types.add(acc_bucket)
+                acc_picked.append(cand_acc)
+                selected_ids.add(cand_acc.id)
+                if len(acc_picked) >= 2:
+                    break
+            if acc_picked:
+                selected_items = list(selected_items) + acc_picked
+
             outfit_name = f"{target_occasion} Look" if len(distinct_combinations) == 1 else f"{target_occasion} Look {idx + 1}"
             clothing_ids = [i.id for i in selected_items]
             combo_tier = s_data.get("repeat_tier", "fresh")
@@ -4591,7 +4629,7 @@ class RecommendationService:
         for it in all_items:
             if not getattr(it, "is_finalized", True) or getattr(it, "review_required", False):
                 continue
-            avail, _ = laundry_service.is_available(it, today_dt, laundry_settings)
+            avail = laundry_service.is_available(it, today_dt, laundry_settings)[0]
             if not avail:
                 continue
             in_vault = bool(getattr(it, "is_vault_item", False))

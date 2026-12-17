@@ -697,14 +697,19 @@ class WeeklyPlannerService:
                 primary_event: Optional[CalendarEvent] = day_ctx.get("primary_event")
                 resolved_day_occasion = day_ctx.get("occasion") or "Everyday"
 
-                # Enforce Vault items only for special-occasion days (Wedding / Party / Gala / Festival)
+                # Activate Occasion Vault (Luxury Clothing) ONLY when an applicable calendar event calls for it
+                # (Wedding, Reception, Gala, Festival, Traditional Ceremony) and the user has vault items.
                 from app.core.taxonomy import normalize_occasion
                 canon_occ_obj = normalize_occasion(resolved_day_occasion)
                 canon_occ_id = canon_occ_obj.id if canon_occ_obj else resolved_day_occasion.lower()
-                is_wedding_or_party = canon_occ_id in ("wedding", "wedding_reception", "engagement", "party", "gala", "festival")
+                is_special_calendar_event = bool(day_ctx.get("has_calendar_plan")) and canon_occ_id in (
+                    "wedding", "wedding_reception", "engagement", "gala", "festival", "cultural_event"
+                )
+                vault_pool = [it for it in raw_items if bool(getattr(it, "is_vault_item", False))]
+                use_luxury_vault = is_special_calendar_event and len(vault_pool) > 0
                 day_wardrobe_items = (
-                    raw_items
-                    if is_wedding_or_party
+                    vault_pool
+                    if use_luxury_vault
                     else [
                         it for it in raw_items
                         if not (
@@ -714,6 +719,7 @@ class WeeklyPlannerService:
                         )
                     ]
                 )
+                day_wardrobe_group = "luxury_vault" if use_luxury_vault else "daily_rotation"
                 tradition_pref = day_ctx.get("tradition", "any")
                 outfit_pref = tradition_pref if tradition_pref in ("western", "indian") else "any"
 
@@ -751,7 +757,8 @@ class WeeklyPlannerService:
                         dress_code=day_ctx.get("dress_code"),
                         formality=day_ctx.get("formality"),
                         outfit_preference=outfit_pref,
-                        include_luxury=is_wedding_or_party,
+                        include_luxury=use_luxury_vault,
+                        wardrobe_group=day_wardrobe_group,
                         target_date=cur_date,
                         city=user_city,
                         limit=WEEKLY_SCORING_CONFIG["candidates_per_day"],
