@@ -13,6 +13,10 @@ import {
   RotateCcw,
   MapPin,
   Plus,
+  Umbrella,
+  CloudRain,
+  Cloud,
+  Glasses,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { Button } from '../components/ui/Button';
@@ -682,38 +686,82 @@ export const DailyFit: React.FC = () => {
                       </p>
                     )}
 
-                    {/* Weather-Aware Styling Banner & Adjust Action */}
-                    {weatherStatus === 'available' && typeof weather?.temp === 'number' && (
-                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-[3px] bg-[#F5F1E8]/90 dark:bg-[#1F2421] px-4 py-3 border border-[#DDD8CC] dark:border-[#343B36]">
-                        <div className="flex items-center gap-2.5 text-xs text-[#232923] dark:text-[#F5F1E8]">
-                          <SunMedium className="w-4 h-4 text-[#C96C4B] shrink-0" />
-                          <span>
-                            <span className="font-semibold">
-                              {Math.round(weather.temp)}°C{weather.condition ? ` · ${weather.condition}` : ''}
-                            </span>
-                            {' — '}
-                            {(weather.condition || '').toLowerCase().includes('rain')
-                              ? 'Practical footwear and an outer layer recommended.'
-                              : weather.temp >= 25
-                                ? 'Breathable, lightweight fabrics suit today’s warm weather.'
-                                : weather.temp < 19
-                                  ? 'Layering with a jacket or sweater fits today’s cooler weather.'
-                                  : 'Comfortable all-day weather for your planned look.'}
-                          </span>
+                    {/* Weather-Aware Styling Banner & Essentials (Umbrella / Raincoat / Sunglasses) */}
+                    {weatherStatus === 'available' && typeof weather?.temp === 'number' && (() => {
+                      const cond = (weather.condition || '').toLowerCase();
+                      const isRain = /rain|drizzle|storm|shower/.test(cond);
+                      const isCloudy = !isRain && /cloud|overcast|fog|mist/.test(cond);
+                      const isSunny = !isRain && !isCloudy && (/sun|clear/.test(cond) || (weather.uvIndex ?? 0) >= 5 || weather.temp >= 25);
+
+                      return (
+                        <div className="rounded-[3px] bg-[#F5F1E8]/90 dark:bg-[#1F2421] px-4 py-3 border border-[#DDD8CC] dark:border-[#343B36] space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-2.5 text-xs text-[#232923] dark:text-[#F5F1E8]">
+                              {isRain ? (
+                                <CloudRain className="w-4 h-4 text-[#23483E] dark:text-[#A3B8CE] shrink-0" />
+                              ) : isCloudy ? (
+                                <Cloud className="w-4 h-4 text-[#656A63] dark:text-[#A3B8CE] shrink-0" />
+                              ) : (
+                                <SunMedium className="w-4 h-4 text-[#C96C4B] shrink-0" />
+                              )}
+                              <span>
+                                <span className="font-semibold">
+                                  {Math.round(weather.temp)}°C{weather.condition ? ` · ${weather.condition}` : ''}
+                                </span>
+                                {' — '}
+                                {isRain
+                                  ? 'Rainy weather — bring an umbrella or raincoat and wear practical footwear.'
+                                  : isCloudy
+                                    ? 'Cloudy skies — keep a light layer or compact umbrella handy.'
+                                    : isSunny
+                                      ? 'Sunny weather — wear sunglasses and choose breathable, lightweight fabrics.'
+                                      : weather.temp < 19
+                                        ? 'Cooler weather — layer with a jacket or sweater.'
+                                        : 'Comfortable all-day weather for your planned look.'}
+                              </span>
+                            </div>
+                            {!isWornToday && (
+                              <button
+                                type="button"
+                                disabled={isAdjustingWeather}
+                                onClick={handleAdjustForWeather}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#23483E] hover:bg-[#1A362E] text-[#F5F1E8] text-xs font-medium transition-colors cursor-pointer shrink-0"
+                              >
+                                <RefreshCw className={cn('w-3 h-3', isAdjustingWeather && 'animate-spin')} />
+                                <span>{isAdjustingWeather ? 'Adjusting...' : "Adjust for today's weather"}</span>
+                              </button>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            {isRain && (
+                              <>
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#A3B8CE]/35 text-[#232923] dark:text-[#F5F1E8] text-[11px] font-medium">
+                                  <Umbrella className="w-3.5 h-3.5 text-[#23483E] dark:text-[#EBD386]" />
+                                  Carry an Umbrella
+                                </span>
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#A3B8CE]/35 text-[#232923] dark:text-[#F5F1E8] text-[11px] font-medium">
+                                  <CloudRain className="w-3.5 h-3.5 text-[#23483E] dark:text-[#EBD386]" />
+                                  Wear a Raincoat
+                                </span>
+                              </>
+                            )}
+                            {isCloudy && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#EDE7DA] dark:bg-[#262C28] text-[#232923] dark:text-[#F5F1E8] text-[11px] font-medium">
+                                <Umbrella className="w-3.5 h-3.5 text-[#656A63] dark:text-[#A3B8CE]" />
+                                Keep an Umbrella handy
+                              </span>
+                            )}
+                            {isSunny && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#EBD386]/65 text-[#232923] text-[11px] font-medium">
+                                <Glasses className="w-3.5 h-3.5 text-[#C96C4B]" />
+                                Wear Sunglasses
+                              </span>
+                            )}
+                          </div>
                         </div>
-                        {!isWornToday && (
-                          <button
-                            type="button"
-                            disabled={isAdjustingWeather}
-                            onClick={handleAdjustForWeather}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[2px] bg-[#23483E] hover:bg-[#1A362E] text-[#F5F1E8] text-xs font-medium transition-colors cursor-pointer shrink-0"
-                          >
-                            <RefreshCw className={cn('w-3 h-3', isAdjustingWeather && 'animate-spin')} />
-                            <span>{isAdjustingWeather ? 'Adjusting...' : "Adjust for today's weather"}</span>
-                          </button>
-                        )}
-                      </div>
-                    )}
+                      );
+                    })()}
 
                     {/* Complete the look (complementary wardrobe items) */}
                     {complementaryItems.length > 0 && (
