@@ -425,7 +425,7 @@ export const Wardrobe: React.FC = () => {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => navigate('/wardrobe-gap')}
+                onClick={() => navigate('/insights?tab=gaps')}
                 className="rounded-[2px] border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] text-xs"
                 icon={<Layers className="w-3.5 h-3.5 text-[#23483E] dark:text-[#79A896]" />}
               >

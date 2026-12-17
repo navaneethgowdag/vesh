@@ -23,8 +23,9 @@ const ClothingDetail = lazy(() => import('./pages/ClothingDetail').then((m) => (
 const MyAccount = lazy(() => import('./pages/MyAccount').then((m) => ({ default: m.MyAccount })));
 const Calendar = lazy(() => import('./pages/Calendar').then((m) => ({ default: m.Calendar })));
 const WeeklyPlanner = lazy(() => import('./pages/WeeklyPlanner').then((m) => ({ default: m.WeeklyPlanner })));
-const WardrobeGap = lazy(() => import('./pages/WardrobeGap').then((m) => ({ default: m.WardrobeGap })));
 const WardrobeInsights = lazy(() => import('./pages/WardrobeInsights').then((m) => ({ default: m.WardrobeInsights })));
+const AskStylist = lazy(() => import('./pages/AskStylist').then((m) => ({ default: m.AskStylist })));
+const ShoppingDiscovery = lazy(() => import('./pages/ShoppingDiscovery').then((m) => ({ default: m.ShoppingDiscovery })));
 const OccasionVault = lazy(() => import('./pages/OccasionVault').then((m) => ({ default: m.OccasionVault })));
 const ModelLearning = lazy(() => import('./pages/ModelLearning').then((m) => ({ default: m.ModelLearning })));
 
@@ -182,11 +183,7 @@ export const App: React.FC = () => {
                 />
                 <Route
                   path="/wardrobe/gap-analysis"
-                  element={
-                    <ProtectedRoute>
-                      <WardrobeGap />
-                    </ProtectedRoute>
-                  }
+                  element={<Navigate to="/insights?tab=gaps" replace />}
                 />
                 <Route
                   path="/vault"
@@ -201,18 +198,30 @@ export const App: React.FC = () => {
                   element={<Navigate to="/vault" replace />}
                 />
                 <Route
-                  path="/wardrobe-gap"
-                  element={
-                    <ProtectedRoute>
-                      <WardrobeGap />
-                    </ProtectedRoute>
-                  }
+                  path="/insights?tab=gaps"
+                  element={<Navigate to="/insights?tab=gaps" replace />}
                 />
                 <Route
                   path="/insights"
                   element={
                     <ProtectedRoute>
                       <WardrobeInsights />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/ask-stylist"
+                  element={
+                    <ProtectedRoute>
+                      <AskStylist />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/shopping-discovery"
+                  element={
+                    <ProtectedRoute>
+                      <ShoppingDiscovery />
                     </ProtectedRoute>
                   }
                 />

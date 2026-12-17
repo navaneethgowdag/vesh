@@ -304,7 +304,7 @@ export const DailyEditRecommendation: React.FC<DailyEditRecommendationProps> = (
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => navigate('/wardrobe-gap')}
+                      onClick={() => navigate('/insights?tab=gaps')}
                       className="font-sans uppercase tracking-[0.14em] text-xs border-[#B8A99A]"
                     >
                       View Wardrobe Gap

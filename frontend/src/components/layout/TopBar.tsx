@@ -13,7 +13,8 @@ import {
   Shield,
   Calendar as CalendarIcon,
   BarChart2,
-  Layers,
+  MessageSquare,
+  ShoppingBag,
   User as UserIcon,
   BookOpen,
   LogOut,
@@ -56,7 +57,8 @@ export const TopBar: React.FC = () => {
     { name: 'Calendar', path: '/calendar', icon: CalendarIcon },
     { name: 'Weekly Planner', path: '/planner', icon: CalendarDays },
     { name: 'Wardrobe Insights', path: '/insights', icon: BarChart2 },
-    { name: 'Wardrobe Gap', path: '/wardrobe-gap', icon: Layers },
+    { name: 'Ask Stylist', path: '/ask-stylist', icon: MessageSquare },
+    { name: 'Shopping Discovery', path: '/shopping-discovery', icon: ShoppingBag },
     { name: 'My Account', path: '/account', icon: UserIcon },
   ];
 

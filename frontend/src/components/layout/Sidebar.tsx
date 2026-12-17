@@ -7,7 +7,8 @@ import {
   Calendar as CalendarIcon,
   CalendarDays,
   BarChart2,
-  Layers,
+  MessageSquare,
+  ShoppingBag,
   Shield,
   User as UserIcon,
   LogOut,
@@ -43,7 +44,8 @@ export const Sidebar: React.FC = () => {
 
   const discoverNavItems = [
     { name: 'Wardrobe Insights', path: '/insights', icon: BarChart2 },
-    { name: 'Wardrobe Gap', path: '/wardrobe-gap', icon: Layers },
+    { name: 'Ask Stylist', path: '/ask-stylist', icon: MessageSquare },
+    { name: 'Shopping Discovery', path: '/shopping-discovery', icon: ShoppingBag },
   ];
 
   const accountNavItems = [
@@ -169,10 +171,10 @@ export const Sidebar: React.FC = () => {
           </nav>
         </div>
 
-        {/* Discover Section */}
+        {/* Style & Discovery Section */}
         <div className="mb-5">
           <p className="px-3 mb-1.5 text-[11px] font-semibold text-[#656A63] dark:text-[#A3ABA5]">
-            Discover
+            Style &amp; Discovery
           </p>
           <nav className="space-y-0.5">
             {discoverNavItems.map((item) => {

@@ -15,7 +15,8 @@ const ROUTE_LOADERS: Record<string, () => Promise<unknown>> = {
   '/vault': () => import('../pages/OccasionVault'),
   '/calendar': () => import('../pages/Calendar'),
   '/insights': () => import('../pages/WardrobeInsights'),
-  '/wardrobe-gap': () => import('../pages/WardrobeGap'),
+  '/ask-stylist': () => import('../pages/AskStylist'),
+  '/shopping-discovery': () => import('../pages/ShoppingDiscovery'),
   '/account': () => import('../pages/MyAccount'),
 };
 

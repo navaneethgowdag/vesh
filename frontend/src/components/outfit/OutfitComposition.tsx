@@ -54,8 +54,15 @@ export const OutfitComposition: React.FC<OutfitCompositionProps> = ({
         className
       )}
     >
-      {ordered.map((piece) => {
+      {ordered.map((piece, idx) => {
         const displayName = formatGarmentName(piece.name, piece.category, piece.color);
+        const slotTints = [
+          'bg-[#EBD386]/35 dark:bg-[#2A2920]',
+          'bg-[#A3B8CE]/35 dark:bg-[#20272C]',
+          'bg-[#E3B29D]/35 dark:bg-[#2B2320]',
+          'bg-[#DCE7E2]/55 dark:bg-[#1F2925]',
+        ];
+        const tileBg = slotTints[idx % slotTints.length];
         const imgUrl =
           resolveImageUrl(
             piece.preferredImageUrl ||
@@ -80,7 +87,8 @@ export const OutfitComposition: React.FC<OutfitCompositionProps> = ({
                 }
               }}
               className={cn(
-                'relative aspect-[3/4] rounded-[4px] overflow-hidden bg-[#EFEAE0] dark:bg-[#262C28] border border-[#DDD8CC]/80 dark:border-[#343B36] transition-colors duration-200',
+                'relative aspect-[3/4] rounded-[4px] overflow-hidden border border-[#DDD8CC]/90 dark:border-[#343B36] transition-colors duration-200',
+                tileBg,
                 onPieceClick && 'cursor-pointer hover:border-[#23483E] dark:hover:border-[#79A896]'
               )}
             >

@@ -1,17 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  BarChart2,
-  PieChart,
-  Shirt,
-  Sparkles,
-  TrendingUp,
   Layers,
   Calendar,
   CheckCircle2,
   AlertCircle,
-  RefreshCw,
+  MessageSquare,
+  ShoppingBag,
+  Shirt,
   Award,
+  PieChart,
+  Sparkles,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { EditorialPageHeader } from '../components/editorial/EditorialPageHeader';
@@ -49,14 +48,26 @@ interface GapAnalysisData {
 
 export const WardrobeInsights: React.FC = () => {
   const { wardrobe, showToast } = useApp();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab') === 'gaps' ? 'gaps' : 'overview';
+  const [activeSection, setActiveSection] = useState<'overview' | 'gaps'>(initialTab);
   const [data, setData] = useState<GapAnalysisData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam === 'gaps') setActiveSection('gaps');
+    else if (tabParam === 'overview') setActiveSection('overview');
+  }, [searchParams]);
+
+  const handleSectionChange = (sec: 'overview' | 'gaps') => {
+    setActiveSection(sec);
+    setSearchParams({ tab: sec }, { replace: true });
+  };
 
   const loadInsights = async (force: boolean = false) => {
-    if (force) setIsRefreshing(true);
-    else setIsLoading(true);
-
+    setIsLoading(true);
     try {
       const res = await api.wardrobe.getGapAnalysis(force);
       setData(res);
@@ -64,7 +75,6 @@ export const WardrobeInsights: React.FC = () => {
       showToast(err?.message || 'Could not load wardrobe insights', 'error');
     } finally {
       setIsLoading(false);
-      setIsRefreshing(false);
     }
   };
 
@@ -155,8 +165,165 @@ export const WardrobeInsights: React.FC = () => {
         <EditorialPageHeader
           title="Wardrobe"
           italicTitle="Insights"
-          description="Overview of your wardrobe breakdown, colors, and formality mix."
+          description="Your wardrobe breakdown, palette balance, and missing staples."
+          actions={
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/ask-stylist')}
+                icon={<MessageSquare className="w-4 h-4" />}
+              >
+                Ask Stylist
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => navigate('/shopping-discovery')}
+                icon={<ShoppingBag className="w-4 h-4" />}
+              >
+                Shopping Discovery
+              </Button>
+            </div>
+          }
         />
+
+        {/* Section Switcher: Overview | Wardrobe Gaps */}
+        <div className="flex items-center gap-6 border-b border-[#DDD8CC] dark:border-[#343B36]">
+          <button
+            type="button"
+            onClick={() => handleSectionChange('overview')}
+            className={`py-3 text-sm font-medium border-b-2 -mb-px transition-colors cursor-pointer ${
+              activeSection === 'overview'
+                ? 'border-[#23483E] text-[#232923] dark:border-[#79A896] dark:text-[#F5F1E8]'
+                : 'border-transparent text-[#656A63] dark:text-[#A3ABA5] hover:text-[#232923]'
+            }`}
+          >
+            Wardrobe Overview
+          </button>
+          <button
+            type="button"
+            onClick={() => handleSectionChange('gaps')}
+            className={`py-3 text-sm font-medium border-b-2 -mb-px transition-colors flex items-center gap-2 cursor-pointer ${
+              activeSection === 'gaps'
+                ? 'border-[#23483E] text-[#232923] dark:border-[#79A896] dark:text-[#F5F1E8]'
+                : 'border-transparent text-[#656A63] dark:text-[#A3ABA5] hover:text-[#232923]'
+            }`}
+          >
+            <span>Wardrobe Gaps</span>
+            {data?.gaps && (
+              <span className="px-2 py-0.5 rounded-[2px] text-xs bg-[#EBD386]/60 dark:bg-[#23483E] text-[#232923] dark:text-[#F5F1E8]">
+                {data.gaps.length}
+              </span>
+            )}
+          </button>
+        </div>
+
+        {activeSection === 'gaps' ? (
+          <div className="space-y-5">
+            {isLoading ? (
+              <div className="space-y-4">
+                {[1, 2].map((n) => (
+                  <div
+                    key={n}
+                    className="p-6 rounded-[4px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] h-36 animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : !data?.gaps || data.gaps.length === 0 ? (
+              <div className="p-10 text-center bg-white dark:bg-[#1F2421] rounded-[4px] border border-[#DDD8CC] dark:border-[#343B36] space-y-2">
+                <CheckCircle2 className="w-9 h-9 text-[#23483E] dark:text-[#79A896] mx-auto" />
+                <h2 className="text-lg font-sans font-semibold text-[#232923] dark:text-[#F5F1E8]">
+                  Your wardrobe is well balanced
+                </h2>
+                <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] max-w-md mx-auto">
+                  You have the essentials needed to build outfits across your everyday and scheduled occasions.
+                </p>
+              </div>
+            ) : (
+              data.gaps.map((gap, idx) => (
+                <article
+                  key={`${gap.category}-${idx}`}
+                  className="p-5 sm:p-6 rounded-[4px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] space-y-4"
+                >
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-lg font-sans font-semibold text-[#232923] dark:text-[#F5F1E8]">
+                          {gap.title}
+                        </h3>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-[2px] text-xs font-medium ${
+                            gap.priority === 'High'
+                              ? 'bg-[#C96C4B]/20 text-[#9B4326] dark:text-[#E3B29D]'
+                              : gap.priority === 'Medium'
+                                ? 'bg-[#EBD386]/50 text-[#232923] dark:text-[#EBD386]'
+                                : 'bg-[#A3B8CE]/35 text-[#232923] dark:text-[#A3B8CE]'
+                          }`}
+                        >
+                          {gap.priority} priority
+                        </span>
+                      </div>
+                      <p className="text-xs text-[#656A63] dark:text-[#A3ABA5]">{gap.category}</p>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          navigate(
+                            `/ask-stylist?prompt=${encodeURIComponent(
+                              `How does "${gap.title}" help my wardrobe and what should I look for?`
+                            )}`
+                          )
+                        }
+                        icon={<MessageSquare className="w-3.5 h-3.5" />}
+                      >
+                        Ask Stylist
+                      </Button>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        onClick={() => navigate('/shopping-discovery')}
+                        icon={<ShoppingBag className="w-3.5 h-3.5" />}
+                      >
+                        Find Matches
+                      </Button>
+                    </div>
+                  </div>
+
+                  <p className="text-sm text-[#232923] dark:text-[#F5F1E8] leading-relaxed">
+                    {gap.reason}
+                  </p>
+
+                  {gap.evidence && (
+                    <div className="p-3.5 rounded-[3px] bg-[#EFEAE0] dark:bg-[#262C28] text-xs text-[#656A63] dark:text-[#A3ABA5]">
+                      <span className="font-semibold text-[#232923] dark:text-[#F5F1E8]">
+                        Wardrobe evidence:{' '}
+                      </span>
+                      {gap.evidence}
+                    </div>
+                  )}
+
+                  {gap.suggested_garments && gap.suggested_garments.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {gap.suggested_garments.map((s, sIdx) => (
+                        <span
+                          key={sIdx}
+                          className="text-xs px-2.5 py-1 rounded-[2px] bg-[#DCE7E2]/60 dark:bg-[#23483E]/40 text-[#232923] dark:text-[#F5F1E8]"
+                        >
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </article>
+              ))
+            )}
+          </div>
+        ) : (
+        <>
 
         {/* Editorial Summary Strip */}
         <div className="grid grid-cols-2 md:grid-cols-4 bg-white dark:bg-[#1F2421] border-y border-[#DDD8CC] dark:border-[#343B36] divide-y md:divide-y-0 md:divide-x divide-[#DDD8CC] dark:divide-[#343B36]">
@@ -416,6 +583,8 @@ export const WardrobeInsights: React.FC = () => {
             ))}
           </div>
         </div>
+        </>
+        )}
       </div>
     </AppShell>
   );

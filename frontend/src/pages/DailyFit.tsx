@@ -478,7 +478,7 @@ export const DailyFit: React.FC = () => {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => navigate('/wardrobe-gap')}
+                    onClick={() => navigate('/insights?tab=gaps')}
                     className="shrink-0 text-xs font-semibold rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em]"
                   >
                     Explore Gap Solutions →
@@ -501,7 +501,7 @@ export const DailyFit: React.FC = () => {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => navigate('/wardrobe-gap')}
+                    onClick={() => navigate('/insights?tab=gaps')}
                     className="shrink-0 text-xs font-semibold rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em]"
                   >
                     View Gap Solutions →
@@ -608,7 +608,7 @@ export const DailyFit: React.FC = () => {
                         <Button
                           variant="outline"
                           size="md"
-                          onClick={() => navigate('/wardrobe-gap')}
+                          onClick={() => navigate('/insights?tab=gaps')}
                           icon={<Layers className="w-4 h-4" />}
                           className="rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em] text-xs"
                         >
@@ -688,7 +688,7 @@ export const DailyFit: React.FC = () => {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => navigate('/wardrobe-gap')}
+                          onClick={() => navigate('/insights?tab=gaps')}
                           className="shrink-0 text-xs font-semibold rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em] self-start sm:self-auto"
                         >
                           View Wardrobe Gap →

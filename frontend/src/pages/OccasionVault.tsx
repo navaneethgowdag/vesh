@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Shield,
-  Crown,
   Sparkles,
   Calendar,
   AlertTriangle,
@@ -34,6 +33,7 @@ import {
   CalendarEvent,
 } from '../types';
 import { api } from '../services/api';
+import { formatGarmentName } from '../utils/garmentName';
 import {
   CANONICAL_OCCASION_GROUPS,
   EVENT_ATTENDEE_ROLES,
@@ -248,9 +248,12 @@ export const OccasionVault: React.FC = () => {
     <AppShell showRightSidebar={true}>
       <div className="max-w-5xl mx-auto space-y-8 pb-16 select-none">
         {/* Header Banner */}
-        <div className="relative rounded-[4px] p-6 sm:p-8 bg-[#79566E] dark:bg-[#23483E] text-[#F5F1E8] overflow-hidden border border-[#79566E] dark:border-[#343B36]">
+        <div className="relative rounded-[4px] p-6 sm:p-8 bg-[#23483E] text-[#F5F1E8] overflow-hidden border border-[#23483E] dark:border-[#343B36]">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-xl">
+              <span className="inline-block px-2.5 py-0.5 rounded-[2px] bg-[#C96C4B] text-[#F5F1E8] text-xs font-medium">
+                Special Occasion Collection
+              </span>
               <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight font-sans text-[#F5F1E8]">
                 Occasion Vault
               </h1>
@@ -582,7 +585,7 @@ export const OccasionVault: React.FC = () => {
           ) : filteredItems.length === 0 ? (
             <div className="text-center py-20 px-4 bg-white dark:bg-[#1F2421] rounded-[3px] border border-[#DDD8CC] dark:border-[#343B36] max-w-md mx-auto space-y-3">
               <div className="w-12 h-12 rounded-[2px] bg-[#EFEAE0] dark:bg-[#262C28] text-[#23483E] border border-[#DDD8CC] dark:border-[#343B36] flex items-center justify-center mx-auto">
-                <Crown className="w-5 h-5" />
+                <Shield className="w-5 h-5" />
               </div>
               <h3 className="text-base font-serif font-normal text-[#232923] dark:text-[#F5F1E8]">
                 No garments in this Vault view
@@ -617,27 +620,14 @@ export const OccasionVault: React.FC = () => {
                     <div className="relative aspect-[3/4] bg-[#EFEAE0] dark:bg-[#1F2421] overflow-hidden">
                       <img
                         src={resolveImageUrl(item.image)}
-                        alt={item.name}
-                        className="w-full h-full object-cover transition-transform group-hover:scale-105 duration-500 ease-out"
+                        alt={formatGarmentName(item.name, item.category)}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover transition-transform group-hover:scale-[1.03] duration-300 ease-out"
                         onError={(e) => {
                           (e.target as HTMLImageElement).src = FALLBACK_POST_IMAGE;
                         }}
                       />
-
-                      {/* Top Badges */}
-                      <div className="absolute top-2.5 left-2.5 flex flex-col gap-1 items-start">
-                        {isLux && (
-                          <span className="px-2 py-0.5 rounded-[2px] bg-[#79A896] text-[#232923] font-sans font-semibold text-[9px] tracking-[0.14em] uppercase flex items-center gap-1">
-                            <Crown className="w-2.5 h-2.5" />
-                            LUXURY
-                          </span>
-                        )}
-                        {item.wearTier === 'elevated' && !isLux && (
-                          <span className="px-2 py-0.5 rounded-[2px] bg-[#232923] text-[#F5F1E8] font-sans font-semibold text-[9px] tracking-[0.14em] uppercase border border-white/10">
-                            ELEVATED
-                          </span>
-                        )}
-                      </div>
 
                       {/* Reserved Status Overlay */}
                       <div className="absolute top-2.5 right-2.5">

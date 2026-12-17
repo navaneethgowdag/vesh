@@ -441,7 +441,7 @@ export const DailySuggestionsSections: React.FC<DailySuggestionsSectionsProps> =
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate('/wardrobe-gap')}
+                  onClick={() => navigate('/insights?tab=gaps')}
                   className="text-[10px] font-sans uppercase tracking-[0.12em] text-[#23483E] dark:text-[#C2AB95] hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <span>Full Studio</span>

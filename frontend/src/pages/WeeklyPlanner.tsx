@@ -519,9 +519,16 @@ export const WeeklyPlanner: React.FC = () => {
                 <span>Select a day to view or swap its outfit</span>
               </div>
 
-              {/* 7 Side-by-Side Lookbook Columns */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3.5 items-stretch">
-                {plan.days.map((day) => {
+              {/* 7 Side-by-Side Lookbook Columns (with smooth GPU hover/focus expansion) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3.5 items-stretch py-2">
+                {plan.days.map((day, dayIdx) => {
+                  const dayTints = [
+                    'bg-[#F5F1E8] dark:bg-[#1F2421]',
+                    'bg-[#EBD386]/20 dark:bg-[#232A24]',
+                    'bg-[#A3B8CE]/20 dark:bg-[#1F262A]',
+                    'bg-[#E3B29D]/20 dark:bg-[#262220]',
+                  ];
+                  const cardTint = dayTints[dayIdx % dayTints.length];
                   const dObj = new Date(day.plan_date + 'T00:00:00');
                   const weekdayShort = dObj.toLocaleDateString(undefined, { weekday: 'short' });
                   const dateShort = dObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
@@ -559,8 +566,9 @@ export const WeeklyPlanner: React.FC = () => {
                         }
                       }}
                       className={cn(
-                        'flex flex-col rounded-[4px] bg-white dark:bg-[#1F2421] border transition-all duration-200 cursor-pointer overflow-hidden group select-none relative text-left',
-                        'hover:-translate-y-0.5 hover:border-[#23483E] dark:hover:border-[#79A896]',
+                        'flex flex-col rounded-[4px] border transition-all duration-300 ease-out cursor-pointer overflow-hidden group select-none relative text-left origin-center',
+                        cardTint,
+                        'lg:hover:scale-[1.10] lg:focus-visible:scale-[1.10] lg:hover:z-20 lg:focus-visible:z-20 lg:hover:-translate-y-1.5 lg:hover:shadow-soft-lg hover:border-[#23483E] dark:hover:border-[#79A896]',
                         isSelected
                           ? 'border-[#23483E] dark:border-[#79A896] ring-1 ring-[#23483E]/30 dark:ring-[#79A896]/30 -translate-y-0.5'
                           : isToday
@@ -663,23 +671,18 @@ export const WeeklyPlanner: React.FC = () => {
                                       alt={cleanName}
                                       loading="lazy"
                                       decoding="async"
-                                      className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                                      className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.06]"
                                     />
                                   </div>
                                   <div className="min-w-0 flex-1">
-                                    <p className="text-[11px] font-sans font-medium text-[#232923] dark:text-[#F5F1E8] truncate">
+                                    <p className="text-[12px] font-sans font-medium text-[#232923] dark:text-[#F5F1E8] truncate">
                                       {cleanName}
                                     </p>
-                                    <div className="flex items-center gap-1.5 mt-0.5">
-                                      <span className="text-[10px] text-[#656A63] dark:text-[#A3ABA5] truncate">
-                                        {item.category}
+                                    {isPieceReused && (
+                                      <span className="inline-block mt-0.5 text-[10px] px-1.5 py-0.2 rounded-[2px] bg-[#EFEAE0] text-[#656A63] dark:bg-[#262C28] dark:text-[#A3ABA5]">
+                                        Re-styled
                                       </span>
-                                      {isPieceReused && (
-                                        <span className="text-[9px] px-1.5 py-0.2 rounded-[2px] bg-[#EFEAE0] text-[#656A63] dark:bg-[#262C28] dark:text-[#A3ABA5]">
-                                          Re-styled
-                                        </span>
-                                      )}
-                                    </div>
+                                    )}
                                   </div>
                                 </div>
                               );
