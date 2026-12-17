@@ -1,0 +1,16 @@
+{
+  "candidate_version": "v1.1.0-candidate_20261216_121246",
+  "base_version": "v1.0.0",
+  "epochs": 1,
+  "learning_rate": 0.0001,
+  "batch_size": 4,
+  "duration_seconds": 68.65,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 4.1313,
+      "val_loss": 8.5852
+    }
+  ],
+  "created_at": "2026-12-16T12:13:55.739554+00:00"
+}

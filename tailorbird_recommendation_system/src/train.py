@@ -48,7 +48,7 @@ def main():
         ("num",Pipeline([("imputer",SimpleImputer(strategy="median"))]),num_cols)
     ])
     model=Pipeline([("preprocess",prep),("ranker",ExtraTreesRegressor(
-        n_estimators=220,min_samples_leaf=2,max_features=.9,n_jobs=-1,random_state=42
+        n_estimators=60,max_depth=12, min_samples_leaf=10,max_features=.5,n_jobs=-1,random_state=42
     ))])
     model.fit(X_train,y_train)
     pred=model.predict(X_test)
