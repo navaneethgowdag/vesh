@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Any, Dict, Optional
 from pydantic import BaseModel, Field
 
 
@@ -19,4 +19,5 @@ class WeatherResponse(BaseModel):
     low_temp: float = 0.0
     latitude: Optional[float] = None
     longitude: Optional[float] = None
+    weather_profile: Optional[Dict[str, Any]] = None
     summary: str = ""

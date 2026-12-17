@@ -382,6 +382,7 @@ class WeatherService:
                         "latitude": lat,
                         "longitude": lon,
                         "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m",
+                        "hourly": "temperature_2m,apparent_temperature,precipitation_probability,precipitation,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,uv_index,weather_code",
                         "daily": "weather_code,temperature_2m_max,temperature_2m_min,uv_index_max,precipitation_probability_max",
                         "forecast_days": 14,
                         "timezone": "auto",
@@ -399,6 +400,7 @@ class WeatherService:
 
                     data = resp.json()
                     current = data.get("current", {})
+                    hourly = data.get("hourly", {})
                     daily = data.get("daily", {})
 
                     temp = round(float(current.get("temperature_2m", 0.0)), 1)
@@ -431,9 +433,41 @@ class WeatherService:
                         ("Partly Cloudy", "cloud-sun", f"Conditions in {resolved_city}."),
                     )
 
-                    is_rainy = w_code >= 51 or rain_prob >= 45 or precipitation > 0.2
-                    is_cloudy = w_code in (3, 45, 48)
+                    is_rainy = w_code >= 51 or rain_prob >= 50 or precipitation > 0.2
+                    is_cloudy = w_code in (3, 45, 48) and not is_rainy
                     is_sunny = (w_code == 0 or (w_code in (1, 2) and rain_prob < 35 and uv_index >= 5.0)) and not is_rainy and not is_cloudy
+
+                    hourly_by_date: Dict[str, List[Dict[str, Any]]] = {}
+                    h_times = hourly.get("time") or []
+                    h_temp = hourly.get("temperature_2m") or []
+                    h_app = hourly.get("apparent_temperature") or []
+                    h_rp = hourly.get("precipitation_probability") or []
+                    h_prec = hourly.get("precipitation") or []
+                    h_hum = hourly.get("relative_humidity_2m") or []
+                    h_wind = hourly.get("wind_speed_10m") or []
+                    h_gust = hourly.get("wind_gusts_10m") or []
+                    h_uv = hourly.get("uv_index") or []
+                    h_code = hourly.get("weather_code") or []
+                    for h_idx, h_iso in enumerate(h_times):
+                        if not h_iso or "T" not in str(h_iso):
+                            continue
+                        d_part, t_part = str(h_iso).split("T", 1)
+                        try:
+                            hr_num = int(t_part.split(":")[0])
+                        except (ValueError, IndexError):
+                            continue
+                        hourly_by_date.setdefault(d_part, []).append({
+                            "hour": hr_num,
+                            "temperature_2m": h_temp[h_idx] if h_idx < len(h_temp) else None,
+                            "apparent_temperature": h_app[h_idx] if h_idx < len(h_app) else None,
+                            "precipitation_probability": h_rp[h_idx] if h_idx < len(h_rp) else None,
+                            "precipitation": h_prec[h_idx] if h_idx < len(h_prec) else None,
+                            "relative_humidity_2m": h_hum[h_idx] if h_idx < len(h_hum) else None,
+                            "wind_speed_10m": h_wind[h_idx] if h_idx < len(h_wind) else None,
+                            "wind_gusts_10m": h_gust[h_idx] if h_idx < len(h_gust) else None,
+                            "uv_index": h_uv[h_idx] if h_idx < len(h_uv) else None,
+                            "weather_code": h_code[h_idx] if h_idx < len(h_code) else None,
+                        })
 
                     daily_forecast: Dict[str, Dict[str, Any]] = {}
                     d_times = daily.get("time") or []
@@ -497,9 +531,12 @@ class WeatherService:
                         "is_rainy": is_rainy,
                         "is_cloudy": is_cloudy,
                         "is_sunny": is_sunny,
+                        "hourly_by_date": hourly_by_date,
                         "daily_forecast": daily_forecast,
                         "summary": f"{cond_name} in {resolved_city}. {default_summary}",
                     }
+                    from app.services.weather_profile_service import build_daily_weather_profile
+                    result["weather_profile"] = build_daily_weather_profile(result).to_dict()
 
                     _mem_weather_cache[mem_key] = (time.time(), result)
                     _mem_stale_weather_cache[mem_key] = (time.time(), result)

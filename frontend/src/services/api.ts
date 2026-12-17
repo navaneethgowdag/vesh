@@ -2260,6 +2260,8 @@ export const api = {
         uvIndex: data.uv_index,
         highTemp: data.high_temp,
         lowTemp: data.low_temp,
+        rainProbability: data.rain_probability,
+        weatherProfile: data.weather_profile,
         summary: data.summary,
       };
     },

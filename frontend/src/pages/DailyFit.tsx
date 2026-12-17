@@ -686,12 +686,19 @@ export const DailyFit: React.FC = () => {
                       </p>
                     )}
 
-                    {/* Weather-Aware Styling Banner & Essentials (Umbrella / Raincoat / Sunglasses) */}
+                    {/* Weather-Aware Styling Banner & Essentials (driven by DailyWeatherProfile) */}
                     {weatherStatus === 'available' && typeof weather?.temp === 'number' && (() => {
+                      const wp = weather.weatherProfile || (weather as any).weather_profile;
                       const cond = (weather.condition || '').toLowerCase();
-                      const isRain = /rain|drizzle|storm|shower/.test(cond);
+                      const rainProb = wp?.max_rain_probability ?? weather.rainProbability ?? 0;
+                      const umbrellaAction = wp?.umbrella_action ?? (/rain|drizzle|storm|shower/.test(cond) || rainProb >= 50 ? 'recommended' : 'none');
+                      const rainwearAction = wp?.rainwear_action ?? 'none';
+                      const sunglassesAction = wp?.sunglasses_action ?? (/sun|clear/.test(cond) && (weather.uvIndex ?? 0) >= 6 ? 'recommended' : 'none');
+                      const needsLayer = Boolean(wp?.needs_removable_layer ?? (weather.temp < 19));
+                      const isRain = umbrellaAction === 'recommended' || rainwearAction === 'recommended';
                       const isCloudy = !isRain && /cloud|overcast|fog|mist/.test(cond);
-                      const isSunny = !isRain && !isCloudy && (/sun|clear/.test(cond) || (weather.uvIndex ?? 0) >= 5 || weather.temp >= 25);
+                      const isSunny = !isRain && !isCloudy && (sunglassesAction !== 'none' || /sun|clear/.test(cond));
+                      const profileNote = wp?.explanations?.[0];
 
                       return (
                         <div className="rounded-[3px] bg-[#F5F1E8]/90 dark:bg-[#1F2421] px-4 py-3 border border-[#DDD8CC] dark:border-[#343B36] space-y-2.5">
@@ -706,18 +713,24 @@ export const DailyFit: React.FC = () => {
                               )}
                               <span>
                                 <span className="font-semibold">
-                                  {Math.round(weather.temp)}°C{weather.condition ? ` · ${weather.condition}` : ''}
+                                  {Math.round(weather.temp)}°C
+                                  {typeof weather.lowTemp === 'number' && typeof weather.highTemp === 'number' && weather.highTemp > weather.lowTemp
+                                    ? ` (${Math.round(weather.lowTemp)}–${Math.round(weather.highTemp)}°C)`
+                                    : ''}
+                                  {weather.condition ? ` · ${weather.condition}` : ''}
                                 </span>
                                 {' — '}
-                                {isRain
-                                  ? 'Rainy weather — bring an umbrella or raincoat and wear practical footwear.'
-                                  : isCloudy
-                                    ? 'Cloudy skies — keep a light layer or compact umbrella handy.'
-                                    : isSunny
-                                      ? 'Sunny weather — wear sunglasses and choose breathable, lightweight fabrics.'
-                                      : weather.temp < 19
-                                        ? 'Cooler weather — layer with a jacket or sweater.'
-                                        : 'Comfortable all-day weather for your planned look.'}
+                                {profileNote
+                                  ? profileNote
+                                  : isRain
+                                    ? 'Rain is expected during active hours — bring rain protection.'
+                                    : isCloudy
+                                      ? 'Cloudy skies with low rain risk — no umbrella needed.'
+                                      : isSunny
+                                        ? 'Sunny conditions — breathable fabrics fit well.'
+                                        : needsLayer
+                                          ? 'Cooler temperatures — a removable layer is useful.'
+                                          : 'Comfortable all-day weather for your planned look.'}
                               </span>
                             </div>
                             {!isWornToday && (
@@ -733,32 +746,28 @@ export const DailyFit: React.FC = () => {
                             )}
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-2">
-                            {isRain && (
-                              <>
+                          {(umbrellaAction === 'recommended' || rainwearAction === 'recommended' || sunglassesAction === 'recommended') && (
+                            <div className="flex flex-wrap items-center gap-2">
+                              {umbrellaAction === 'recommended' && (
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#A3B8CE]/35 text-[#232923] dark:text-[#F5F1E8] text-[11px] font-medium">
                                   <Umbrella className="w-3.5 h-3.5 text-[#23483E] dark:text-[#EBD386]" />
                                   Carry an Umbrella
                                 </span>
+                              )}
+                              {rainwearAction === 'recommended' && (
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#A3B8CE]/35 text-[#232923] dark:text-[#F5F1E8] text-[11px] font-medium">
                                   <CloudRain className="w-3.5 h-3.5 text-[#23483E] dark:text-[#EBD386]" />
                                   Wear a Raincoat
                                 </span>
-                              </>
-                            )}
-                            {isCloudy && (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#EDE7DA] dark:bg-[#262C28] text-[#232923] dark:text-[#F5F1E8] text-[11px] font-medium">
-                                <Umbrella className="w-3.5 h-3.5 text-[#656A63] dark:text-[#A3B8CE]" />
-                                Keep an Umbrella handy
-                              </span>
-                            )}
-                            {isSunny && (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#EBD386]/65 text-[#232923] text-[11px] font-medium">
-                                <Glasses className="w-3.5 h-3.5 text-[#C96C4B]" />
-                                Wear Sunglasses
-                              </span>
-                            )}
-                          </div>
+                              )}
+                              {sunglassesAction === 'recommended' && (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[2px] bg-[#EBD386]/65 text-[#232923] text-[11px] font-medium">
+                                  <Glasses className="w-3.5 h-3.5 text-[#C96C4B]" />
+                                  Wear Sunglasses
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
                       );
                     })()}

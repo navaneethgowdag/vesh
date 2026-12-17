@@ -1378,6 +1378,24 @@ class RecommendationService:
                 condition = weather.get("condition", "Clear")
                 weather["available"] = True
                 weather_available = True
+
+                from app.services.weather_profile_service import build_daily_weather_profile
+                has_outdoor = any(
+                    k in (target_occasion or "").lower()
+                    for k in ("outing", "travel", "sport", "walk", "outdoor", "festival")
+                )
+                w_profile = build_daily_weather_profile(
+                    weather,
+                    target_date=target_date,
+                    activity_window=(6, 22),
+                    has_outdoor_activity=has_outdoor,
+                )
+                if w_profile.representative_temp is not None:
+                    feels_like = float(w_profile.representative_temp)
+                if w_profile.max_rain_probability is not None:
+                    rain_prob = int(w_profile.max_rain_probability)
+                weather["weather_profile"] = w_profile.to_dict()
+
                 weather_status = {
                     "available": True,
                     "city": weather.get("city", city),
@@ -1391,8 +1409,9 @@ class RecommendationService:
                     "low_temp": weather.get("low_temp"),
                     "rain_probability": rain_prob,
                     "wind_speed": wind_speed,
-                    "is_rainy": bool(weather.get("is_rainy", False)),
+                    "is_rainy": bool(w_profile.umbrella_action == "recommended" or w_profile.rainwear_action == "recommended"),
                     "is_cloudy": bool(weather.get("is_cloudy", False)),
+                    "weather_profile": weather["weather_profile"],
                     "is_sunny": bool(weather.get("is_sunny", False)),
                     "status": "live",
                 }
@@ -2846,8 +2865,11 @@ class RecommendationService:
                 cat_low = f"{getattr(cand_acc, 'category', '')} {getattr(cand_acc, 'subcategory', '')}".lower()
                 if not any(k in cat_low for k in acc_keywords):
                     continue
-                if "sunglass" in cat_low and weather_available and ("rain" in (condition or "").lower() or temp < 15.0):
-                    continue
+                if "sunglass" in cat_low:
+                    wp_dict = weather.get("weather_profile") if isinstance(weather, dict) else None
+                    sg_action = wp_dict.get("sunglasses_action") if isinstance(wp_dict, dict) else None
+                    if not weather_available or sg_action not in ("recommended", "optional"):
+                        continue
                 if ("tie" in cat_low or "cufflink" in cat_low) and not any(k in occ_low for k in ("office", "business", "formal", "wedding", "gala", "interview")):
                     continue
                 acc_bucket = next((k for k in acc_keywords if k in cat_low), cat_low)

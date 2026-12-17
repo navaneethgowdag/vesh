@@ -332,6 +332,15 @@ export interface Weather {
   highTemp: number;
   lowTemp: number;
   summary: string;
+  rainProbability?: number;
+  weatherProfile?: {
+    umbrella_action?: 'none' | 'optional' | 'recommended';
+    rainwear_action?: 'none' | 'optional' | 'recommended';
+    sunglasses_action?: 'none' | 'optional' | 'recommended';
+    needs_removable_layer?: boolean;
+    thermal_band?: string;
+    explanations?: string[];
+  };
 }
 
 export interface LearnedPreferences {

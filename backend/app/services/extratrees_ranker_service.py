@@ -331,9 +331,12 @@ class ExtraTreesRankerService:
     def _map_weather_label(weather: Optional[Dict[str, Any]], weather_available: bool) -> str:
         if not weather_available or not weather:
             return "Mild"
+        wp = weather.get("weather_profile")
+        if isinstance(wp, dict) and wp.get("model_weather_label") in ("Hot", "Mild", "Cold", "Rainy"):
+            return str(wp["model_weather_label"])
         rain = float(weather.get("rain_probability") or 0.0)
         cond = str(weather.get("condition") or "").lower()
-        if rain >= 40.0 or any(k in cond for k in ("rain", "drizzle", "storm")):
+        if rain >= 50.0 or any(k in cond for k in ("rain", "drizzle", "storm")):
             return "Rainy"
         temp = float(weather.get("temp") or 22.0)
         if temp >= 27.0:
