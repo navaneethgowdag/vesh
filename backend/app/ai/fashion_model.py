@@ -797,7 +797,7 @@ class FashionModelService:
         article_classes = (self.class_mappings or {}).get("articleType", {}).get("classes", [])
         supported_articles = [
             c for c in article_classes
-            if str(c).lower() not in ("nan", "none", "null", "")
+            if str(c).strip().lower() not in ("nan", "none", "null", "", "bra")
             and is_supported_wardrobe_class(str(c))[0]
         ]
 
