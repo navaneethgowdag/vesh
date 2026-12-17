@@ -297,8 +297,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         try {
           const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
             navigator.geolocation.getCurrentPosition(resolve, reject, {
-              timeout: 10000,
-              maximumAge: 300000,
+              timeout: 20000,
+              maximumAge: 600000,
               enableHighAccuracy: false,
             });
           });
@@ -496,7 +496,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             showToast(message, 'info');
             resolve(false);
           },
-          { timeout: 10000, maximumAge: 300000, enableHighAccuracy: false }
+          { timeout: 20000, maximumAge: 600000, enableHighAccuracy: false }
         );
       });
     },

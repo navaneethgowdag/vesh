@@ -297,8 +297,9 @@ export const ClothingDetail: React.FC = () => {
           name: verifiedAttributes.name,
           finalize: true,
           vault_updates: {
-            wear_tier: wearTier,
-            is_luxury: isLuxury,
+            is_vault_item: isLuxury || wearTier === 'luxury_special',
+            wear_tier: isLuxury || wearTier === 'luxury_special' ? 'luxury_special' : 'daily',
+            is_luxury: isLuxury || wearTier === 'luxury_special',
             care_type: careType,
             suitable_occasions: canonSuitable,
             purchase_price: verifiedAttributes.purchase_price,
@@ -387,8 +388,9 @@ export const ClothingDetail: React.FC = () => {
           name: verifiedAttributes.name,
           finalize: attributesData?.is_finalized || false,
           vault_updates: {
-            wear_tier: wearTier,
-            is_luxury: isLuxury,
+            is_vault_item: isLuxury || wearTier === 'luxury_special',
+            wear_tier: isLuxury || wearTier === 'luxury_special' ? 'luxury_special' : 'daily',
+            is_luxury: isLuxury || wearTier === 'luxury_special',
             care_type: careType,
             suitable_occasions: canonSuitable,
             purchase_price: verifiedAttributes.purchase_price,

@@ -95,7 +95,7 @@ class WeatherService:
         for query_str in queries_to_try:
             for attempt in range(2):
                 try:
-                    async with httpx.AsyncClient(timeout=2.5, headers=headers) as client:
+                    async with httpx.AsyncClient(timeout=6.0, headers=headers) as client:
                         resp = await client.get(
                             self.geocoding_url,
                             params={"name": query_str, "count": 1, "language": "en", "format": "json"},
@@ -147,7 +147,7 @@ class WeatherService:
 
         headers = {"User-Agent": "TailorBirdApp/1.0 (+https://tailorbird.tech)"}
         try:
-            async with httpx.AsyncClient(timeout=3.0, headers=headers) as client:
+            async with httpx.AsyncClient(timeout=6.0, headers=headers) as client:
                 resp = await client.get(
                     self.geocoding_url,
                     params={"name": clean_name, "count": limit, "language": "en", "format": "json"},
@@ -219,7 +219,7 @@ class WeatherService:
 
         # 1. Try BigDataCloud free client reverse geocoding
         try:
-            async with httpx.AsyncClient(timeout=2.0) as client:
+            async with httpx.AsyncClient(timeout=5.0) as client:
                 resp = await client.get(
                     "https://api.bigdatacloud.net/data/reverse-geocode-client",
                     params={"latitude": lat, "longitude": lon, "localityLanguage": "en"},
@@ -240,7 +240,7 @@ class WeatherService:
         # 2. Try OpenStreetMap Nominatim if BigDataCloud did not resolve city name
         if res[0] == f"{lat:.2f}, {lon:.2f}":
             try:
-                async with httpx.AsyncClient(timeout=2.0, headers={"User-Agent": "StyleSphereApp/1.0"}) as client:
+                async with httpx.AsyncClient(timeout=5.0, headers={"User-Agent": "StyleSphereApp/1.0"}) as client:
                     resp = await client.get(
                         "https://nominatim.openstreetmap.org/reverse",
                         params={"lat": lat, "lon": lon, "format": "json"},
@@ -377,7 +377,7 @@ class WeatherService:
         last_exc: Optional[Exception] = None
         for attempt in range(2):
             try:
-                async with httpx.AsyncClient(timeout=2.5, headers={"User-Agent": "TailorBirdApp/1.0"}) as client:
+                async with httpx.AsyncClient(timeout=6.0, headers={"User-Agent": "TailorBirdApp/1.0"}) as client:
                     params = {
                         "latitude": lat,
                         "longitude": lon,

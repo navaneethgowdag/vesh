@@ -209,9 +209,16 @@ class ClothingAttributesUpdateRequest(BaseModel):
     occasion: Optional[str] = None
     formality: Optional[float] = None
     fabric: Optional[str] = None
+    material: Optional[str] = None
+    fit: Optional[str] = None
+    size: Optional[str] = None
     brand: Optional[str] = None
     category_specific: Optional[dict] = None
     # Occasion Vault & Groups
+    suitable_occasions: Optional[List[str]] = None
+    care_type: Optional[str] = None
+    purchase_price: Optional[float] = None
+    purchase_date: Optional[str] = None
     is_vault_item: Optional[bool] = None
     wear_tier: Optional[str] = None
     is_luxury: Optional[bool] = None

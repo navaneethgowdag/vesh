@@ -1200,10 +1200,17 @@ export const api = {
     },
 
     async updateAttributes(itemId: string, updates: Record<string, any>): Promise<any> {
-      return request<any>('/clothing/' + itemId + '/attributes', {
+      const res = await request<any>('/clothing/' + itemId + '/attributes', {
         method: 'PATCH',
         body: JSON.stringify(updates),
       });
+      apiCache.invalidate('clothing');
+      apiCache.invalidate('wardrobe');
+      apiCache.invalidate('vault');
+      apiCache.invalidate('recommendations');
+      apiCache.invalidate('planner');
+      apiCache.invalidate('gap-analysis');
+      return res;
     },
 
     async finalize(itemId: string, verifiedAttributes?: Record<string, any>): Promise<any> {
