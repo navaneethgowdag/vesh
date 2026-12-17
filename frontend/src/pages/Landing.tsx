@@ -206,19 +206,19 @@ function bindStoryScroll(section: HTMLElement, stage: HTMLElement, viewport: HTM
     section.style.setProperty('--tb-view-width', viewWidth + 'px');
 
     // For small/short viewports and reduced motion, keep every story panel reachable.
-    mode = reduced.matches ? 'static' : desktop.matches && usableHeight >= 490 && viewWidth >= 740 ? 'scroll' : 'swipe';
+    mode = reduced.matches ? 'static' : desktop.matches && usableHeight >= 450 && viewWidth >= 740 ? 'scroll' : 'swipe';
     section.dataset.mode = mode;
     if (mode === 'scroll') {
       viewport.scrollLeft = 0;
       travel = Math.max(0, track.offsetWidth - viewport.clientWidth);
       panelStarts = panels.map(panel => panel.offsetLeft);
       const stageHeight = stage.offsetHeight;
-      // Too short for the actual content? Never clip it or trap the visitor in the story.
-      if (stageHeight > usableHeight + 2 || travel <= 0) {
+      // Keep scroll mode active on standard Windows 125%/150% DPI viewports; only fall back if severely clipped.
+      if (stageHeight > usableHeight + 48 || travel <= 0) {
         mode = 'swipe';
         section.dataset.mode = mode;
       } else {
-        section.style.height = stageHeight + travel + 'px';
+        section.style.height = Math.max(stageHeight, usableHeight) + travel + 'px';
         draw();
         return;
       }
@@ -326,6 +326,7 @@ function WardrobeStory() {
                           style={{ backgroundColor: item.bg }}
                           onMouseEnter={() => setActiveWeekDay(i)}
                           onFocus={() => setActiveWeekDay(i)}
+                          onClick={() => setActiveWeekDay(i)}
                           tabIndex={0}
                         >
                           <span>{item.day}</span>
@@ -632,7 +633,7 @@ const styles = `
 .tb-landing h1,.tb-landing h2,.tb-landing h3,.tb-landing p,.tb-landing figure,.tb-landing dl,.tb-landing dd{margin:0}
 .tb-landing a{color:inherit;text-decoration:none}
 .tb-landing button{font:inherit;cursor:pointer}
-.tb-landing img{display:block;width:100%;height:100%;object-fit:cover}
+.tb-landing img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 22%}
 .tb-landing :focus-visible{outline:3px solid #C96C4B;outline-offset:4px}
 .tb-wrap{width:min(100% - 64px,1280px);margin-inline:auto}
 .tb-display{font-family:"Barlow Condensed","Arial Narrow","General Sans",system-ui,sans-serif;font-weight:700;font-size:clamp(2.65rem,6vw,6rem);line-height:0.99;letter-spacing:-0.035em;text-wrap:balance}
@@ -748,33 +749,34 @@ const styles = `
   .tb-mobile-menu>a{padding:10px 0;min-height:44px;border-bottom:1px solid var(--line)}
 }
 @media(max-width:767px){
-  .tb-wrap{width:calc(100% - 36px)}
+  .tb-wrap{width:calc(100% - 32px)}
   .tb-nav{min-height:64px}
   .tb-hero,.tb-story-layout,.tb-feature-grid,.tb-gap-grid,.tb-section-heading{grid-template-columns:minmax(0,1fr)}
   .tb-hero .tb-display{font-size:clamp(2.9rem,10vw,4.4rem)}
   .tb-hero-art{padding:0 0 16px 16px}
   .tb-hero-art:before{inset:16px 16px 0 0}
-  .tb-hero-photo{aspect-ratio:5/4}
+  .tb-hero-photo{aspect-ratio:4/4.2}
   .tb-actions{display:grid;grid-template-columns:minmax(0,1fr)}
-  .tb-story-sticky{padding-block:42px}
-  .tb-h-track{padding-inline:18px;gap:12px}
-  .tb-h-viewport{scroll-padding-inline:18px}
-  .tb-h-panel{width:82vw}
-  .tb-h-panel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tb-story-sticky{padding-block:36px}
+  .tb-h-track{padding-inline:16px;gap:12px}
+  .tb-h-viewport{scroll-padding-inline:16px}
+  .tb-h-panel{width:84vw}
+  .tb-h-panel-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .tb-h-panel-grid:has(.tb-h-card:only-child){grid-template-columns:1fr}
-  .tb-h-card>div{max-height:140px}
-  .tb-week-demo{height:140px}
-  .tb-story[data-mode="static"] .tb-h-track{padding-inline:18px}
-  .tb-process{grid-template-columns:minmax(0,1fr);gap:32px;margin-top:25px}
-  .tb-process-photo{aspect-ratio:16/10}
-  .tb-occasions{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+  .tb-h-card>div{aspect-ratio:4/4.4;max-height:none}
+  .tb-h-panel-grid:has(.tb-h-card:only-child) .tb-h-card>div{aspect-ratio:4/3;max-height:none}
+  .tb-week-demo{height:170px}
+  .tb-story[data-mode="static"] .tb-h-track{padding-inline:16px}
+  .tb-process{grid-template-columns:minmax(0,1fr);gap:28px;margin-top:25px}
+  .tb-process-photo{aspect-ratio:4/3}
+  .tb-occasions{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
   .tb-occasions figure:last-child{grid-column:1/-1;max-width:100%}
-  .tb-occasions figure:last-child>div{aspect-ratio:2/1}
-  .tb-gap-photo{order:2;aspect-ratio:16/10}
+  .tb-occasions figure:last-child>div{aspect-ratio:4/3}
+  .tb-gap-photo{order:2;aspect-ratio:4/3}
   .tb-footer>.tb-wrap{align-items:flex-start;flex-direction:column}
   .tb-footer nav{gap:12px}
 }
-@media(max-height:760px){.tb-story-sticky{gap:12px;padding-block:18px}.tb-h-card>div,.tb-h-panel-grid:has(.tb-h-card:only-child) .tb-h-card>div{max-height:160px}.tb-week-demo{height:140px}}
+@media(max-height:840px){.tb-story-sticky{gap:12px;padding-block:14px}.tb-h-panel{padding:14px 18px;gap:10px}.tb-h-card>div,.tb-h-panel-grid:has(.tb-h-card:only-child) .tb-h-card>div{max-height:155px}.tb-week-demo{height:140px}}
 @media(prefers-reduced-motion:reduce){
   .tb-landing *,.tb-landing *:before,.tb-landing *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   .tb-story{height:auto!important}.tb-story-sticky{min-height:0!important;transform:none!important}.tb-h-track{transform:none!important;will-change:auto!important}.tb-h-card{opacity:1!important;transform:none!important}.tb-progress-track{display:none!important}
