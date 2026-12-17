@@ -1,6 +1,6 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { TailorBirdLogo } from '../components/brand/TailorBirdLogo';
 import { useApp } from '../context/AppContext';
@@ -118,7 +118,7 @@ const storyPanels = [
   {
     step: '04',
     title: 'A whole week, thoughtfully styled.',
-    body: 'Seven vertical day panels — hover any day to open its full outfit spread.',
+    body: 'See seven days of planned outfits at a glance.',
     bg: '#E3B29D',
     fg: '#232923',
     isWeekDemo: true,
@@ -140,25 +140,156 @@ const storyPanels = [
   },
 ] as const;
 
-// An explicitly illustrative horizontal storytelling sequence driven by native vertical scroll.
-// No scroll listener fetches data or triggers recommendations.
+// Measure the real horizontal travel. This uses native scrolling, not wheel interception.
+// Works when the document scrolls or the router renders this page inside a scroll container.
+function bindStoryScroll(section: HTMLElement, stage: HTMLElement, viewport: HTMLElement, track: HTMLElement) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const desktop = window.matchMedia('(min-width: 768px)');
+  const panels = Array.from(track.querySelectorAll<HTMLElement>('.tb-h-panel'));
+  const header = section.closest('.tb-landing')?.querySelector<HTMLElement>('.tb-header');
+  let scrollRoot: HTMLElement | null = null;
+  let travel = 0;
+  let pinOffset = 0;
+  let viewWidth = 0;
+  let panelStarts: number[] = [];
+  let frame = 0;
+  let measureFrame = 0;
+  let mode: 'scroll' | 'swipe' | 'static' = 'static';
+
+  const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+
+  function findScrollRoot() {
+    for (let el = section.parentElement; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+      const overflow = getComputedStyle(el).overflowY;
+      if (/(auto|scroll|overlay)/.test(overflow) && el.scrollHeight > el.clientHeight + 1) return el;
+    }
+    return null;
+  }
+
+  function draw() {
+    frame = 0;
+    if (mode !== 'scroll') return;
+    const rootTop = scrollRoot ? scrollRoot.getBoundingClientRect().top + scrollRoot.clientTop : 0;
+    const sectionTop = section.getBoundingClientRect().top;
+    const amount = clamp(rootTop + pinOffset - sectionTop, 0, travel);
+    // The stage translates exactly as far down as the vertical scroll, hence stays in view.
+    // No dependency on position:sticky or transformed/overflow-hidden wrapping elements.
+    stage.style.setProperty('--tb-pin-y', amount + 'px');
+    track.style.setProperty('--tb-track-x', -amount + 'px');
+    section.style.setProperty('--tb-progress', String(travel ? amount / travel : 0));
+
+    for (let i = 0; i < panels.length; i++) {
+      const left = panelStarts[i] - amount;
+      // Start the multi-directional garment reveal as each panel enters from the right.
+      const entered = clamp((viewWidth - left) / Math.max(1, viewWidth * 0.55), 0, 1);
+      const eased = 1 - Math.pow(1 - entered, 3);
+      panels[i].style.setProperty('--tb-entry', String(eased));
+    }
+  }
+
+  function queueDraw() {
+    if (!frame) frame = requestAnimationFrame(draw);
+  }
+
+  function measure() {
+    measureFrame = 0;
+    scrollRoot = findScrollRoot();
+    const rootHeight = scrollRoot ? scrollRoot.clientHeight : document.documentElement.clientHeight;
+    const headerInsideRoot = header && (!scrollRoot || scrollRoot.contains(header));
+    pinOffset = headerInsideRoot ? header!.getBoundingClientRect().height : 0;
+    const usableHeight = rootHeight - pinOffset;
+    section.style.setProperty('--tb-stage-height', Math.max(0, usableHeight) + 'px');
+    viewWidth = viewport.clientWidth;
+    section.style.setProperty('--tb-view-width', viewWidth + 'px');
+
+    // For small/short viewports and reduced motion, keep every story panel reachable.
+    mode = reduced.matches ? 'static' : desktop.matches && usableHeight >= 490 && viewWidth >= 740 ? 'scroll' : 'swipe';
+    section.dataset.mode = mode;
+    if (mode === 'scroll') {
+      viewport.scrollLeft = 0;
+      travel = Math.max(0, track.offsetWidth - viewport.clientWidth);
+      panelStarts = panels.map(panel => panel.offsetLeft);
+      const stageHeight = stage.offsetHeight;
+      // Too short for the actual content? Never clip it or trap the visitor in the story.
+      if (stageHeight > usableHeight + 2 || travel <= 0) {
+        mode = 'swipe';
+        section.dataset.mode = mode;
+      } else {
+        section.style.height = stageHeight + travel + 'px';
+        draw();
+        return;
+      }
+    }
+    section.style.removeProperty('height');
+    stage.style.removeProperty('--tb-pin-y');
+    track.style.removeProperty('--tb-track-x');
+    section.style.removeProperty('--tb-progress');
+    panels.forEach(panel => panel.style.setProperty('--tb-entry', '1'));
+  }
+
+  function queueMeasure() {
+    if (!measureFrame) measureFrame = requestAnimationFrame(measure);
+  }
+  // Capture scroll events from nested application scroll areas as well as the document.
+  window.addEventListener('scroll', queueDraw, { passive: true, capture: true });
+  window.addEventListener('resize', queueMeasure, { passive: true });
+  reduced.addEventListener('change', queueMeasure);
+  desktop.addEventListener('change', queueMeasure);
+  const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(queueMeasure) : undefined;
+  observer?.observe(viewport);
+  observer?.observe(track);
+  observer?.observe(stage);
+  if (header) observer?.observe(header);
+  let disposed = false;
+  document.fonts?.ready.then(() => { if (!disposed) queueMeasure(); });
+  measure();
+  return () => {
+    disposed = true;
+    observer?.disconnect();
+    window.removeEventListener('scroll', queueDraw, true);
+    window.removeEventListener('resize', queueMeasure);
+    reduced.removeEventListener('change', queueMeasure);
+    desktop.removeEventListener('change', queueMeasure);
+    cancelAnimationFrame(frame);
+    cancelAnimationFrame(measureFrame);
+  };
+}
+
 function WardrobeStory() {
-  const ref = useRef<HTMLElement | null>(null);
-  const reduce = Boolean(useReducedMotion());
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
-  const x = useTransform(scrollYProgress, [0, 1], ['0%', '-72%']);
-  const progress = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const stage = stageRef.current;
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
+    if (!section || !stage || !viewport || !track) return;
+    return bindStoryScroll(section, stage, viewport, track);
+  }, []);
+
+  const slide = (direction: number) => {
+    const viewport = viewportRef.current;
+    if (!viewport) return;
+    viewport.scrollBy({ left: direction * viewport.clientWidth * 0.82, behavior: 'smooth' });
+  };
+
   return (
-    <section id="wardrobe" ref={ref} className="tb-story">
-      <div className="tb-story-sticky">
+    <section id="wardrobe" ref={sectionRef} className="tb-story" data-mode="static">
+      <div className="tb-story-sticky" ref={stageRef}>
         <div className="tb-wrap tb-story-top">
-          <div>
-            <h2 className="tb-display">Same clothes.<br />New outfits.</h2>
-          </div>
-          <p className="tb-story-sub">Scroll to follow how your clothes become coordinated outfits for every day.</p>
+          <h2 className="tb-display">Same clothes.<br />New outfits.</h2>
+          <p className="tb-story-sub">See how your wardrobe becomes a new outfit every day.</p>
         </div>
-        <div className="tb-h-viewport">
-          <motion.div className="tb-h-track" style={reduce ? undefined : { x }}>
+        <div
+          className="tb-h-viewport"
+          ref={viewportRef}
+          aria-label="How TailorBird works"
+          tabIndex={0}
+        >
+          <div className="tb-h-track" ref={trackRef}>
             {storyPanels.map((panel) => (
               <article key={panel.step} className="tb-h-panel" style={{ backgroundColor: panel.bg, color: panel.fg }}>
                 <div className="tb-h-panel-head">
@@ -167,56 +298,38 @@ function WardrobeStory() {
                   <p>{panel.body}</p>
                 </div>
                 {'isWeekDemo' in panel && panel.isWeekDemo ? (
-                  <div className="grid grid-cols-7 gap-1.5 h-44">
-                    {[
-                      { d: 'Mon', c: '#EBD386', grow: 1 },
-                      { d: 'Tue', c: '#A3B8CE', grow: 2.6 },
-                      { d: 'Wed', c: '#F5F1E8', grow: 1 },
-                      { d: 'Thu', c: '#DCE7E2', grow: 1 },
-                      { d: 'Fri', c: '#E6D8E2', grow: 1 },
-                      { d: 'Sat', c: '#EDE4D0', grow: 1 },
-                      { d: 'Sun', c: '#C8DFDC', grow: 1 },
-                    ].map((strip) => (
-                      <div
-                        key={strip.d}
-                        style={{ backgroundColor: strip.c, flexGrow: strip.grow }}
-                        className="rounded-[3px] p-1.5 flex flex-col justify-between border border-[#232923]/10 overflow-hidden"
-                      >
-                        <span className="text-[10px] font-semibold text-[#232923]">{strip.d}</span>
-                        {strip.grow > 1 && (
-                          <div className="flex-1 mt-1 rounded-[2px] overflow-hidden">
-                            <Photo id={images.jacket} alt="Weekly outfit" width={400} />
-                          </div>
-                        )}
+                  <div className="tb-week-demo" aria-label="Illustrative seven-day outfit plan">
+                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, i) => (
+                      <div key={day} className="tb-week-strip" style={{ backgroundColor: ['#EBD386','#A3B8CE','#F5F1E8','#DCE7E2','#E6D8E2','#EDE4D0','#C8DFDC'][i] }}>
+                        <span>{day}</span>
+                        {i === 1 && <div className="tb-week-photo"><Photo id={images.jacket} alt="Jacket" width={400} sizes="120px" /></div>}
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <div className="tb-h-panel-grid">
+                  <div className="tb-h-panel-grid" style={{ '--tb-items': panel.items.length } as React.CSSProperties}>
                     {panel.items.map((it, idx) => (
-                      <motion.figure
-                        key={it.label}
-                        className="tb-h-card"
-                        initial={reduce ? false : { opacity: 0, x: it.from.x, y: it.from.y, rotate: it.from.rotate }}
-                        whileInView={{ opacity: 1, x: 0, y: 0, rotate: 0 }}
-                        viewport={{ once: true, amount: 0.25 }}
-                        transition={{ duration: reduce ? 0 : 0.55, delay: idx * 0.08, ease }}
-                      >
-                        <div>
-                          <Photo id={it.image} alt={it.label} width={640} sizes="(max-width: 767px) 42vw, 18vw" />
-                        </div>
+                      <figure key={it.label} className="tb-h-card" style={{
+                        '--tb-from-x': it.from.x + 'px',
+                        '--tb-from-y': it.from.y + 'px',
+                        '--tb-from-rotate': it.from.rotate + 'deg',
+                        '--tb-stagger': idx * 0.09,
+                      } as React.CSSProperties}>
+                        <div><Photo id={it.image} alt={it.label} width={640} sizes="(max-width: 767px) 40vw, 18vw" /></div>
                         <figcaption>{it.label}</figcaption>
-                      </motion.figure>
+                      </figure>
                     ))}
                   </div>
                 )}
               </article>
             ))}
-          </motion.div>
+          </div>
         </div>
-        <div className="tb-wrap">
-          <div className="tb-progress-track" aria-hidden="true">
-            <motion.div style={{ scaleX: reduce ? 1 : progress }} />
+        <div className="tb-wrap tb-story-footer">
+          <div className="tb-progress-track" aria-hidden="true"><div /></div>
+          <div className="tb-swipe-controls">
+            <button type="button" onClick={() => slide(-1)} aria-label="Previous story panel">← Previous</button>
+            <button type="button" onClick={() => slide(1)} aria-label="Next story panel">Next →</button>
           </div>
         </div>
       </div>
@@ -431,24 +544,42 @@ const styles = `
 .tb-hero-note{position:absolute;bottom:0;right:0;background:#23483E;color:#fff;padding:clamp(12px,2.4vw,24px);font-size:clamp(.8rem,1.4vw,1.1rem)}
 .tb-hero-swatch{position:absolute;top:18px;left:8px;width:24px;height:24px;background:#C96C4B;border-radius:50%}
 .tb-photo-fallback{width:100%;height:100%;display:grid;place-items:center;background:#E7E3D9;color:#23483E;text-align:center;padding:12px}
-.tb-story{background:#23483E;color:#F5F1E8;min-height:220vh;position:relative}
-.tb-story-sticky{position:sticky;top:74px;min-height:calc(100vh - 74px);display:flex;flex-direction:column;justify-content:center;gap:24px;padding-block:36px;overflow:hidden}
-.tb-story-top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.tb-story{background:#23483E;color:#F5F1E8;position:relative;overflow:clip;--tb-progress:0}
+.tb-story-sticky{position:relative;display:flex;flex-direction:column;justify-content:center;gap:20px;padding-block:28px}
+.tb-story[data-mode="scroll"] .tb-story-sticky{min-height:var(--tb-stage-height);transform:translate3d(0,var(--tb-pin-y,0px),0)}
+.tb-story-top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.tb-story-top .tb-display{font-size:clamp(2.35rem,5vw,5rem)}
 .tb-story-sub{max-width:360px;color:#DCE7E2;font-size:15px}
-.tb-h-viewport{width:100%;overflow:hidden;padding-inline:max(24px,calc((100vw - 1340px)/2))}
-.tb-h-track{display:flex;gap:20px;width:max-content;will-change:transform}
-.tb-h-panel{width:min(78vw,540px);flex-shrink:0;border-radius:6px;padding:clamp(20px,2.4vw,32px);display:flex;flex-direction:column;justify-content:space-between;gap:20px}
-.tb-h-panel-head{display:grid;gap:8px}
+.tb-h-viewport{width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:24px;-webkit-overflow-scrolling:touch}
+.tb-h-track{position:relative;display:flex;gap:20px;width:max-content;min-width:100%;padding-inline:max(24px,calc((var(--tb-view-width,100vw) - 1280px)/2))}
+.tb-story[data-mode="scroll"] .tb-h-viewport{overflow:hidden;scroll-snap-type:none}
+.tb-story[data-mode="scroll"] .tb-h-track{transform:translate3d(var(--tb-track-x,0px),0,0);will-change:transform}
+.tb-h-panel{--tb-entry:1;width:min(78vw,690px);flex:0 0 auto;scroll-snap-align:start;border-radius:6px;padding:clamp(16px,2vw,26px);display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-width:0}
+.tb-h-panel-head{display:grid;gap:6px}
 .tb-h-step{font-size:12px;font-weight:700;opacity:.65}
-.tb-h-panel-head h3{font-family:"Barlow Condensed",sans-serif;font-size:clamp(1.75rem,3vw,2.5rem);line-height:1;font-weight:700}
-.tb-h-panel-head p{font-size:14px;opacity:.88;max-width:42ch}
-.tb-h-panel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px}
-.tb-h-card>div{aspect-ratio:3/4;overflow:hidden;border-radius:4px;background:rgba(35,41,35,.08)}
+.tb-h-panel-head h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:clamp(1.65rem,3vw,2.5rem);line-height:1;font-weight:700}
+.tb-h-panel-head p{font-size:14px;opacity:.88;max-width:55ch}
+.tb-h-panel-grid{display:grid;grid-template-columns:repeat(var(--tb-items,3),minmax(0,1fr));gap:10px;align-items:end}
+.tb-h-card{min-width:0;--tb-local-entry:clamp(0,calc((var(--tb-entry) - var(--tb-stagger,0)) / (1 - var(--tb-stagger,0))),1)}
+.tb-story[data-mode="scroll"] .tb-h-card{opacity:calc(.6 + .4 * var(--tb-local-entry));transform:translate3d(calc(var(--tb-from-x,0px) * (1 - var(--tb-local-entry))),calc(var(--tb-from-y,0px) * (1 - var(--tb-local-entry))),0) rotate(calc(var(--tb-from-rotate,0deg) * (1 - var(--tb-local-entry))))}
+.tb-h-card>div{aspect-ratio:3/4;max-height:200px;overflow:hidden;border-radius:4px;background:rgba(35,41,35,.08)}
+.tb-h-panel-grid:has(.tb-h-card:only-child) .tb-h-card>div{aspect-ratio:16/9;max-height:200px}
 .tb-h-card img{width:100%;height:100%;object-fit:cover;transition:transform .3s ease}
-.tb-h-card:hover img{transform:scale(1.04)}
+@media(hover:hover){.tb-h-card:hover img{transform:scale(1.04)}}
 .tb-h-card figcaption{font-size:13px;font-weight:600;margin-top:6px;text-align:center}
-.tb-progress-track{height:3px;background:rgba(245,241,232,.25);overflow:hidden;border-radius:2px}
-.tb-progress-track div{height:100%;background:#EBD386;transform-origin:left}
+.tb-week-demo{display:flex;gap:5px;height:180px;min-width:0}
+.tb-week-strip{display:flex;flex:1 1 0;flex-direction:column;min-width:0;border-radius:3px;padding:5px;border:1px solid #23292322;overflow:hidden;gap:5px;font-size:10px;font-weight:600;color:#232923}
+.tb-week-strip:nth-child(2){flex:2.6 1 0}
+.tb-week-photo{min-height:0;flex:1;overflow:hidden;border-radius:2px}
+.tb-progress-track{height:3px;background:rgba(245,241,232,.25);overflow:hidden;border-radius:2px;display:none}
+.tb-story[data-mode="scroll"] .tb-progress-track{display:block}
+.tb-progress-track div{height:100%;background:#EBD386;transform-origin:left;transform:scaleX(var(--tb-progress,0))}
+.tb-swipe-controls{display:flex;justify-content:space-between;gap:8px}
+.tb-swipe-controls button{background:transparent;color:#F5F1E8;border:1px solid #F5F1E866;padding:8px 12px;min-height:44px;border-radius:4px}
+.tb-story[data-mode="scroll"] .tb-swipe-controls,.tb-story[data-mode="static"] .tb-swipe-controls{display:none}
+.tb-story[data-mode="static"] .tb-h-track{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));padding-inline:24px}
+.tb-story[data-mode="static"] .tb-h-panel{width:100%}
+.tb-story[data-mode="static"] .tb-h-viewport{overflow:visible;scroll-snap-type:none}
 .tb-section{padding-block:clamp(62px,9vw,125px)}
 .tb-section-heading{display:grid;grid-template-columns:1.2fr .8fr;align-items:end;gap:30px}
 .tb-section-heading p,.tb-process p{color:var(--muted)}
@@ -502,13 +633,15 @@ const styles = `
   .tb-hero-art:before{inset:16px 16px 0 0}
   .tb-hero-photo{aspect-ratio:5/4}
   .tb-actions{display:grid;grid-template-columns:minmax(0,1fr)}
-  .tb-story{min-height:auto}
-  .tb-story-sticky{position:static;min-height:0;padding-block:48px}
-  .tb-h-viewport{overflow-x:auto;padding-inline:18px;-webkit-overflow-scrolling:touch}
-  .tb-h-track{transform:none!important}
+  .tb-story-sticky{padding-block:42px}
+  .tb-h-track{padding-inline:18px;gap:12px}
+  .tb-h-viewport{scroll-padding-inline:18px}
   .tb-h-panel{width:82vw}
-  .tb-progress-track{display:none}
-  .tb-board-head{margin-bottom:12px}
+  .tb-h-panel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tb-h-panel-grid:has(.tb-h-card:only-child){grid-template-columns:1fr}
+  .tb-h-card>div{max-height:140px}
+  .tb-week-demo{height:140px}
+  .tb-story[data-mode="static"] .tb-h-track{padding-inline:18px}
   .tb-process{grid-template-columns:minmax(0,1fr);gap:32px;margin-top:25px}
   .tb-process-photo{aspect-ratio:16/10}
   .tb-occasions{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
@@ -518,10 +651,9 @@ const styles = `
   .tb-footer>.tb-wrap{align-items:flex-start;flex-direction:column}
   .tb-footer nav{gap:12px}
 }
-@media(max-height:760px){.tb-story-sticky{gap:14px;padding-block:18px}}
-@media(max-height:420px){.tb-story{min-height:auto}.tb-story-sticky{position:static;min-height:0}.tb-piece{transform:none!important}.tb-progress-track{display:none}}
+@media(max-height:760px){.tb-story-sticky{gap:12px;padding-block:18px}.tb-h-card>div,.tb-h-panel-grid:has(.tb-h-card:only-child) .tb-h-card>div{max-height:160px}.tb-week-demo{height:140px}}
 @media(prefers-reduced-motion:reduce){
   .tb-landing *,.tb-landing *:before,.tb-landing *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-  .tb-story{min-height:auto}.tb-story-sticky{position:static;min-height:0}.tb-piece{transform:none!important}.tb-progress-track{display:none}
+  .tb-story{height:auto!important}.tb-story-sticky{min-height:0!important;transform:none!important}.tb-h-track{transform:none!important;will-change:auto!important}.tb-h-card{opacity:1!important;transform:none!important}.tb-progress-track{display:none!important}
 }
 `;
