@@ -24,6 +24,7 @@ import { AppShell } from '../components/layout/AppShell';
 import { WardrobeLoader } from '../components/ui/LuxuryPageLoader';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
+import { OutfitComposition, OutfitPieceItem } from '../components/outfit/OutfitComposition';
 import { useApp } from '../context/AppContext';
 import {
   ClothingItem,
@@ -31,8 +32,9 @@ import {
   VaultEventPrepResponse,
   VaultSettingsUpdate,
   CalendarEvent,
+  Recommendation,
 } from '../types';
-import { api } from '../services/api';
+import { api, apiCache } from '../services/api';
 import { formatGarmentName, getGarmentCategoryLabel } from '../utils/garmentName';
 import {
   CANONICAL_OCCASION_GROUPS,
@@ -82,15 +84,36 @@ export const OccasionVault: React.FC = () => {
   const [editWardrobeGroups, setEditWardrobeGroups] = useState<string[]>(['luxury_special']);
   const [editNotes, setEditNotes] = useState<string>('');
 
+  // Style for an Occasion (Luxury Vault exclusive recommendations)
+  const [vaultOccasionOptions, setVaultOccasionOptions] = useState<
+    {
+      occasion: string;
+      label: string;
+      status: 'available' | 'limited' | 'insufficient';
+      missing_category?: string | null;
+      message?: string | null;
+    }[]
+  >([]);
+  const [selectedVaultOccasion, setSelectedVaultOccasion] = useState<string>('Wedding');
+  const [vaultRec, setVaultRec] = useState<Recommendation | null>(null);
+  const [vaultRecLoading, setVaultRecLoading] = useState<boolean>(false);
+  const [vaultRecSaved, setVaultRecSaved] = useState<boolean>(false);
+
   // Fetch Vault Data
   const fetchVaultData = useCallback(async () => {
     try {
-      const [items, stats] = await Promise.all([
+      const [items, stats, avail] = await Promise.all([
         api.vault.getItems(),
         api.vault.getAnalytics().catch(() => null),
+        api.recommendations.getOccasionAvailability('luxury_vault').catch(() => null),
       ]);
       setVaultItems(items);
       if (stats) setAnalytics(stats);
+      if (avail?.occasions?.length) {
+        setVaultOccasionOptions(avail.occasions);
+        const firstReady = avail.occasions.find((o) => o.status !== 'insufficient');
+        if (firstReady) setSelectedVaultOccasion(firstReady.occasion);
+      }
     } catch (err: any) {
       showToast(err.message || 'Could not load Occasion Vault', 'info');
     } finally {
@@ -98,6 +121,53 @@ export const OccasionVault: React.FC = () => {
       setIsRefreshing(false);
     }
   }, [showToast]);
+
+  const handleStyleVaultOccasion = async () => {
+    if (vaultRecLoading) return;
+    setVaultRecLoading(true);
+    setVaultRecSaved(false);
+    try {
+      const recs = await api.recommendations.generate({
+        limit: 1,
+        recommendationMode: 'occasion',
+        occasion: selectedVaultOccasion,
+        wardrobeGroup: 'luxury_vault',
+        includeLuxury: true,
+        forceRegenerate: true,
+      });
+      setVaultRec(recs?.[0] || null);
+    } catch {
+      showToast("Couldn't style an outfit from your Occasion Vault right now.", 'info');
+    } finally {
+      setVaultRecLoading(false);
+    }
+  };
+
+  const handleSaveVaultRec = async () => {
+    if (!vaultRec || vaultRecSaved) return;
+    try {
+      await api.recommendations.sendFeedback(vaultRec.id, 'save', 'saved_outfit');
+      setVaultRecSaved(true);
+      apiCache.invalidate('outfits');
+      apiCache.invalidate('saved');
+      showToast('Luxury outfit saved to your collection.', 'success');
+    } catch {
+      showToast("Couldn't save this outfit right now.", 'info');
+    }
+  };
+
+  const vaultRecPieces: OutfitPieceItem[] = useMemo(() => {
+    const raw = (vaultRec?.outfit as any)?.clothing_items || vaultRec?.outfit?.pieces || [];
+    return raw.map((p: any) => ({
+      id: String(p.id),
+      name: p.name,
+      category: p.category,
+      color: p.color,
+      brand: p.brand,
+      image: p.preferred_image_url || p.image_url || p.image || `/api/v1/clothing/${p.id}/image/original`,
+      image_url: p.image_url || p.image || p.preferred_image_url,
+    }));
+  }, [vaultRec]);
 
   useEffect(() => {
     fetchVaultData();
@@ -322,7 +392,120 @@ export const OccasionVault: React.FC = () => {
           )}
         </div>
 
-        {/* SECTION 1: Event Readiness Preparation Tool */}
+        {/* SECTION 1: Style for an Occasion (Luxury Clothing Exclusive) */}
+        <div className="bg-[#F5F1E8] dark:bg-[#1F2421] rounded-[4px] p-6 border border-[#DDD8CC] dark:border-[#343B36] space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#DDD8CC] dark:border-[#343B36] pb-4">
+            <div>
+              <h2 className="text-xl font-semibold text-[#232923] dark:text-[#F5F1E8]">
+                Style for an Occasion
+              </h2>
+              <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] mt-0.5">
+                Recommendations built exclusively from your Luxury Clothing collection.
+              </p>
+            </div>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={vaultRecLoading || vaultItems.length === 0}
+              onClick={handleStyleVaultOccasion}
+              className="bg-[#23483E] hover:bg-[#1A362E] text-[#F5F1E8] shrink-0"
+              icon={<Sparkles className={`w-3.5 h-3.5 ${vaultRecLoading ? 'animate-spin' : ''}`} />}
+            >
+              {vaultRecLoading ? 'Styling...' : 'Style Luxury Outfit'}
+            </Button>
+          </div>
+
+          {vaultItems.length === 0 ? (
+            <p className="text-xs text-[#656A63] dark:text-[#A3ABA5]">
+              Add Luxury Clothing pieces from your wardrobe to unlock occasion styling here.
+            </p>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-2">
+                {(vaultOccasionOptions.length > 0
+                  ? vaultOccasionOptions
+                  : [
+                      { occasion: 'Wedding', label: 'Wedding', status: 'available' as const },
+                      { occasion: 'Festival & Cultural', label: 'Festival', status: 'available' as const },
+                      { occasion: 'Formal Event', label: 'Formal', status: 'available' as const },
+                      { occasion: 'Party & Night Out', label: 'Party', status: 'available' as const },
+                    ]
+                ).map((occ) => {
+                  const active = selectedVaultOccasion === occ.occasion;
+                  const insufficient = occ.status === 'insufficient';
+                  return (
+                    <button
+                      key={occ.occasion}
+                      type="button"
+                      onClick={() => setSelectedVaultOccasion(occ.occasion)}
+                      className={`px-3 py-1.5 rounded-[3px] text-xs font-medium border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#79566E] text-[#F5F1E8] border-[#79566E]'
+                          : insufficient
+                            ? 'bg-white/60 dark:bg-[#171A18] text-[#656A63] border-[#DDD8CC] dark:border-[#343B36] opacity-75'
+                            : 'bg-white dark:bg-[#171A18] text-[#232923] dark:text-[#F5F1E8] border-[#DDD8CC] dark:border-[#343B36] hover:border-[#79566E]'
+                      }`}
+                    >
+                      {occ.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {(() => {
+                const activeMeta = vaultOccasionOptions.find((o) => o.occasion === selectedVaultOccasion);
+                if (activeMeta?.status === 'insufficient') {
+                  return (
+                    <div className="p-4 rounded-[3px] bg-white dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <p className="text-xs text-[#232923] dark:text-[#F5F1E8]">
+                        {activeMeta.message || `Your Occasion Vault needs matching pieces for ${activeMeta.label}.`}
+                      </p>
+                      <Button variant="outline" size="sm" onClick={() => navigate('/shopping-discovery')}>
+                        Browse Shopping Discovery
+                      </Button>
+                    </div>
+                  );
+                }
+                return null;
+              })()}
+
+              {vaultRec && vaultRecPieces.length > 0 && (
+                <div className="space-y-4 pt-2">
+                  {vaultRec.status === 'partial_outfit' && (
+                    <span className="inline-block px-2.5 py-1 rounded-[2px] bg-[#EBD386] text-[#232923] text-xs font-semibold">
+                      Partial Outfit — Incomplete Combination
+                    </span>
+                  )}
+                  <OutfitComposition pieces={vaultRecPieces} />
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      variant={vaultRecSaved ? 'outline' : 'primary'}
+                      size="sm"
+                      disabled={vaultRecSaved}
+                      onClick={handleSaveVaultRec}
+                      className={vaultRecSaved ? '' : 'bg-[#79566E] hover:bg-[#65465B] text-[#F5F1E8]'}
+                    >
+                      {vaultRecSaved ? 'Saved to Collection' : 'Save Outfit'}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              {vaultRec && vaultRec.status === 'no_items' && (
+                <div className="p-4 rounded-[3px] bg-white dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <p className="text-xs text-[#232923] dark:text-[#F5F1E8]">
+                    {vaultRec.empty_reason?.message || 'Your Occasion Vault does not have enough matching pieces for a complete outfit.'}
+                  </p>
+                  <Button variant="outline" size="sm" onClick={() => navigate('/shopping-discovery')}>
+                    Browse Shopping Discovery
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* SECTION 2: Event Readiness Preparation Tool */}
         <div className="bg-white dark:bg-[#1F2421] rounded-[3px] p-6 border border-[#DDD8CC] dark:border-[#343B36] shadow-xs space-y-6">
           <div className="flex items-center justify-between border-b border-[#DDD8CC] dark:border-[#343B36] pb-4">
             <div className="flex items-center gap-3">

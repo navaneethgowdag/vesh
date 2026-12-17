@@ -1597,6 +1597,20 @@ export const api = {
   },
 
   recommendations: {
+    async getOccasionAvailability(scope: 'daily_rotation' | 'luxury_vault' = 'daily_rotation'): Promise<{
+      scope: string;
+      total_eligible_items: number;
+      occasions: {
+        occasion: string;
+        label: string;
+        status: 'available' | 'limited' | 'insufficient';
+        missing_category?: string | null;
+        message?: string | null;
+      }[];
+    }> {
+      return request(`/recommendations/occasion-availability?scope=${scope}`, { cacheTTL: 30000 });
+    },
+
     async getActive(
       occasion: string = 'Everyday',
       targetDate?: string,

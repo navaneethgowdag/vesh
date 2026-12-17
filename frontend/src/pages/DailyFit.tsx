@@ -11,6 +11,8 @@ import {
   Sparkles,
   ArrowRight,
   RotateCcw,
+  MapPin,
+  Plus,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { Button } from '../components/ui/Button';
@@ -18,6 +20,8 @@ import { OutfitComposition, OutfitPieceItem } from '../components/outfit/OutfitC
 import { useApp, useCurrentUser } from '../context/AppContext';
 import { Recommendation, WeeklyPlan, WeeklyPlanDay } from '../types';
 import { api, apiCache } from '../services/api';
+import { getGarmentCategoryLabel } from '../utils/garmentName';
+import { resolveImageUrl, FALLBACK_POST_IMAGE } from '../utils/imageUrl';
 import { cn } from '../utils/cn';
 
 export const OCCASIONS_FULL_LIST = [
@@ -70,6 +74,10 @@ function formatReadableDate(dateStr: string): string {
 export const DailyFit: React.FC = () => {
   const {
     weather,
+    weatherStatus,
+    isWeatherLoading,
+    requestWeather,
+    toggleLiveLocation,
     wardrobe,
     showToast,
     refreshData,
@@ -128,6 +136,15 @@ export const DailyFit: React.FC = () => {
     setIsRecordingWear(true);
     try {
       const updatedDay = await api.planner.updateDayStatus(weeklyPlan.id, todayDay.id, 'worn');
+      if (selectedComplementIds.length > 0) {
+        await api.laundry
+          .recordWear({
+            item_ids: selectedComplementIds,
+            date: todayStr,
+            source: 'daily_fit',
+          })
+          .catch(() => {});
+      }
       setTodayDay(updatedDay);
       setWeeklyPlan((prev) =>
         prev
@@ -181,18 +198,78 @@ export const DailyFit: React.FC = () => {
   };
 
   const todayPieces: OutfitPieceItem[] = useMemo(() => {
-    const raw = todayDay?.outfit?.pieces || [];
+    const raw = (todayDay?.outfit as any)?.clothing_items || todayDay?.outfit?.pieces || [];
     return raw.map((p: any) => ({
       id: String(p.id),
       name: p.name,
       category: p.category,
       color: p.color,
       brand: p.brand,
-      image: p.image || p.image_url,
-      image_url: p.image_url || p.image,
+      image: p.preferred_image_url || p.image_url || p.image || `/api/v1/clothing/${p.id}/image/original`,
+      image_url: p.image_url || p.image || p.preferred_image_url,
       preferredImageUrl: p.preferredImageUrl || p.preferred_image_url,
     }));
   }, [todayDay]);
+
+  // Complementary garments ("Complete the look") from Daily Rotation wardrobe
+  const [selectedComplementIds, setSelectedComplementIds] = useState<string[]>([]);
+  const complementaryItems = useMemo(() => {
+    if (todayPieces.length === 0) return [];
+    const coreIds = new Set(todayPieces.map((p) => p.id));
+    const isCoolOrRainy =
+      weatherStatus === 'available' &&
+      ((typeof weather?.temp === 'number' && weather.temp < 21) ||
+        (weather?.condition || '').toLowerCase().includes('rain'));
+    const picks: { item: typeof wardrobe[number]; reason: string }[] = [];
+    for (const item of wardrobe) {
+      if (coreIds.has(item.id)) continue;
+      if (item.isVaultItem || item.is_vault_item || item.isLuxury || item.is_luxury) continue;
+      if (item.laundryStatus === 'in_laundry' || item.laundry_status === 'in_laundry') continue;
+      const cat = (item.category || '').toLowerCase();
+      if (isCoolOrRainy && /jacket|sweater|cardigan|blazer|coat|hoodie/.test(cat)) {
+        if (!picks.some((p) => /jacket|sweater|cardigan|blazer|coat|hoodie/.test((p.item.category || '').toLowerCase()))) {
+          picks.push({ item, reason: "Useful for today's cooler weather." });
+        }
+      } else if (/belt|bag|watch|scarf|tie/.test(cat)) {
+        picks.push({ item, reason: 'Complements your outfit.' });
+      }
+      if (picks.length >= 3) break;
+    }
+    return picks;
+  }, [wardrobe, todayPieces, weatherStatus, weather?.temp, weather?.condition]);
+
+  const toggleComplement = (id: string) => {
+    setSelectedComplementIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  // Data-driven occasion availability for Explore an Outfit
+  const [occasionOptions, setOccasionOptions] = useState<
+    {
+      occasion: string;
+      label: string;
+      status: 'available' | 'limited' | 'insufficient';
+      missing_category?: string | null;
+      message?: string | null;
+    }[]
+  >([]);
+
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    api.recommendations
+      .getOccasionAvailability('daily_rotation')
+      .then((res) => {
+        if (res?.occasions?.length) {
+          setOccasionOptions(res.occasions);
+          const firstAvail = res.occasions.find((o) => o.status !== 'insufficient');
+          if (firstAvail) {
+            setExploreOccasion(firstAvail.occasion);
+          }
+        }
+      })
+      .catch(() => {});
+  }, [currentUser?.id, wardrobe.length]);
 
   const todayOccasion =
     todayDay?.calendar?.occasion ||
@@ -284,6 +361,7 @@ export const DailyFit: React.FC = () => {
         latitude: lat,
         longitude: lon,
         forceRegenerate: true,
+        wardrobeGroup: 'daily_rotation',
         excludedItemIds: excludedIds.length > 0 ? excludedIds : undefined,
       });
       // If local occasion wear tracking exhausted all combinations, reset local tracking and retry once
@@ -301,6 +379,7 @@ export const DailyFit: React.FC = () => {
           latitude: lat,
           longitude: lon,
           forceRegenerate: true,
+          wardrobeGroup: 'daily_rotation',
           excludedItemIds: currentPieceIds.length > 0 ? currentPieceIds : undefined,
         });
       }
@@ -382,7 +461,13 @@ export const DailyFit: React.FC = () => {
               What you are wearing today, plus a space to explore outfits for any occasion.
             </p>
           </div>
-          {weather && typeof weather.temp === 'number' && (
+          {/* Weather Status / Enable Location (never defaults to 0°C) */}
+          {isWeatherLoading ? (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EDE7DA] dark:bg-[#262C28] text-xs font-medium text-[#656A63] dark:text-[#A3ABA5] self-start sm:self-auto">
+              <SunMedium className="w-3.5 h-3.5 animate-pulse text-[#C96C4B]" />
+              <span>Checking weather...</span>
+            </div>
+          ) : weatherStatus === 'available' && typeof weather?.temp === 'number' ? (
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EDE7DA] dark:bg-[#262C28] text-xs font-medium text-[#232923] dark:text-[#F5F1E8] self-start sm:self-auto">
               <SunMedium className="w-3.5 h-3.5 text-[#C96C4B]" />
               <span>
@@ -390,7 +475,36 @@ export const DailyFit: React.FC = () => {
                 {weather.condition ? ` · ${weather.condition}` : ''}
                 {weather.city ? ` · ${weather.city}` : ''}
               </span>
+              <button
+                type="button"
+                onClick={() => toggleLiveLocation(false)}
+                title="Disable location weather"
+                className="text-[11px] text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8] ml-1 cursor-pointer"
+              >
+                Off
+              </button>
             </div>
+          ) : weatherStatus === 'provider_unavailable' || weatherStatus === 'location_unavailable' ? (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EDE7DA] dark:bg-[#262C28] text-xs font-medium text-[#656A63] dark:text-[#A3ABA5] self-start sm:self-auto">
+              <span>Weather unavailable</span>
+              <button
+                type="button"
+                onClick={() => requestWeather({ useGps: true, force: true })}
+                className="text-[#23483E] dark:text-[#EBD386] underline cursor-pointer"
+              >
+                Retry
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => requestWeather({ useGps: true, force: true })}
+              title="Use local weather to recommend suitable outfits."
+              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EBD386]/70 hover:bg-[#EBD386] dark:bg-[#262C28] text-xs font-medium text-[#232923] dark:text-[#F5F1E8] border border-[#DFC36B] dark:border-[#343B36] transition-colors cursor-pointer self-start sm:self-auto"
+            >
+              <MapPin className="w-3.5 h-3.5 text-[#23483E] dark:text-[#EBD386]" />
+              <span>Enable Location</span>
+            </button>
           )}
         </div>
 
@@ -498,6 +612,53 @@ export const DailyFit: React.FC = () => {
                       </p>
                     )}
 
+                    {/* Complete the look (complementary wardrobe items) */}
+                    {complementaryItems.length > 0 && (
+                      <div className="pt-2 space-y-2.5">
+                        <p className="text-xs font-semibold text-[#232923] dark:text-[#F5F1E8]">
+                          Complete the look
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                          {complementaryItems.map(({ item, reason }) => {
+                            const selected = selectedComplementIds.includes(item.id);
+                            const catLabel = getGarmentCategoryLabel(item.category);
+                            return (
+                              <button
+                                key={item.id}
+                                type="button"
+                                disabled={isWornToday}
+                                onClick={() => toggleComplement(item.id)}
+                                className={cn(
+                                  'flex items-center gap-2.5 p-2 rounded-[3px] border text-left transition-colors cursor-pointer',
+                                  selected
+                                    ? 'bg-[#23483E] text-[#F5F1E8] border-[#23483E]'
+                                    : 'bg-[#F5F1E8]/85 dark:bg-[#1F2421] text-[#232923] dark:text-[#F5F1E8] border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E]'
+                                )}
+                              >
+                                <img
+                                  src={resolveImageUrl(item.image)}
+                                  alt={catLabel}
+                                  className="w-10 h-12 rounded-[2px] object-cover shrink-0 bg-[#EDE7DA]"
+                                  onError={(e) => {
+                                    (e.currentTarget as HTMLImageElement).src = FALLBACK_POST_IMAGE;
+                                  }}
+                                />
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-xs font-semibold truncate">{catLabel}</p>
+                                  <p className={cn('text-[11px] line-clamp-2', selected ? 'text-[#DCE7E2]' : 'text-[#656A63] dark:text-[#A3ABA5]')}>
+                                    {reason}
+                                  </p>
+                                </div>
+                                <span className="shrink-0">
+                                  {selected ? <Check className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5 opacity-60" />}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
                     {/* Primary Action: Wear This Outfit / Worn Today */}
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       {isWornToday ? (
@@ -575,26 +736,37 @@ export const DailyFit: React.FC = () => {
                 </p>
               </div>
 
-              {/* Occasion Selector Pills */}
-              <div className="flex flex-wrap gap-2">
-                {EXPLORE_OCCASIONS.map((occ) => {
-                  const active = exploreOccasion === occ.value;
-                  return (
-                    <button
-                      key={occ.value}
-                      type="button"
-                      onClick={() => setExploreOccasion(occ.value)}
-                      className={cn(
-                        'px-3 py-1.5 min-h-[36px] rounded-[3px] text-xs font-medium transition-colors cursor-pointer border',
-                        active
-                          ? 'bg-[#23483E] text-[#F5F1E8] border-[#23483E]'
-                          : 'bg-[#F5F1E8] dark:bg-[#171A18] text-[#232923] dark:text-[#F5F1E8] border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E]'
-                      )}
-                    >
-                      {occ.label}
-                    </button>
-                  );
-                })}
+              {/* Data-driven Occasion Selector Pills */}
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  {(occasionOptions.length > 0
+                    ? occasionOptions.filter((o) => o.status !== 'insufficient')
+                    : EXPLORE_OCCASIONS.map((o) => ({ occasion: o.value, label: o.label, status: 'available' as const }))
+                  ).map((occ) => {
+                    const active = exploreOccasion === occ.occasion;
+                    return (
+                      <button
+                        key={occ.occasion}
+                        type="button"
+                        onClick={() => setExploreOccasion(occ.occasion)}
+                        className={cn(
+                          'px-3 py-1.5 min-h-[36px] rounded-[3px] text-xs font-medium transition-colors cursor-pointer border',
+                          active
+                            ? 'bg-[#23483E] text-[#F5F1E8] border-[#23483E]'
+                            : 'bg-[#F5F1E8] dark:bg-[#171A18] text-[#232923] dark:text-[#F5F1E8] border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E]'
+                        )}
+                      >
+                        {occ.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {occasionOptions.length > 0 &&
+                  occasionOptions.every((o) => o.status === 'insufficient') && (
+                    <p className="text-xs text-[#656A63] dark:text-[#A3ABA5]">
+                      {occasionOptions[0]?.message || 'Add a top, bottom, and footwear in Daily Rotation to explore outfits.'}
+                    </p>
+                  )}
               </div>
 
               {/* Primary Action: Find an Outfit */}

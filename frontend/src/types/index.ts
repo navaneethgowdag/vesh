@@ -164,6 +164,8 @@ export interface ClothingItem {
   track_laundry?: boolean;
   wearTier?: 'daily' | 'elevated' | 'luxury_special';
   wear_tier?: 'daily' | 'elevated' | 'luxury_special';
+  isVaultItem?: boolean;
+  is_vault_item?: boolean;
   isLuxury?: boolean;
   is_luxury?: boolean;
   wardrobeGroups?: string[];

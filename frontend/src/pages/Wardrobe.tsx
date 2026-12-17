@@ -212,6 +212,12 @@ export const Wardrobe: React.FC = () => {
           if (laundryFilter === 'unavailable' && st !== 'unavailable') return false;
         }
 
+        // My Wardrobe defaults to Daily Rotation (excludes Luxury Clothing in Occasion Vault)
+        if (wardrobeSection !== 'pending' && selectedWardrobeGroup !== 'luxury_special') {
+          const isVault = Boolean(item.isVaultItem || item.is_vault_item || item.isLuxury || item.is_luxury || item.wearTier === 'luxury_special' || item.wear_tier === 'luxury_special');
+          if (isVault) return false;
+        }
+
         // Wardrobe Collection Group filter
         if (wardrobeSection !== 'pending' && selectedWardrobeGroup !== 'all') {
           const groups = item.wardrobeGroups || item.wardrobe_groups || [];

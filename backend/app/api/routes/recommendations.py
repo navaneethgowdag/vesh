@@ -268,6 +268,20 @@ def get_occasion_taxonomy():
     }
 
 
+@router.get("/occasion-availability")
+def get_occasion_availability(
+    scope: str = Query("daily_rotation", description="'daily_rotation' or 'luxury_vault'"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Analyzes the user's actual wardrobe (or Occasion Vault) and returns which occasions
+    have suitable combinations available, limited combinations, or insufficient clothing.
+    """
+    service = RecommendationService(db)
+    return service.get_occasion_availability(user_id=current_user.id, scope=scope)
+
+
 @router.get("/active", response_model=Optional[RecommendationResponse])
 def get_active_recommendation(
     occasion: str = Query("Everyday"),

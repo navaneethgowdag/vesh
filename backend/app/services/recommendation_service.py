@@ -918,9 +918,18 @@ class RecommendationService:
 
             if wardrobe_group:
                 wg = wardrobe_group.lower().strip()
-                item_groups = [g.lower() for g in getattr(item, "wardrobe_groups", [])]
-                if wg not in item_groups:
-                    continue
+                if wg == "luxury_vault":
+                    if not bool(getattr(item, "is_vault_item", False)):
+                        filter_counts["category_mismatch"] += 1
+                        continue
+                elif wg == "daily_rotation":
+                    if bool(getattr(item, "is_vault_item", False)):
+                        filter_counts["category_mismatch"] += 1
+                        continue
+                else:
+                    item_groups = [g.lower() for g in getattr(item, "wardrobe_groups", [])]
+                    if wg not in item_groups:
+                        continue
 
             if getattr(item, "reserved_status", "available") in ("reserved", "in_care"):
                 filter_counts["unavailable"] += 1
@@ -931,7 +940,8 @@ class RecommendationService:
                 or (getattr(item, "wear_tier", "daily") == "luxury_special")
                 or getattr(item, "is_luxury", False)
             )
-            if is_special and eval_prof["target_formality"] < 0.75 and not include_luxury:
+            is_vault_scope = (wardrobe_group or "").lower().strip() == "luxury_vault"
+            if is_special and not is_vault_scope and eval_prof["target_formality"] < 0.75 and not include_luxury:
                 filter_counts["category_mismatch"] += 1
                 continue
 
@@ -4561,6 +4571,115 @@ class RecommendationService:
                 include_weather_if_missing=(rec.temperature is None),
             )
         return rec
+
+    def get_occasion_availability(
+        self,
+        user_id: UUID,
+        scope: str = "daily_rotation",
+    ) -> Dict[str, Any]:
+        """
+        Lightweight, data-driven occasion availability analysis using the user's actual
+        garments and existing occasion eligibility rules (no expensive generation calls).
+        """
+        is_vault_scope = (scope or "").lower().strip() == "luxury_vault"
+        all_items = self.clothing_repo.get_user_wardrobe(user_id, limit=500)
+        laundry_service = LaundryService(self.db)
+        laundry_settings = laundry_service.get_settings(user_id)
+        today_dt = date.today()
+
+        pool: List[Clothing] = []
+        for it in all_items:
+            if not getattr(it, "is_finalized", True) or getattr(it, "review_required", False):
+                continue
+            avail, _ = laundry_service.is_available(it, today_dt, laundry_settings)
+            if not avail:
+                continue
+            in_vault = bool(getattr(it, "is_vault_item", False))
+            if is_vault_scope and not in_vault:
+                continue
+            if not is_vault_scope and in_vault:
+                continue
+            pool.append(it)
+
+        if is_vault_scope:
+            occasions_to_check = [
+                ("Wedding", "Wedding"),
+                ("Festival & Cultural", "Festival"),
+                ("Formal Event", "Formal"),
+                ("Gala & Black Tie", "Gala"),
+                ("Party & Night Out", "Party"),
+                ("Dinner", "Dinner"),
+            ]
+        else:
+            occasions_to_check = [
+                ("Everyday", "Everyday"),
+                ("Casual Outing", "Casual"),
+                ("Office & Work", "Office"),
+                ("Business Meeting", "Business"),
+                ("Smart Casual", "Smart Casual"),
+                ("Formal Event", "Formal"),
+                ("Party & Night Out", "Party"),
+                ("Wedding", "Wedding"),
+                ("Festival & Cultural", "Festival"),
+                ("Travel & Airport", "Travel"),
+                ("Dinner", "Dinner"),
+            ]
+
+        results: List[Dict[str, Any]] = []
+        for occ_value, occ_label in occasions_to_check:
+            tops = 0
+            bottoms = 0
+            one_pieces = 0
+            footwear = 0
+            for item in pool:
+                elig, _ = is_garment_eligible_for_occasion(
+                    item, occ_value, allow_possibly_suitable=True
+                )
+                if not elig:
+                    continue
+                slot = classify_garment(item)
+                if slot in ("western_top", "indian_kurta", "indian_kurti", "indian_sherwani"):
+                    tops += 1
+                elif slot in ("western_bottom", "indian_bottom", "indian_blouse"):
+                    bottoms += 1
+                elif slot in ("western_dress", "indian_saree", "indian_lehenga"):
+                    one_pieces += 1
+                elif slot == "footwear":
+                    footwear += 1
+
+            has_complete = ((tops >= 1 and bottoms >= 1) or one_pieces >= 1) and footwear >= 1
+            missing_category: Optional[str] = None
+            message: Optional[str] = None
+            if has_complete:
+                combo_count = (tops * bottoms) + one_pieces
+                avail_status = "available" if combo_count >= 2 else "limited"
+            else:
+                avail_status = "insufficient"
+                target_noun = "Occasion Vault" if is_vault_scope else "wardrobe"
+                if (tops == 0 or bottoms == 0) and one_pieces == 0:
+                    if tops == 0:
+                        missing_category = "top"
+                        message = f"Your {target_noun} needs a suitable top or one-piece for {occ_label}."
+                    else:
+                        missing_category = "bottom"
+                        message = f"Your {target_noun} needs suitable bottoms for {occ_label}."
+                else:
+                    missing_category = "footwear"
+                    message = f"Your {target_noun} needs suitable footwear for {occ_label}."
+
+            results.append({
+                "occasion": occ_value,
+                "label": occ_label,
+                "status": avail_status,
+                "missing_category": missing_category,
+                "message": message,
+            })
+
+        return {
+            "scope": "luxury_vault" if is_vault_scope else "daily_rotation",
+            "total_eligible_items": len(pool),
+            "occasions": results,
+        }
 
     def get_active_recommendation(
         self,

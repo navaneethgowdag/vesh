@@ -327,8 +327,9 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
         pattern: pattern || undefined,
         // Canonical Occasion Suitability & Vault Protection
         suitable_occasions: canonSuitable,
-        wear_tier: wearTier,
-        is_luxury: isLuxury,
+        is_vault_item: isLuxury || wearTier === 'luxury_special',
+        wear_tier: isLuxury || wearTier === 'luxury_special' ? 'luxury_special' : 'daily',
+        is_luxury: isLuxury || wearTier === 'luxury_special',
         care_type: careType,
         purchase_price: purchasePrice ? parseFloat(purchasePrice) : undefined,
         purchase_date: purchaseDate || undefined,
@@ -829,64 +830,55 @@ export const ClothingReviewModal: React.FC<ClothingReviewModalProps> = ({
                     </span>
                   </div>
 
-                  {/* Wear Tier Radio Buttons */}
+                  {/* Simplified Collection Selection: Daily Rotation vs Luxury Clothing */}
                   <div>
-                    <label className="block text-[11px] font-sans font-semibold text-[#656A63] dark:text-[#A3ABA5] mb-1">
-                      Wear Tier
+                    <label className="block text-xs font-sans font-semibold text-[#232923] dark:text-[#F5F1E8] mb-2">
+                      Where should this garment belong?
                     </label>
-                    <div className="grid grid-cols-3 gap-2">
-                      {[
-                        { key: 'daily', label: 'Daily Rotation' },
-                        { key: 'elevated', label: 'Elevated & Smart' },
-                        { key: 'luxury_special', label: 'Special & Luxury' },
-                      ].map((t) => (
-                        <button
-                          key={t.key}
-                          type="button"
-                          onClick={() => {
-                            setWearTier(t.key as any);
-                            markFieldEdited('wear_tier');
-                          }}
-                          className={`py-1.5 px-2 rounded-[2px] border text-center transition-all cursor-pointer font-medium text-[11px] font-sans ${
-                            wearTier === t.key
-                              ? 'bg-[#23483E]/10 border-[#23483E] text-[#23483E] dark:text-[#79A896] font-bold'
-                              : 'bg-[#F5F1E8] dark:bg-[#171A18] border-[#DDD8CC] dark:border-[#343B36] text-[#656A63] dark:text-[#A3ABA5]'
-                          }`}
-                        >
-                          {t.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Luxury Toggle & Price */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-                    <label className="flex items-center gap-2 p-2 rounded-[2px] bg-[#F5F1E8] dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={isLuxury}
-                        onChange={(e) => {
-                          setIsLuxury(e.target.checked);
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWearTier('daily');
+                          setIsLuxury(false);
+                          markFieldEdited('wear_tier');
                           markFieldEdited('is_luxury');
                         }}
-                        className="w-3.5 h-3.5 accent-[#23483E] rounded cursor-pointer"
-                      />
-                      <span className="text-[11px] font-sans font-medium text-[#232923] dark:text-[#F5F1E8]">
-                        Mark as Luxury Piece
-                      </span>
-                    </label>
+                        className={`p-3 rounded-[4px] border text-left transition-all cursor-pointer ${
+                          !isLuxury && wearTier !== 'luxury_special'
+                            ? 'bg-[#EBD386]/55 border-[#23483E] text-[#232923] dark:bg-[#EBD386]/20 dark:text-[#F5F1E8] ring-1 ring-[#23483E]'
+                            : 'bg-[#F5F1E8] dark:bg-[#171A18] border-[#DDD8CC] dark:border-[#343B36] text-[#656A63] dark:text-[#A3ABA5]'
+                        }`}
+                      >
+                        <span className="block text-xs font-bold text-[#232923] dark:text-[#F5F1E8]">
+                          Daily Rotation
+                        </span>
+                        <span className="block text-[11px] mt-0.5 leading-snug">
+                          Include in everyday outfit recommendations.
+                        </span>
+                      </button>
 
-                    <div>
-                      <input
-                        type="number"
-                        value={purchasePrice}
-                        onChange={(e) => {
-                          setPurchasePrice(e.target.value);
-                          markFieldEdited('purchase_price');
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWearTier('luxury_special');
+                          setIsLuxury(true);
+                          markFieldEdited('wear_tier');
+                          markFieldEdited('is_luxury');
                         }}
-                        placeholder="Purchase price ($)"
-                        className="w-full bg-[#FFFFFF] dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] rounded-[2px] px-2.5 py-1.5 text-xs text-[#232923] dark:text-[#F5F1E8] focus:outline-none focus:border-[#23483E]"
-                      />
+                        className={`p-3 rounded-[4px] border text-left transition-all cursor-pointer ${
+                          isLuxury || wearTier === 'luxury_special'
+                            ? 'bg-[#23483E] border-[#23483E] text-[#F5F1E8]'
+                            : 'bg-[#F5F1E8] dark:bg-[#171A18] border-[#DDD8CC] dark:border-[#343B36] text-[#656A63] dark:text-[#A3ABA5]'
+                        }`}
+                      >
+                        <span className="block text-xs font-bold">
+                          Luxury Clothing
+                        </span>
+                        <span className="block text-[11px] mt-0.5 leading-snug opacity-90">
+                          Keep in Occasion Vault for special occasions.
+                        </span>
+                      </button>
                     </div>
                   </div>
                 </div>
