@@ -304,14 +304,14 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
     >
       <div className="space-y-6">
         {/* Visual Progress Stepper */}
-        <div className="bg-[#FAF6F0] dark:bg-[#201824] p-3 rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E]">
+        <div className="bg-[#EDEBE6] dark:bg-[#24221F] p-3 rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29]">
           <div className="grid grid-cols-3 gap-2 text-center text-xs">
             {/* Step 1: Upload */}
             <div
               className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[2px] font-medium transition-colors ${
                 step === 'idle'
-                  ? 'bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] font-semibold shadow-xs'
-                  : 'text-[#777078] dark:text-[#D5A6A0]'
+                  ? 'bg-[#222321] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#222321] font-semibold shadow-xs'
+                  : 'text-[#73736D] dark:text-[#B3747D]'
               }`}
             >
               {step !== 'idle' ? (
@@ -326,10 +326,10 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
             <div
               className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[2px] font-medium transition-colors ${
                 step === 'analyzing'
-                  ? 'bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] font-semibold shadow-xs'
+                  ? 'bg-[#222321] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#222321] font-semibold shadow-xs'
                   : step === 'review' || step === 'saving'
-                  ? 'text-[#777078] dark:text-[#D5A6A0]'
-                  : 'text-[#777078]/50 dark:text-[#D5A6A0]/40'
+                  ? 'text-[#73736D] dark:text-[#B3747D]'
+                  : 'text-[#73736D]/50 dark:text-[#B3747D]/40'
               }`}
             >
               {step === 'analyzing' ? (
@@ -346,8 +346,8 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
             <div
               className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-[2px] font-medium transition-colors ${
                 step === 'review' || step === 'saving'
-                  ? 'bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] font-semibold shadow-xs'
-                  : 'text-[#777078]/50 dark:text-[#D5A6A0]/40'
+                  ? 'bg-[#222321] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#222321] font-semibold shadow-xs'
+                  : 'text-[#73736D]/50 dark:text-[#B3747D]/40'
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5 flex-shrink-0" />
@@ -370,20 +370,20 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                   handleFileChosen(e.dataTransfer.files[0]);
                 }
               }}
-              className="border-2 border-dashed border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49] dark:hover:border-[#D5A6A0] rounded-[3px] p-8 sm:p-12 text-center cursor-pointer transition-all bg-[#FAF6F0]/50 dark:bg-[#201824]/50 hover:bg-[#FAF6F0] dark:hover:bg-[#201824] group"
+              className="border-2 border-dashed border-[#DEDDD7] dark:border-[#302E29] hover:border-[#713D46] dark:hover:border-[#B3747D] rounded-[3px] p-8 sm:p-12 text-center cursor-pointer transition-all bg-[#EDEBE6]/50 dark:bg-[#24221F]/50 hover:bg-[#EDEBE6] dark:hover:bg-[#24221F] group"
             >
-              <div className="w-16 h-16 rounded-[2px] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] group-hover:scale-105 flex items-center justify-center mx-auto mb-4 text-[#743C49] dark:text-[#D5A6A0] transition-transform">
+              <div className="w-16 h-16 rounded-[2px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] group-hover:scale-105 flex items-center justify-center mx-auto mb-4 text-[#713D46] dark:text-[#B3747D] transition-transform">
                 <Upload className="w-8 h-8" />
               </div>
-              <h3 className="font-serif text-xl sm:text-2xl text-[#29202B] dark:text-[#F3EEE8] mb-1">
+              <h3 className="font-serif text-xl sm:text-2xl text-[#222321] dark:text-[#F2EFE9] mb-1">
                 Upload clothing photo
               </h3>
-              <p className="text-xs sm:text-sm text-[#777078] dark:text-[#DCD4CC] max-w-sm mx-auto mb-4 font-sans leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#73736D] dark:text-[#DEDDD7] max-w-sm mx-auto mb-4 font-sans leading-relaxed">
                 Drag and drop your garment photo here, or click to browse. Flat-lay, hanger, or worn photos supported.
               </p>
 
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[2px] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] text-[10px] uppercase tracking-[0.08em] font-medium text-[#29202B] dark:text-[#F3EEE8]">
-                <Sparkles className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[2px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] text-[10px] uppercase tracking-[0.08em] font-medium text-[#222321] dark:text-[#F2EFE9]">
+                <Sparkles className="w-3.5 h-3.5 text-[#713D46] dark:text-[#B3747D]" />
                 TailorBird Vision AI extracts 9 fashion attributes directly from photo
               </div>
             </div>
@@ -395,7 +395,7 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                 size="md"
                 onClick={() => cameraInputRef.current?.click()}
                 icon={<Camera className="w-4 h-4" />}
-                className="flex-1 sm:flex-initial rounded-[2px] border-[#DCD4CC] dark:border-[#392F3E] uppercase tracking-[0.1em] text-xs"
+                className="flex-1 sm:flex-initial rounded-[2px] border-[#DEDDD7] dark:border-[#302E29] uppercase tracking-[0.1em] text-xs"
               >
                 Take Photo
               </Button>
@@ -404,7 +404,7 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                 <button
                   type="button"
                   onClick={onSwitchToBatch}
-                  className="text-xs font-semibold uppercase tracking-[0.1em] text-[#743C49] dark:text-[#D5A6A0] hover:underline"
+                  className="text-xs font-semibold uppercase tracking-[0.1em] text-[#713D46] dark:text-[#B3747D] hover:underline"
                 >
                   Upload multiple items together
                 </button>
@@ -448,23 +448,23 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                 <img
                   src={localPreviewUrl}
                   alt="Analyzing preview"
-                  className="w-20 h-20 rounded-[3px] object-cover border border-[#DCD4CC] dark:border-[#392F3E] opacity-60"
+                  className="w-20 h-20 rounded-[3px] object-cover border border-[#DEDDD7] dark:border-[#302E29] opacity-60"
                 />
               ) : (
-                <div className="w-20 h-20 rounded-[3px] bg-[#FAF6F0] dark:bg-[#201824] flex items-center justify-center">
-                  <Shirt className="w-10 h-10 text-[#777078]" />
+                <div className="w-20 h-20 rounded-[3px] bg-[#EDEBE6] dark:bg-[#24221F] flex items-center justify-center">
+                  <Shirt className="w-10 h-10 text-[#73736D]" />
                 </div>
               )}
               <div className="absolute inset-0 flex items-center justify-center">
-                <Loader2 className="w-8 h-8 text-[#743C49] dark:text-[#D5A6A0] animate-spin" />
+                <Loader2 className="w-8 h-8 text-[#713D46] dark:text-[#B3747D] animate-spin" />
               </div>
             </div>
 
             <div>
-              <h3 className="font-serif text-lg text-[#29202B] dark:text-[#F3EEE8]">
+              <h3 className="font-serif text-lg text-[#222321] dark:text-[#F2EFE9]">
                 Analyzing image...
               </h3>
-              <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-1 max-w-sm mx-auto font-sans">
+              <p className="text-xs text-[#73736D] dark:text-[#DEDDD7] mt-1 max-w-sm mx-auto font-sans">
                 Running TailorBird Vision AI to extract garment identification, appearance, and catalog context.
               </p>
             </div>
@@ -493,7 +493,7 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                 size="sm"
                 onClick={() => setStep('idle')}
                 icon={<RefreshCw className="w-3.5 h-3.5" />}
-                className="rounded-[2px] border-[#DCD4CC] uppercase tracking-[0.1em] text-xs"
+                className="rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.1em] text-xs"
               >
                 Try Another Photo
               </Button>
@@ -508,7 +508,7 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
             {/* Left Column: Original Photograph Display & AI Confidence */}
             <div className="md:col-span-5 space-y-3.5">
-              <div className="rounded-[3px] overflow-hidden border border-[#DCD4CC] dark:border-[#392F3E] bg-[#FAF6F0] dark:bg-[#201824] aspect-[3/4] relative shadow-xs group">
+              <div className="rounded-[3px] overflow-hidden border border-[#DEDDD7] dark:border-[#302E29] bg-[#EDEBE6] dark:bg-[#24221F] aspect-[3/4] relative shadow-xs group">
                 {originalImageUrl ? (
                   <img
                     src={originalImageUrl}
@@ -516,35 +516,35 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                     className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-102"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-[#777078]">
+                  <div className="w-full h-full flex items-center justify-center text-[#73736D]">
                     <Shirt className="w-12 h-12" />
                   </div>
                 )}
 
                 <div className="absolute top-2.5 left-2.5">
-                  <span className="text-[10px] uppercase font-mono font-semibold tracking-wider px-2 py-0.5 rounded-[2px] bg-[#29202B]/85 text-white backdrop-blur-xs">
+                  <span className="text-[10px] uppercase font-sans font-semibold tracking-wider px-2 py-0.5 rounded-[2px] bg-[#222321]/85 text-white backdrop-blur-xs">
                     Original Photo
                   </span>
                 </div>
               </div>
 
               {/* Photo Metadata / Classifier Advisory */}
-              <div className="p-3.5 rounded-[3px] bg-[#FFFFFF] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] space-y-2 text-xs">
-                <div className="flex items-center justify-between font-semibold text-[#29202B] dark:text-[#F3EEE8]">
+              <div className="p-3.5 rounded-[3px] bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] space-y-2 text-xs">
+                <div className="flex items-center justify-between font-semibold text-[#222321] dark:text-[#F2EFE9]">
                   <span className="flex items-center gap-1.5 font-sans">
-                    <Sparkles className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
+                    <Sparkles className="w-3.5 h-3.5 text-[#713D46] dark:text-[#B3747D]" />
                     TailorBird Vision AI
                   </span>
                   {rawPrediction?.category_score !== undefined && (
-                    <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-[2px] bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400 border border-[#426B50]/20">
+                    <span className="text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-[2px] bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400 border border-[#426B50]/20">
                       {Math.round(rawPrediction.category_score * 100)}% Confidence
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-[#6D7068] dark:text-[#A89E9B] leading-relaxed">
+                <p className="text-[11px] text-[#73736D] dark:text-[#A3A098] leading-relaxed">
                   9 multi-task fashion attributes extracted directly from your photo. Edits will refine your wardrobe intelligence and recommendations.
                 </p>
-                <div className="flex items-center justify-between text-[10px] font-mono text-[#777078] dark:text-[#D5A6A0] pt-2 border-t border-[#DCD4CC]/60 dark:border-[#392F3E]/60">
+                <div className="flex items-center justify-between text-[10px] font-sans text-[#73736D] dark:text-[#B3747D] pt-2 border-t border-[#DEDDD7]/60 dark:border-[#302E29]/60">
                   <span>9 GARMENT ATTRIBUTES</span>
                   <span className="text-[#426B50] dark:text-emerald-400 font-semibold">PREDICTIONS READY</span>
                 </div>
@@ -554,9 +554,9 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
             {/* Right Column: 9 AI-Extracted Attributes Grouped Sensibly */}
             <div className="md:col-span-7 space-y-5">
               {/* Basic Name & Brand Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pb-4 border-b border-[#DCD4CC] dark:border-[#392F3E]">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pb-4 border-b border-[#DEDDD7] dark:border-[#302E29]">
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#6D7068] dark:text-[#A89E9B]">
+                  <label className="block text-[11px] font-sans font-bold uppercase tracking-wider text-[#73736D] dark:text-[#A3A098]">
                     Garment Name *
                   </label>
                   <input
@@ -567,12 +567,12 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                       markEdited('name');
                     }}
                     placeholder="e.g. Navy Oxford Cotton Shirt"
-                    className="w-full bg-[#FFFFFF] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[3px] px-3.5 py-2 text-xs sm:text-sm text-[#29202B] dark:text-[#F3EEE8] min-h-[40px] focus:outline-none focus:border-[#743C49] focus:ring-1 focus:ring-[#743C49] transition-colors"
+                    className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[3px] px-3.5 py-2 text-xs sm:text-sm text-[#222321] dark:text-[#F2EFE9] min-h-[40px] focus:outline-none focus:border-[#713D46] focus:ring-1 focus:ring-[#713D46] transition-colors"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-[#6D7068] dark:text-[#A89E9B]">
+                  <label className="block text-[11px] font-sans font-bold uppercase tracking-wider text-[#73736D] dark:text-[#A3A098]">
                     Brand (Optional)
                   </label>
                   <input
@@ -583,7 +583,7 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                       markEdited('brand');
                     }}
                     placeholder="e.g. Zara, Uniqlo, Levi's"
-                    className="w-full bg-[#FFFFFF] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[3px] px-3.5 py-2 text-xs sm:text-sm text-[#29202B] dark:text-[#F3EEE8] min-h-[40px] focus:outline-none focus:border-[#743C49] focus:ring-1 focus:ring-[#743C49] transition-colors"
+                    className="w-full bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[3px] px-3.5 py-2 text-xs sm:text-sm text-[#222321] dark:text-[#F2EFE9] min-h-[40px] focus:outline-none focus:border-[#713D46] focus:ring-1 focus:ring-[#713D46] transition-colors"
                   />
                 </div>
               </div>
@@ -592,14 +592,14 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
               {/* GROUP 1: GARMENT IDENTIFICATION */}
               {/* ----------------------------------------------------------- */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between pb-1.5 border-b border-[#DCD4CC] dark:border-[#392F3E]">
+                <div className="flex items-center justify-between pb-1.5 border-b border-[#DEDDD7] dark:border-[#302E29]">
                   <div className="flex items-center gap-1.5">
-                    <Tag className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
-                    <h4 className="font-serif text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8]">
+                    <Tag className="w-3.5 h-3.5 text-[#713D46] dark:text-[#B3747D]" />
+                    <h4 className="font-serif text-sm font-semibold text-[#222321] dark:text-[#F2EFE9]">
                       1. Garment Identification
                     </h4>
                   </div>
-                  <span className="text-[10px] font-mono text-[#6D7068] dark:text-[#A89E9B]">
+                  <span className="text-[10px] font-sans text-[#73736D] dark:text-[#A3A098]">
                     Primary Anatomy
                   </span>
                 </div>
@@ -664,14 +664,14 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
               {/* GROUP 2: APPEARANCE */}
               {/* ----------------------------------------------------------- */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between pb-1.5 border-b border-[#DCD4CC] dark:border-[#392F3E]">
+                <div className="flex items-center justify-between pb-1.5 border-b border-[#DEDDD7] dark:border-[#302E29]">
                   <div className="flex items-center gap-1.5">
-                    <Palette className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
-                    <h4 className="font-serif text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8]">
+                    <Palette className="w-3.5 h-3.5 text-[#713D46] dark:text-[#B3747D]" />
+                    <h4 className="font-serif text-sm font-semibold text-[#222321] dark:text-[#F2EFE9]">
                       2. Appearance
                     </h4>
                   </div>
-                  <span className="text-[10px] font-mono text-[#6D7068] dark:text-[#A89E9B]">
+                  <span className="text-[10px] font-sans text-[#73736D] dark:text-[#A3A098]">
                     Visual Aesthetics
                   </span>
                 </div>
@@ -717,14 +717,14 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
               {/* GROUP 3: CATALOG CONTEXT */}
               {/* ----------------------------------------------------------- */}
               <div className="space-y-3">
-                <div className="flex items-center justify-between pb-1.5 border-b border-[#DCD4CC] dark:border-[#392F3E]">
+                <div className="flex items-center justify-between pb-1.5 border-b border-[#DEDDD7] dark:border-[#302E29]">
                   <div className="flex items-center gap-1.5">
-                    <Compass className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
-                    <h4 className="font-serif text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8]">
+                    <Compass className="w-3.5 h-3.5 text-[#713D46] dark:text-[#B3747D]" />
+                    <h4 className="font-serif text-sm font-semibold text-[#222321] dark:text-[#F2EFE9]">
                       3. Catalog Context & Styling
                     </h4>
                   </div>
-                  <span className="text-[10px] font-mono text-[#6D7068] dark:text-[#A89E9B]">
+                  <span className="text-[10px] font-sans text-[#73736D] dark:text-[#A3A098]">
                     Styling Context
                   </span>
                 </div>
@@ -733,11 +733,11 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                   {/* Multi-select Season */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-medium text-[#29202B] dark:text-[#F3EEE8]">
+                      <label className="text-xs font-medium text-[#222321] dark:text-[#F2EFE9]">
                         Suitable Seasons
                       </label>
                       {seasons.length === 0 && (
-                        <span className="text-[10px] font-mono text-amber-700 dark:text-amber-300">
+                        <span className="text-[10px] font-sans text-amber-700 dark:text-amber-300">
                           Unknown — please confirm
                         </span>
                       )}
@@ -757,8 +757,8 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                             }}
                             className={`px-2.5 py-1 text-xs rounded-[2px] border transition-colors ${
                               selected
-                                ? 'bg-[#29202B] text-[#F3EEE8] border-[#29202B] dark:bg-[#F3EEE8] dark:text-[#29202B] dark:border-[#F3EEE8] font-medium'
-                                : 'bg-white dark:bg-[#19131C] text-[#5C535E] dark:text-[#C5BAC2] border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49]'
+                                ? 'bg-[#222321] text-[#F2EFE9] border-[#222321] dark:bg-[#F2EFE9] dark:text-[#222321] dark:border-[#F2EFE9] font-medium'
+                                : 'bg-white dark:bg-[#19131C] text-[#5C535E] dark:text-[#C5BAC2] border-[#DEDDD7] dark:border-[#302E29] hover:border-[#713D46]'
                             }`}
                           >
                             {opt}
@@ -771,11 +771,11 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                   {/* Multi-select Usage */}
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-medium text-[#29202B] dark:text-[#F3EEE8]">
+                      <label className="text-xs font-medium text-[#222321] dark:text-[#F2EFE9]">
                         Usage Suitability
                       </label>
                       {usages.length === 0 && (
-                        <span className="text-[10px] font-mono text-amber-700 dark:text-amber-300">
+                        <span className="text-[10px] font-sans text-amber-700 dark:text-amber-300">
                           Unknown — select one or more
                         </span>
                       )}
@@ -795,8 +795,8 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                             }}
                             className={`px-2.5 py-1 text-xs rounded-[2px] border transition-colors ${
                               selected
-                                ? 'bg-[#743C49] text-[#F3EEE8] border-[#743C49] dark:bg-[#D5A6A0] dark:text-[#29202B] dark:border-[#D5A6A0] font-medium'
-                                : 'bg-white dark:bg-[#19131C] text-[#5C535E] dark:text-[#C5BAC2] border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49]'
+                                ? 'bg-[#713D46] text-[#F2EFE9] border-[#713D46] dark:bg-[#B3747D] dark:text-[#222321] dark:border-[#B3747D] font-medium'
+                                : 'bg-white dark:bg-[#19131C] text-[#5C535E] dark:text-[#C5BAC2] border-[#DEDDD7] dark:border-[#302E29] hover:border-[#713D46]'
                             }`}
                           >
                             {opt}
@@ -809,13 +809,13 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
               </div>
 
               {/* Modal Action Buttons */}
-              <div className="pt-4 border-t border-[#DCD4CC] dark:border-[#392F3E] flex items-center justify-between gap-3">
+              <div className="pt-4 border-t border-[#DEDDD7] dark:border-[#302E29] flex items-center justify-between gap-3">
                 <Button
                   variant="outline"
                   size="md"
                   onClick={onClose}
                   disabled={isSaving || step === 'saving'}
-                  className="rounded-[2px] border-[#DCD4CC] uppercase tracking-[0.12em] text-xs font-mono"
+                  className="rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.12em] text-xs font-sans"
                 >
                   Cancel
                 </Button>
@@ -828,7 +828,7 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                   loadingText="Saving to Wardrobe..."
                   disabled={!activeItemId}
                   icon={<Check className="w-4 h-4" />}
-                  className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold shadow-xs"
+                  className="rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white uppercase tracking-[0.14em] text-xs font-semibold shadow-xs"
                 >
                   Save to Wardrobe
                 </Button>

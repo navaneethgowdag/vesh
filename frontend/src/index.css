@@ -14,97 +14,101 @@
     --heritage-stone: #B8A99A;
     --heritage-white: #FFFFFF;
 
-    /* Exact Editorial Atelier Design Tokens */
-    --color-primary: #29202B;          /* Midnight Aubergine */
-    --color-background: #F3EEE8;       /* Porcelain */
-    --color-accent: #743C49;           /* Oxblood */
-    --color-accent-soft: #D5A6A0;      /* Dusty Rose */
-    --color-support: #B49B82;          /* Muted Camel */
-    --color-surface: #FFFFFF;          /* Gallery White */
-    --color-secondary: #6D7068;        /* Slate Olive */
-    --color-border: #DCD4CC;           /* Soft Taupe */
-    --color-error: #A33D42;            /* Error Red */
-    --color-success: #426B50;          /* Success Green */
+    /* Intelligent Wardrobe Design Tokens (Light) */
+    --color-primary: #222321;          /* Charcoal */
+    --color-background: #F7F6F2;       /* Warm Off-White */
+    --color-secondary-bg: #EDEBE6;     /* Soft Stone */
+    --color-accent: #626B54;           /* Muted Olive */
+    --color-burgundy: #713D46;         /* Deep Burgundy */
+    --color-accent-soft: #C8A4A8;      /* Soft Rose Stone */
+    --color-support: #B5A895;          /* Warm Taupe */
+    --color-surface: #FFFFFF;          /* Clean Surface */
+    --color-secondary: #73736D;        /* Muted Grey */
+    --color-border: #DEDDD7;           /* Subtle Stone Grey */
+    --color-error: #9E3B40;
+    --color-success: #4D6B53;
 
     /* TailorBird Fashion-Editorial Design Tokens (Light Theme) */
-    --luxury-bg: #F3EEE8;              /* Porcelain Canvas */
-    --luxury-surface: #FFFFFF;         /* Gallery White Content Surface */
-    --luxury-surface-subtle: #FAF6F0;  /* Subtle Ivory Surface */
-    --luxury-elevated: #FFFFFF;        /* Elevated Card */
-    --luxury-text: #29202B;            /* Midnight Aubergine (Contrast > 14:1) */
-    --luxury-text-muted: #6D7068;      /* Slate Olive (WCAG AA Contrast > 4.6:1) */
-    --luxury-primary: #743C49;         /* Oxblood Accent */
-    --luxury-secondary: #6D7068;       /* Slate Olive */
-    --luxury-muted: #6D7068;
-    --luxury-champagne: #B49B82;       /* Muted Camel */
-    --luxury-olive: #6D7068;           /* Slate Olive */
-    --luxury-border: #DCD4CC;          /* Soft Taupe Border */
-    --luxury-border-subtle: #E8E2DA;   /* Subtle Divider */
-    --luxury-espresso: #29202B;
+    --luxury-bg: #F7F6F2;
+    --luxury-surface: #FFFFFF;
+    --luxury-surface-subtle: #EDEBE6;
+    --luxury-elevated: #FFFFFF;
+    --luxury-text: #222321;
+    --luxury-text-muted: #73736D;
+    --luxury-primary: #626B54;
+    --luxury-secondary: #713D46;
+    --luxury-muted: #73736D;
+    --luxury-champagne: #B5A895;
+    --luxury-olive: #626B54;
+    --luxury-border: #DEDDD7;
+    --luxury-border-subtle: #EAE8E2;
+    --luxury-espresso: #222321;
 
     /* Legacy compatibility variables */
-    --cream-bg: #F3EEE8;
+    --cream-bg: #F7F6F2;
     --card-bg: #FFFFFF;
-    --sand-subtle: #FAF6F0;
-    --charcoal-main: #29202B;
-    --cognac-accent: #743C49;
+    --sand-subtle: #EDEBE6;
+    --charcoal-main: #222321;
+    --cognac-accent: #713D46;
   }
 
   .dark {
     /* Heritage Luxury Wardrobe Dark Mode Complements */
-    --heritage-espresso: #F8F6F1;
-    --heritage-champagne: #2A2622;
-    --heritage-ivory: #181614;
-    --heritage-brass: #C2AB95;
-    --heritage-olive: #7E8E7E;
-    --heritage-taupe: #B8A99A;
-    --heritage-stone: #4A443E;
-    --heritage-white: #211E1B;
+    --heritage-espresso: #F2EFE9;
+    --heritage-champagne: #24221F;
+    --heritage-ivory: #171614;
+    --heritage-brass: #B5A895;
+    --heritage-olive: #8C967B;
+    --heritage-taupe: #A3A098;
+    --heritage-stone: #302E29;
+    --heritage-white: #201E1B;
 
-    /* Exact Editorial Atelier Tokens (Dark Atelier Mode) */
-    --color-primary: #F3EEE8;
-    --color-background: #1A151C;
-    --color-accent: #8E4E5D;
-    --color-accent-soft: #D5A6A0;
-    --color-support: #B49B82;
-    --color-surface: #241D27;
-    --color-secondary: #A89E9B;
-    --color-border: #392F3E;
-    --color-error: #E5535A;
-    --color-success: #528965;
+    /* Warm Charcoal Dark Mode Tokens */
+    --color-primary: #F2EFE9;
+    --color-background: #171614;
+    --color-secondary-bg: #201E1B;
+    --color-accent: #8C967B;
+    --color-burgundy: #B3747D;
+    --color-accent-soft: #C8A4A8;
+    --color-support: #B5A895;
+    --color-surface: #201E1B;
+    --color-secondary: #A3A098;
+    --color-border: #302E29;
+    --color-error: #D46A6E;
+    --color-success: #6A9472;
 
     /* TailorBird Fashion-Editorial Design Tokens (Dark Theme) */
-    --luxury-bg: #1A151C;              /* Dark Atelier Canvas */
-    --luxury-surface: #241D27;         /* Deep Dark Surface */
-    --luxury-surface-subtle: #2C2430;  /* Subtle Elevated Dark Surface */
-    --luxury-elevated: #332A37;        /* Elevated Modal Surface */
-    --luxury-text: #F3EEE8;            /* Porcelain Primary Text (Contrast > 12:1) */
-    --luxury-text-muted: #A89E9B;      /* High-Contrast Muted Text (Contrast > 5.2:1) */
-    --luxury-primary: #D5A6A0;         /* Dusty Rose Accent */
-    --luxury-secondary: #A89E9B;       /* Secondary */
-    --luxury-muted: #A89E9B;
-    --luxury-champagne: #B49B82;       /* Muted Camel */
-    --luxury-olive: #A89E9B;
-    --luxury-border: #392F3E;          /* Dark Taupe Border */
-    --luxury-border-subtle: #2E2533;
-    --luxury-espresso: #F3EEE8;
+    --luxury-bg: #171614;
+    --luxury-surface: #201E1B;
+    --luxury-surface-subtle: #282522;
+    --luxury-elevated: #2E2B27;
+    --luxury-text: #F2EFE9;
+    --luxury-text-muted: #A3A098;
+    --luxury-primary: #8C967B;
+    --luxury-secondary: #B3747D;
+    --luxury-muted: #A3A098;
+    --luxury-champagne: #B5A895;
+    --luxury-olive: #8C967B;
+    --luxury-border: #302E29;
+    --luxury-border-subtle: #282522;
+    --luxury-espresso: #F2EFE9;
 
     /* Legacy compatibility variables in dark mode */
-    --cream-bg: #1A151C;
-    --card-bg: #241D27;
-    --sand-subtle: #2C2430;
-    --charcoal-main: #F3EEE8;
-    --cognac-accent: #D5A6A0;
+    --cream-bg: #171614;
+    --card-bg: #201E1B;
+    --sand-subtle: #282522;
+    --charcoal-main: #F2EFE9;
+    --cognac-accent: #B3747D;
 
     /* Dark alias definitions for classes with dark- prefix */
-    --luxury-dark-bg: #1A151C;
-    --luxury-dark-surface: #241D27;
-    --luxury-dark-surface-subtle: #2C2430;
-    --luxury-dark-text: #F3EEE8;
-    --luxury-dark-text-muted: #A89E9B;
-    --luxury-dark-border: #392F3E;
-    --luxury-dark-champagne: #B49B82;
-    --luxury-dark-espresso: #1A151C;
+    --luxury-dark-bg: #171614;
+    --luxury-dark-surface: #201E1B;
+    --luxury-dark-surface-subtle: #24221F;
+    --luxury-dark-text: #F2EFE9;
+    --luxury-dark-text-muted: #A3A098;
+    --luxury-dark-border: #302E29;
+    --luxury-dark-champagne: #8C967B;
+    --luxury-dark-espresso: #171614;
   }
 
   * {
@@ -164,98 +168,97 @@
 
 @layer utilities {
   .type-display {
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: clamp(2.125rem, 4.2vw, 3.5rem);
-    line-height: 1.08;
-    letter-spacing: -0.025em;
-    font-weight: 800;
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: clamp(2.5rem, 5vw, 4.25rem);
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    font-weight: 500;
   }
 
   .type-page-title {
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: clamp(1.75rem, 3vw, 2.5rem);
-    line-height: 1.15;
-    letter-spacing: -0.02em;
-    font-weight: 700;
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: clamp(1.875rem, 3.2vw, 2.75rem);
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    font-weight: 500;
   }
 
   .type-section-heading {
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: clamp(1.25rem, 2vw, 1.5rem);
-    line-height: 1.24;
-    letter-spacing: -0.015em;
-    font-weight: 700;
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    font-weight: 500;
   }
 
   .type-card-title {
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 1.0625rem;
-    line-height: 1.3;
+    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 1rem;
+    line-height: 1.35;
     letter-spacing: -0.01em;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .type-body {
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 0.9375rem;
-    line-height: 1.6;
+    line-height: 1.65;
     font-weight: 400;
   }
 
   .type-body-secondary {
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 0.875rem;
     line-height: 1.55;
     font-weight: 400;
   }
 
   .type-label {
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 0.6875rem;
+    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.75rem;
     line-height: 1.35;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    font-weight: 700;
+    letter-spacing: 0.04em;
+    font-weight: 600;
   }
 
   .type-caption {
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 0.75rem;
     line-height: 1.45;
     font-weight: 500;
   }
 
   .type-metric {
-    font-family: "JetBrains Mono", monospace;
+    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
     font-variant-numeric: tabular-nums;
     font-size: 0.75rem;
-    font-weight: 500;
-  }
-
-  .editorial-heading {
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
-    letter-spacing: -0.02em;
-    font-weight: 700;
-    line-height: 1.12;
-  }
-
-  .editorial-italic {
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
     font-weight: 600;
   }
 
+  .editorial-heading {
+    font-family: "Cormorant Garamond", Georgia, serif;
+    letter-spacing: -0.015em;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+
+  .editorial-italic {
+    font-family: "Cormorant Garamond", Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+  }
+
   .editorial-sub {
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
     color: var(--luxury-text-muted);
     line-height: 1.6;
   }
 
   .editorial-caps {
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
-    font-size: 0.6875rem;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
-    font-weight: 700;
+    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    font-weight: 600;
   }
 
   .editorial-border {
@@ -279,9 +282,9 @@
   }
 
   .fashion-pill {
-    font-family: "Nunito", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 500;
     padding: 0.25rem 0.75rem;
     border-radius: 2px;
     border: 1px solid var(--luxury-border);
@@ -310,12 +313,12 @@
   }
 
   .garment-tag {
-    font-family: "JetBrains Mono", monospace;
-    font-size: 0.65rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 0.15rem 0.45rem;
-    border: 1px dashed var(--luxury-border);
+    font-family: "Manrope", -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.03em;
+    padding: 0.18rem 0.5rem;
+    border: 1px solid var(--luxury-border);
     background-color: var(--luxury-surface-subtle);
   }
 

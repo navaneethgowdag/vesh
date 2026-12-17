@@ -234,19 +234,19 @@ export const WardrobeGap: React.FC = () => {
     switch (priority) {
       case 'High':
         return (
-          <span className="px-2.5 py-0.5 rounded-[2px] text-[9px] font-mono uppercase tracking-[0.14em] bg-[#743C49]/15 text-[#743C49] dark:text-[#D5A6A0] border border-[#743C49]/30">
+          <span className="px-2.5 py-0.5 rounded-[2px] text-[9px] font-sans uppercase tracking-[0.14em] bg-[#713D46]/15 text-[#713D46] dark:text-[#B3747D] border border-[#713D46]/30">
             High Priority
           </span>
         );
       case 'Medium':
         return (
-          <span className="px-2.5 py-0.5 rounded-[2px] text-[9px] font-mono uppercase tracking-[0.14em] bg-[#B49B82]/20 text-[#29202B] dark:text-[#DCD4CC] border border-[#B49B82]/40">
+          <span className="px-2.5 py-0.5 rounded-[2px] text-[9px] font-sans uppercase tracking-[0.14em] bg-[#626B54]/20 text-[#222321] dark:text-[#DEDDD7] border border-[#626B54]/40">
             Medium Priority
           </span>
         );
       default:
         return (
-          <span className="px-2.5 py-0.5 rounded-[2px] text-[9px] font-mono uppercase tracking-[0.14em] bg-[#6D7068]/15 text-[#6D7068] dark:text-[#D5A6A0] border border-[#6D7068]/30">
+          <span className="px-2.5 py-0.5 rounded-[2px] text-[9px] font-sans uppercase tracking-[0.14em] bg-[#73736D]/15 text-[#73736D] dark:text-[#B3747D] border border-[#73736D]/30">
             Low Priority
           </span>
         );
@@ -266,7 +266,7 @@ export const WardrobeGap: React.FC = () => {
               onClick={() => loadData(true)}
               isLoading={refreshing}
               variant="outline"
-              className="rounded-[2px] font-mono text-[10px] uppercase tracking-[0.14em] border-[#DCD4CC] dark:border-[#392F3E] flex items-center gap-2 cursor-pointer"
+              className="rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em] border-[#DEDDD7] dark:border-[#302E29] flex items-center gap-2 cursor-pointer"
             >
               <RefreshCw className={cn('w-3.5 h-3.5', refreshing && 'animate-spin')} />
               <span>Refresh Analysis</span>
@@ -275,13 +275,13 @@ export const WardrobeGap: React.FC = () => {
         />
 
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-1.5 p-1 rounded-[2px] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] text-xs overflow-x-auto hide-scrollbar">
+        <div className="flex items-center gap-1.5 p-1 rounded-[2px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] text-xs overflow-x-auto hide-scrollbar">
           <button
             onClick={() => setActiveTab('gaps')}
-            className={`px-4 py-2 rounded-[2px] text-[10px] font-mono uppercase tracking-[0.14em] transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-4 py-2 rounded-[2px] text-[10px] font-sans uppercase tracking-[0.14em] transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'gaps'
-                ? 'bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] font-semibold'
-                : 'text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8]'
+                ? 'bg-[#222321] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#222321] font-semibold'
+                : 'text-[#73736D] hover:text-[#222321] dark:hover:text-[#F2EFE9]'
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
@@ -290,22 +290,22 @@ export const WardrobeGap: React.FC = () => {
 
           <button
             onClick={() => setActiveTab('assistant')}
-            className={`px-4 py-2 rounded-[2px] text-[10px] font-mono uppercase tracking-[0.14em] transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-4 py-2 rounded-[2px] text-[10px] font-sans uppercase tracking-[0.14em] transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'assistant'
-                ? 'bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] font-semibold'
-                : 'text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8]'
+                ? 'bg-[#222321] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#222321] font-semibold'
+                : 'text-[#73736D] hover:text-[#222321] dark:hover:text-[#F2EFE9]'
             }`}
           >
-            <MessageSquare className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
+            <MessageSquare className="w-3.5 h-3.5 text-[#713D46] dark:text-[#B3747D]" />
             <span>Ask Stylist</span>
           </button>
 
           <button
             onClick={() => setActiveTab('shopping')}
-            className={`px-4 py-2 rounded-[2px] text-[10px] font-mono uppercase tracking-[0.14em] transition-all flex items-center gap-2 cursor-pointer ${
+            className={`px-4 py-2 rounded-[2px] text-[10px] font-sans uppercase tracking-[0.14em] transition-all flex items-center gap-2 cursor-pointer ${
               activeTab === 'shopping'
-                ? 'bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] font-semibold'
-                : 'text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8]'
+                ? 'bg-[#222321] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#222321] font-semibold'
+                : 'text-[#73736D] hover:text-[#222321] dark:hover:text-[#F2EFE9]'
             }`}
           >
             <ShoppingBag className="w-3.5 h-3.5" />
@@ -329,50 +329,50 @@ export const WardrobeGap: React.FC = () => {
                 {/* Overview Stats Cards */}
                 {analysis && (
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-                    <div className="bg-white dark:bg-[#1F1922] rounded-[3px] p-4 border border-[#DCD4CC] dark:border-[#392F3E]">
-                      <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#777078] dark:text-[#D5A6A0] block">
+                    <div className="bg-white dark:bg-[#201E1B] rounded-[3px] p-4 border border-[#DEDDD7] dark:border-[#302E29]">
+                      <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] block">
                         Total Accepted Pieces
                       </span>
-                      <div className="text-2xl font-serif text-[#29202B] dark:text-[#F3EEE8] mt-1">
+                      <div className="text-2xl font-serif text-[#222321] dark:text-[#F2EFE9] mt-1">
                         {analysis.total_items}
                       </div>
-                      <span className="text-[10px] text-[#777078] dark:text-[#A89E9B] font-mono uppercase tracking-[0.1em] mt-0.5 block">
+                      <span className="text-[10px] text-[#73736D] dark:text-[#A3A098] font-sans uppercase tracking-[0.1em] mt-0.5 block">
                         active in closet
                       </span>
                     </div>
 
-                    <div className="bg-white dark:bg-[#1F1922] rounded-[3px] p-4 border border-[#DCD4CC] dark:border-[#392F3E]">
-                      <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#777078] dark:text-[#D5A6A0] block">
+                    <div className="bg-white dark:bg-[#201E1B] rounded-[3px] p-4 border border-[#DEDDD7] dark:border-[#302E29]">
+                      <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] block">
                         Identified Gaps
                       </span>
-                      <div className="text-2xl font-serif text-[#29202B] dark:text-[#F3EEE8] mt-1">
+                      <div className="text-2xl font-serif text-[#222321] dark:text-[#F2EFE9] mt-1">
                         {analysis.gaps.length}
                       </div>
-                      <span className="text-[10px] text-[#777078] dark:text-[#A89E9B] font-mono uppercase tracking-[0.1em] mt-0.5 block">
+                      <span className="text-[10px] text-[#73736D] dark:text-[#A3A098] font-sans uppercase tracking-[0.1em] mt-0.5 block">
                         {analysis.gaps.length === 0 ? 'Optimal versatility' : 'Actionable recommendations'}
                       </span>
                     </div>
 
-                    <div className="bg-white dark:bg-[#1F1922] rounded-[3px] p-4 border border-[#DCD4CC] dark:border-[#392F3E]">
-                      <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#777078] dark:text-[#D5A6A0] block">
+                    <div className="bg-white dark:bg-[#201E1B] rounded-[3px] p-4 border border-[#DEDDD7] dark:border-[#302E29]">
+                      <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] block">
                         Palette Tone
                       </span>
-                      <div className="text-sm font-serif text-[#29202B] dark:text-[#F3EEE8] mt-2 truncate">
+                      <div className="text-sm font-serif text-[#222321] dark:text-[#F2EFE9] mt-2 truncate">
                         {analysis.color_distribution.neutrals} Neutrals / {analysis.color_distribution.accents} Accents
                       </div>
-                      <span className="text-[10px] text-[#777078] dark:text-[#A89E9B] font-mono uppercase tracking-[0.1em] mt-0.5 block">
+                      <span className="text-[10px] text-[#73736D] dark:text-[#A3A098] font-sans uppercase tracking-[0.1em] mt-0.5 block">
                         CIELAB harmony balance
                       </span>
                     </div>
 
-                    <div className="bg-white dark:bg-[#1F1922] rounded-[3px] p-4 border border-[#DCD4CC] dark:border-[#392F3E]">
-                      <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#777078] dark:text-[#D5A6A0] block">
+                    <div className="bg-white dark:bg-[#201E1B] rounded-[3px] p-4 border border-[#DEDDD7] dark:border-[#302E29]">
+                      <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] block">
                         Formality Balance
                       </span>
-                      <div className="text-sm font-serif text-[#29202B] dark:text-[#F3EEE8] mt-2 truncate">
+                      <div className="text-sm font-serif text-[#222321] dark:text-[#F2EFE9] mt-2 truncate">
                         {analysis.formality_distribution.casual} Casual / {analysis.formality_distribution.formal} Formal
                       </div>
-                      <span className="text-[10px] text-[#777078] dark:text-[#A89E9B] font-mono uppercase tracking-[0.1em] mt-0.5 block">
+                      <span className="text-[10px] text-[#73736D] dark:text-[#A3A098] font-sans uppercase tracking-[0.1em] mt-0.5 block">
                         +{analysis.formality_distribution.smart_casual} Smart Casual
                       </span>
                     </div>
@@ -381,12 +381,12 @@ export const WardrobeGap: React.FC = () => {
 
                 {/* Gaps List */}
                 {analysis?.gaps.length === 0 ? (
-                  <div className="p-8 text-center bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E]">
+                  <div className="p-8 text-center bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29]">
                     <CheckCircle className="w-10 h-10 text-emerald-500 mx-auto mb-2" />
-                    <h3 className="text-base font-serif text-[#29202B] dark:text-[#F3EEE8]">
+                    <h3 className="text-base font-serif text-[#222321] dark:text-[#F2EFE9]">
                       Your Wardrobe is Exceptionally Balanced!
                     </h3>
-                    <p className="text-xs text-[#777078] dark:text-[#A89E9B] mt-1 max-w-sm mx-auto">
+                    <p className="text-xs text-[#73736D] dark:text-[#A3A098] mt-1 max-w-sm mx-auto">
                       You have sufficient tops, bottoms, layers, and formal staples to cover all everyday and scheduled occasions.
                     </p>
                   </div>
@@ -395,21 +395,21 @@ export const WardrobeGap: React.FC = () => {
                     {analysis?.gaps.map((gap: WardrobeGapItem, idx: number) => (
                       <div
                         key={gap.gap_id || idx}
-                        className="bg-white dark:bg-[#1F1922] rounded-[3px] p-6 border border-[#DCD4CC] dark:border-[#392F3E] transition-colors hover:border-[#743C49] space-y-4"
+                        className="bg-white dark:bg-[#201E1B] rounded-[3px] p-6 border border-[#DEDDD7] dark:border-[#302E29] transition-colors hover:border-[#713D46] space-y-4"
                       >
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                           <div className="flex items-center gap-3">
-                            <div className="w-8 h-8 rounded-[2px] bg-[#FAF6F0] dark:bg-[#2A222D] text-[#743C49] dark:text-[#D5A6A0] border border-[#DCD4CC] dark:border-[#392F3E] flex items-center justify-center font-mono text-xs font-semibold">
+                            <div className="w-8 h-8 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] text-[#713D46] dark:text-[#B3747D] border border-[#DEDDD7] dark:border-[#302E29] flex items-center justify-center font-sans text-xs font-semibold">
                               0{idx + 1}
                             </div>
                             <div>
-                              <h3 className="text-base font-serif text-[#29202B] dark:text-[#F3EEE8]">
+                              <h3 className="text-base font-serif text-[#222321] dark:text-[#F2EFE9]">
                                 {gap.title}
                               </h3>
                               <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#777078]">{gap.category}</span>
+                                <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#73736D]">{gap.category}</span>
                                 {gap.budget_suitability && (
-                                  <span className="text-[9px] font-mono px-2 py-0.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#2A222D] text-[#29202B] dark:text-[#DCD4CC] border border-[#DCD4CC] dark:border-[#392F3E]">
+                                  <span className="text-[9px] font-sans px-2 py-0.5 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] text-[#222321] dark:text-[#DEDDD7] border border-[#DEDDD7] dark:border-[#302E29]">
                                     {gap.budget_suitability}
                                   </span>
                                 )}
@@ -421,7 +421,7 @@ export const WardrobeGap: React.FC = () => {
                             <button
                               onClick={() => handleInquireAboutGap(gap)}
                               title="Ask TailorBird Assistant about this gap"
-                              className="px-2.5 py-1 rounded-[2px] bg-[#FAF6F0] dark:bg-[#2A222D] hover:bg-[#743C49] hover:text-white dark:hover:bg-[#743C49] text-[#743C49] dark:text-[#D5A6A0] border border-[#DCD4CC] dark:border-[#392F3E] text-[10px] font-mono uppercase tracking-[0.12em] flex items-center gap-1 transition-colors cursor-pointer"
+                              className="px-2.5 py-1 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] hover:bg-[#713D46] hover:text-white dark:hover:bg-[#713D46] text-[#713D46] dark:text-[#B3747D] border border-[#DEDDD7] dark:border-[#302E29] text-[10px] font-sans uppercase tracking-[0.12em] flex items-center gap-1 transition-colors cursor-pointer"
                             >
                               <MessageSquare className="w-3 h-3" />
                               <span>Ask Stylist</span>
@@ -429,30 +429,30 @@ export const WardrobeGap: React.FC = () => {
                           </div>
                         </div>
 
-                        <p className="text-xs sm:text-sm text-[#29202B] dark:text-[#F3EEE8] leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[#222321] dark:text-[#F2EFE9] leading-relaxed">
                           {gap.reason}
                         </p>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
                           {/* Evidence */}
-                          <div className="p-3.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#241D27] text-[#777078] dark:text-[#A89E9B] border border-[#DCD4CC] dark:border-[#392F3E]">
-                            <strong className="text-[#29202B] dark:text-[#F3EEE8] font-serif block mb-1">Wardrobe Evidence</strong>
+                          <div className="p-3.5 rounded-[2px] bg-[#EDEBE6] dark:bg-[#201E1B] text-[#73736D] dark:text-[#A3A098] border border-[#DEDDD7] dark:border-[#302E29]">
+                            <strong className="text-[#222321] dark:text-[#F2EFE9] font-serif block mb-1">Wardrobe Evidence</strong>
                             {gap.evidence}
                             {gap.existing_coverage && (
-                              <div className="mt-1 text-[10px] font-mono text-[#743C49] dark:text-[#D5A6A0]">
+                              <div className="mt-1 text-[10px] font-sans text-[#713D46] dark:text-[#B3747D]">
                                 Coverage: {gap.existing_coverage}
                               </div>
                             )}
                           </div>
 
                           {/* Potential Combinations */}
-                          <div className="p-3.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#241D27] text-[#777078] dark:text-[#A89E9B] border border-[#DCD4CC] dark:border-[#392F3E]">
-                            <strong className="text-[#29202B] dark:text-[#F3EEE8] font-serif block mb-1">Pairings With Your Owned Pieces</strong>
+                          <div className="p-3.5 rounded-[2px] bg-[#EDEBE6] dark:bg-[#201E1B] text-[#73736D] dark:text-[#A3A098] border border-[#DEDDD7] dark:border-[#302E29]">
+                            <strong className="text-[#222321] dark:text-[#F2EFE9] font-serif block mb-1">Pairings With Your Owned Pieces</strong>
                             {gap.potential_combinations && gap.potential_combinations.length > 0 ? (
                               <ul className="space-y-1">
                                 {gap.potential_combinations.map((combo, cIdx) => (
-                                  <li key={cIdx} className="flex items-start gap-1.5 text-[11px] text-[#29202B] dark:text-[#F3EEE8]">
-                                    <CornerDownRight className="w-3 h-3 mt-0.5 text-[#743C49] shrink-0" />
+                                  <li key={cIdx} className="flex items-start gap-1.5 text-[11px] text-[#222321] dark:text-[#F2EFE9]">
+                                    <CornerDownRight className="w-3 h-3 mt-0.5 text-[#713D46] shrink-0" />
                                     <span>{combo}</span>
                                   </li>
                                 ))}
@@ -467,9 +467,9 @@ export const WardrobeGap: React.FC = () => {
                         <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
                           {gap.recommended_colors && gap.recommended_colors.length > 0 && (
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#777078]">Recommended Hues:</span>
+                              <span className="font-sans text-[9px] uppercase tracking-[0.14em] text-[#73736D]">Recommended Hues:</span>
                               {gap.recommended_colors.map((c) => (
-                                <span key={c} className="px-2 py-0.5 rounded-[2px] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] text-[10px] font-mono text-[#29202B] dark:text-[#F3EEE8]">
+                                <span key={c} className="px-2 py-0.5 rounded-[2px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] text-[10px] font-sans text-[#222321] dark:text-[#F2EFE9]">
                                   {c}
                                 </span>
                               ))}
@@ -478,9 +478,9 @@ export const WardrobeGap: React.FC = () => {
 
                           {gap.suggested_garments && gap.suggested_garments.length > 0 && (
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-[#777078]">Target Staples:</span>
+                              <span className="font-sans text-[9px] uppercase tracking-[0.14em] text-[#73736D]">Target Staples:</span>
                               {gap.suggested_garments.slice(0, 3).map((g, gIdx) => (
-                                <span key={gIdx} className="px-2 py-0.5 rounded-[2px] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] text-[10px] font-mono text-[#29202B] dark:text-[#F3EEE8]">
+                                <span key={gIdx} className="px-2 py-0.5 rounded-[2px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] text-[10px] font-sans text-[#222321] dark:text-[#F2EFE9]">
                                   {g}
                                 </span>
                               ))}
@@ -490,11 +490,11 @@ export const WardrobeGap: React.FC = () => {
 
                         {/* Citations */}
                         {gap.citations && gap.citations.length > 0 && (
-                          <div className="pt-2 border-t border-[#DCD4CC] dark:border-[#392F3E] flex items-center gap-2 flex-wrap text-[10px] text-[#777078] dark:text-[#A89E9B]">
-                            <BookOpen className="w-3 h-3 text-[#743C49] shrink-0" />
-                            <span className="font-mono uppercase tracking-[0.1em]">Knowledge Basis:</span>
+                          <div className="pt-2 border-t border-[#DEDDD7] dark:border-[#302E29] flex items-center gap-2 flex-wrap text-[10px] text-[#73736D] dark:text-[#A3A098]">
+                            <BookOpen className="w-3 h-3 text-[#713D46] shrink-0" />
+                            <span className="font-sans uppercase tracking-[0.1em]">Knowledge Basis:</span>
                             {gap.citations.map((cite, cIdx) => (
-                              <span key={cIdx} className="italic text-[#29202B] dark:text-[#DCD4CC]">
+                              <span key={cIdx} className="italic text-[#222321] dark:text-[#DEDDD7]">
                                 {cite}
                               </span>
                             ))}
@@ -511,19 +511,19 @@ export const WardrobeGap: React.FC = () => {
             {/* TAB 2: ASK TAILORBIRD (REDESIGNED STYLIST CHATBOT)             */}
             {/* ------------------------------------------------------------- */}
             {activeTab === 'assistant' && (
-              <div className="rounded-[4px] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs flex flex-col h-[70vh] min-h-[480px] max-h-[680px] overflow-hidden">
+              <div className="rounded-[4px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] shadow-xs flex flex-col h-[70vh] min-h-[480px] max-h-[680px] overflow-hidden">
                 {/* Chat Header */}
-                <div className="px-4 sm:px-5 py-3.5 border-b border-[#DCD4CC] dark:border-[#392F3E] bg-[#FAF6F0] dark:bg-[#241D27] flex items-center justify-between gap-3">
+                <div className="px-4 sm:px-5 py-3.5 border-b border-[#DEDDD7] dark:border-[#302E29] bg-[#EDEBE6] dark:bg-[#201E1B] flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2.5 min-w-0">
                     <TailorBirdMark size={32} variant="badge" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <h3 className="font-sans text-base font-bold text-[#29202B] dark:text-[#F3EEE8] truncate">
+                        <h3 className="font-sans text-base font-bold text-[#222321] dark:text-[#F2EFE9] truncate">
                           Wardrobe Assistant
                         </h3>
                         <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Online" />
                       </div>
-                      <p className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#6D7068] dark:text-[#A89E9B] truncate">
+                      <p className="text-[10px] font-sans uppercase tracking-[0.12em] text-[#73736D] dark:text-[#A3A098] truncate">
                         {analysis?.total_items || 0} pieces indexed
                       </p>
                     </div>
@@ -544,14 +544,14 @@ export const WardrobeGap: React.FC = () => {
                         },
                       ])
                     }
-                    className="px-2.5 py-1.5 rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E] text-[10px] font-mono uppercase tracking-[0.12em] text-[#6D7068] dark:text-[#A89E9B] hover:text-[#29202B] dark:hover:text-[#F3EEE8] hover:border-[#743C49] cursor-pointer shrink-0"
+                    className="px-2.5 py-1.5 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] text-[10px] font-sans uppercase tracking-[0.12em] text-[#73736D] dark:text-[#A3A098] hover:text-[#222321] dark:hover:text-[#F2EFE9] hover:border-[#713D46] cursor-pointer shrink-0"
                   >
                     New Chat
                   </button>
                 </div>
 
                 {/* Quick Prompt Strip */}
-                <div className="px-4 py-2.5 border-b border-[#E8E2DA] dark:border-[#2E2533] flex items-center gap-2 overflow-x-auto hide-scrollbar bg-[#FAF6F0]/50 dark:bg-[#1A151C]/40">
+                <div className="px-4 py-2.5 border-b border-[#DEDDD7] dark:border-[#302E29] flex items-center gap-2 overflow-x-auto hide-scrollbar bg-[#EDEBE6]/50 dark:bg-[#171614]/40">
                   {[
                     'What should I buy next?',
                     'Hybrid work capsule',
@@ -563,7 +563,7 @@ export const WardrobeGap: React.FC = () => {
                       type="button"
                       onClick={() => handleAsk(prompt)}
                       disabled={asking}
-                      className="shrink-0 px-3 py-1 rounded-full bg-white dark:bg-[#241D27] hover:border-[#743C49] text-[#29202B] dark:text-[#F3EEE8] border border-[#DCD4CC] dark:border-[#392F3E] text-xs font-sans transition-colors cursor-pointer"
+                      className="shrink-0 px-3 py-1 rounded-full bg-white dark:bg-[#201E1B] hover:border-[#713D46] text-[#222321] dark:text-[#F2EFE9] border border-[#DEDDD7] dark:border-[#302E29] text-xs font-sans transition-colors cursor-pointer"
                     >
                       {prompt}
                     </button>
@@ -583,8 +583,8 @@ export const WardrobeGap: React.FC = () => {
                           className={cn(
                             'max-w-[88%] sm:max-w-[78%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed font-sans',
                             isUser
-                              ? 'bg-[#29202B] dark:bg-[#743C49] text-white rounded-br-xs shadow-xs'
-                              : 'bg-[#FAF6F0] dark:bg-[#241D27] text-[#29202B] dark:text-[#F3EEE8] border border-[#DCD4CC] dark:border-[#392F3E] rounded-bl-xs'
+                              ? 'bg-[#222321] dark:bg-[#713D46] text-white rounded-br-xs shadow-xs'
+                              : 'bg-[#EDEBE6] dark:bg-[#201E1B] text-[#222321] dark:text-[#F2EFE9] border border-[#DEDDD7] dark:border-[#302E29] rounded-bl-xs'
                           )}
                         >
                           {msg.structured_reply ? (
@@ -592,7 +592,7 @@ export const WardrobeGap: React.FC = () => {
                               <p>{msg.structured_reply.summary}</p>
                               {msg.structured_reply.recommendations.length > 0 && (
                                 <div className="space-y-1">
-                                  <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#743C49] dark:text-[#D5A6A0] block">
+                                  <span className="text-[10px] font-sans uppercase tracking-[0.12em] text-[#713D46] dark:text-[#B3747D] block">
                                     Recommendations
                                   </span>
                                   <ul className="list-disc list-inside space-y-1">
@@ -604,7 +604,7 @@ export const WardrobeGap: React.FC = () => {
                               )}
                               {msg.structured_reply.wardrobe_pairings.length > 0 && (
                                 <div className="space-y-1">
-                                  <span className="text-[10px] font-mono uppercase tracking-[0.12em] text-[#743C49] dark:text-[#D5A6A0] block">
+                                  <span className="text-[10px] font-sans uppercase tracking-[0.12em] text-[#713D46] dark:text-[#B3747D] block">
                                     Pairings
                                   </span>
                                   <ul className="list-disc list-inside space-y-1">
@@ -620,11 +620,11 @@ export const WardrobeGap: React.FC = () => {
                           )}
 
                           {msg.suggested_pairings && msg.suggested_pairings.length > 0 && (
-                            <div className="mt-2.5 pt-2 border-t border-[#DCD4CC]/60 dark:border-[#392F3E]/60 flex flex-wrap gap-1.5">
+                            <div className="mt-2.5 pt-2 border-t border-[#DEDDD7]/60 dark:border-[#302E29]/60 flex flex-wrap gap-1.5">
                               {msg.suggested_pairings.map((pair, pIdx) => (
                                 <span
                                   key={pIdx}
-                                  className="text-[10px] px-2 py-0.5 rounded-full bg-white dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E]"
+                                  className="text-[10px] px-2 py-0.5 rounded-full bg-white dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29]"
                                 >
                                   {pair}
                                 </span>
@@ -633,14 +633,14 @@ export const WardrobeGap: React.FC = () => {
                           )}
 
                           {msg.suggested_followups && msg.suggested_followups.length > 0 && (
-                            <div className="mt-2.5 pt-2 border-t border-[#DCD4CC]/50 dark:border-[#392F3E]/50 flex flex-wrap gap-1.5">
+                            <div className="mt-2.5 pt-2 border-t border-[#DEDDD7]/50 dark:border-[#302E29]/50 flex flex-wrap gap-1.5">
                               {msg.suggested_followups.map((followup, fIdx) => (
                                 <button
                                   key={fIdx}
                                   type="button"
                                   onClick={() => handleAsk(followup)}
                                   disabled={asking}
-                                  className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white dark:bg-[#1A151C] text-[#743C49] dark:text-[#D5A6A0] border border-[#743C49]/30 hover:bg-[#743C49]/10 cursor-pointer"
+                                  className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-white dark:bg-[#171614] text-[#713D46] dark:text-[#B3747D] border border-[#713D46]/30 hover:bg-[#713D46]/10 cursor-pointer"
                                 >
                                   {followup}
                                 </button>
@@ -654,9 +654,9 @@ export const WardrobeGap: React.FC = () => {
 
                   {asking && (
                     <div className="flex items-start">
-                      <div className="px-4 py-3 rounded-2xl rounded-bl-xs bg-[#FAF6F0] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] flex items-center gap-2.5">
+                      <div className="px-4 py-3 rounded-2xl rounded-bl-xs bg-[#EDEBE6] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] flex items-center gap-2.5">
                         <AtelierSpinner size="xs" />
-                        <span className="text-xs font-sans text-[#6D7068] dark:text-[#A89E9B]">
+                        <span className="text-xs font-sans text-[#73736D] dark:text-[#A3A098]">
                           Thinking...
                         </span>
                       </div>
@@ -671,7 +671,7 @@ export const WardrobeGap: React.FC = () => {
                     e.preventDefault();
                     handleAsk();
                   }}
-                  className="p-3 sm:p-4 border-t border-[#DCD4CC] dark:border-[#392F3E] bg-[#FAF6F0]/70 dark:bg-[#241D27]/70 flex items-center gap-2"
+                  className="p-3 sm:p-4 border-t border-[#DEDDD7] dark:border-[#302E29] bg-[#EDEBE6]/70 dark:bg-[#201E1B]/70 flex items-center gap-2"
                 >
                   <input
                     type="text"
@@ -679,7 +679,7 @@ export const WardrobeGap: React.FC = () => {
                     onChange={(e) => setQueryInput(e.target.value)}
                     placeholder="Ask your stylist anything..."
                     disabled={asking}
-                    className="flex-1 px-4 py-2.5 rounded-full bg-white dark:bg-[#1A151C] text-xs sm:text-sm text-[#29202B] dark:text-[#F3EEE8] border border-[#DCD4CC] dark:border-[#392F3E] focus:outline-none focus:border-[#743C49]"
+                    className="flex-1 px-4 py-2.5 rounded-full bg-white dark:bg-[#171614] text-xs sm:text-sm text-[#222321] dark:text-[#F2EFE9] border border-[#DEDDD7] dark:border-[#302E29] focus:outline-none focus:border-[#713D46]"
                   />
                   <Button
                     type="submit"
@@ -699,32 +699,32 @@ export const WardrobeGap: React.FC = () => {
             {activeTab === 'shopping' && (
               <div className="space-y-6">
                 <div>
-                  <h2 className="text-xl font-serif text-[#29202B] dark:text-[#F3EEE8]">
+                  <h2 className="text-xl font-serif text-[#222321] dark:text-[#F2EFE9]">
                     Shopping Discovery
                   </h2>
-                  <p className="text-xs text-[#777078] dark:text-[#A89E9B] mt-0.5">
+                  <p className="text-xs text-[#73736D] dark:text-[#A3A098] mt-0.5">
                     Live product recommendations require verified external shopping provider integration.
                   </p>
                 </div>
 
                 {/* Honest Provider Status */}
                 {providerStatus && (
-                  <div className="p-4 rounded-[3px] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] flex items-center justify-between text-xs">
+                  <div className="p-4 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2.5">
-                      <Info className="w-4 h-4 text-[#743C49] shrink-0" />
+                      <Info className="w-4 h-4 text-[#713D46] shrink-0" />
                       <div>
-                        <span className="font-serif font-medium text-[#29202B] dark:text-[#F3EEE8]">
+                        <span className="font-serif font-medium text-[#222321] dark:text-[#F2EFE9]">
                           {providerStatus.provider_name}:{' '}
                         </span>
-                        <span className="text-[#777078] dark:text-[#A89E9B]">{providerStatus.message}</span>
+                        <span className="text-[#73736D] dark:text-[#A3A098]">{providerStatus.message}</span>
                       </div>
                     </div>
                     {providerStatus.is_live_configured ? (
-                      <span className="text-[9px] font-mono font-semibold uppercase tracking-[0.14em] px-2 py-0.5 rounded-[2px] bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/50">
+                      <span className="text-[9px] font-sans font-semibold uppercase tracking-[0.14em] px-2 py-0.5 rounded-[2px] bg-emerald-100 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/50">
                         Live API
                       </span>
                     ) : (
-                      <span className="text-[9px] font-mono font-semibold uppercase tracking-[0.14em] px-2.5 py-0.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#2A222D] text-[#29202B] dark:text-[#F3EEE8] border border-[#DCD4CC] dark:border-[#392F3E]">
+                      <span className="text-[9px] font-sans font-semibold uppercase tracking-[0.14em] px-2.5 py-0.5 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] text-[#222321] dark:text-[#F2EFE9] border border-[#DEDDD7] dark:border-[#302E29]">
                         Unconfigured
                       </span>
                     )}
@@ -732,18 +732,18 @@ export const WardrobeGap: React.FC = () => {
                 )}
 
                 {shoppingRecs.length === 0 ? (
-                  <div className="p-10 text-center bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] space-y-4">
-                    <div className="w-12 h-12 rounded-[2px] bg-[#FAF6F0] dark:bg-[#2A222D] text-[#743C49] border border-[#DCD4CC] dark:border-[#392F3E] flex items-center justify-center mx-auto">
+                  <div className="p-10 text-center bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] space-y-4">
+                    <div className="w-12 h-12 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] text-[#713D46] border border-[#DEDDD7] dark:border-[#302E29] flex items-center justify-center mx-auto">
                       <ShoppingBag className="w-5 h-5" />
                     </div>
                     <div className="max-w-md mx-auto space-y-1.5">
-                      <h3 className="text-base font-serif text-[#29202B] dark:text-[#F3EEE8]">
+                      <h3 className="text-base font-serif text-[#222321] dark:text-[#F2EFE9]">
                         Live Shopping Catalog Unavailable
                       </h3>
-                      <p className="text-xs text-[#777078] dark:text-[#A89E9B] leading-relaxed">
+                      <p className="text-xs text-[#73736D] dark:text-[#A3A098] leading-relaxed">
                         TailorBird never fabricates synthetic products, dummy prices, or fake affiliate links. Live shopping matches will appear here once a partner catalog is enabled.
                       </p>
-                      <p className="text-xs text-[#743C49] dark:text-[#D5A6A0] pt-2 font-mono uppercase tracking-[0.1em]">
+                      <p className="text-xs text-[#713D46] dark:text-[#B3747D] pt-2 font-sans uppercase tracking-[0.1em]">
                         Your missing wardrobe essentials and pairing guides are accurately detailed in the Identified Gaps tab.
                       </p>
                     </div>
@@ -752,14 +752,14 @@ export const WardrobeGap: React.FC = () => {
                         variant="outline"
                         size="sm"
                         onClick={() => setActiveTab('gaps')}
-                        className="cursor-pointer rounded-[2px] font-mono text-[10px] uppercase tracking-[0.14em]"
+                        className="cursor-pointer rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]"
                       >
                         View Identified Gaps
                       </Button>
                       <Button
                         size="sm"
                         onClick={() => setActiveTab('assistant')}
-                        className="cursor-pointer rounded-[2px] font-mono text-[10px] uppercase tracking-[0.14em]"
+                        className="cursor-pointer rounded-[2px] font-sans text-[10px] uppercase tracking-[0.14em]"
                       >
                         Consult Stylist Assistant
                       </Button>
@@ -770,54 +770,54 @@ export const WardrobeGap: React.FC = () => {
                     {shoppingRecs.map((prod) => (
                       <div
                         key={prod.id}
-                        className="bg-white dark:bg-[#1F1922] rounded-[3px] overflow-hidden border border-[#DCD4CC] dark:border-[#392F3E] flex flex-col justify-between group transition-colors hover:border-[#743C49]"
+                        className="bg-white dark:bg-[#201E1B] rounded-[3px] overflow-hidden border border-[#DEDDD7] dark:border-[#302E29] flex flex-col justify-between group transition-colors hover:border-[#713D46]"
                       >
                         <div>
                           {/* Image */}
-                          <div className="aspect-square relative overflow-hidden bg-[#FAF6F0] dark:bg-[#241D27]">
+                          <div className="aspect-square relative overflow-hidden bg-[#EDEBE6] dark:bg-[#201E1B]">
                             <img
                               src={prod.image_url}
                               alt={prod.title}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                             />
-                            <span className="absolute top-2.5 left-2.5 text-[9px] font-mono uppercase tracking-[0.14em] px-2 py-0.5 rounded-[2px] bg-[#29202B]/85 text-[#F3EEE8] backdrop-blur-xs">
+                            <span className="absolute top-2.5 left-2.5 text-[9px] font-sans uppercase tracking-[0.14em] px-2 py-0.5 rounded-[2px] bg-[#222321]/85 text-[#F2EFE9] backdrop-blur-xs">
                               {prod.brand}
                             </span>
                           </div>
 
                           {/* Details */}
                           <div className="p-4 space-y-2">
-                            <h4 className="text-xs font-serif text-[#29202B] dark:text-[#F3EEE8] line-clamp-2">
+                            <h4 className="text-xs font-serif text-[#222321] dark:text-[#F2EFE9] line-clamp-2">
                               {prod.title}
                             </h4>
 
                             <div className="flex items-center justify-between text-xs">
-                              <span className="font-mono font-semibold text-[#29202B] dark:text-[#F3EEE8]">
+                              <span className="font-sans font-semibold text-[#222321] dark:text-[#F2EFE9]">
                                 {prod.currency === 'INR' ? '₹' : '$'}
                                 {prod.price.toLocaleString()}
                               </span>
                               {prod.rating && (
-                                <span className="flex items-center gap-1 text-[11px] text-[#B49B82] font-mono">
-                                  <Star className="w-3 h-3 fill-[#B49B82]" />
+                                <span className="flex items-center gap-1 text-[11px] text-[#626B54] font-sans">
+                                  <Star className="w-3 h-3 fill-[#626B54]" />
                                   {prod.rating}
                                 </span>
                               )}
                             </div>
 
-                            <p className="text-[11px] text-[#777078] dark:text-[#A89E9B] line-clamp-3 bg-[#FAF6F0] dark:bg-[#241D27] p-2.5 rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E]">
-                              <strong className="text-[#29202B] dark:text-[#F3EEE8] font-serif">Why: </strong>
+                            <p className="text-[11px] text-[#73736D] dark:text-[#A3A098] line-clamp-3 bg-[#EDEBE6] dark:bg-[#201E1B] p-2.5 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29]">
+                              <strong className="text-[#222321] dark:text-[#F2EFE9] font-serif">Why: </strong>
                               {prod.match_reason}
                             </p>
                           </div>
                         </div>
 
                         {/* Action buttons */}
-                        <div className="p-3 border-t border-[#DCD4CC] dark:border-[#392F3E] space-y-2">
+                        <div className="p-3 border-t border-[#DEDDD7] dark:border-[#302E29] space-y-2">
                           <a
                             href={prod.product_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="w-full py-2 px-3 rounded-[2px] bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] text-[10px] font-mono uppercase tracking-[0.14em] flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
+                            className="w-full py-2 px-3 rounded-[2px] bg-[#222321] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#222321] text-[10px] font-sans uppercase tracking-[0.14em] flex items-center justify-center gap-1.5 hover:opacity-90 transition-opacity cursor-pointer"
                           >
                             <span>View Product</span>
                             <ExternalLink className="w-3 h-3" />
@@ -826,10 +826,10 @@ export const WardrobeGap: React.FC = () => {
                           <div className="flex items-center gap-1.5">
                             <button
                               onClick={() => handleSaveProduct(prod)}
-                              className={`flex-1 py-1.5 rounded-[2px] border text-[10px] font-mono uppercase tracking-[0.12em] flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+                              className={`flex-1 py-1.5 rounded-[2px] border text-[10px] font-sans uppercase tracking-[0.12em] flex items-center justify-center gap-1 transition-colors cursor-pointer ${
                                 prod.is_saved
-                                  ? 'bg-[#743C49]/15 text-[#743C49] border-[#743C49]/40'
-                                  : 'border-[#DCD4CC] dark:border-[#392F3E] text-[#29202B] dark:text-[#F3EEE8] hover:border-[#743C49]'
+                                  ? 'bg-[#713D46]/15 text-[#713D46] border-[#713D46]/40'
+                                  : 'border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9] hover:border-[#713D46]'
                               }`}
                             >
                               <Bookmark className="w-3 h-3" />
@@ -839,7 +839,7 @@ export const WardrobeGap: React.FC = () => {
                             <button
                               onClick={() => handleAlreadyOwn(prod)}
                               title="I already own a similar piece"
-                              className="p-1.5 rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E] text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8] transition-colors cursor-pointer"
+                              className="p-1.5 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] text-[#73736D] hover:text-[#222321] dark:hover:text-[#F2EFE9] transition-colors cursor-pointer"
                             >
                               <Check className="w-3.5 h-3.5" />
                             </button>
@@ -847,7 +847,7 @@ export const WardrobeGap: React.FC = () => {
                             <button
                               onClick={() => handleDismissProduct(prod)}
                               title="Not interested"
-                              className="p-1.5 rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E] text-[#777078] hover:text-[#743C49] transition-colors cursor-pointer"
+                              className="p-1.5 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] text-[#73736D] hover:text-[#713D46] transition-colors cursor-pointer"
                             >
                               <EyeOff className="w-3.5 h-3.5" />
                             </button>

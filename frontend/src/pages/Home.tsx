@@ -57,16 +57,16 @@ export const Home: React.FC = () => {
   return (
     <AppShell>
       <PullToRefresh onRefresh={async () => { await loadActiveDailyFit(activeOccasion); }}>
-        <div className="max-w-4xl mx-auto space-y-8 sm:space-y-12 select-none">
+        <div className="space-y-8 sm:space-y-10 select-none">
           {/* Greeting Header */}
-          <div className="flex flex-row items-start sm:items-end justify-between gap-3 pb-5 sm:pb-6 border-b border-[#EAE3D8] dark:border-[#36322D]">
+          <div className="flex flex-row items-start sm:items-end justify-between gap-3 pb-5 sm:pb-6 border-b border-[#DEDDD7] dark:border-[#302E29]">
             <div className="min-w-0">
-              <p className="text-xs font-sans font-semibold text-[#75624D] dark:text-[#C2AB95] mb-1">
+              <p className="text-xs font-medium text-[#626B54] dark:text-[#8C967B] mb-1">
                 {formattedDate}
               </p>
-              <h1 className="text-2xl sm:text-4xl font-sans font-extrabold text-[#25231F] dark:text-[#F8F6F1] tracking-tight leading-tight break-words">
+              <h1 className="text-3xl sm:text-4xl lg:text-[42px] font-serif font-medium text-[#222321] dark:text-[#F2EFE9] tracking-tight leading-tight break-words">
                 {getGreeting()},{' '}
-                <span className="text-[#743C49] dark:text-[#D5A6A0]">
+                <span className="italic font-normal text-[#713D46] dark:text-[#B3747D]">
                   {currentUser?.name?.split(' ')[0] || 'Member'}
                 </span>
               </h1>

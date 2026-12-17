@@ -50,7 +50,7 @@ export const TailorBirdMark: React.FC<TailorBirdMarkProps> = ({
         {/* Oxblood / Rose tailor's diamond tack */}
         <path
           d="M20 29.8L22.6 32.4L20 35L17.4 32.4L20 29.8Z"
-          className="fill-[#743C49] dark:fill-[#D5A6A0]"
+          className="fill-[#713D46] dark:fill-[#B3747D]"
         />
       </svg>
     );
@@ -58,10 +58,10 @@ export const TailorBirdMark: React.FC<TailorBirdMarkProps> = ({
 
   const badgeColors =
     variant === 'dark'
-      ? 'bg-[#29202B] text-[#F3EEE8] border-[#392F3E]'
+      ? 'bg-[#222321] text-[#F7F6F2] border-[#302E29]'
       : variant === 'light'
-      ? 'bg-[#F3EEE8] text-[#29202B] border-[#DCD4CC]'
-      : 'bg-[#29202B] dark:bg-[#F3EEE8] text-[#F3EEE8] dark:text-[#29202B] border-[#29202B] dark:border-[#E2D9CE]';
+      ? 'bg-[#F7F6F2] text-[#222321] border-[#DEDDD7]'
+      : 'bg-[#222321] dark:bg-[#F2EFE9] text-[#F7F6F2] dark:text-[#222321] border-[#222321] dark:border-[#DEDDD7]';
 
   return (
     <span
@@ -100,10 +100,10 @@ export const TailorBirdMark: React.FC<TailorBirdMarkProps> = ({
           d="M20 29.8L22.8 32.6L20 35.4L17.2 32.6L20 29.8Z"
           className={
             variant === 'dark'
-              ? 'fill-[#D5A6A0]'
+              ? 'fill-[#B3747D]'
               : variant === 'light'
-              ? 'fill-[#743C49]'
-              : 'fill-[#D5A6A0] dark:fill-[#743C49]'
+              ? 'fill-[#713D46]'
+              : 'fill-[#B3747D] dark:fill-[#713D46]'
           }
         />
       </svg>
@@ -144,15 +144,15 @@ export const TailorBirdLogo: React.FC<TailorBirdLogoProps> = ({
       <div className="leading-none">
         <span
           className={cn(
-            'font-sans font-extrabold tracking-[-0.025em] text-[#29202B] dark:text-[#F3EEE8] inline-flex items-baseline',
+            'font-serif font-semibold tracking-[-0.015em] text-[#222321] dark:text-[#F2EFE9] inline-flex items-baseline',
             wordmarkClass
           )}
         >
           <span>Tailor</span>
-          <span className="font-semibold text-[#743C49] dark:text-[#D5A6A0]">Bird</span>
+          <span className="italic font-normal text-[#713D46] dark:text-[#B3747D]">Bird</span>
         </span>
         {subtitle && (
-          <p className="text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#6D7068] dark:text-[#A89E9B] mt-1">
+          <p className="text-[11px] font-sans font-medium tracking-wide text-[#73736D] dark:text-[#A3A098] mt-1">
             {subtitle}
           </p>
         )}

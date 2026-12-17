@@ -230,7 +230,7 @@ export const DailyFit: React.FC = () => {
             particleCount: 80,
             spread: 60,
             origin: { y: 0.6 },
-            colors: ['#202321', '#899783', '#727D69', '#E9E6DE'],
+            colors: ['#222321', '#899783', '#727D69', '#E9E6DE'],
           })
         )
         .catch(() => {});
@@ -368,10 +368,10 @@ export const DailyFit: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowMobileWeather((v) => !v)}
-                  className="flex items-center gap-2 bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] px-3.5 py-1.5 rounded-[2px] shadow-xs text-xs font-mono cursor-pointer xl:cursor-default"
+                  className="flex items-center gap-2 bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] px-3.5 py-1.5 rounded-[2px] shadow-xs text-xs font-sans cursor-pointer xl:cursor-default"
                 >
-                  <CloudSun className="w-4 h-4 text-[#743C49] dark:text-[#D5A6A0]" />
-                  <span className="font-medium text-[#29202B] dark:text-[#F3EEE8]">
+                  <CloudSun className="w-4 h-4 text-[#713D46] dark:text-[#B3747D]" />
+                  <span className="font-medium text-[#222321] dark:text-[#F2EFE9]">
                     {weather?.city
                       ? `${weather.city} · ${weather.temp}°C`
                       : 'Turn on Location'}
@@ -388,17 +388,17 @@ export const DailyFit: React.FC = () => {
           )}
 
           {/* Top Bar: Switcher between Today's Look and Saved Outfits */}
-          <div className="flex items-center gap-2 border-b border-[#DCD4CC] dark:border-[#392F3E] pb-3">
+          <div className="flex items-center gap-2 border-b border-[#DEDDD7] dark:border-[#302E29] pb-3">
             <button
               type="button"
               onClick={() => setActiveTab('recommendation')}
               className={`flex-1 sm:flex-initial justify-center px-3 sm:px-4 py-2 rounded-[2px] text-xs font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'recommendation'
-                  ? 'bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] shadow-xs'
-                  : 'text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8] hover:bg-[#FAF6F0] dark:hover:bg-[#201824]'
+                  ? 'bg-[#222321] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#222321] shadow-xs'
+                  : 'text-[#73736D] hover:text-[#222321] dark:hover:text-[#F2EFE9] hover:bg-[#EDEBE6] dark:hover:bg-[#24221F]'
               }`}
             >
-              <SunMedium className="w-3.5 h-3.5 text-[#D5A6A0]" />
+              <SunMedium className="w-3.5 h-3.5 text-[#B3747D]" />
               <span>Today&apos;s Outfit</span>
             </button>
 
@@ -407,8 +407,8 @@ export const DailyFit: React.FC = () => {
               onClick={() => setActiveTab('saved_outfits')}
               className={`flex-1 sm:flex-initial justify-center px-3 sm:px-4 py-2 rounded-[2px] text-xs font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] transition-all flex items-center gap-2 cursor-pointer ${
                 activeTab === 'saved_outfits'
-                  ? 'bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] shadow-xs'
-                  : 'text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8] hover:bg-[#FAF6F0] dark:hover:bg-[#201824]'
+                  ? 'bg-[#222321] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#222321] shadow-xs'
+                  : 'text-[#73736D] hover:text-[#222321] dark:hover:text-[#F2EFE9] hover:bg-[#EDEBE6] dark:hover:bg-[#24221F]'
               }`}
             >
               <Bookmark className="w-3.5 h-3.5" />
@@ -420,7 +420,7 @@ export const DailyFit: React.FC = () => {
           {activeTab === 'recommendation' && (
             <div className="space-y-6">
               {/* Occasion Selector & Vault Protection Bar */}
-              <div className="bg-[#FAF6F0] dark:bg-[#201824] p-2.5 rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div className="bg-[#EDEBE6] dark:bg-[#24221F] p-2.5 rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-2 flex-wrap">
                   {/* Luxury Protection Toggle */}
                   <button
@@ -428,22 +428,22 @@ export const DailyFit: React.FC = () => {
                     onClick={handleToggleLuxury}
                     className={`px-3 py-1.5 rounded-[2px] font-medium shrink-0 transition-all flex items-center gap-1.5 cursor-pointer text-[10px] uppercase tracking-[0.12em] ${
                       includeLuxury
-                        ? 'bg-[#743C49] text-white font-bold shadow-xs'
-                        : 'text-[#29202B] dark:text-[#F3EEE8] hover:bg-[#DCD4CC]/40 bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E]'
+                        ? 'bg-[#713D46] text-white font-bold shadow-xs'
+                        : 'text-[#222321] dark:text-[#F2EFE9] hover:bg-[#DEDDD7]/40 bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29]'
                     }`}
                     title="Allow special-occasion and luxury attire from Occasion Vault to be recommended"
                   >
-                    <Crown className="w-3.5 h-3.5 text-[#D5A6A0]" />
+                    <Crown className="w-3.5 h-3.5 text-[#B3747D]" />
                     <span>{includeLuxury ? 'Vault Unlocked' : 'Vault Shielded'}</span>
                   </button>
 
-                  <div className="h-4 w-px bg-[#DCD4CC] dark:bg-[#392F3E] shrink-0 hidden sm:block" />
+                  <div className="h-4 w-px bg-[#DEDDD7] dark:bg-[#302E29] shrink-0 hidden sm:block" />
 
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[#777078] dark:text-[#D5A6A0] text-[10px] font-mono uppercase tracking-[0.14em]">
+                    <span className="text-[#73736D] dark:text-[#B3747D] text-[10px] font-sans uppercase tracking-[0.14em]">
                       Occasion:
                     </span>
-                    <span className="px-2.5 py-1 rounded-[2px] bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] font-semibold text-[10px] uppercase tracking-[0.12em]">
+                    <span className="px-2.5 py-1 rounded-[2px] bg-[#222321] text-[#F2EFE9] dark:bg-[#F2EFE9] dark:text-[#222321] font-semibold text-[10px] uppercase tracking-[0.12em]">
                       {activeOccasion}
                     </span>
                   </div>
@@ -453,7 +453,7 @@ export const DailyFit: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowAllOccasionsModal(true)}
-                  className="px-3.5 py-1.5 rounded-[2px] font-semibold shrink-0 transition-all cursor-pointer text-[10px] uppercase tracking-[0.12em] text-[#743C49] dark:text-[#D5A6A0] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49] flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 rounded-[2px] font-semibold shrink-0 transition-all cursor-pointer text-[10px] uppercase tracking-[0.12em] text-[#713D46] dark:text-[#B3747D] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] hover:border-[#713D46] flex items-center gap-1.5"
                 >
                   <span>Browse All</span>
                   <ChevronDown className="w-3.5 h-3.5" />
@@ -463,14 +463,14 @@ export const DailyFit: React.FC = () => {
               {/* Structured Missing Component Alert */}
               {((recommendation?.missingComponents && recommendation.missingComponents.length > 0) ||
                 (recommendation?.missing_components && recommendation.missing_components.length > 0)) && (
-                <div className="p-4 rounded-[3px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#B49B82] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="p-4 rounded-[3px] bg-[#EDEBE6] dark:bg-[#24221F] border border-[#8C967B] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-2.5">
-                    <AlertCircle className="w-5 h-5 text-[#743C49] shrink-0" />
+                    <AlertCircle className="w-5 h-5 text-[#713D46] shrink-0" />
                     <div>
-                      <span className="font-serif font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                      <span className="font-serif font-bold text-[#222321] dark:text-[#F2EFE9]">
                         Missing Outfit Component:{' '}
                       </span>
-                      <span className="text-[#777078] dark:text-[#DCD4CC] font-sans">
+                      <span className="text-[#73736D] dark:text-[#DEDDD7] font-sans">
                         {(recommendation.missingComponents || recommendation.missing_components || [])
                           .map((mc) => `${mc.slot.toUpperCase()}: ${mc.reason || mc.message || 'Recommended to complete look'}`)
                           .join(' · ')}
@@ -481,7 +481,7 @@ export const DailyFit: React.FC = () => {
                     variant="outline"
                     size="sm"
                     onClick={() => navigate('/wardrobe-gap')}
-                    className="shrink-0 text-xs font-semibold rounded-[2px] border-[#DCD4CC] uppercase tracking-[0.1em]"
+                    className="shrink-0 text-xs font-semibold rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.1em]"
                   >
                     Explore Gap Solutions →
                   </Button>
@@ -490,21 +490,21 @@ export const DailyFit: React.FC = () => {
 
               {/* Wardrobe Gap Warning Banner */}
               {gapWarning && (
-                <div className="p-4 rounded-[3px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                <div className="p-4 rounded-[3px] bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7] dark:border-[#302E29] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-2.5">
-                    <AlertCircle className="w-5 h-5 text-[#743C49] shrink-0" />
+                    <AlertCircle className="w-5 h-5 text-[#713D46] shrink-0" />
                     <div>
-                      <span className="font-serif font-bold text-[#29202B] dark:text-[#F3EEE8]">
+                      <span className="font-serif font-bold text-[#222321] dark:text-[#F2EFE9]">
                         Wardrobe Gap Detected:{' '}
                       </span>
-                      <span className="text-[#777078] dark:text-[#DCD4CC] font-sans">{gapWarning}</span>
+                      <span className="text-[#73736D] dark:text-[#DEDDD7] font-sans">{gapWarning}</span>
                     </div>
                   </div>
                   <Button
                     variant="outline"
                     size="sm"
                     onClick={() => navigate('/wardrobe-gap')}
-                    className="shrink-0 text-xs font-semibold rounded-[2px] border-[#DCD4CC] uppercase tracking-[0.1em]"
+                    className="shrink-0 text-xs font-semibold rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.1em]"
                   >
                     View Gap Solutions →
                   </Button>
@@ -513,51 +513,51 @@ export const DailyFit: React.FC = () => {
 
               {/* MAIN HERO STAGE: THE ONE RECOMMENDED OUTFIT */}
               {wardrobe.length === 0 ? (
-                <div className="text-center py-16 px-6 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs max-w-lg mx-auto">
-                  <Shirt className="w-12 h-12 text-[#743C49] dark:text-[#D5A6A0] mx-auto mb-3 opacity-60" />
-                  <h2 className="text-2xl font-normal font-serif text-[#29202B] dark:text-[#F3EEE8]">
+                <div className="text-center py-16 px-6 bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] shadow-xs max-w-lg mx-auto">
+                  <Shirt className="w-12 h-12 text-[#713D46] dark:text-[#B3747D] mx-auto mb-3 opacity-60" />
+                  <h2 className="text-2xl font-normal font-serif text-[#222321] dark:text-[#F2EFE9]">
                     Your Wardrobe is Empty
                   </h2>
-                  <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-2 max-w-sm mx-auto mb-5 leading-relaxed font-sans">
+                  <p className="text-xs text-[#73736D] dark:text-[#DEDDD7] mt-2 max-w-sm mx-auto mb-5 leading-relaxed font-sans">
                     Upload your shirts, pants, dresses, or shoes. TailorBird styles personalized looks strictly from your actual garments.
                   </p>
                   <Button
                     variant="primary"
                     size="md"
                     onClick={() => navigate('/wardrobe')}
-                    className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                    className="rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white uppercase tracking-[0.14em] text-xs font-semibold"
                   >
                     Add Pieces to Wardrobe
                   </Button>
                 </div>
               ) : isGenerating ? (
-                <div className="bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs">
+                <div className="bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] shadow-xs">
                   <WardrobeLoader
                     title="Selecting your outfit"
                     subtitle={`Matching pieces from your wardrobe for ${activeOccasion}.`}
                   />
                 </div>
               ) : (generationError || dailyFitError) && !recommendation ? (
-                <div className="text-center py-16 px-6 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs max-w-lg mx-auto space-y-4">
-                  <div className="w-12 h-12 rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] text-[#743C49] flex items-center justify-center mx-auto border border-[#DCD4CC]">
+                <div className="text-center py-16 px-6 bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] shadow-xs max-w-lg mx-auto space-y-4">
+                  <div className="w-12 h-12 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] text-[#713D46] flex items-center justify-center mx-auto border border-[#DEDDD7]">
                     <Info className="w-6 h-6" />
                   </div>
-                  <h2 className="text-xl font-normal font-serif text-[#29202B] dark:text-[#F3EEE8]">Styling Notice</h2>
-                  <p className="text-xs text-[#777078] dark:text-[#DCD4CC] font-sans">{generationError || dailyFitError}</p>
-                  <Button variant="outline" size="md" onClick={handleRegenerate} className="rounded-[2px] border-[#DCD4CC] uppercase tracking-[0.1em] text-xs">
+                  <h2 className="text-xl font-normal font-serif text-[#222321] dark:text-[#F2EFE9]">Styling Notice</h2>
+                  <p className="text-xs text-[#73736D] dark:text-[#DEDDD7] font-sans">{generationError || dailyFitError}</p>
+                  <Button variant="outline" size="md" onClick={handleRegenerate} className="rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.1em] text-xs">
                     Try Again
                   </Button>
                 </div>
               ) : recommendation?.status === 'no_items' ? (
-                <div className="text-center py-16 px-6 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs max-w-lg mx-auto space-y-4">
-                  <div className="w-14 h-14 rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] text-[#743C49] dark:text-[#D5A6A0] flex items-center justify-center mx-auto border border-[#DCD4CC]">
+                <div className="text-center py-16 px-6 bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] shadow-xs max-w-lg mx-auto space-y-4">
+                  <div className="w-14 h-14 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] text-[#713D46] dark:text-[#B3747D] flex items-center justify-center mx-auto border border-[#DEDDD7]">
                     <Shirt className="w-7 h-7" />
                   </div>
                   <div>
-                    <h2 className="text-2xl font-normal text-[#29202B] dark:text-[#F3EEE8] font-serif">
+                    <h2 className="text-2xl font-normal text-[#222321] dark:text-[#F2EFE9] font-serif">
                       No garments found for {activeOccasion}
                     </h2>
-                    <p className="text-xs sm:text-sm text-[#777078] dark:text-[#DCD4CC] mt-2 max-w-md mx-auto leading-relaxed font-sans">
+                    <p className="text-xs sm:text-sm text-[#73736D] dark:text-[#DEDDD7] mt-2 max-w-md mx-auto leading-relaxed font-sans">
                       {recommendation.emptyReason?.message ||
                         `Your wardrobe has no verified garments matching ${activeOccasion} criteria.`}
                     </p>
@@ -571,7 +571,7 @@ export const DailyFit: React.FC = () => {
                         size="md"
                         onClick={() => navigate('/wardrobe?tab=pending')}
                         icon={<CheckCircle className="w-4 h-4" />}
-                        className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                        className="rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white uppercase tracking-[0.14em] text-xs font-semibold"
                       >
                         Review Pending Garments
                       </Button>
@@ -582,7 +582,7 @@ export const DailyFit: React.FC = () => {
                           size="md"
                           onClick={() => navigate('/wardrobe?tab=accepted')}
                           icon={<Shirt className="w-4 h-4" />}
-                          className="rounded-[2px] border-[#DCD4CC] uppercase tracking-[0.1em] text-xs"
+                          className="rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.1em] text-xs"
                         >
                           Check Laundry Filter
                         </Button>
@@ -591,7 +591,7 @@ export const DailyFit: React.FC = () => {
                           size="md"
                           onClick={() => navigate('/wardrobe')}
                           icon={<Plus className="w-4 h-4" />}
-                          className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                          className="rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white uppercase tracking-[0.14em] text-xs font-semibold"
                         >
                           Upload More Pieces
                         </Button>
@@ -603,7 +603,7 @@ export const DailyFit: React.FC = () => {
                           size="md"
                           onClick={() => navigate('/wardrobe')}
                           icon={<Plus className="w-4 h-4" />}
-                          className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                          className="rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white uppercase tracking-[0.14em] text-xs font-semibold"
                         >
                           Upload Garments
                         </Button>
@@ -612,7 +612,7 @@ export const DailyFit: React.FC = () => {
                           size="md"
                           onClick={() => navigate('/wardrobe-gap')}
                           icon={<Layers className="w-4 h-4" />}
-                          className="rounded-[2px] border-[#DCD4CC] uppercase tracking-[0.1em] text-xs"
+                          className="rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.1em] text-xs"
                         >
                           View Wardrobe Gap
                         </Button>
@@ -621,18 +621,21 @@ export const DailyFit: React.FC = () => {
                   </div>
                 </div>
               ) : recommendation && outfit ? (
-                <div className="relative rounded-[4px] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs overflow-hidden">
+                <div
+                  key={recommendation.id || outfit.title || activeOccasion}
+                  className="relative rounded-[4px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] overflow-hidden animate-fade-in"
+                >
                   {/* Top Ribbon */}
-                  <div className="bg-[#29202B] px-4 sm:px-8 py-3 text-[#F3EEE8] flex items-center justify-between border-b border-[#392F3E]">
+                  <div className="bg-[#EDEBE6] dark:bg-[#24221F] px-4 sm:px-8 py-3 text-[#222321] dark:text-[#F2EFE9] flex items-center justify-between border-b border-[#DEDDD7] dark:border-[#302E29]">
                     <div className="flex items-center gap-2">
-                      <SunMedium className="w-3.5 h-3.5 text-[#D5A6A0]" />
-                      <span className="text-[10px] font-mono uppercase font-bold tracking-[0.16em] text-[#F3EEE8]">
+                      <SunMedium className="w-3.5 h-3.5 text-[#626B54] dark:text-[#8C967B]" />
+                      <span className="text-[11px] font-sans uppercase font-semibold tracking-[0.12em] text-[#222321] dark:text-[#F2EFE9]">
                         {outfit.occasion || activeOccasion}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] font-mono font-medium uppercase tracking-[0.1em] px-2.5 py-0.5 rounded-[2px] bg-white/10 text-[#F3EEE8] border border-white/20">
+                      <span className="text-[11px] font-sans font-medium px-2.5 py-0.5 rounded-[2px] bg-white dark:bg-[#171614] text-[#626B54] dark:text-[#8C967B] border border-[#DEDDD7] dark:border-[#302E29]">
                         {recommendation.score}% Match
                       </span>
                     </div>
@@ -641,9 +644,9 @@ export const DailyFit: React.FC = () => {
                   {/* Main Content Area */}
                   <div className="p-4 sm:p-8 space-y-6 sm:space-y-8">
                     {(recommendation.status === 'no_fresh_combinations' || recommendation.status === 'reused' || recommendation.status === 'limited' || recommendation.isReused) && (
-                      <div className="p-3.5 bg-[#FAF6F0] dark:bg-[#201824] border border-[#B49B82] rounded-[3px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                        <div className="flex items-start sm:items-center gap-2 text-[#29202B] dark:text-[#F3EEE8]">
-                          <AlertCircle className="w-4 h-4 text-[#743C49] shrink-0 mt-0.5 sm:mt-0" />
+                      <div className="p-3.5 bg-[#EDEBE6] dark:bg-[#24221F] border border-[#8C967B] rounded-[3px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div className="flex items-start sm:items-center gap-2 text-[#222321] dark:text-[#F2EFE9]">
+                          <AlertCircle className="w-4 h-4 text-[#713D46] shrink-0 mt-0.5 sm:mt-0" />
                           <span>
                             {recommendation.reusedReason ||
                               recommendation.emptyReason?.message ||
@@ -652,7 +655,7 @@ export const DailyFit: React.FC = () => {
                         </div>
                         <button
                           onClick={() => navigate('/wardrobe')}
-                          className="font-medium underline uppercase tracking-[0.1em] text-[#743C49] dark:text-[#D5A6A0] hover:text-[#29202B] whitespace-nowrap cursor-pointer text-xs self-start sm:self-auto"
+                          className="font-medium underline uppercase tracking-[0.1em] text-[#713D46] dark:text-[#B3747D] hover:text-[#222321] whitespace-nowrap cursor-pointer text-xs self-start sm:self-auto"
                         >
                           Add Clothes →
                         </button>
@@ -661,14 +664,14 @@ export const DailyFit: React.FC = () => {
 
                     {/* Stale Look Alert Banner */}
                     {recommendation.status === 'stale' && (
-                      <div className="p-3.5 bg-[#FAF6F0] dark:bg-[#201824] border border-[#B49B82] rounded-[3px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                        <div className="flex items-start sm:items-center gap-2 text-[#29202B] dark:text-[#F3EEE8]">
-                          <AlertCircle className="w-4 h-4 text-[#743C49] shrink-0 mt-0.5 sm:mt-0" />
+                      <div className="p-3.5 bg-[#EDEBE6] dark:bg-[#24221F] border border-[#8C967B] rounded-[3px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div className="flex items-start sm:items-center gap-2 text-[#222321] dark:text-[#F2EFE9]">
+                          <AlertCircle className="w-4 h-4 text-[#713D46] shrink-0 mt-0.5 sm:mt-0" />
                           <span>One item or setting is no longer current. Refresh to sync with latest wardrobe state.</span>
                         </div>
                         <button
                           onClick={handleRegenerate}
-                          className="font-medium underline uppercase tracking-[0.1em] text-[#743C49] dark:text-[#D5A6A0] hover:text-[#29202B] whitespace-nowrap cursor-pointer text-xs self-start sm:self-auto"
+                          className="font-medium underline uppercase tracking-[0.1em] text-[#713D46] dark:text-[#B3747D] hover:text-[#222321] whitespace-nowrap cursor-pointer text-xs self-start sm:self-auto"
                         >
                           Refresh suggestion →
                         </button>
@@ -677,9 +680,9 @@ export const DailyFit: React.FC = () => {
 
                     {/* Partial Outfit Alert Banner */}
                     {recommendation.status === 'partial_outfit' && (
-                      <div className="p-3.5 bg-[#FAF6F0] dark:bg-[#201824] border border-[#B49B82] rounded-[3px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                        <div className="flex items-start sm:items-center gap-2 text-[#29202B] dark:text-[#F3EEE8]">
-                          <AlertCircle className="w-4 h-4 text-[#743C49] shrink-0 mt-0.5 sm:mt-0" />
+                      <div className="p-3.5 bg-[#EDEBE6] dark:bg-[#24221F] border border-[#8C967B] rounded-[3px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div className="flex items-start sm:items-center gap-2 text-[#222321] dark:text-[#F2EFE9]">
+                          <AlertCircle className="w-4 h-4 text-[#713D46] shrink-0 mt-0.5 sm:mt-0" />
                           <span>
                             {recommendation.emptyReason?.message || `No footwear found for ${activeOccasion}. Ensemble is partial.`}
                           </span>
@@ -688,7 +691,7 @@ export const DailyFit: React.FC = () => {
                           variant="outline"
                           size="sm"
                           onClick={() => navigate('/wardrobe-gap')}
-                          className="shrink-0 text-xs font-semibold rounded-[2px] border-[#DCD4CC] uppercase tracking-[0.1em] self-start sm:self-auto"
+                          className="shrink-0 text-xs font-semibold rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.1em] self-start sm:self-auto"
                         >
                           View Wardrobe Gap →
                         </Button>
@@ -696,12 +699,12 @@ export const DailyFit: React.FC = () => {
                     )}
 
                     {/* Outfit Title & Style Vibe */}
-                    <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-5 border-b border-[#DCD4CC] dark:border-[#392F3E]">
+                    <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-5 border-b border-[#DEDDD7] dark:border-[#302E29]">
                       <div>
-                        <h2 className="text-2xl sm:text-4xl font-normal text-[#29202B] dark:text-[#F3EEE8] tracking-tight font-serif">
+                        <h2 className="text-2xl sm:text-4xl font-normal text-[#222321] dark:text-[#F2EFE9] tracking-tight font-serif">
                           {outfit.title || `${activeOccasion} Ensemble`}
                         </h2>
-                        <p className="text-xs sm:text-sm text-[#777078] dark:text-[#DCD4CC] mt-1 font-sans">
+                        <p className="text-xs sm:text-sm text-[#73736D] dark:text-[#DEDDD7] mt-1 font-sans">
                           {outfit.description || 'Color-coordinated palette tailored for your day and occasion rules.'}
                         </p>
                       </div>
@@ -709,7 +712,7 @@ export const DailyFit: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setWhyModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#743C49] dark:text-[#D5A6A0] hover:underline cursor-pointer self-start sm:self-auto"
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#713D46] dark:text-[#B3747D] hover:underline cursor-pointer self-start sm:self-auto"
                       >
                         <Info className="w-3.5 h-3.5" />
                         <span>Why This Look?</span>
@@ -719,10 +722,10 @@ export const DailyFit: React.FC = () => {
                     {/* GARMENT TILES (EDITORIAL CANVASES) */}
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-1 mb-3">
-                        <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-[#777078] dark:text-[#D5A6A0]">
+                        <span className="text-[10px] font-sans uppercase tracking-[0.18em] text-[#73736D] dark:text-[#B3747D]">
                           Outfit Garments ({pieces.length})
                         </span>
-                        <span className="text-[11px] sm:text-xs text-[#777078] dark:text-[#DCD4CC] font-sans">
+                        <span className="text-[11px] sm:text-xs text-[#73736D] dark:text-[#DEDDD7] font-sans">
                           Tap card to view garment details
                         </span>
                       </div>
@@ -734,11 +737,11 @@ export const DailyFit: React.FC = () => {
                           return (
                             <div
                               key={piece.id}
-                              className="group rounded-[3px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] overflow-hidden hover:border-[#743C49] dark:hover:border-[#D5A6A0] transition-all cursor-pointer shadow-xs relative"
+                              className="group rounded-[3px] bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7] dark:border-[#302E29] overflow-hidden hover:border-[#713D46] dark:hover:border-[#B3747D] transition-all cursor-pointer shadow-xs relative"
                             >
                               <div
                                 onClick={() => navigate(`/wardrobe/${piece.id}`)}
-                                className="aspect-[3/4] relative overflow-hidden bg-[#FAF6F0] dark:bg-[#201824]"
+                                className="aspect-[3/4] relative overflow-hidden bg-[#EDEBE6] dark:bg-[#24221F]"
                               >
                                 <img
                                   src={pieceImg}
@@ -750,10 +753,10 @@ export const DailyFit: React.FC = () => {
                                       e.currentTarget.src = FALLBACK_POST_IMAGE;
                                     }
                                   }}
-                                  className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                                  className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
                                 />
                                 <div className="absolute top-2 left-2">
-                                  <span className="text-[9px] uppercase font-medium tracking-[0.14em] px-2 py-0.5 rounded-[2px] bg-[#29202B]/85 text-white backdrop-blur-xs font-sans">
+                                  <span className="text-[9px] uppercase font-medium tracking-[0.14em] px-2 py-0.5 rounded-[2px] bg-[#222321]/85 text-white backdrop-blur-xs font-sans">
                                     {piece.category}
                                   </span>
                                 </div>
@@ -761,10 +764,10 @@ export const DailyFit: React.FC = () => {
 
                               <div className="p-3 flex items-center justify-between">
                                 <div className="min-w-0 flex-1">
-                                  <p className="font-serif text-sm font-normal text-[#29202B] dark:text-[#F3EEE8] truncate group-hover:text-[#743C49] dark:group-hover:text-[#D5A6A0] transition-colors">
+                                  <p className="font-serif text-sm font-normal text-[#222321] dark:text-[#F2EFE9] truncate group-hover:text-[#713D46] dark:group-hover:text-[#B3747D] transition-colors">
                                     {piece.name}
                                   </p>
-                                  <p className="text-[11px] text-[#777078] dark:text-[#B49B82] truncate font-sans mt-0.5">
+                                  <p className="text-[11px] text-[#73736D] dark:text-[#8C967B] truncate font-sans mt-0.5">
                                     {piece.color} {piece.brand && `· ${piece.brand}`}
                                   </p>
                                 </div>
@@ -775,7 +778,7 @@ export const DailyFit: React.FC = () => {
                                     handleOpenReplaceModal(piece as any);
                                   }}
                                   title="Replace this garment"
-                                  className="p-1.5 rounded-[2px] hover:bg-white dark:hover:bg-[#1F1922] text-[#777078] hover:text-[#743C49] transition-colors ml-1 cursor-pointer border border-transparent hover:border-[#DCD4CC]"
+                                  className="p-1.5 rounded-[2px] hover:bg-white dark:hover:bg-[#201E1B] text-[#73736D] hover:text-[#713D46] transition-colors ml-1 cursor-pointer border border-transparent hover:border-[#DEDDD7]"
                                 >
                                   <ArrowLeftRight className="w-3.5 h-3.5" />
                                 </button>
@@ -787,7 +790,7 @@ export const DailyFit: React.FC = () => {
                     </div>
 
                     {/* HERO ACTION CONSOLE */}
-                    <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#DCD4CC] dark:border-[#392F3E]">
+                    <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#DEDDD7] dark:border-[#302E29]">
                       <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
                         {/* 1. Wear This Outfit */}
                         <Button
@@ -798,7 +801,7 @@ export const DailyFit: React.FC = () => {
                           isLoading={isRecordingWear}
                           loadingText="Recording Wear..."
                           className={`col-span-2 sm:col-span-1 w-full sm:w-auto rounded-[2px] uppercase tracking-[0.14em] text-xs font-semibold px-6 py-3 ${
-                            isWorn ? '!bg-emerald-700 !text-white' : 'bg-[#743C49] hover:bg-[#5b2f3a] text-white'
+                            isWorn ? '!bg-emerald-700 !text-white' : 'bg-[#713D46] hover:bg-[#5C3139] text-white'
                           }`}
                           icon={isWorn ? <Check className="w-4 h-4" /> : <Shirt className="w-4 h-4" />}
                         >
@@ -815,7 +818,7 @@ export const DailyFit: React.FC = () => {
                             size="lg"
                             onClick={handleUndoWearToday}
                             disabled={isRecordingWear}
-                            className="col-span-2 sm:col-span-1 w-full sm:w-auto rounded-[2px] border-[#743C49]/50 text-[#743C49] dark:text-[#D5A6A0] hover:bg-[#743C49]/10 uppercase tracking-[0.12em] text-xs px-5 py-3"
+                            className="col-span-2 sm:col-span-1 w-full sm:w-auto rounded-[2px] border-[#713D46]/50 text-[#713D46] dark:text-[#B3747D] hover:bg-[#713D46]/10 uppercase tracking-[0.12em] text-xs px-5 py-3"
                             icon={<RotateCcw className="w-3.5 h-3.5" />}
                           >
                             Undo Wore
@@ -830,7 +833,7 @@ export const DailyFit: React.FC = () => {
                           disabled={isGenerating || isRecordingWear}
                           isLoading={isGenerating}
                           loadingText="Curating..."
-                          className="w-full sm:w-auto rounded-[2px] border-[#DCD4CC] dark:border-[#392F3E] uppercase tracking-[0.12em] text-xs px-4 sm:px-5 py-3"
+                          className="w-full sm:w-auto rounded-[2px] border-[#DEDDD7] dark:border-[#302E29] uppercase tracking-[0.12em] text-xs px-4 sm:px-5 py-3"
                           icon={<RefreshCw className={`w-3.5 h-3.5 ${isGenerating ? 'animate-spin' : ''}`} />}
                         >
                           Regenerate
@@ -841,7 +844,7 @@ export const DailyFit: React.FC = () => {
                           variant="outline"
                           size="lg"
                           onClick={() => handleOpenReplaceModal()}
-                          className="w-full sm:w-auto rounded-[2px] border-[#DCD4CC] dark:border-[#392F3E] uppercase tracking-[0.12em] text-xs px-4 sm:px-5 py-3"
+                          className="w-full sm:w-auto rounded-[2px] border-[#DEDDD7] dark:border-[#302E29] uppercase tracking-[0.12em] text-xs px-4 sm:px-5 py-3"
                           icon={<ArrowLeftRight className="w-3.5 h-3.5" />}
                         >
                           Replace Item
@@ -854,8 +857,8 @@ export const DailyFit: React.FC = () => {
                           variant="outline"
                           size="md"
                           onClick={handleSaveOutfit}
-                          className={`rounded-[2px] border-[#DCD4CC] uppercase tracking-[0.1em] text-xs ${
-                            isSaved ? 'text-[#743C49] border-[#743C49]' : ''
+                          className={`rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.1em] text-xs ${
+                            isSaved ? 'text-[#713D46] border-[#713D46]' : ''
                           }`}
                           icon={<Bookmark className="w-3.5 h-3.5" />}
                         >
@@ -866,7 +869,7 @@ export const DailyFit: React.FC = () => {
                         <button
                           type="button"
                           onClick={handleNotMyStyle}
-                          className="p-2.5 min-h-[42px] min-w-[42px] rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E] bg-white dark:bg-[#1F1922] text-[#777078] hover:text-[#743C49] transition-all cursor-pointer flex items-center justify-center shadow-xs"
+                          className="p-2.5 min-h-[42px] min-w-[42px] rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] bg-white dark:bg-[#201E1B] text-[#73736D] hover:text-[#713D46] transition-all cursor-pointer flex items-center justify-center shadow-xs"
                           title="Not My Style (Adjust recommendations)"
                         >
                           <ThumbsDown className="w-4 h-4" />
@@ -879,7 +882,7 @@ export const DailyFit: React.FC = () => {
                           className={`p-2.5 min-h-[42px] min-w-[42px] rounded-[2px] border transition-all cursor-pointer flex items-center justify-center shadow-xs ${
                             isLoved
                               ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-600'
-                              : 'bg-white dark:bg-[#1F1922] border-[#DCD4CC] dark:border-[#392F3E] text-[#777078] hover:text-[#743C49]'
+                              : 'bg-white dark:bg-[#201E1B] border-[#DEDDD7] dark:border-[#302E29] text-[#73736D] hover:text-[#713D46]'
                           }`}
                           title="Love this look"
                         >
@@ -902,33 +905,33 @@ export const DailyFit: React.FC = () => {
           {activeTab === 'saved_outfits' && (
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl sm:text-3xl font-normal tracking-tight text-[#29202B] dark:text-[#F3EEE8] font-serif">
+                <h2 className="text-2xl sm:text-3xl font-normal tracking-tight text-[#222321] dark:text-[#F2EFE9] font-serif">
                   Saved Outfits Collection
                 </h2>
-                <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-1 font-sans">
+                <p className="text-xs text-[#73736D] dark:text-[#DEDDD7] mt-1 font-sans">
                   Your bookmarked styling ensembles for quick daily rotation.
                 </p>
               </div>
 
               {loadingSaved ? (
-                <div className="py-16 flex flex-col items-center gap-3 text-xs text-[#6D7068] dark:text-[#A89E9B]">
+                <div className="py-16 flex flex-col items-center gap-3 text-xs text-[#73736D] dark:text-[#A3A098]">
                   <AtelierSpinner size="md" />
                   <span>Loading saved outfits...</span>
                 </div>
               ) : savedOutfitsList.length === 0 ? (
-                <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] p-6 shadow-xs">
-                  <Bookmark className="w-10 h-10 text-[#743C49] mx-auto mb-2 opacity-50" />
-                  <h3 className="font-serif text-xl font-normal text-[#29202B] dark:text-[#F3EEE8]">
+                <div className="text-center py-20 bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] p-6 shadow-xs">
+                  <Bookmark className="w-10 h-10 text-[#713D46] mx-auto mb-2 opacity-50" />
+                  <h3 className="font-serif text-xl font-normal text-[#222321] dark:text-[#F2EFE9]">
                     No Saved Outfits Yet
                   </h3>
-                  <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-1 max-w-sm mx-auto mb-4 leading-relaxed font-sans">
+                  <p className="text-xs text-[#73736D] dark:text-[#DEDDD7] mt-1 max-w-sm mx-auto mb-4 leading-relaxed font-sans">
                     When you like a recommended look, tap "Save Look" to keep it here for quick styling.
                   </p>
                   <Button
                     variant="primary"
                     size="sm"
                     onClick={() => setActiveTab('recommendation')}
-                    className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                    className="rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white uppercase tracking-[0.14em] text-xs font-semibold"
                   >
                     Curate Today's Look
                   </Button>
@@ -938,17 +941,17 @@ export const DailyFit: React.FC = () => {
                   {savedOutfitsList.map((item) => (
                     <div
                       key={item.id}
-                      className="p-5 rounded-[3px] bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs flex items-center justify-between"
+                      className="p-5 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] shadow-xs flex items-center justify-between"
                     >
                       <div className="flex items-center gap-3.5">
-                        <div className="w-11 h-11 rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] flex items-center justify-center text-[#743C49] border border-[#DCD4CC] dark:border-[#392F3E]">
+                        <div className="w-11 h-11 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] flex items-center justify-center text-[#713D46] border border-[#DEDDD7] dark:border-[#302E29]">
                           <Shirt className="w-5 h-5" />
                         </div>
                         <div>
-                          <p className="font-serif text-base font-normal text-[#29202B] dark:text-[#F3EEE8]">
+                          <p className="font-serif text-base font-normal text-[#222321] dark:text-[#F2EFE9]">
                             {item.title || 'Saved Ensemble'}
                           </p>
-                          <p className="text-xs text-[#777078] font-mono mt-0.5">
+                          <p className="text-xs text-[#73736D] font-sans mt-0.5">
                             {item.pieces_count || 3} Pieces · Saved look
                           </p>
                         </div>
@@ -961,7 +964,7 @@ export const DailyFit: React.FC = () => {
                           setActiveTab('recommendation');
                           showToast('Loaded saved outfit look!', 'info');
                         }}
-                        className="rounded-[2px] border-[#DCD4CC] uppercase tracking-[0.1em] text-xs"
+                        className="rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.1em] text-xs"
                       >
                         Wear Look
                       </Button>
@@ -978,26 +981,26 @@ export const DailyFit: React.FC = () => {
         {/* ------------------------------------------------------------- */}
         {replaceModalOpen && selectedPieceToReplace && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-            <div className="bg-white dark:bg-[#1F1922] rounded-[4px] border border-[#DCD4CC] dark:border-[#392F3E] max-w-lg w-full p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-[#DCD4CC] dark:border-[#392F3E] pb-3">
+            <div className="bg-white dark:bg-[#201E1B] rounded-[4px] border border-[#DEDDD7] dark:border-[#302E29] max-w-lg w-full p-6 shadow-2xl space-y-4">
+              <div className="flex items-center justify-between border-b border-[#DEDDD7] dark:border-[#302E29] pb-3">
                 <div>
-                  <h3 className="text-lg font-normal text-[#29202B] dark:text-[#F3EEE8] font-serif">
+                  <h3 className="text-lg font-normal text-[#222321] dark:text-[#F2EFE9] font-serif">
                     Replace {selectedPieceToReplace.category}
                   </h3>
-                  <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-0.5 font-sans">
+                  <p className="text-xs text-[#73736D] dark:text-[#DEDDD7] mt-0.5 font-sans">
                     Currently: {selectedPieceToReplace.name}
                   </p>
                 </div>
                 <button
                   onClick={() => setReplaceModalOpen(false)}
-                  className="p-1 rounded-[2px] text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8] cursor-pointer"
+                  className="p-1 rounded-[2px] text-[#73736D] hover:text-[#222321] dark:hover:text-[#F2EFE9] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
               {replacementCandidates.length === 0 ? (
-                <div className="py-8 text-center text-xs text-[#777078] dark:text-[#DCD4CC]">
+                <div className="py-8 text-center text-xs text-[#73736D] dark:text-[#DEDDD7]">
                   No other clean items found in your wardrobe matching category "{selectedPieceToReplace.category}".
                 </div>
               ) : (
@@ -1009,24 +1012,24 @@ export const DailyFit: React.FC = () => {
                       <div
                         key={cand.id}
                         onClick={() => handleApplyReplacement(cand)}
-                        className="p-3 rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49] cursor-pointer flex items-center gap-3 transition-colors group bg-[#FAF6F0] dark:bg-[#201824]"
+                        className="p-3 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] hover:border-[#713D46] cursor-pointer flex items-center gap-3 transition-colors group bg-[#EDEBE6] dark:bg-[#24221F]"
                       >
                         <img
                           src={candImg}
                           alt={cand.name}
                           loading="lazy"
                           decoding="async"
-                          className="w-12 h-12 object-cover rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC]"
+                          className="w-12 h-12 object-cover rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7]"
                         />
                         <div className="flex-1 min-w-0 text-xs">
-                          <p className="font-serif font-normal text-sm text-[#29202B] dark:text-[#F3EEE8] truncate group-hover:text-[#743C49]">
+                          <p className="font-serif font-normal text-sm text-[#222321] dark:text-[#F2EFE9] truncate group-hover:text-[#713D46]">
                             {cand.name}
                           </p>
-                          <p className="text-[#777078] dark:text-[#DCD4CC] font-sans truncate">
+                          <p className="text-[#73736D] dark:text-[#DEDDD7] font-sans truncate">
                             {cand.color} {cand.brand && `· ${cand.brand}`}
                           </p>
                         </div>
-                        <span className="text-xs text-[#743C49] dark:text-[#D5A6A0] font-semibold uppercase tracking-[0.08em]">Select</span>
+                        <span className="text-xs text-[#713D46] dark:text-[#B3747D] font-semibold uppercase tracking-[0.08em]">Select</span>
                       </div>
                     );
                   })}
@@ -1034,7 +1037,7 @@ export const DailyFit: React.FC = () => {
               )}
 
               <div className="pt-2 flex justify-end">
-                <Button variant="outline" size="sm" onClick={() => setReplaceModalOpen(false)} className="rounded-[2px] border-[#DCD4CC] uppercase tracking-[0.1em] text-xs">
+                <Button variant="outline" size="sm" onClick={() => setReplaceModalOpen(false)} className="rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.1em] text-xs">
                   Cancel
                 </Button>
               </div>
@@ -1047,19 +1050,19 @@ export const DailyFit: React.FC = () => {
         {/* ------------------------------------------------------------- */}
         {showCustomModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-            <div className="bg-white dark:bg-[#1F1922] rounded-[4px] border border-[#DCD4CC] dark:border-[#392F3E] max-w-md w-full p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-[#DCD4CC] dark:border-[#392F3E] pb-3">
-                <h3 className="text-lg font-normal text-[#29202B] dark:text-[#F3EEE8] font-serif">
+            <div className="bg-white dark:bg-[#201E1B] rounded-[4px] border border-[#DEDDD7] dark:border-[#302E29] max-w-md w-full p-6 shadow-2xl space-y-4">
+              <div className="flex items-center justify-between border-b border-[#DEDDD7] dark:border-[#302E29] pb-3">
+                <h3 className="text-lg font-normal text-[#222321] dark:text-[#F2EFE9] font-serif">
                   Custom Styling Occasion
                 </h3>
                 <button
                   onClick={() => setShowCustomModal(false)}
-                  className="p-1 rounded-[2px] text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8] cursor-pointer"
+                  className="p-1 rounded-[2px] text-[#73736D] hover:text-[#222321] dark:hover:text-[#F2EFE9] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <p className="text-xs text-[#777078] dark:text-[#DCD4CC] font-sans">
+              <p className="text-xs text-[#73736D] dark:text-[#DEDDD7] font-sans">
                 Describe the event or context (e.g. "Gallery opening", "Rooftop dinner", "Keynote speech"):
               </p>
               <input
@@ -1067,10 +1070,10 @@ export const DailyFit: React.FC = () => {
                 value={customOccasionInput}
                 onChange={(e) => setCustomOccasionInput(e.target.value)}
                 placeholder="e.g. Gallery opening, Rooftop cocktails"
-                className="w-full p-3 rounded-[2px] border border-[#DCD4CC] dark:border-[#392F3E] bg-[#FAF6F0] dark:bg-[#201824] text-sm text-[#29202B] dark:text-[#F3EEE8] font-sans focus:outline-none focus:border-[#743C49] focus:ring-1 focus:ring-[#743C49]"
+                className="w-full p-3 rounded-[2px] border border-[#DEDDD7] dark:border-[#302E29] bg-[#EDEBE6] dark:bg-[#24221F] text-sm text-[#222321] dark:text-[#F2EFE9] font-sans focus:outline-none focus:border-[#713D46] focus:ring-1 focus:ring-[#713D46]"
               />
               <div className="flex justify-end gap-2 pt-2">
-                <Button variant="outline" size="sm" onClick={() => setShowCustomModal(false)} className="rounded-[2px] border-[#DCD4CC] uppercase tracking-[0.1em] text-xs">
+                <Button variant="outline" size="sm" onClick={() => setShowCustomModal(false)} className="rounded-[2px] border-[#DEDDD7] uppercase tracking-[0.1em] text-xs">
                   Cancel
                 </Button>
                 <Button
@@ -1078,7 +1081,7 @@ export const DailyFit: React.FC = () => {
                   size="sm"
                   onClick={handleConfirmCustomOccasion}
                   disabled={!customOccasionInput.trim()}
-                  className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                  className="rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white uppercase tracking-[0.14em] text-xs font-semibold"
                 >
                   Style for this Occasion
                 </Button>
@@ -1098,7 +1101,7 @@ export const DailyFit: React.FC = () => {
           <div className="space-y-5 max-h-[65vh] overflow-y-auto pr-1">
             {CANONICAL_OCCASION_GROUPS.map((group) => (
               <div key={group.categoryKey} className="space-y-2">
-                <h4 className="text-[11px] font-bold text-[#777C75] dark:text-[#A3ABA0] uppercase tracking-wider font-mono">
+                <h4 className="text-[11px] font-bold text-[#777C75] dark:text-[#A3ABA0] uppercase tracking-wider font-sans">
                   {group.name}
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1113,8 +1116,8 @@ export const DailyFit: React.FC = () => {
                         onClick={() => handleSelectOccasion(occ.name)}
                         className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
                           isSelected
-                            ? 'bg-[#202321] text-[#F8F6F1] dark:bg-[#F8F6F1] dark:text-[#202321] border-transparent shadow-subtle'
-                            : 'bg-[#F8F6F1] dark:bg-[#242A25] border-[#E2DDD3] dark:border-[#2D342F] hover:bg-[#E9E6DE] text-[#202321] dark:text-[#F8F6F1]'
+                            ? 'bg-[#222321] text-[#F7F6F2] dark:bg-[#F7F6F2] dark:text-[#222321] border-transparent shadow-subtle'
+                            : 'bg-[#F7F6F2] dark:bg-[#242A25] border-[#DEDDD7] dark:border-[#2D342F] hover:bg-[#E9E6DE] text-[#222321] dark:text-[#F7F6F2]'
                         }`}
                       >
                         <span className="font-bold text-xs">{occ.name}</span>

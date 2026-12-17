@@ -425,8 +425,8 @@ export const Wardrobe: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => navigate('/wardrobe-gap')}
-                className="rounded-[2px] border-[#DCD4CC] dark:border-[#392F3E] text-[#29202B] dark:text-[#F3EEE8] uppercase tracking-[0.12em] text-xs"
-                icon={<Layers className="w-3.5 h-3.5 text-[#743C49]" />}
+                className="rounded-[2px] border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9] text-xs"
+                icon={<Layers className="w-3.5 h-3.5 text-[#626B54] dark:text-[#8C967B]" />}
               >
                 Gap Analysis
               </Button>
@@ -434,7 +434,7 @@ export const Wardrobe: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => setBatchModalOpen(true)}
-                className="rounded-[2px] border-[#DCD4CC] dark:border-[#392F3E] text-[#29202B] dark:text-[#F3EEE8] uppercase tracking-[0.12em] text-xs"
+                className="rounded-[2px] border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9] text-xs"
                 icon={<Layers className="w-3.5 h-3.5" />}
               >
                 Batch Upload
@@ -443,93 +443,94 @@ export const Wardrobe: React.FC = () => {
                 variant="primary"
                 size="sm"
                 onClick={() => setAddModalOpen(true)}
-                className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                className="rounded-[2px] bg-[#222321] hover:bg-[#353734] dark:bg-[#F2EFE9] dark:hover:bg-[#E2DFD7] text-[#F7F6F2] dark:text-[#171614] text-xs font-medium"
                 icon={<Plus className="w-3.5 h-3.5" />}
               >
-                Add New Piece
+                Add Piece
               </Button>
             </div>
           }
         />
 
-        {/* Section Navigation Tabs: Accepted Closet | Pending AI Review | All Clothing */}
-        <div className="flex items-center gap-2 mb-8 border-b border-[#DCD4CC] dark:border-[#392F3E] pb-3 overflow-x-auto hide-scrollbar">
-          <button
-            onClick={() => handleTabChange('accepted')}
-            className={`px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] rounded-[2px] transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-              wardrobeSection === 'accepted'
-                ? 'bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] shadow-xs'
-                : 'text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8] hover:bg-[#FAF6F0] dark:hover:bg-[#201824]'
-            }`}
-          >
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span>Accepted Closet</span>
-            <span
-              className={`text-[10px] font-mono px-1.5 py-0.5 rounded-[2px] font-semibold ${
+        {/* Section Navigation Tabs + Subtle Occasion Vault Link */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-6 border-b border-[#DEDDD7] dark:border-[#302E29]">
+          <div className="flex items-center gap-6 overflow-x-auto hide-scrollbar">
+            <button
+              onClick={() => handleTabChange('accepted')}
+              className={`py-3 text-xs font-medium transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
                 wardrobeSection === 'accepted'
-                  ? 'bg-white/20 text-white dark:bg-black/15 dark:text-[#29202B]'
-                  : 'bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] text-[#29202B] dark:text-[#F3EEE8]'
+                  ? 'border-[#222321] dark:border-[#F2EFE9] text-[#222321] dark:text-[#F2EFE9]'
+                  : 'border-transparent text-[#73736D] dark:text-[#A3A098] hover:text-[#222321] dark:hover:text-[#F2EFE9]'
               }`}
             >
-              {acceptedItems.length}
-            </span>
-          </button>
-
-          <button
-            onClick={() => handleTabChange('pending')}
-            className={`px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] rounded-[2px] transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-              wardrobeSection === 'pending'
-                ? 'bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] shadow-xs'
-                : 'text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8] hover:bg-[#FAF6F0] dark:hover:bg-[#201824]'
-            }`}
-          >
-            <Clock className="w-3.5 h-3.5 text-[#743C49] dark:text-[#D5A6A0]" />
-            <span>Pending Review</span>
-            {pendingItems.length > 0 && (
-              <span
-                className={`text-[10px] font-mono px-1.5 py-0.5 rounded-[2px] font-bold ${
-                  wardrobeSection === 'pending'
-                    ? 'bg-[#743C49] text-white'
-                    : 'bg-[#743C49]/15 text-[#743C49] dark:text-[#D5A6A0]'
-                }`}
-              >
-                {pendingItems.length}
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Accepted Closet</span>
+              <span className="text-[11px] px-1.5 py-0.5 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] text-[#222321] dark:text-[#F2EFE9]">
+                {acceptedItems.length}
               </span>
-            )}
-          </button>
+            </button>
 
-          <button
-            onClick={() => handleTabChange('all')}
-            className={`px-4 py-2 text-xs font-medium uppercase tracking-[0.14em] rounded-[2px] transition-all flex items-center gap-2 whitespace-nowrap cursor-pointer ${
-              wardrobeSection === 'all'
-                ? 'bg-[#29202B] text-[#F3EEE8] dark:bg-[#F3EEE8] dark:text-[#29202B] shadow-xs'
-                : 'text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8] hover:bg-[#FAF6F0] dark:hover:bg-[#201824]'
-            }`}
-          >
-            <span>All Clothing</span>
-            <span
-              className={`text-[10px] font-mono px-1.5 py-0.5 rounded-[2px] font-semibold ${
-                wardrobeSection === 'all'
-                  ? 'bg-white/20 text-white dark:bg-black/15 dark:text-[#29202B]'
-                  : 'bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] text-[#29202B] dark:text-[#F3EEE8]'
+            <button
+              onClick={() => handleTabChange('pending')}
+              className={`py-3 text-xs font-medium transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
+                wardrobeSection === 'pending'
+                  ? 'border-[#713D46] dark:border-[#B3747D] text-[#222321] dark:text-[#F2EFE9]'
+                  : 'border-transparent text-[#73736D] dark:text-[#A3A098] hover:text-[#222321] dark:hover:text-[#F2EFE9]'
               }`}
             >
-              {totalItems}
-            </span>
-          </button>
+              <Clock className="w-3.5 h-3.5 text-[#713D46] dark:text-[#B3747D]" />
+              <span>Pending Review</span>
+              {pendingItems.length > 0 && (
+                <span
+                  className={`text-[11px] px-1.5 py-0.5 rounded-[2px] font-medium ${
+                    wardrobeSection === 'pending'
+                      ? 'bg-[#713D46] text-white'
+                      : 'bg-[#713D46]/12 text-[#713D46] dark:text-[#B3747D]'
+                  }`}
+                >
+                  {pendingItems.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => handleTabChange('all')}
+              className={`py-3 text-xs font-medium transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
+                wardrobeSection === 'all'
+                  ? 'border-[#222321] dark:border-[#F2EFE9] text-[#222321] dark:text-[#F2EFE9]'
+                  : 'border-transparent text-[#73736D] dark:text-[#A3A098] hover:text-[#222321] dark:hover:text-[#F2EFE9]'
+              }`}
+            >
+              <span>All Clothing</span>
+              <span className="text-[11px] px-1.5 py-0.5 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] text-[#222321] dark:text-[#F2EFE9]">
+                {totalItems}
+              </span>
+            </button>
+          </div>
+
+          {wardrobeSection !== 'pending' && (
+            <button
+              onClick={() => navigate('/vault')}
+              className="mb-2 sm:mb-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-[2px] bg-[#713D46]/10 dark:bg-[#B3747D]/15 text-[#713D46] dark:text-[#B3747D] hover:bg-[#713D46]/15 dark:hover:bg-[#B3747D]/20 text-xs font-medium transition-colors cursor-pointer"
+              title="Safeguard gala attire, wedding outfits, and reserved pieces"
+            >
+              <Crown className="w-3.5 h-3.5" />
+              <span>Occasion Vault</span>
+            </button>
+          )}
         </div>
 
         {/* Pending Review Action Banner (Only in Pending Review Tab) */}
         {wardrobeSection === 'pending' && pendingItems.length > 0 && (
-          <div className="mb-8 p-5 rounded-[3px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="mb-8 p-5 rounded-[3px] bg-[#EDEBE6] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
-                <Clock className="w-4 h-4 text-[#743C49] dark:text-[#D5A6A0]" />
-                <h3 className="font-sans font-bold text-lg text-[#29202B] dark:text-[#F3EEE8]">
+                <Clock className="w-4 h-4 text-[#713D46] dark:text-[#B3747D]" />
+                <h3 className="font-serif text-xl text-[#222321] dark:text-[#F2EFE9]">
                   <span>{readyToReviewItems.length} item{readyToReviewItems.length === 1 ? '' : 's'} ready for review</span>
                 </h3>
               </div>
-              <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] mt-1 font-sans">
+              <p className="text-xs text-[#73736D] dark:text-[#A3A098] mt-1 font-sans">
                 Confirm garment tags so these pieces can be used in your daily and weekly outfits.
               </p>
             </div>
@@ -543,8 +544,8 @@ export const Wardrobe: React.FC = () => {
                     onClick={handleBulkAcceptAll}
                     isLoading={isBulkAccepting}
                     loadingText="Accepting All..."
-                    className="rounded-[2px] border-[#DCD4CC] dark:border-[#392F3E] uppercase tracking-[0.1em] text-xs"
-                    icon={<Check className="w-3.5 h-3.5 text-emerald-600" />}
+                    className="rounded-[2px] border-[#DEDDD7] dark:border-[#302E29] text-xs"
+                    icon={<Check className="w-3.5 h-3.5 text-[#626B54] dark:text-[#8C967B]" />}
                   >
                     Accept All ({readyToReviewItems.length})
                   </Button>
@@ -552,7 +553,7 @@ export const Wardrobe: React.FC = () => {
                     variant="primary"
                     size="sm"
                     onClick={handleReviewAllPending}
-                    className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                    className="rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white text-xs font-medium"
                     icon={<CheckCircle2 className="w-3.5 h-3.5" />}
                   >
                     Review Next
@@ -563,26 +564,27 @@ export const Wardrobe: React.FC = () => {
           </div>
         )}
 
-        {/* Search, Sort & Category Filter Bar */}
-        <div className="space-y-4 mb-8">
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1">
+        {/* Compact Search, Category & Attribute Toolbar */}
+        <div className="space-y-3 mb-8">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative flex-1 min-w-[220px]">
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by name, fabric, pattern, color, brand, or style..."
-                className="w-full bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] pl-10 pr-4 py-2.5 min-h-[42px] text-sm text-[#29202B] dark:text-[#F3EEE8] placeholder:text-[#777078]/60 focus:outline-none focus:border-[#743C49] focus:ring-1 focus:ring-[#743C49] transition-colors shadow-xs"
+                className="w-full bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] pl-10 pr-4 py-2.5 min-h-[42px] text-sm text-[#222321] dark:text-[#F2EFE9] placeholder:text-[#73736D]/70 focus:outline-none focus:border-[#626B54] dark:focus:border-[#8C967B] transition-colors"
               />
-              <Search className="w-4 h-4 text-[#777078] dark:text-[#D5A6A0] absolute left-3.5 top-3.5" />
+              <Search className="w-4 h-4 text-[#73736D] dark:text-[#A3A098] absolute left-3.5 top-3.5" />
             </div>
 
-            <div className="flex items-center gap-1 bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] p-1 min-h-[42px] text-xs shadow-xs">
-              <ArrowUpDown className="w-3.5 h-3.5 text-[#777078] ml-2" />
+            <div className="flex items-center gap-1 bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] px-2 min-h-[42px] text-xs">
+              <ArrowUpDown className="w-3.5 h-3.5 text-[#73736D] dark:text-[#A3A098]" />
               <select
+                aria-label="Sort wardrobe"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
-                className="bg-transparent border-none text-[#29202B] dark:text-[#F3EEE8] text-xs py-2 pr-3 pl-1 focus:outline-none cursor-pointer font-medium uppercase tracking-[0.08em]"
+                className="bg-transparent border-none text-[#222321] dark:text-[#F2EFE9] text-xs py-2 pr-2 pl-1 focus:outline-none cursor-pointer font-medium"
               >
                 <option value="recent">Recently Added</option>
                 <option value="last_worn">Last Worn</option>
@@ -594,151 +596,99 @@ export const Wardrobe: React.FC = () => {
             <button
               onClick={() => setFavoritesOnly(!favoritesOnly)}
               title="Filter Favorite Garments"
-              className={`flex items-center gap-1.5 px-3 py-2 min-h-[42px] rounded-[2px] text-xs uppercase tracking-[0.1em] font-medium border transition-colors cursor-pointer shadow-xs ${
+              className={`flex items-center gap-1.5 px-3.5 py-2 min-h-[42px] rounded-[2px] text-xs font-medium border transition-colors cursor-pointer ${
                 favoritesOnly
-                  ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300'
-                  : 'bg-white dark:bg-[#1F1922] border-[#DCD4CC] dark:border-[#392F3E] text-[#29202B] dark:text-[#F3EEE8] hover:bg-[#FAF6F0] dark:hover:bg-[#201824]'
+                  ? 'bg-[#713D46]/10 dark:bg-[#B3747D]/15 border-[#713D46]/40 dark:border-[#B3747D]/40 text-[#713D46] dark:text-[#B3747D]'
+                  : 'bg-white dark:bg-[#201E1B] border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9] hover:bg-[#EDEBE6] dark:hover:bg-[#24221F]'
               }`}
             >
-              <Heart className={`w-3.5 h-3.5 ${favoritesOnly ? 'fill-[#743C49] text-[#743C49]' : 'text-[#777078]'}`} />
+              <Heart className={`w-3.5 h-3.5 ${favoritesOnly ? 'fill-[#713D46] text-[#713D46] dark:fill-[#B3747D] dark:text-[#B3747D]' : 'text-[#73736D]'}`} />
               <span>Favorites</span>
             </button>
           </div>
 
-          {/* Laundry Status Filter Pills (Clean / In laundry / Unavailable) */}
           {wardrobeSection !== 'pending' && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar">
-              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#777078] dark:text-[#D5A6A0] mr-1">Status:</span>
-              {[
-                { id: 'all' as const, label: 'All Items' },
-                { id: 'clean' as const, label: `Clean (${cleanCount})` },
-                { id: 'in_laundry' as const, label: `In Laundry (${inLaundryCount})` },
-                { id: 'unavailable' as const, label: `Unavailable (${unavailableCount})` },
-              ].map((pill) => (
-                <button
-                  key={pill.id}
-                  onClick={() => setLaundryFilter(pill.id)}
-                  className={`text-[10px] uppercase tracking-[0.12em] px-3 py-1.5 rounded-[2px] border whitespace-nowrap transition-all font-medium cursor-pointer ${
-                    laundryFilter === pill.id
-                      ? 'bg-[#29202B] dark:bg-[#F3EEE8] text-[#F3EEE8] dark:text-[#29202B] border-transparent font-semibold shadow-xs'
-                      : 'bg-white dark:bg-[#1F1922] border-[#DCD4CC] dark:border-[#392F3E] text-[#777078] dark:text-[#D5A6A0] hover:bg-[#FAF6F0] dark:hover:bg-[#201824]'
-                  }`}
-                >
-                  {pill.label}
-                </button>
-              ))}
-
-              <select
-                aria-label="Filter by color"
-                value={colorFilter}
-                onChange={(e) => setColorFilter(e.target.value)}
-                className="ml-2 bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] text-[10px] uppercase tracking-[0.1em] px-2.5 py-1.5 text-[#29202B] dark:text-[#F3EEE8] cursor-pointer"
-              >
-                <option value="all">All Colors</option>
-                {Array.from(new Set(acceptedItems.map((i) => i.color).filter((c) => Boolean(c) && String(c) !== 'Unknown'))).sort().map((c) => (
-                  <option key={c} value={c}>{c}</option>
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1">
+              {/* Curated Category Browsing */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar">
+                {CATEGORIES.map((cat) => (
+                  <button
+                    key={cat}
+                    onClick={() => setActiveCategory(cat)}
+                    className={`text-xs px-3 py-1.5 min-h-[34px] rounded-[2px] whitespace-nowrap transition-colors font-medium cursor-pointer ${
+                      activeCategory === cat
+                        ? 'bg-[#222321] dark:bg-[#F2EFE9] text-[#F7F6F2] dark:text-[#171614]'
+                        : 'text-[#73736D] dark:text-[#A3A098] hover:text-[#222321] dark:hover:text-[#F2EFE9] hover:bg-[#EDEBE6] dark:hover:bg-[#24221F]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
                 ))}
-              </select>
-
-              <select
-                aria-label="Filter by season"
-                value={seasonFilter}
-                onChange={(e) => setSeasonFilter(e.target.value)}
-                className="bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] text-[10px] uppercase tracking-[0.1em] px-2.5 py-1.5 text-[#29202B] dark:text-[#F3EEE8] cursor-pointer"
-              >
-                <option value="all">All Seasons</option>
-                {['All Seasons', 'Summer', 'Winter', 'Spring', 'Autumn'].map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
-
-              <select
-                aria-label="Filter by usage"
-                value={usageFilter}
-                onChange={(e) => setUsageFilter(e.target.value)}
-                className="bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] text-[10px] uppercase tracking-[0.1em] px-2.5 py-1.5 text-[#29202B] dark:text-[#F3EEE8] cursor-pointer"
-              >
-                <option value="all">All Usages</option>
-                {['Casual', 'Smart Casual', 'Formal', 'Party', 'Sports', 'Ethnic'].map((u) => (
-                  <option key={u} value={u}>{u}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* Occasion Vault Banner */}
-          {wardrobeSection !== 'pending' && (
-            <div className="p-4 sm:p-5 rounded-[3px] bg-[#29202B] border border-[#392F3E] text-[#F3EEE8] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
-              <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-[2px] bg-[#743C49] text-[#D5A6A0] flex items-center justify-center shrink-0 border border-[#D5A6A0]/20">
-                  <Crown className="w-5 h-5 text-[#D5A6A0]" />
-                </div>
-                <div>
-                  <h4 className="text-sm font-serif font-normal text-[#F3EEE8] flex items-center gap-2">
-                    <span className="font-serif text-base">Occasion Vault</span>
-                    <span className="text-[9px] font-sans uppercase tracking-[0.16em] px-2 py-0.5 rounded-[2px] bg-[#743C49] text-[#D5A6A0] font-medium">
-                      Luxury Shield
-                    </span>
-                  </h4>
-                  <p className="text-xs text-[#DCD4CC] mt-0.5 font-sans">
-                    Safeguard high-value gala attire, wedding outfits, and reserved pieces from everyday casual wear.
-                  </p>
-                </div>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => navigate('/vault')}
-                className="border-[#D5A6A0]/40 text-[#F3EEE8] hover:bg-white/10 whitespace-nowrap shrink-0 rounded-[2px] uppercase tracking-[0.12em] text-xs"
-                icon={<Crown className="w-3.5 h-3.5 text-[#D5A6A0]" />}
-              >
-                Open Vault
-              </Button>
-            </div>
-          )}
 
-          {/* Collection Group Filter Pills */}
-          {wardrobeSection !== 'pending' && (
-            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar">
-              <span className="text-[10px] font-mono uppercase tracking-[0.14em] text-[#777078] dark:text-[#D5A6A0] mr-1">Group:</span>
-              {[
-                { id: 'all', label: 'All Collections' },
-                { id: 'daily_work', label: 'Daily & Work' },
-                { id: 'party_evening', label: 'Party & Evening' },
-                { id: 'luxury_special', label: 'Luxury & Special' },
-                { id: 'traditional_festive', label: 'Traditional & Festive' },
-              ].map((grp) => (
-                <button
-                  key={grp.id}
-                  onClick={() => setSelectedWardrobeGroup(grp.id)}
-                  className={`text-[10px] uppercase tracking-[0.12em] px-3 py-1.5 rounded-[2px] border whitespace-nowrap transition-all font-medium cursor-pointer ${
-                    selectedWardrobeGroup === grp.id
-                      ? 'bg-[#29202B] dark:bg-[#F3EEE8] text-[#F3EEE8] dark:text-[#29202B] border-transparent font-semibold shadow-xs'
-                      : 'bg-white dark:bg-[#1F1922] border-[#DCD4CC] dark:border-[#392F3E] text-[#777078] dark:text-[#D5A6A0] hover:bg-[#FAF6F0] dark:hover:bg-[#201824]'
-                  }`}
+              {/* Compact Attribute Filters */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar shrink-0">
+                <select
+                  aria-label="Filter by status"
+                  value={laundryFilter}
+                  onChange={(e) => setLaundryFilter(e.target.value as any)}
+                  className="bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] text-xs px-2.5 py-1.5 min-h-[34px] text-[#222321] dark:text-[#F2EFE9] cursor-pointer"
                 >
-                  {grp.label}
-                </button>
-              ))}
-            </div>
-          )}
+                  <option value="all">All Status</option>
+                  <option value="clean">Clean ({cleanCount})</option>
+                  <option value="in_laundry">In Laundry ({inLaundryCount})</option>
+                  <option value="unavailable">Unavailable ({unavailableCount})</option>
+                </select>
 
-          {/* Categories Pill Bar (Hidden in Pending Review tab to keep review focused) */}
-          {wardrobeSection !== 'pending' && (
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 hide-scrollbar">
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat}
-                  onClick={() => setActiveCategory(cat)}
-                  className={`text-[10px] uppercase tracking-[0.12em] px-3.5 py-2 min-h-[38px] rounded-[2px] border whitespace-nowrap transition-all font-medium cursor-pointer ${
-                    activeCategory === cat
-                      ? 'bg-[#29202B] dark:bg-[#F3EEE8] text-[#F3EEE8] dark:text-[#29202B] border-transparent font-semibold shadow-xs'
-                      : 'bg-white dark:bg-[#1F1922] border-[#DCD4CC] dark:border-[#392F3E] text-[#777078] dark:text-[#D5A6A0] hover:bg-[#FAF6F0] dark:hover:bg-[#201824]'
-                  }`}
+                <select
+                  aria-label="Filter by collection"
+                  value={selectedWardrobeGroup}
+                  onChange={(e) => setSelectedWardrobeGroup(e.target.value)}
+                  className="bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] text-xs px-2.5 py-1.5 min-h-[34px] text-[#222321] dark:text-[#F2EFE9] cursor-pointer"
                 >
-                  {cat}
-                </button>
-              ))}
+                  <option value="all">All Collections</option>
+                  <option value="daily_work">Daily & Work</option>
+                  <option value="party_evening">Party & Evening</option>
+                  <option value="luxury_special">Luxury & Special</option>
+                  <option value="traditional_festive">Traditional & Festive</option>
+                </select>
+
+                <select
+                  aria-label="Filter by color"
+                  value={colorFilter}
+                  onChange={(e) => setColorFilter(e.target.value)}
+                  className="bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] text-xs px-2.5 py-1.5 min-h-[34px] text-[#222321] dark:text-[#F2EFE9] cursor-pointer"
+                >
+                  <option value="all">All Colors</option>
+                  {Array.from(new Set(acceptedItems.map((i) => i.color).filter((c) => Boolean(c) && String(c) !== 'Unknown'))).sort().map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+
+                <select
+                  aria-label="Filter by season"
+                  value={seasonFilter}
+                  onChange={(e) => setSeasonFilter(e.target.value)}
+                  className="bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] text-xs px-2.5 py-1.5 min-h-[34px] text-[#222321] dark:text-[#F2EFE9] cursor-pointer"
+                >
+                  <option value="all">All Seasons</option>
+                  {['All Seasons', 'Summer', 'Winter', 'Spring', 'Autumn'].map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+
+                <select
+                  aria-label="Filter by usage"
+                  value={usageFilter}
+                  onChange={(e) => setUsageFilter(e.target.value)}
+                  className="bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] text-xs px-2.5 py-1.5 min-h-[34px] text-[#222321] dark:text-[#F2EFE9] cursor-pointer"
+                >
+                  <option value="all">All Usages</option>
+                  {['Casual', 'Smart Casual', 'Formal', 'Party', 'Sports', 'Ethnic'].map((u) => (
+                    <option key={u} value={u}>{u}</option>
+                  ))}
+                </select>
+              </div>
             </div>
           )}
         </div>
@@ -754,7 +704,7 @@ export const Wardrobe: React.FC = () => {
               variant="outline"
               size="sm"
               onClick={() => (wardrobeAuthError ? navigate('/login') : refreshWardrobe())}
-              className="rounded-[2px] text-xs uppercase tracking-[0.1em] shrink-0"
+              className="rounded-[2px] text-xs shrink-0"
             >
               {wardrobeAuthError ? 'Sign In' : 'Retry'}
             </Button>
@@ -765,12 +715,12 @@ export const Wardrobe: React.FC = () => {
         {isBootstrapping || (wardrobeLoading && wardrobe.length === 0) ? (
           <GarmentSkeletonGrid count={8} />
         ) : wardrobeAuthError && wardrobe.length === 0 ? (
-          <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] p-8 shadow-xs">
-            <AlertCircle className="w-10 h-10 text-[#743C49] dark:text-[#D5A6A0] mx-auto mb-3" />
-            <h3 className="font-serif text-2xl font-normal text-[#29202B] dark:text-[#F3EEE8]">
+          <div className="text-center py-20 bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] p-8">
+            <AlertCircle className="w-10 h-10 text-[#713D46] dark:text-[#B3747D] mx-auto mb-3" />
+            <h3 className="font-serif text-2xl font-normal text-[#222321] dark:text-[#F2EFE9]">
               Session Verification Required
             </h3>
-            <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-2 max-w-sm mx-auto font-sans leading-relaxed">
+            <p className="text-xs text-[#73736D] dark:text-[#A3A098] mt-2 max-w-sm mx-auto font-sans leading-relaxed">
               {wardrobeError || 'Your session expired. Please sign in again to access your wardrobe.'}
             </p>
             <div className="flex items-center justify-center gap-2 mt-6">
@@ -778,19 +728,19 @@ export const Wardrobe: React.FC = () => {
                 variant="primary"
                 size="sm"
                 onClick={() => navigate('/login')}
-                className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                className="rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white text-xs font-medium"
               >
                 Sign In
               </Button>
             </div>
           </div>
         ) : wardrobeError && wardrobe.length === 0 ? (
-          <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-rose-200 dark:border-rose-900 p-8 shadow-xs">
+          <div className="text-center py-20 bg-white dark:bg-[#201E1B] rounded-[3px] border border-rose-200 dark:border-rose-900 p-8">
             <AlertCircle className="w-10 h-10 text-rose-600 dark:text-rose-400 mx-auto mb-3" />
-            <h3 className="font-serif text-2xl font-normal text-[#29202B] dark:text-[#F3EEE8]">
+            <h3 className="font-serif text-2xl font-normal text-[#222321] dark:text-[#F2EFE9]">
               Could Not Load Wardrobe
             </h3>
-            <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-2 max-w-sm mx-auto font-sans leading-relaxed">
+            <p className="text-xs text-[#73736D] dark:text-[#A3A098] mt-2 max-w-sm mx-auto font-sans leading-relaxed">
               {wardrobeError}
             </p>
             <div className="flex items-center justify-center gap-2 mt-6">
@@ -798,7 +748,7 @@ export const Wardrobe: React.FC = () => {
                 variant="primary"
                 size="sm"
                 onClick={() => refreshWardrobe()}
-                className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                className="rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white text-xs font-medium"
                 icon={<RefreshCw className="w-4 h-4" />}
               >
                 Retry Loading
@@ -807,14 +757,14 @@ export const Wardrobe: React.FC = () => {
           </div>
         ) : wardrobeSection === 'pending' ? (
           displayItems.length === 0 ? (
-            <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] p-8 shadow-xs">
-              <div className="w-12 h-12 rounded-[2px] bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-3">
+            <div className="text-center py-20 bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] p-8">
+              <div className="w-12 h-12 rounded-[2px] bg-[#626B54]/10 dark:bg-[#8C967B]/15 text-[#626B54] dark:text-[#8C967B] flex items-center justify-center mx-auto mb-3">
                 <CheckCircle2 className="w-6 h-6" />
               </div>
-              <h3 className="font-serif text-2xl font-normal text-[#29202B] dark:text-[#F3EEE8]">
+              <h3 className="font-serif text-2xl font-normal text-[#222321] dark:text-[#F2EFE9]">
                 All Uploaded Garments Reviewed
               </h3>
-              <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-2 max-w-sm mx-auto font-sans leading-relaxed">
+              <p className="text-xs text-[#73736D] dark:text-[#A3A098] mt-2 max-w-sm mx-auto font-sans leading-relaxed">
                 There are no pending garments requiring review. All AI-analyzed pieces have been accepted into your capsule closet.
               </p>
               <div className="flex items-center justify-center gap-2 mt-6">
@@ -822,7 +772,7 @@ export const Wardrobe: React.FC = () => {
                   variant="primary"
                   size="sm"
                   onClick={() => handleTabChange('accepted')}
-                  className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                  className="rounded-[2px] bg-[#222321] hover:bg-[#353734] dark:bg-[#F2EFE9] dark:text-[#171614] text-white text-xs font-medium"
                 >
                   View Active Closet
                 </Button>
@@ -830,7 +780,7 @@ export const Wardrobe: React.FC = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => setBatchModalOpen(true)}
-                  className="rounded-[2px] border-[#DCD4CC] dark:border-[#392F3E] uppercase tracking-[0.12em] text-xs"
+                  className="rounded-[2px] border-[#DEDDD7] dark:border-[#302E29] text-xs"
                   icon={<Layers className="w-4 h-4" />}
                 >
                   Batch Upload More
@@ -850,19 +800,19 @@ export const Wardrobe: React.FC = () => {
             </div>
           )
         ) : displayItems.length === 0 ? (
-          <div className="text-center py-20 bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] p-8 shadow-xs">
-            <Shirt className="w-10 h-10 text-[#743C49] dark:text-[#D5A6A0] mx-auto mb-3 opacity-60" />
-            <h3 className="font-serif text-2xl font-normal text-[#29202B] dark:text-[#F3EEE8]">
+          <div className="text-center py-20 bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] p-8">
+            <Shirt className="w-10 h-10 text-[#626B54] dark:text-[#8C967B] mx-auto mb-3 opacity-60" />
+            <h3 className="font-serif text-2xl font-normal text-[#222321] dark:text-[#F2EFE9]">
               {searchQuery
                 ? `No garments matching "${searchQuery}"`
                 : wardrobeSection === 'accepted' && pendingItems.length > 0
                   ? `${pendingItems.length} Garment${pendingItems.length === 1 ? '' : 's'} Pending Review`
                   : 'Your Capsule Closet is Empty'}
             </h3>
-            <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-2 max-w-sm mx-auto font-sans leading-relaxed">
+            <p className="text-xs text-[#73736D] dark:text-[#A3A098] mt-2 max-w-sm mx-auto font-sans leading-relaxed">
               {wardrobeSection === 'accepted' && pendingItems.length > 0
                 ? 'Review and accept your uploaded pieces in Pending Review to add them to your active closet.'
-                : 'Add your clothing pieces via camera capture, device gallery, or image upload to unlock AI Daily Fits and outfit intelligence.'}
+                : 'Add your clothing pieces via camera capture, device gallery, or image upload to unlock Daily Fits and outfit intelligence.'}
             </p>
             <div className="flex items-center justify-center gap-2 mt-6">
               {wardrobeSection === 'accepted' && pendingItems.length > 0 && (
@@ -870,7 +820,7 @@ export const Wardrobe: React.FC = () => {
                   variant="primary"
                   size="sm"
                   onClick={() => handleTabChange('pending')}
-                  className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                  className="rounded-[2px] bg-[#713D46] hover:bg-[#5C3139] text-white text-xs font-medium"
                   icon={<CheckCircle2 className="w-4 h-4" />}
                 >
                   Review Pending ({pendingItems.length})
@@ -880,7 +830,7 @@ export const Wardrobe: React.FC = () => {
                 variant="outline"
                 size="sm"
                 onClick={() => setBatchModalOpen(true)}
-                className="rounded-[2px] border-[#DCD4CC] dark:border-[#392F3E] uppercase tracking-[0.12em] text-xs"
+                className="rounded-[2px] border-[#DEDDD7] dark:border-[#302E29] text-xs"
                 icon={<Layers className="w-4 h-4" />}
               >
                 Batch Upload
@@ -889,7 +839,7 @@ export const Wardrobe: React.FC = () => {
                 variant="primary"
                 size="sm"
                 onClick={() => setAddModalOpen(true)}
-                className="rounded-[2px] bg-[#743C49] hover:bg-[#5b2f3a] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                className="rounded-[2px] bg-[#222321] hover:bg-[#353734] dark:bg-[#F2EFE9] dark:text-[#171614] text-white text-xs font-medium"
                 icon={<Plus className="w-4 h-4" />}
               >
                 Add Garment
@@ -897,7 +847,7 @@ export const Wardrobe: React.FC = () => {
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5 sm:gap-6">
             {displayItems.map((item) => (
               <ClothingCard key={item.id} item={item} />
             ))}

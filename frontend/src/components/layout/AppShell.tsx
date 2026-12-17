@@ -42,17 +42,17 @@ export const AppShell: React.FC<AppShellProps> = ({
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#F3EEE8] dark:bg-[#1A151C] text-[#29202B] dark:text-[#F3EEE8] flex flex-col antialiased transition-colors duration-200">
+    <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#171614] text-[#222321] dark:text-[#F2EFE9] flex flex-col antialiased transition-colors duration-200">
       {/* Top bar on Mobile / Tablet */}
       <TopBar />
 
-      <div className="flex-1 flex w-full max-w-[1600px] mx-auto">
+      <div className="flex-1 flex w-full max-w-[1680px] mx-auto">
         {/* Left Sidebar on Desktop */}
         <Sidebar />
 
         {/* Main Content Area */}
-        <main className="flex-1 min-w-0 pb-24 lg:pb-12 px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
-          <div className={wide ? 'max-w-7xl mx-auto' : 'max-w-5xl mx-auto'}>{children}</div>
+        <main className="flex-1 min-w-0 pb-24 lg:pb-12 px-4 sm:px-8 lg:px-10 py-6 sm:py-8">
+          <div className={wide ? 'max-w-[1440px] mx-auto' : 'max-w-[1200px] mx-auto'}>{children}</div>
         </main>
 
         {/* Right Sidebar on Desktop (if active for page) */}

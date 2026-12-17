@@ -101,13 +101,13 @@ export const Signup: React.FC = () => {
   const displayedError = formError || authError;
 
   return (
-    <div className="min-h-screen bg-[#F3EEE8] dark:bg-[#1A151C] flex flex-col justify-between py-10 px-4 sm:px-6 lg:px-8 transition-colors duration-200">
+    <div className="min-h-screen bg-[#F7F6F2] dark:bg-[#171614] flex flex-col justify-between py-10 px-4 sm:px-6 lg:px-8 transition-colors duration-200">
       {/* Top Bar with brand */}
       <div className="max-w-md w-full mx-auto flex items-center justify-between">
         <TailorBirdLogo size="md" onClick={() => navigate('/')} />
         <Link
           to="/"
-          className="text-xs font-sans font-semibold uppercase tracking-[0.12em] text-[#6D7068] dark:text-[#A89E9B] hover:text-[#29202B] dark:hover:text-[#F3EEE8]"
+          className="text-xs font-sans font-semibold uppercase tracking-[0.12em] text-[#73736D] dark:text-[#A3A098] hover:text-[#222321] dark:hover:text-[#F7F6F2]"
         >
           Home
         </Link>
@@ -116,18 +116,18 @@ export const Signup: React.FC = () => {
       {/* Main Registration Container */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md my-auto py-6">
         <div className="text-center mb-6">
-          <h1 className="text-3xl sm:text-4xl font-sans font-extrabold text-[#29202B] dark:text-[#F3EEE8] tracking-tight leading-tight">
+          <h1 className="text-4xl font-serif font-medium text-[#222321] dark:text-[#F2EFE9] tracking-tight leading-tight">
             <span>Create your </span>
-            <span className="text-[#743C49] dark:text-[#D5A6A0]">wardrobe</span>
+            <span className="italic font-normal text-[#713D46] dark:text-[#B3747D]">wardrobe</span>
           </h1>
-          <p className="mt-2 text-xs sm:text-sm text-[#6D7068] dark:text-[#A89E9B] font-sans">
+          <p className="mt-2 text-xs sm:text-sm text-[#73736D] dark:text-[#A3A098] font-sans">
             Organize your clothes and get outfits matched to your day.
           </p>
         </div>
 
-        <div className="bg-[#FFFFFF] dark:bg-[#241D27] py-8 px-6 sm:px-9 rounded-[4px] border border-[#DCD4CC] dark:border-[#392F3E] shadow-sm space-y-5">
+        <div className="bg-[#FFFFFF] dark:bg-[#201E1B] py-8 px-6 sm:px-9 rounded-[4px] border border-[#DEDDD7] dark:border-[#302E29] shadow-sm space-y-5">
           {displayedError && (
-            <div className="p-3.5 rounded-[2px] bg-[#A33D42]/10 border border-[#A33D42]/30 flex items-start gap-2.5 text-xs text-[#A33D42] dark:text-rose-300">
+            <div className="p-3.5 rounded-[2px] bg-[#9E3B40]/10 border border-[#9E3B40]/30 flex items-start gap-2.5 text-xs text-[#9E3B40] dark:text-rose-300">
               <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" />
               <span>{displayedError}</span>
             </div>
@@ -142,15 +142,15 @@ export const Signup: React.FC = () => {
           />
 
           <div className="relative flex items-center justify-center">
-            <div className="border-t border-[#DCD4CC] dark:border-[#392F3E] w-full" />
-            <span className="bg-[#FFFFFF] dark:bg-[#241D27] px-3 text-[10px] font-sans uppercase tracking-[0.16em] font-semibold text-[#6D7068] dark:text-[#A89E9B] absolute">
+            <div className="border-t border-[#DEDDD7] dark:border-[#302E29] w-full" />
+            <span className="bg-[#FFFFFF] dark:bg-[#201E1B] px-3 text-[10px] font-sans uppercase tracking-[0.16em] font-semibold text-[#73736D] dark:text-[#A3A098] absolute">
               or register with email
             </span>
           </div>
 
           <form onSubmit={handleSignup} className="space-y-4">
             <div>
-              <label className="block text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#6D7068] dark:text-[#A89E9B] mb-1">
+              <label className="block text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098] mb-1">
                 Full Name
               </label>
               <div className="relative">
@@ -162,15 +162,15 @@ export const Signup: React.FC = () => {
                     setName(e.target.value);
                     clearErrors();
                   }}
-                  className="w-full bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] pl-10 pr-4 py-2.5 min-h-[44px] text-sm text-[#29202B] dark:text-[#F3EEE8] placeholder:text-[#6D7068]/50 focus:outline-none focus:border-[#743C49] dark:focus:border-[#D5A6A0]"
+                  className="w-full bg-[#F7F6F2] dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] pl-10 pr-4 py-2.5 min-h-[44px] text-sm text-[#222321] dark:text-[#F7F6F2] placeholder:text-[#73736D]/50 focus:outline-none focus:border-[#713D46] dark:focus:border-[#B3747D]"
                   placeholder="e.g. Clara Vane"
                 />
-                <User className="w-4 h-4 text-[#6D7068] absolute left-3.5 top-3.5" />
+                <User className="w-4 h-4 text-[#73736D] absolute left-3.5 top-3.5" />
               </div>
             </div>
 
             <div>
-              <label className="block text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#6D7068] dark:text-[#A89E9B] mb-1">
+              <label className="block text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098] mb-1">
                 Username
               </label>
               <div className="relative">
@@ -182,15 +182,15 @@ export const Signup: React.FC = () => {
                     setUsername(e.target.value);
                     clearErrors();
                   }}
-                  className="w-full bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] pl-10 pr-4 py-2.5 min-h-[44px] text-sm text-[#29202B] dark:text-[#F3EEE8] placeholder:text-[#6D7068]/50 focus:outline-none focus:border-[#743C49] dark:focus:border-[#D5A6A0]"
+                  className="w-full bg-[#F7F6F2] dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] pl-10 pr-4 py-2.5 min-h-[44px] text-sm text-[#222321] dark:text-[#F7F6F2] placeholder:text-[#73736D]/50 focus:outline-none focus:border-[#713D46] dark:focus:border-[#B3747D]"
                   placeholder="claravane"
                 />
-                <AtSign className="w-4 h-4 text-[#6D7068] absolute left-3.5 top-3.5" />
+                <AtSign className="w-4 h-4 text-[#73736D] absolute left-3.5 top-3.5" />
               </div>
             </div>
 
             <div>
-              <label className="block text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#6D7068] dark:text-[#A89E9B] mb-1">
+              <label className="block text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098] mb-1">
                 Email Address
               </label>
               <div className="relative">
@@ -202,15 +202,15 @@ export const Signup: React.FC = () => {
                     setEmail(e.target.value);
                     clearErrors();
                   }}
-                  className="w-full bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] pl-10 pr-4 py-2.5 min-h-[44px] text-sm text-[#29202B] dark:text-[#F3EEE8] placeholder:text-[#6D7068]/50 focus:outline-none focus:border-[#743C49] dark:focus:border-[#D5A6A0]"
+                  className="w-full bg-[#F7F6F2] dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] pl-10 pr-4 py-2.5 min-h-[44px] text-sm text-[#222321] dark:text-[#F7F6F2] placeholder:text-[#73736D]/50 focus:outline-none focus:border-[#713D46] dark:focus:border-[#B3747D]"
                   placeholder="you@domain.com"
                 />
-                <Mail className="w-4 h-4 text-[#6D7068] absolute left-3.5 top-3.5" />
+                <Mail className="w-4 h-4 text-[#73736D] absolute left-3.5 top-3.5" />
               </div>
             </div>
 
             <div>
-              <label className="block text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#6D7068] dark:text-[#A89E9B] mb-1.5">
+              <label className="block text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098] mb-1.5">
                 Gender / Style Silhouette
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -231,8 +231,8 @@ export const Signup: React.FC = () => {
                       }}
                       className={`px-3 py-2.5 rounded-[2px] border text-xs font-sans font-medium transition-colors cursor-pointer text-center ${
                         active
-                          ? 'bg-[#29202B] dark:bg-[#F3EEE8] text-white dark:text-[#29202B] border-[#29202B] dark:border-[#F3EEE8] font-semibold'
-                          : 'bg-[#FAF6F0] dark:bg-[#1A151C] text-[#29202B] dark:text-[#F3EEE8] border-[#DCD4CC] dark:border-[#392F3E] hover:border-[#743C49] dark:hover:border-[#D5A6A0]'
+                          ? 'bg-[#222321] dark:bg-[#F7F6F2] text-white dark:text-[#222321] border-[#222321] dark:border-[#F7F6F2] font-semibold'
+                          : 'bg-[#F7F6F2] dark:bg-[#171614] text-[#222321] dark:text-[#F7F6F2] border-[#DEDDD7] dark:border-[#302E29] hover:border-[#713D46] dark:hover:border-[#B3747D]'
                       }`}
                     >
                       {opt.label}
@@ -240,14 +240,14 @@ export const Signup: React.FC = () => {
                   );
                 })}
               </div>
-              <p className="mt-1 text-[11px] text-[#6D7068] dark:text-[#A89E9B] font-sans">
+              <p className="mt-1 text-[11px] text-[#73736D] dark:text-[#A3A098] font-sans">
                 Sets your default profile look and outfit categories.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#6D7068] dark:text-[#A89E9B] mb-1">
+                <label className="block text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098] mb-1">
                   Password
                 </label>
                 <div className="relative">
@@ -259,15 +259,15 @@ export const Signup: React.FC = () => {
                       setPassword(e.target.value);
                       clearErrors();
                     }}
-                    className="w-full bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] pl-9 pr-8 py-2.5 min-h-[44px] text-sm text-[#29202B] dark:text-[#F3EEE8] placeholder:text-[#6D7068]/50 focus:outline-none focus:border-[#743C49] dark:focus:border-[#D5A6A0]"
+                    className="w-full bg-[#F7F6F2] dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] pl-9 pr-8 py-2.5 min-h-[44px] text-sm text-[#222321] dark:text-[#F7F6F2] placeholder:text-[#73736D]/50 focus:outline-none focus:border-[#713D46] dark:focus:border-[#B3747D]"
                     placeholder="Min 6 chars"
                   />
-                  <Lock className="w-3.5 h-3.5 text-[#6D7068] absolute left-3 top-3.5" />
+                  <Lock className="w-3.5 h-3.5 text-[#73736D] absolute left-3 top-3.5" />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#6D7068] dark:text-[#A89E9B] mb-1">
+                <label className="block text-[10px] font-sans font-semibold uppercase tracking-[0.14em] text-[#73736D] dark:text-[#A3A098] mb-1">
                   Confirm
                 </label>
                 <div className="relative">
@@ -279,14 +279,14 @@ export const Signup: React.FC = () => {
                       setConfirmPassword(e.target.value);
                       clearErrors();
                     }}
-                    className="w-full bg-[#FAF6F0] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] pl-9 pr-8 py-2.5 min-h-[44px] text-sm text-[#29202B] dark:text-[#F3EEE8] placeholder:text-[#6D7068]/50 focus:outline-none focus:border-[#743C49] dark:focus:border-[#D5A6A0]"
+                    className="w-full bg-[#F7F6F2] dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] pl-9 pr-8 py-2.5 min-h-[44px] text-sm text-[#222321] dark:text-[#F7F6F2] placeholder:text-[#73736D]/50 focus:outline-none focus:border-[#713D46] dark:focus:border-[#B3747D]"
                     placeholder="Repeat"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-2.5 top-3 p-1 text-[#6D7068] hover:text-[#29202B] dark:hover:text-[#F3EEE8] cursor-pointer"
+                    className="absolute right-2.5 top-3 p-1 text-[#73736D] hover:text-[#222321] dark:hover:text-[#F7F6F2] cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
@@ -303,9 +303,9 @@ export const Signup: React.FC = () => {
                     setAgreeTerms(e.target.checked);
                     clearErrors();
                   }}
-                  className="w-4 h-4 mt-0.5 rounded-[2px] text-[#743C49] focus:ring-[#743C49] border-[#DCD4CC] dark:border-[#392F3E]"
+                  className="w-4 h-4 mt-0.5 rounded-[2px] text-[#713D46] focus:ring-[#713D46] border-[#DEDDD7] dark:border-[#302E29]"
                 />
-                <span className="text-xs text-[#6D7068] dark:text-[#A89E9B] leading-relaxed font-sans">
+                <span className="text-xs text-[#73736D] dark:text-[#A3A098] leading-relaxed font-sans">
                   I agree to the Terms of Service, Privacy Policy, and Community Standards.
                 </span>
               </label>
@@ -323,12 +323,12 @@ export const Signup: React.FC = () => {
             </Button>
           </form>
 
-          <div className="pt-3 border-t border-[#DCD4CC] dark:border-[#392F3E] text-center">
-            <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] font-sans">
+          <div className="pt-3 border-t border-[#DEDDD7] dark:border-[#302E29] text-center">
+            <p className="text-xs text-[#73736D] dark:text-[#A3A098] font-sans">
               Already have an account?{' '}
               <Link
                 to="/login"
-                className="text-[#743C49] dark:text-[#D5A6A0] hover:underline font-semibold ml-1"
+                className="text-[#713D46] dark:text-[#B3747D] hover:underline font-semibold ml-1"
               >
                 Sign In &rarr;
               </Link>
@@ -338,7 +338,7 @@ export const Signup: React.FC = () => {
       </div>
 
       {/* Footer minimal info */}
-      <div className="text-center text-[11px] font-sans font-medium text-[#6D7068] dark:text-[#A89E9B]">
+      <div className="text-center text-[11px] font-sans font-medium text-[#73736D] dark:text-[#A3A098]">
         TailorBird · Personal Wardrobe Planner
       </div>
     </div>

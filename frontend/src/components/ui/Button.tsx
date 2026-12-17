@@ -23,21 +23,21 @@ export const Button: React.FC<ButtonProps> = ({
   ...props
 }) => {
   const baseClasses =
-    'inline-flex items-center justify-center font-sans font-medium transition-all duration-150 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none disabled:active:scale-100 rounded-[3px] tracking-normal select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#743C49] dark:focus-visible:ring-[#D5A6A0] focus-visible:ring-offset-1 cursor-pointer';
+    'inline-flex items-center justify-center font-sans font-medium transition-all duration-150 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none disabled:active:scale-100 rounded-[3px] tracking-normal select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#626B54] dark:focus-visible:ring-[#8C967B] focus-visible:ring-offset-1 cursor-pointer';
 
   const variants = {
     primary:
-      'bg-[#743C49] hover:bg-[#5E303B] dark:bg-[#743C49] dark:hover:bg-[#8A4A58] text-[#FFFFFF] font-medium border border-transparent shadow-xs',
+      'bg-[#222321] hover:bg-[#353733] dark:bg-[#F2EFE9] dark:hover:bg-[#E2DFD7] text-[#F7F6F2] dark:text-[#222321] font-medium border border-transparent shadow-xs',
     champagne:
-      'bg-[#29202B] hover:bg-[#3D3040] dark:bg-[#F3EEE8] dark:hover:bg-[#E4DDD4] text-[#F3EEE8] dark:text-[#29202B] font-medium border border-transparent shadow-xs',
+      'bg-[#626B54] hover:bg-[#525A46] dark:bg-[#8C967B] dark:hover:bg-[#7A846A] text-[#FFFFFF] dark:text-[#171614] font-medium border border-transparent shadow-xs',
     secondary:
-      'bg-[#FFFFFF] hover:bg-[#F3EEE8] dark:bg-[#241D27] dark:hover:bg-[#2E2532] text-[#29202B] dark:text-[#F3EEE8] border border-[#DCD4CC] dark:border-[#392F3E] font-medium',
+      'bg-[#FFFFFF] hover:bg-[#EDEBE6] dark:bg-[#201E1B] dark:hover:bg-[#2A2824] text-[#222321] dark:text-[#F2EFE9] border border-[#DEDDD7] dark:border-[#302E29] font-medium',
     outline:
-      'border border-[#DCD4CC] dark:border-[#392F3E] text-[#29202B] dark:text-[#F3EEE8] hover:bg-[#F3EEE8] dark:hover:bg-[#241D27] font-medium',
+      'border border-[#DEDDD7] dark:border-[#302E29] text-[#222321] dark:text-[#F2EFE9] hover:bg-[#EDEBE6]/70 dark:hover:bg-[#201E1B] font-medium',
     ghost:
-      'text-[#6D7068] dark:text-[#A89E9B] hover:text-[#29202B] dark:hover:text-[#F3EEE8] hover:bg-[#F3EEE8]/60 dark:hover:bg-[#241D27]/60 font-medium',
+      'text-[#73736D] dark:text-[#A3A098] hover:text-[#222321] dark:hover:text-[#F2EFE9] hover:bg-[#EDEBE6]/60 dark:hover:bg-[#201E1B]/60 font-medium',
     danger:
-      'bg-[#A33D42] text-white hover:bg-[#893237] border border-transparent font-medium shadow-xs',
+      'bg-[#713D46] text-white hover:bg-[#5D3139] border border-transparent font-medium shadow-xs',
   };
 
   const sizes = {

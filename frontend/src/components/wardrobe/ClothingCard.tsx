@@ -90,77 +90,77 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
   return (
     <div
       onClick={() => navigate(`/wardrobe/${item.id}`)}
-      className="group relative bg-white dark:bg-[#1F1922] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] overflow-hidden hover:border-[#743C49] dark:hover:border-[#D5A6A0] transition-all duration-300 cursor-pointer flex flex-col"
+      className="group relative bg-white dark:bg-[#201E1B] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] overflow-hidden hover:border-[#626B54] dark:hover:border-[#8C967B] hover:shadow-soft transition-all duration-200 cursor-pointer flex flex-col"
     >
       {/* Garment Image */}
-      <div className="relative aspect-[3/4] bg-[#FAF6F0] dark:bg-[#201824] overflow-hidden">
+      <div className="relative aspect-[3/4] bg-[#EDEBE6] dark:bg-[#171614] overflow-hidden">
         <img
           src={cardImageSrc}
           alt={item.name}
           onError={handleImageError}
-          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+          className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03]"
           loading="lazy"
         />
 
         {/* Processing / Status Badges */}
         {!item.isFinalized && (item.processingStatus === 'queued' || item.processingStatus === 'processing') && (
-          <span className="absolute top-2.5 left-2.5 bg-[#29202B]/95 backdrop-blur-md text-[#F3EEE8] text-[9px] uppercase tracking-[0.14em] font-medium px-2 py-1 rounded-[2px] flex items-center gap-1.5 shadow-xs border border-white/10">
-            <AtelierSpinner size="xs" className="text-[#D5A6A0]" />
+          <span className="absolute top-2.5 left-2.5 bg-[#222321]/90 backdrop-blur-sm text-[#F7F6F2] text-[10px] tracking-[0.06em] font-medium px-2.5 py-1 rounded-[2px] flex items-center gap-1.5 border border-white/10">
+            <AtelierSpinner size="xs" className="text-[#EDEBE6]" />
             Analyzing
           </span>
         )}
         {!item.isFinalized && item.processingStatus === 'ready_for_review' && (
-          <span className="absolute top-2.5 left-2.5 bg-[#743C49]/95 backdrop-blur-md text-white text-[9px] uppercase tracking-[0.14em] font-medium px-2 py-1 rounded-[2px] flex items-center gap-1 shadow-xs">
-            Review Needed
+          <span className="absolute top-2.5 left-2.5 bg-[#713D46]/95 backdrop-blur-sm text-white text-[10px] tracking-[0.06em] font-medium px-2.5 py-1 rounded-[2px] flex items-center gap-1">
+            Review needed
           </span>
         )}
         {!item.isFinalized && item.processingStatus === 'manual_review_required' && (
-          <span className="absolute top-2.5 left-2.5 bg-[#B49B82]/95 backdrop-blur-md text-[#29202B] text-[9px] uppercase tracking-[0.14em] font-semibold px-2 py-1 rounded-[2px] flex items-center gap-1 shadow-xs border border-[#29202B]/20">
-            Manual Review
+          <span className="absolute top-2.5 left-2.5 bg-[#EDEBE6]/95 backdrop-blur-sm text-[#222321] text-[10px] tracking-[0.06em] font-semibold px-2.5 py-1 rounded-[2px] flex items-center gap-1 border border-[#DEDDD7]">
+            Manual review
           </span>
         )}
         {!item.isFinalized && item.processingStatus === 'failed' && (
-          <span className="absolute top-2.5 left-2.5 bg-rose-700/95 backdrop-blur-md text-white text-[9px] uppercase tracking-[0.14em] font-medium px-2 py-1 rounded-[2px] flex items-center gap-1 shadow-xs">
+          <span className="absolute top-2.5 left-2.5 bg-[#9E3B40]/95 backdrop-blur-sm text-white text-[10px] tracking-[0.06em] font-medium px-2.5 py-1 rounded-[2px] flex items-center gap-1">
             Failed
           </span>
         )}
         {item.isFavorite && !['queued', 'processing', 'ready_for_review', 'manual_review_required', 'failed'].includes(item.processingStatus || '') && (
-          <span className="absolute top-2.5 left-2.5 bg-[#29202B]/90 backdrop-blur-md text-[#F3EEE8] p-1.5 rounded-[2px] text-xs shadow-xs" title="Wardrobe Staple">
-            <Sparkles className="w-3.5 h-3.5 text-[#D5A6A0] fill-current" />
+          <span className="absolute top-2.5 left-2.5 bg-[#222321]/85 backdrop-blur-sm text-[#F7F6F2] p-1.5 rounded-[2px] text-xs" title="Wardrobe Staple">
+            <Sparkles className="w-3.5 h-3.5 text-[#EDEBE6] fill-current" />
           </span>
         )}
 
         {/* Laundry & Wear Badges */}
         {laundryStatus === 'in_laundry' ? (
-          <span className="absolute top-2.5 right-2.5 bg-[#B49B82]/95 backdrop-blur-md text-[#29202B] text-[9px] font-mono font-bold uppercase tracking-[0.08em] px-2 py-0.5 rounded-[2px] shadow-xs">
-            In Laundry {returnDayStr ? `(${returnDayStr})` : ''}
+          <span className="absolute top-2.5 right-2.5 bg-[#EDEBE6]/95 backdrop-blur-sm text-[#222321] text-[10px] font-sans font-medium px-2 py-0.5 rounded-[2px] border border-[#DEDDD7]">
+            In laundry{returnDayStr ? ` · ${returnDayStr}` : ''}
           </span>
         ) : laundryStatus === 'unavailable' ? (
-          <span className="absolute top-2.5 right-2.5 bg-[#29202B]/90 backdrop-blur-md text-[#DCD4CC] text-[9px] font-mono font-medium uppercase tracking-[0.08em] px-2 py-0.5 rounded-[2px] shadow-xs">
+          <span className="absolute top-2.5 right-2.5 bg-[#222321]/85 backdrop-blur-sm text-[#EDEBE6] text-[10px] font-sans font-medium px-2 py-0.5 rounded-[2px]">
             Unavailable
           </span>
         ) : trackLaundry ? (
-          <span className={`absolute top-2.5 right-2.5 backdrop-blur-md text-white text-[9px] font-mono font-medium uppercase tracking-[0.08em] px-2 py-0.5 rounded-[2px] shadow-xs ${
-            wearCount >= maxWears - 1 ? 'bg-[#743C49]/95' : 'bg-[#29202B]/85 border border-white/10'
+          <span className={`absolute top-2.5 right-2.5 backdrop-blur-sm text-white text-[10px] font-sans font-medium px-2 py-0.5 rounded-[2px] ${
+            wearCount >= maxWears - 1 ? 'bg-[#713D46]/90' : 'bg-[#222321]/75'
           }`}>
             {wearCount}/{maxWears} wears
           </span>
         ) : (
-          <span className="absolute top-2.5 right-2.5 bg-[#29202B]/85 backdrop-blur-md text-[#F3EEE8] text-[9px] font-mono font-medium uppercase tracking-[0.08em] px-2 py-0.5 rounded-[2px] border border-white/10">
+          <span className="absolute top-2.5 right-2.5 bg-[#222321]/75 backdrop-blur-sm text-[#F7F6F2] text-[10px] font-sans font-medium px-2 py-0.5 rounded-[2px]">
             {item.timesWorn || 0} wears
           </span>
         )}
 
         {/* Luxury Vault Indicator */}
         {(item.isLuxury || item.is_luxury || item.wearTier === 'luxury_special' || item.wear_tier === 'luxury_special') && (
-          <span className="absolute bottom-2.5 left-2.5 bg-[#29202B]/90 backdrop-blur-md text-[#D5A6A0] text-[9px] uppercase tracking-[0.14em] font-medium px-2 py-0.5 rounded-[2px] flex items-center gap-1 border border-[#D5A6A0]/40 shadow-xs">
-            <Sparkles className="w-2.5 h-2.5 text-[#D5A6A0] fill-current" />
-            Vault Piece
+          <span className="absolute bottom-2.5 left-2.5 bg-[#222321]/88 backdrop-blur-sm text-[#F2EFE9] text-[10px] tracking-[0.06em] font-medium px-2 py-0.5 rounded-[2px] flex items-center gap-1 border border-[#713D46]/50">
+            <Sparkles className="w-2.5 h-2.5 text-[#B3747D] fill-current" />
+            Vault piece
           </span>
         )}
 
         {/* Quick action overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/45 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col justify-between p-3">
+        <div className="absolute inset-0 bg-gradient-to-t from-[#171614]/75 via-[#171614]/25 to-[#171614]/40 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity duration-200 flex flex-col justify-between p-3">
           {/* Quick Laundry Status Actions */}
           <div className="flex gap-1.5 flex-wrap">
             {laundryStatus === 'clean' ? (
@@ -168,15 +168,15 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
                 <button
                   onClick={(e) => handleLaundryAction(e, 'wash_now')}
                   disabled={isActionLoading}
-                  className="px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.1em] bg-[#F3EEE8] hover:bg-white text-[#29202B] rounded-[2px] shadow-xs backdrop-blur-sm transition-colors cursor-pointer"
+                  className="px-2.5 py-1 text-[10px] font-medium bg-[#F7F6F2] hover:bg-white text-[#222321] rounded-[2px] transition-colors cursor-pointer"
                   title="Mark washed (reset wears to 0)"
                 >
-                  Mark Washed
+                  Mark washed
                 </button>
                 <button
                   onClick={(e) => handleLaundryAction(e, 'send_to_laundry')}
                   disabled={isActionLoading}
-                  className="px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.1em] bg-[#B49B82] hover:bg-[#a38a71] text-[#29202B] rounded-[2px] shadow-xs backdrop-blur-sm transition-colors cursor-pointer"
+                  className="px-2.5 py-1 text-[10px] font-medium bg-[#EDEBE6] hover:bg-[#DEDDD7] text-[#222321] rounded-[2px] transition-colors cursor-pointer"
                   title="Send to laundry now"
                 >
                   Laundry
@@ -184,7 +184,7 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
                 <button
                   onClick={(e) => handleLaundryAction(e, 'mark_unavailable')}
                   disabled={isActionLoading}
-                  className="px-2 py-1 text-[9px] font-semibold uppercase tracking-[0.1em] bg-[#29202B]/90 hover:bg-black text-[#DCD4CC] rounded-[2px] shadow-xs backdrop-blur-sm transition-colors cursor-pointer"
+                  className="px-2.5 py-1 text-[10px] font-medium bg-[#222321]/90 hover:bg-[#171614] text-[#EDEBE6] rounded-[2px] transition-colors cursor-pointer"
                   title="Mark unavailable (dry clean, lent, damaged)"
                 >
                   Unavailable
@@ -194,10 +194,10 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
               <button
                 onClick={(e) => handleLaundryAction(e, 'restore')}
                 disabled={isActionLoading}
-                className="px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.1em] bg-emerald-700 hover:bg-emerald-600 text-white rounded-[2px] shadow-xs backdrop-blur-sm transition-colors cursor-pointer"
+                className="px-2.5 py-1 text-[10px] font-medium bg-[#626B54] hover:bg-[#525A46] text-white rounded-[2px] transition-colors cursor-pointer"
                 title="Restore as clean"
               >
-                Mark Clean / Restore
+                Mark clean
               </button>
             )}
           </div>
@@ -206,7 +206,7 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
             <button
               onClick={handleReanalyze}
               disabled={isActionLoading}
-              className="p-2 min-h-[34px] min-w-[34px] flex items-center justify-center bg-[#F3EEE8] dark:bg-[#29202B] text-[#743C49] dark:text-[#D5A6A0] rounded-[2px] hover:bg-white transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
+              className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center bg-[#F7F6F2] dark:bg-[#201E1B] text-[#626B54] dark:text-[#8C967B] rounded-[2px] hover:bg-white dark:hover:bg-[#302E29] transition-colors disabled:opacity-50 cursor-pointer"
               title="Re-run AI analysis"
               aria-label={`Re-run AI analysis for ${item.name}`}
             >
@@ -215,8 +215,9 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
             {onEdit && (
               <button
                 onClick={handleEdit}
-                className="p-2 min-h-[34px] min-w-[34px] flex items-center justify-center bg-[#F3EEE8] dark:bg-[#29202B] text-[#29202B] dark:text-[#F3EEE8] rounded-[2px] hover:bg-white transition-colors shadow-xs cursor-pointer"
+                className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center bg-[#F7F6F2] dark:bg-[#201E1B] text-[#222321] dark:text-[#F2EFE9] rounded-[2px] hover:bg-white dark:hover:bg-[#302E29] transition-colors cursor-pointer"
                 title="Edit item"
+                aria-label={`Edit ${item.name}`}
               >
                 <Edit3 className="w-3.5 h-3.5" />
               </button>
@@ -224,8 +225,9 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
             <button
               onClick={handleDelete}
               disabled={isDeleting}
-              className="p-2 min-h-[34px] min-w-[34px] flex items-center justify-center bg-[#743C49] hover:bg-[#5b2f3a] text-white rounded-[2px] transition-colors shadow-xs disabled:opacity-50 cursor-pointer"
+              className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center bg-[#713D46] hover:bg-[#5C3139] text-white rounded-[2px] transition-colors disabled:opacity-50 cursor-pointer"
               title="Delete item"
+              aria-label={`Delete ${item.name}`}
             >
               <Trash2 className="w-3.5 h-3.5" />
             </button>
@@ -236,16 +238,16 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
       {/* Info Block */}
       <div className="p-4 flex-1 flex flex-col justify-between">
         <div>
-          <div className="flex items-center justify-between text-[11px] text-[#59554E] dark:text-[#D5A6A0] font-sans font-semibold uppercase tracking-[0.08em] mb-1">
+          <div className="flex items-center justify-between text-[11px] text-[#73736D] dark:text-[#A3A098] font-sans font-medium tracking-[0.04em] mb-1">
             <span>{item.category}</span>
-            {item.brand && <span className="text-[#29202B] dark:text-[#F3EEE8] font-semibold">{item.brand}</span>}
+            {item.brand && <span className="text-[#222321] dark:text-[#F2EFE9] font-medium">{item.brand}</span>}
           </div>
 
-          <h3 className="type-card-title font-serif text-[#29202B] dark:text-[#F3EEE8] line-clamp-1 group-hover:text-[#743C49] dark:group-hover:text-[#D5A6A0] transition-colors">
+          <h3 className="type-card-title font-serif text-[#222321] dark:text-[#F2EFE9] line-clamp-1 group-hover:text-[#713D46] dark:group-hover:text-[#B3747D] transition-colors">
             {item.name}
           </h3>
 
-          <p className="type-caption text-[#59554E] dark:text-[#B49B82] mt-1">
+          <p className="type-caption text-[#73736D] dark:text-[#A3A098] mt-1">
             {item.suitableOccasions && item.suitableOccasions.length > 0
               ? item.suitableOccasions.slice(0, 2).map(getOccasionDisplayName).join(' · ')
               : item.style && String(item.style) !== 'Unclassified'
@@ -255,11 +257,11 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
           </p>
         </div>
 
-        <div className="pt-3 mt-3 border-t border-[#DCD4CC] dark:border-[#392F3E] flex items-center justify-between text-xs text-[#59554E] dark:text-[#B49B82]">
-          <span className="bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] px-2 py-0.5 rounded-[2px] text-[#29202B] dark:text-[#F3EEE8] font-sans font-medium text-[11px] uppercase tracking-[0.06em]">
+        <div className="pt-3 mt-3 border-t border-[#DEDDD7] dark:border-[#302E29] flex items-center justify-between text-xs text-[#73736D] dark:text-[#A3A098]">
+          <span className="bg-[#EDEBE6] dark:bg-[#24221F] px-2 py-0.5 rounded-[2px] text-[#222321] dark:text-[#F2EFE9] font-sans font-medium text-[11px]">
             {item.season}
           </span>
-          <span className="text-[#29202B] dark:text-[#F3EEE8] font-sans font-medium text-xs group-hover:text-[#743C49] dark:group-hover:text-[#D5A6A0] transition-colors flex items-center gap-1">
+          <span className="text-[#222321] dark:text-[#F2EFE9] font-sans font-medium text-xs group-hover:text-[#626B54] dark:group-hover:text-[#8C967B] transition-colors flex items-center gap-1">
             View piece &rarr;
           </span>
         </div>

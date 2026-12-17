@@ -14,9 +14,9 @@ export const Card: React.FC<CardProps> = ({
   ...props
 }) => {
   const variantStyles = {
-    default: 'bg-[#FFFFFF] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E]',
-    subtle: 'bg-[#F3EEE8] dark:bg-[#1A151C] border border-[#DCD4CC] dark:border-[#392F3E]',
-    elevated: 'bg-[#FFFFFF] dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs',
+    default: 'bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29]',
+    subtle: 'bg-[#EDEBE6]/60 dark:bg-[#171614] border border-[#DEDDD7] dark:border-[#302E29]',
+    elevated: 'bg-[#FFFFFF] dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] shadow-subtle',
   };
 
   return (

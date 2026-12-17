@@ -27,24 +27,40 @@ export default {
           darkSubtle: '#2A2622',
         },
 
-        // Editorial Atelier Official Palette
+        // Intelligent Wardrobe Official Palette
+        wardrobe: {
+          bg: '#F7F6F2',
+          stone: '#EDEBE6',
+          surface: '#FFFFFF',
+          ink: '#222321',
+          muted: '#73736D',
+          olive: '#626B54',
+          burgundy: '#713D46',
+          border: '#DEDDD7',
+          darkBg: '#171614',
+          darkSurface: '#201E1B',
+          darkBorder: '#302E29',
+          darkText: '#F2EFE9',
+          darkMuted: '#A3A098',
+        },
+
+        // Editorial Atelier Official Palette (aligned to Intelligent Wardrobe)
         atelier: {
-          aubergine: '#29202B',  // Midnight Aubergine (Primary text, navigation)
-          porcelain: '#F3EEE8',  // Porcelain (Main page background)
-          oxblood: '#743C49',    // Oxblood (Primary accent and important actions)
-          rose: '#D5A6A0',       // Dusty Rose (Secondary accent)
-          camel: '#B49B82',      // Muted Camel (Supporting accent)
-          white: '#FFFFFF',      // Gallery White (Content surfaces)
-          olive: '#6D7068',      // Slate Olive (Secondary interface elements)
-          taupe: '#DCD4CC',      // Soft Taupe (Borders and dividers)
-          error: '#A33D42',      // Error Red
-          success: '#426B50',    // Success Green
-          // Dark Atelier mode tokens
-          darkBg: '#1A151C',
-          darkSurface: '#241D27',
-          darkBorder: '#392F3E',
-          darkText: '#F3EEE8',
-          darkMuted: '#A89E9B',
+          aubergine: '#222321',
+          porcelain: '#F7F6F2',
+          oxblood: '#713D46',
+          rose: '#C8A4A8',
+          camel: '#B5A895',
+          white: '#FFFFFF',
+          olive: '#626B54',
+          taupe: '#DEDDD7',
+          error: '#9E3B40',
+          success: '#4D6B53',
+          darkBg: '#171614',
+          darkSurface: '#201E1B',
+          darkBorder: '#302E29',
+          darkText: '#F2EFE9',
+          darkMuted: '#A3A098',
         },
 
         // Official TailorBird Editorial Fashion Palette
@@ -187,7 +203,7 @@ export default {
       },
       fontFamily: {
         sans: [
-          '"Nunito"',
+          '"Manrope"',
           '-apple-system',
           'BlinkMacSystemFont',
           '"Segoe UI"',
@@ -195,25 +211,20 @@ export default {
           'sans-serif',
         ],
         serif: [
-          '"Nunito"',
-          '-apple-system',
-          'BlinkMacSystemFont',
-          'sans-serif',
+          '"Cormorant Garamond"',
+          'Georgia',
+          'serif',
         ],
         editorial: [
-          '"Nunito"',
-          '-apple-system',
-          'BlinkMacSystemFont',
-          'sans-serif',
+          '"Cormorant Garamond"',
+          'Georgia',
+          'serif',
         ],
         mono: [
-          '"JetBrains Mono"',
-          'ui-monospace',
-          'SFMono-Regular',
-          'Menlo',
-          'Monaco',
-          'Consolas',
-          'monospace',
+          '"Manrope"',
+          'ui-sans-serif',
+          'system-ui',
+          'sans-serif',
         ],
       },
       boxShadow: {

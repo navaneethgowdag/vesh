@@ -287,7 +287,7 @@ export const Settings: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-start">
           {/* Navigation Sidebar */}
-          <div className="md:col-span-4 bg-white dark:bg-[#1F1922] rounded-[3px] p-2 border border-[#DCD4CC] dark:border-[#392F3E] space-y-1 shadow-xs">
+          <div className="md:col-span-4 bg-white dark:bg-[#201E1B] rounded-[3px] p-2 border border-[#DEDDD7] dark:border-[#302E29] space-y-1 shadow-xs">
             {[
               { id: 'Account', label: 'Account & Profile', icon: User },
               { id: 'Preferences', label: 'Style & Colors', icon: Sliders },
@@ -306,11 +306,11 @@ export const Settings: React.FC = () => {
                   onClick={() => setActiveTab(item.id as any)}
                   className={`w-full flex items-center gap-3 px-3.5 py-2.5 min-h-[42px] rounded-[2px] text-xs font-medium uppercase tracking-[0.1em] transition-all text-left cursor-pointer ${
                     isCurrent
-                      ? 'bg-[#29202B] dark:bg-[#F3EEE8] text-[#F3EEE8] dark:text-[#29202B] font-semibold shadow-xs'
-                      : 'text-[#777078] hover:text-[#29202B] dark:hover:text-[#F3EEE8] hover:bg-[#FAF6F0] dark:hover:bg-[#201824]'
+                      ? 'bg-[#222321] dark:bg-[#F2EFE9] text-[#F2EFE9] dark:text-[#222321] font-semibold shadow-xs'
+                      : 'text-[#73736D] hover:text-[#222321] dark:hover:text-[#F2EFE9] hover:bg-[#EDEBE6] dark:hover:bg-[#24221F]'
                   }`}
                 >
-                  <Icon className={`w-4 h-4 ${isCurrent ? 'text-[#D5A6A0]' : 'text-[#777078]'}`} />
+                  <Icon className={`w-4 h-4 ${isCurrent ? 'text-[#B3747D]' : 'text-[#73736D]'}`} />
                   <span>{item.label}</span>
                 </button>
               );
@@ -318,16 +318,16 @@ export const Settings: React.FC = () => {
           </div>
 
           {/* Form Content Area */}
-          <div className="md:col-span-8 bg-white dark:bg-[#1F1922] rounded-[3px] p-6 sm:p-8 border border-[#DCD4CC] dark:border-[#392F3E] shadow-xs">
+          <div className="md:col-span-8 bg-white dark:bg-[#201E1B] rounded-[3px] p-6 sm:p-8 border border-[#DEDDD7] dark:border-[#302E29] shadow-xs">
             <form onSubmit={handleSaveAll} className="space-y-6">
               {/* 1. ACCOUNT TAB */}
               {activeTab === 'Account' && (
                 <div className="space-y-4">
                   <div>
-                    <h2 className="text-2xl font-serif font-normal text-[#29202B] dark:text-[#F3EEE8]">
+                    <h2 className="text-2xl font-serif font-normal text-[#222321] dark:text-[#F2EFE9]">
                       Account & Profile
                     </h2>
-                    <p className="text-xs text-[#777078] dark:text-[#DCD4CC] mt-0.5 font-sans">
+                    <p className="text-xs text-[#73736D] dark:text-[#DEDDD7] mt-0.5 font-sans">
                       Manage your personal account details.
                     </p>
                   </div>
@@ -336,7 +336,7 @@ export const Settings: React.FC = () => {
 
                   <div className="space-y-3 pt-2">
                     <div>
-                      <label className="block text-[10px] font-mono font-medium uppercase tracking-[0.16em] text-[#777078] dark:text-[#D5A6A0] mb-1">
+                      <label className="block text-[10px] font-sans font-medium uppercase tracking-[0.16em] text-[#73736D] dark:text-[#B3747D] mb-1">
                         Display Name
                       </label>
                       <input
@@ -348,36 +348,36 @@ export const Settings: React.FC = () => {
                             account: { ...formData.account, name: e.target.value },
                           })
                         }
-                        className="w-full bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] px-3.5 py-2.5 min-h-[42px] text-sm text-[#29202B] dark:text-[#F3EEE8] focus:outline-none focus:border-[#743C49] focus:ring-1 focus:ring-[#743C49]"
+                        className="w-full bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] px-3.5 py-2.5 min-h-[42px] text-sm text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46] focus:ring-1 focus:ring-[#713D46]"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-1">
+                      <label className="block text-xs font-sans font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-1">
                         Username
                       </label>
                       <input
                         type="text"
                         disabled
                         value={formData.account.username}
-                        className="w-full bg-[#E9E6DE]/50 dark:bg-[#141715]/50 border border-[#E2DDD3] dark:border-[#2D342F] rounded-xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm text-[#777C75] dark:text-[#A3ABA0] cursor-not-allowed font-mono"
+                        className="w-full bg-[#E9E6DE]/50 dark:bg-[#141715]/50 border border-[#DEDDD7] dark:border-[#2D342F] rounded-xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm text-[#777C75] dark:text-[#A3ABA0] cursor-not-allowed font-sans"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-1">
+                      <label className="block text-xs font-sans font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-1">
                         Email Address
                       </label>
                       <input
                         type="email"
                         disabled
                         value={formData.account.email}
-                        className="w-full bg-[#E9E6DE]/50 dark:bg-[#141715]/50 border border-[#E2DDD3] dark:border-[#2D342F] rounded-xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm text-[#777C75] dark:text-[#A3ABA0] cursor-not-allowed font-mono"
+                        className="w-full bg-[#E9E6DE]/50 dark:bg-[#141715]/50 border border-[#DEDDD7] dark:border-[#2D342F] rounded-xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm text-[#777C75] dark:text-[#A3ABA0] cursor-not-allowed font-sans"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-1">
+                      <label className="block text-xs font-sans font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-1">
                         Primary Location / City
                       </label>
                       <input
@@ -390,16 +390,16 @@ export const Settings: React.FC = () => {
                           })
                         }
                         placeholder="e.g. New York, London, Tokyo"
-                        className="w-full bg-[#F8F6F1] dark:bg-[#242A25] border border-[#E2DDD3] dark:border-[#2D342F] rounded-xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm text-[#202321] dark:text-[#F8F6F1] focus:outline-none focus:ring-1 focus:ring-[#727D69]"
+                        className="w-full bg-[#F7F6F2] dark:bg-[#242A25] border border-[#DEDDD7] dark:border-[#2D342F] rounded-xl px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm text-[#222321] dark:text-[#F7F6F2] focus:outline-none focus:ring-1 focus:ring-[#727D69]"
                       />
                     </div>
 
-                    <div className="pt-2 flex items-center justify-between p-3.5 rounded-[2px] bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E]">
+                    <div className="pt-2 flex items-center justify-between p-3.5 rounded-[2px] bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7] dark:border-[#302E29]">
                       <div>
-                        <p className="text-xs font-semibold text-[#29202B] dark:text-[#F3EEE8]">
+                        <p className="text-xs font-semibold text-[#222321] dark:text-[#F2EFE9]">
                           Account Password
                         </p>
-                        <p className="text-[11px] text-[#777078] dark:text-[#A89E9B]">
+                        <p className="text-[11px] text-[#73736D] dark:text-[#A3A098]">
                           {currentUser.has_password === false
                             ? 'Set a password so you can also sign in with email.'
                             : 'Update your account password anytime.'}
@@ -423,7 +423,7 @@ export const Settings: React.FC = () => {
               {activeTab === 'Preferences' && (
                 <div className="space-y-6">
                   <div>
-                    <h2 className="text-xl font-serif font-bold text-[#202321] dark:text-[#F8F6F1]">
+                    <h2 className="text-xl font-serif font-bold text-[#222321] dark:text-[#F7F6F2]">
                       Style Profile & Aesthetic Signatures
                     </h2>
                     <p className="text-xs text-[#777C75] dark:text-[#A3ABA0] mt-0.5">
@@ -432,7 +432,7 @@ export const Settings: React.FC = () => {
                   </div>
 
                   <div>
-                    <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2.5">
+                    <span className="block text-xs font-sans font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2.5">
                       Aesthetic Vibes
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -445,8 +445,8 @@ export const Settings: React.FC = () => {
                             onClick={() => toggleStyle(style)}
                             className={`px-4 py-2 min-h-[40px] rounded-full text-xs font-medium transition-all border cursor-pointer ${
                               isSelected
-                                ? 'bg-[#202321] dark:bg-[#F8F6F1] text-[#F8F6F1] dark:text-[#202321] border-transparent font-semibold shadow-xs'
-                                : 'bg-[#F8F6F1] dark:bg-[#242A25] border-[#E2DDD3] dark:border-[#2D342F] text-[#6B7269] dark:text-[#A3ABA0] hover:bg-[#E9E6DE]'
+                                ? 'bg-[#222321] dark:bg-[#F7F6F2] text-[#F7F6F2] dark:text-[#222321] border-transparent font-semibold shadow-xs'
+                                : 'bg-[#F7F6F2] dark:bg-[#242A25] border-[#DEDDD7] dark:border-[#2D342F] text-[#6B7269] dark:text-[#A3ABA0] hover:bg-[#E9E6DE]'
                             }`}
                           >
                             {style}
@@ -457,7 +457,7 @@ export const Settings: React.FC = () => {
                   </div>
 
                   <div>
-                    <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2.5">
+                    <span className="block text-xs font-sans font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2.5">
                       Preferred Color Palette
                     </span>
                       <div className="flex flex-wrap gap-2">
@@ -470,8 +470,8 @@ export const Settings: React.FC = () => {
                             onClick={() => toggleColor(c)}
                             className={`px-4 py-2 min-h-[40px] rounded-full text-xs font-medium transition-all border cursor-pointer ${
                               isSelected
-                                ? 'bg-[#202321] dark:bg-[#F8F6F1] text-[#F8F6F1] dark:text-[#202321] border-transparent font-semibold shadow-xs'
-                                : 'bg-[#F8F6F1] dark:bg-[#242A25] border-[#E2DDD3] dark:border-[#2D342F] text-[#6B7269] dark:text-[#A3ABA0] hover:bg-[#E9E6DE]'
+                                ? 'bg-[#222321] dark:bg-[#F7F6F2] text-[#F7F6F2] dark:text-[#222321] border-transparent font-semibold shadow-xs'
+                                : 'bg-[#F7F6F2] dark:bg-[#242A25] border-[#DEDDD7] dark:border-[#2D342F] text-[#6B7269] dark:text-[#A3ABA0] hover:bg-[#E9E6DE]'
                             }`}
                           >
                             {c}
@@ -483,7 +483,7 @@ export const Settings: React.FC = () => {
 
                   {/* Gender & Silhouette Preference */}
                   <div>
-                    <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2.5">
+                    <span className="block text-xs font-sans font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2.5">
                       Gender & Default Silhouette
                     </span>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -499,8 +499,8 @@ export const Settings: React.FC = () => {
                           onClick={() => setGenderChoice(opt.value)}
                           className={`px-3 py-2 rounded-[2px] text-xs font-medium border transition-colors cursor-pointer ${
                             genderChoice === opt.value
-                              ? 'bg-[#29202B] dark:bg-[#F3EEE8] text-white dark:text-[#29202B] border-transparent font-semibold'
-                              : 'bg-[#FAF6F0] dark:bg-[#201824] border-[#DCD4CC] dark:border-[#392F3E] text-[#6D7068] dark:text-[#A89E9B]'
+                              ? 'bg-[#222321] dark:bg-[#F2EFE9] text-white dark:text-[#222321] border-transparent font-semibold'
+                              : 'bg-[#EDEBE6] dark:bg-[#24221F] border-[#DEDDD7] dark:border-[#302E29] text-[#73736D] dark:text-[#A3A098]'
                           }`}
                         >
                           {opt.label}
@@ -511,7 +511,7 @@ export const Settings: React.FC = () => {
 
                   {/* Avoided Colors */}
                   <div>
-                    <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2.5">
+                    <span className="block text-xs font-sans font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2.5">
                       Avoided Colors
                     </span>
                     <div className="flex flex-wrap gap-2">
@@ -525,7 +525,7 @@ export const Settings: React.FC = () => {
                             className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all border cursor-pointer ${
                               isAvoided
                                 ? 'bg-[#A33D42] text-white border-transparent font-semibold'
-                                : 'bg-[#FAF6F0] dark:bg-[#201824] border-[#DCD4CC] dark:border-[#392F3E] text-[#6D7068] dark:text-[#A89E9B]'
+                                : 'bg-[#EDEBE6] dark:bg-[#24221F] border-[#DEDDD7] dark:border-[#302E29] text-[#73736D] dark:text-[#A3A098]'
                             }`}
                           >
                             {c}
@@ -538,7 +538,7 @@ export const Settings: React.FC = () => {
                   {/* Climate & Variety */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                      <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2">
+                      <span className="block text-xs font-sans font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2">
                         Avoid Repeating Outfits (Days)
                       </span>
                       <select
@@ -549,7 +549,7 @@ export const Settings: React.FC = () => {
                             preferences: { ...formData.preferences, avoidRecentlyWornDays: Number(e.target.value) },
                           })
                         }
-                        className="w-full bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] px-3 py-2.5 text-xs text-[#29202B] dark:text-[#F3EEE8]"
+                        className="w-full bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] px-3 py-2.5 text-xs text-[#222321] dark:text-[#F2EFE9]"
                       >
                         <option value={3}>3 Days</option>
                         <option value={7}>7 Days (Recommended)</option>
@@ -558,7 +558,7 @@ export const Settings: React.FC = () => {
                     </div>
 
                     <div>
-                      <span className="block text-xs font-mono font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2">
+                      <span className="block text-xs font-sans font-semibold uppercase tracking-wider text-[#777C75] dark:text-[#A3ABA0] mb-2">
                         Outfit Variety
                       </span>
                       <select
@@ -569,7 +569,7 @@ export const Settings: React.FC = () => {
                             preferences: { ...formData.preferences, diversityPreference: e.target.value as any },
                           })
                         }
-                        className="w-full bg-[#FAF6F0] dark:bg-[#201824] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] px-3 py-2.5 text-xs text-[#29202B] dark:text-[#F3EEE8]"
+                        className="w-full bg-[#EDEBE6] dark:bg-[#24221F] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] px-3 py-2.5 text-xs text-[#222321] dark:text-[#F2EFE9]"
                       >
                         <option value="balanced">Balanced Rotation</option>
                         <option value="high_variety">Maximum Variety</option>
@@ -1204,14 +1204,14 @@ export const Settings: React.FC = () => {
                   </div>
 
                   {/* Password & Account Security */}
-                  <div className="p-4 sm:p-5 bg-[#FAF6F0] dark:bg-[#201824] rounded-[3px] border border-[#DCD4CC] dark:border-[#392F3E] space-y-4">
+                  <div className="p-4 sm:p-5 bg-[#EDEBE6] dark:bg-[#24221F] rounded-[3px] border border-[#DEDDD7] dark:border-[#302E29] space-y-4">
                     <div className="flex items-center justify-between">
                       <div>
-                        <h3 className="text-sm font-semibold text-[#29202B] dark:text-[#F3EEE8] flex items-center gap-2">
-                          <Lock className="w-4 h-4 text-[#743C49] dark:text-[#D5A6A0]" />
+                        <h3 className="text-sm font-semibold text-[#222321] dark:text-[#F2EFE9] flex items-center gap-2">
+                          <Lock className="w-4 h-4 text-[#713D46] dark:text-[#B3747D]" />
                           {currentUser.has_password === false ? 'Create Account Password' : 'Change Password'}
                         </h3>
-                        <p className="text-xs text-[#777078] dark:text-[#A89E9B] mt-0.5">
+                        <p className="text-xs text-[#73736D] dark:text-[#A3A098] mt-0.5">
                           {currentUser.has_password === false
                             ? 'Add a password to enable email sign-in alongside Google.'
                             : 'Use at least 8 characters with a unique password.'}
@@ -1220,7 +1220,7 @@ export const Settings: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setShowPasswordFields(!showPasswordFields)}
-                        className="text-xs text-[#743C49] dark:text-[#D5A6A0] flex items-center gap-1 cursor-pointer"
+                        className="text-xs text-[#713D46] dark:text-[#B3747D] flex items-center gap-1 cursor-pointer"
                       >
                         {showPasswordFields ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                         <span>{showPasswordFields ? 'Hide' : 'Show'}</span>
@@ -1236,7 +1236,7 @@ export const Settings: React.FC = () => {
                     <div className="space-y-3">
                       {currentUser.has_password !== false && (
                         <div>
-                          <label className="block text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#777078] dark:text-[#D5A6A0] mb-1">
+                          <label className="block text-[10px] font-sans font-medium uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] mb-1">
                             Current Password
                           </label>
                           <input
@@ -1244,14 +1244,14 @@ export const Settings: React.FC = () => {
                             value={currentPassword}
                             onChange={(e) => setCurrentPassword(e.target.value)}
                             placeholder="Enter current password"
-                            className="w-full bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] px-3.5 py-2.5 min-h-[42px] text-sm text-[#29202B] dark:text-[#F3EEE8] focus:outline-none focus:border-[#743C49]"
+                            className="w-full bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] px-3.5 py-2.5 min-h-[42px] text-sm text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
                           />
                         </div>
                       )}
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#777078] dark:text-[#D5A6A0] mb-1">
+                          <label className="block text-[10px] font-sans font-medium uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] mb-1">
                             New Password
                           </label>
                           <input
@@ -1259,12 +1259,12 @@ export const Settings: React.FC = () => {
                             value={newPassword}
                             onChange={(e) => setNewPassword(e.target.value)}
                             placeholder="At least 8 characters"
-                            className="w-full bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] px-3.5 py-2.5 min-h-[42px] text-sm text-[#29202B] dark:text-[#F3EEE8] focus:outline-none focus:border-[#743C49]"
+                            className="w-full bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] px-3.5 py-2.5 min-h-[42px] text-sm text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[10px] font-mono font-medium uppercase tracking-[0.14em] text-[#777078] dark:text-[#D5A6A0] mb-1">
+                          <label className="block text-[10px] font-sans font-medium uppercase tracking-[0.14em] text-[#73736D] dark:text-[#B3747D] mb-1">
                             Confirm New Password
                           </label>
                           <input
@@ -1272,7 +1272,7 @@ export const Settings: React.FC = () => {
                             value={confirmNewPassword}
                             onChange={(e) => setConfirmNewPassword(e.target.value)}
                             placeholder="Re-enter new password"
-                            className="w-full bg-white dark:bg-[#1F1922] border border-[#DCD4CC] dark:border-[#392F3E] rounded-[2px] px-3.5 py-2.5 min-h-[42px] text-sm text-[#29202B] dark:text-[#F3EEE8] focus:outline-none focus:border-[#743C49]"
+                            className="w-full bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] rounded-[2px] px-3.5 py-2.5 min-h-[42px] text-sm text-[#222321] dark:text-[#F2EFE9] focus:outline-none focus:border-[#713D46]"
                           />
                         </div>
                       </div>

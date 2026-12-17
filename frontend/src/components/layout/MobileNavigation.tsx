@@ -15,7 +15,7 @@ export const MobileNavigation: React.FC = () => {
   return (
     <nav
       aria-label="Mobile Navigation"
-      className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-[#FFFFFF]/95 dark:bg-[#1A151C]/95 backdrop-blur-md border-t border-[#DCD4CC] dark:border-[#392F3E] flex items-stretch justify-around transition-colors h-16 pb-safe"
+      className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-[#F7F6F2]/95 dark:bg-[#171614]/95 backdrop-blur-md border-t border-[#DEDDD7] dark:border-[#302E29] flex items-stretch justify-around transition-colors h-16 pb-safe"
     >
       {navItems.map((item) => {
         const Icon = item.icon;
@@ -25,10 +25,10 @@ export const MobileNavigation: React.FC = () => {
             to={item.path}
             className={({ isActive }) =>
               cn(
-                'flex-1 flex flex-col items-center justify-center min-h-[48px] py-1.5 px-1 transition-all select-none focus:outline-none relative',
+                'flex-1 flex flex-col items-center justify-center min-h-[48px] py-1.5 px-1 transition-all duration-150 select-none focus:outline-none relative',
                 isActive
-                  ? 'text-[#743C49] dark:text-[#D5A6A0] font-semibold'
-                  : 'text-[#6D7068] dark:text-[#A89E9B] hover:text-[#29202B] dark:hover:text-[#F3EEE8]'
+                  ? 'text-[#626B54] dark:text-[#8C967B] font-semibold'
+                  : 'text-[#73736D] dark:text-[#A3A098] hover:text-[#222321] dark:hover:text-[#F2EFE9]'
               )
             }
           >
@@ -36,15 +36,15 @@ export const MobileNavigation: React.FC = () => {
               <>
                 <Icon
                   className={cn(
-                    'w-5 h-5 mb-1 transition-transform',
-                    isActive ? 'scale-110 stroke-[2.3]' : 'stroke-[1.8]'
+                    'w-5 h-5 mb-1 transition-transform duration-150',
+                    isActive ? 'scale-105 stroke-[2]' : 'stroke-[1.6]'
                   )}
                 />
                 <span className="text-[11px] font-medium leading-none tracking-tight font-sans">
                   {item.name}
                 </span>
                 {isActive && (
-                  <span className="absolute bottom-1 w-1.5 h-0.5 rounded-[1px] bg-[#743C49] dark:bg-[#D5A6A0]" />
+                  <span className="absolute bottom-1 w-4 h-0.5 rounded-full bg-[#626B54] dark:bg-[#8C967B]" />
                 )}
               </>
             )}

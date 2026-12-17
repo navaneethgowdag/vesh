@@ -18,7 +18,7 @@ export const EditorialSectionHeader: React.FC<EditorialSectionHeaderProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`flex items-baseline justify-between gap-4 mb-4 pb-2 border-b border-[#DCD4CC]/60 dark:border-[#392F3E]/60 ${className}`}>
+    <div className={`flex items-baseline justify-between gap-4 mb-4 pb-2 border-b border-[#DEDDD7]/60 dark:border-[#302E29]/60 ${className}`}>
       <div>
         {eyebrow && (
           <span className="block type-label tracking-[0.1em] text-[#59554E] dark:text-[#C8BFB3] mb-1">
@@ -26,10 +26,10 @@ export const EditorialSectionHeader: React.FC<EditorialSectionHeaderProps> = ({
           </span>
         )}
         <div className="flex items-baseline gap-2.5">
-          <h2 className="type-section-heading font-serif text-[#29202B] dark:text-[#F3EEE8]">
+          <h2 className="type-section-heading font-serif text-[#222321] dark:text-[#F2EFE9]">
             <span>{title}</span>
             {italicTitle && (
-              <span className="italic font-serif font-normal text-[#743C49] dark:text-[#D5A6A0] ml-1.5">
+              <span className="italic font-serif font-normal text-[#713D46] dark:text-[#B3747D] ml-1.5">
                 {italicTitle}
               </span>
             )}

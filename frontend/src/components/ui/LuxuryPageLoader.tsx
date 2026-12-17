@@ -28,7 +28,7 @@ export const AtelierSpinner: React.FC<AtelierSpinnerProps> = ({
       height={px}
       viewBox="0 0 24 24"
       fill="none"
-      className={cn('shrink-0 text-[#743C49] dark:text-[#D5A6A0]', className)}
+      className={cn('shrink-0 text-[#713D46] dark:text-[#B3747D]', className)}
       role="status"
       aria-label="Loading"
     >
@@ -82,22 +82,22 @@ export const WardrobeLoader: React.FC<WardrobeLoaderProps> = ({
     <div
       className={
         fullScreen
-          ? 'min-h-screen bg-[#F3EEE8] dark:bg-[#1A151C] flex flex-col items-center justify-center p-6 text-center'
+          ? 'min-h-screen bg-[#F2EFE9] dark:bg-[#171614] flex flex-col items-center justify-center p-6 text-center'
           : 'flex flex-col items-center justify-center py-14 px-4 text-center'
       }
     >
       {/* Closeted Garment Carousel + Brass Rail */}
       <div className="relative w-52 flex flex-col items-center mb-5">
         {/* Horizontal closet rail */}
-        <div className="w-full h-[2.5px] rounded-full bg-gradient-to-r from-transparent via-[#B49B82] to-transparent dark:via-[#8A735D]" />
+        <div className="w-full h-[2.5px] rounded-full bg-gradient-to-r from-transparent via-[#626B54] to-transparent dark:via-[#8A735D]" />
 
         {/* Three hanging silhouette cards gliding gently in rhythm */}
         <div className="flex items-start justify-center gap-3 -mt-[1px]">
           {/* Silhouette 1: Coat */}
           <div className="flex flex-col items-center animate-rail-garment-1">
-            <div className="w-[1.5px] h-2.5 bg-[#B49B82]" />
-            <div className="w-10 h-12 rounded-[3px] bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] shadow-soft-sm flex items-center justify-center">
-              <svg width="20" height="22" viewBox="0 0 24 26" fill="none" className="text-[#6D7068] dark:text-[#A89E9B]">
+            <div className="w-[1.5px] h-2.5 bg-[#626B54]" />
+            <div className="w-10 h-12 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] shadow-soft-sm flex items-center justify-center">
+              <svg width="20" height="22" viewBox="0 0 24 26" fill="none" className="text-[#73736D] dark:text-[#A3A098]">
                 <path d="M9 4L12 6.5L15 4M9 4L4.5 7.5L6.5 14H8V22H16V14H17.5L19.5 7.5L15 4" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
               </svg>
             </div>
@@ -105,17 +105,17 @@ export const WardrobeLoader: React.FC<WardrobeLoaderProps> = ({
 
           {/* Silhouette 2: Centerpiece Shirt + Tailor Tack */}
           <div className="flex flex-col items-center animate-rail-garment-2">
-            <div className="w-[1.5px] h-3.5 bg-[#743C49] dark:bg-[#D5A6A0]" />
-            <div className="w-12 h-14 rounded-[4px] bg-white dark:bg-[#241D27] border border-[#743C49]/40 dark:border-[#D5A6A0]/40 shadow-soft flex items-center justify-center">
-              <TailorBirdMark size={26} variant="minimal" className="text-[#29202B] dark:text-[#F3EEE8]" />
+            <div className="w-[1.5px] h-3.5 bg-[#713D46] dark:bg-[#B3747D]" />
+            <div className="w-12 h-14 rounded-[4px] bg-white dark:bg-[#201E1B] border border-[#713D46]/40 dark:border-[#B3747D]/40 shadow-soft flex items-center justify-center">
+              <TailorBirdMark size={26} variant="minimal" className="text-[#222321] dark:text-[#F2EFE9]" />
             </div>
           </div>
 
           {/* Silhouette 3: Trousers */}
           <div className="flex flex-col items-center animate-rail-garment-3">
-            <div className="w-[1.5px] h-2.5 bg-[#B49B82]" />
-            <div className="w-10 h-12 rounded-[3px] bg-white dark:bg-[#241D27] border border-[#DCD4CC] dark:border-[#392F3E] shadow-soft-sm flex items-center justify-center">
-              <svg width="18" height="22" viewBox="0 0 20 24" fill="none" className="text-[#6D7068] dark:text-[#A89E9B]">
+            <div className="w-[1.5px] h-2.5 bg-[#626B54]" />
+            <div className="w-10 h-12 rounded-[3px] bg-white dark:bg-[#201E1B] border border-[#DEDDD7] dark:border-[#302E29] shadow-soft-sm flex items-center justify-center">
+              <svg width="18" height="22" viewBox="0 0 20 24" fill="none" className="text-[#73736D] dark:text-[#A3A098]">
                 <path d="M5 4H15L16 20H11.8L10 11L8.2 20H4L5 4Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
               </svg>
             </div>
@@ -129,7 +129,7 @@ export const WardrobeLoader: React.FC<WardrobeLoaderProps> = ({
         height="8"
         viewBox="0 0 160 8"
         fill="none"
-        className="mb-4 text-[#743C49] dark:text-[#D5A6A0]"
+        className="mb-4 text-[#713D46] dark:text-[#B3747D]"
         aria-hidden="true"
       >
         <line
@@ -155,11 +155,11 @@ export const WardrobeLoader: React.FC<WardrobeLoaderProps> = ({
         />
       </svg>
 
-      <h2 className="text-base sm:text-lg font-sans font-bold tracking-tight text-[#29202B] dark:text-[#F3EEE8]">
+      <h2 className="text-base sm:text-lg font-sans font-bold tracking-tight text-[#222321] dark:text-[#F2EFE9]">
         {title}
       </h2>
       {subtitle && (
-        <p className="text-xs text-[#6D7068] dark:text-[#A89E9B] font-medium mt-1 max-w-xs">
+        <p className="text-xs text-[#73736D] dark:text-[#A3A098] font-medium mt-1 max-w-xs">
           {subtitle}
         </p>
       )}
@@ -176,12 +176,12 @@ export const GarmentSkeletonGrid: React.FC<GarmentSkeletonGridProps> = ({ count 
     {Array.from({ length: count }).map((_, idx) => (
       <div
         key={idx}
-        className="bg-white dark:bg-[#1F1922] rounded-[4px] border border-[#DCD4CC] dark:border-[#392F3E] overflow-hidden"
+        className="bg-white dark:bg-[#201E1B] rounded-[4px] border border-[#DEDDD7] dark:border-[#302E29] overflow-hidden"
       >
-        <div className="aspect-[3/4] atelier-shimmer bg-[#F3EEE8] dark:bg-[#241D27]" />
+        <div className="aspect-[3/4] atelier-shimmer bg-[#F2EFE9] dark:bg-[#201E1B]" />
         <div className="p-3.5 space-y-2">
-          <div className="h-2.5 w-1/3 rounded-[2px] atelier-shimmer bg-[#EAE3D8] dark:bg-[#2E2532]" />
-          <div className="h-3.5 w-3/4 rounded-[2px] atelier-shimmer bg-[#EAE3D8] dark:bg-[#2E2532]" />
+          <div className="h-2.5 w-1/3 rounded-[2px] atelier-shimmer bg-[#EDEBE6] dark:bg-[#2E2532]" />
+          <div className="h-3.5 w-3/4 rounded-[2px] atelier-shimmer bg-[#EDEBE6] dark:bg-[#2E2532]" />
         </div>
       </div>
     ))}
