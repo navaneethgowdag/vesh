@@ -518,7 +518,8 @@ const styles = `
   .tb-footer>.tb-wrap{align-items:flex-start;flex-direction:column}
   .tb-footer nav{gap:12px}
 }
-@media(max-height:650px){.tb-story{min-height:auto}.tb-story-sticky{position:static;min-height:0}.tb-piece{transform:none!important}.tb-progress-track{display:none}}
+@media(max-height:760px){.tb-story-sticky{gap:14px;padding-block:18px}}
+@media(max-height:420px){.tb-story{min-height:auto}.tb-story-sticky{position:static;min-height:0}.tb-piece{transform:none!important}.tb-progress-track{display:none}}
 @media(prefers-reduced-motion:reduce){
   .tb-landing *,.tb-landing *:before,.tb-landing *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
   .tb-story{min-height:auto}.tb-story-sticky{position:static;min-height:0}.tb-piece{transform:none!important}.tb-progress-track{display:none}

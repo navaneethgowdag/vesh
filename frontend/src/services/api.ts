@@ -2263,12 +2263,12 @@ export const api = {
 
   // --- WEEKLY OUTFIT PLANNER ---
   planner: {
-    async getWeeklyPlan(weekStartDate?: string, autoGenerate: boolean = true): Promise<WeeklyPlan | null> {
+    async getWeeklyPlan(weekStartDate?: string, autoGenerate: boolean = true, bypassCache: boolean = false): Promise<WeeklyPlan | null> {
       const params = new URLSearchParams();
       if (weekStartDate) params.set('week_start_date', weekStartDate);
       if (!autoGenerate) params.set('auto_generate', 'false');
       const q = params.toString() ? `?${params.toString()}` : '';
-      return request<WeeklyPlan | null>(`/planner/weekly${q}`, { cacheTTL: 60000 });
+      return request<WeeklyPlan | null>(`/planner/weekly${q}`, { cacheTTL: bypassCache ? 0 : 60000 });
     },
 
     async generateWeeklyPlan(weekStartDate?: string, forceRegenerate: boolean = false): Promise<WeeklyPlan> {

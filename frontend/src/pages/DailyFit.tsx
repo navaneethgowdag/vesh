@@ -96,17 +96,16 @@ export const DailyFit: React.FC = () => {
 
   const loadTodayFromPlanner = useCallback(async () => {
     if (!currentUser?.id) return;
-    if (wardrobe.length === 0) {
-      setLoadingToday(false);
-      return;
-    }
     setLoadingToday(true);
     setTodayError(null);
     try {
-      const plan = await api.planner.getWeeklyPlan(weekStartStr, true);
+      let plan = await api.planner.getWeeklyPlan(weekStartStr, false, true).catch(() => null);
+      if (!plan || !plan.days || plan.days.length === 0) {
+        plan = await api.planner.generateWeeklyPlanAsync(weekStartStr, false);
+      }
       setWeeklyPlan(plan);
       const match =
-        plan?.days?.find((d) => d.plan_date === todayStr) ||
+        plan?.days?.find((d) => (d.plan_date || '').slice(0, 10) === todayStr) ||
         plan?.days?.[0] ||
         null;
       setTodayDay(match);
@@ -115,7 +114,7 @@ export const DailyFit: React.FC = () => {
     } finally {
       setLoadingToday(false);
     }
-  }, [currentUser?.id, wardrobe.length, weekStartStr, todayStr]);
+  }, [currentUser?.id, weekStartStr, todayStr]);
 
   useEffect(() => {
     loadTodayFromPlanner();
@@ -200,10 +199,22 @@ export const DailyFit: React.FC = () => {
     todayDay?.outfit?.occasion ||
     'Everyday';
 
-  const todayGuidance =
-    todayDay?.explanation_data?.summary ||
-    todayDay?.recommendation_explanation ||
-    null;
+  const todayGuidance = useMemo(() => {
+    if (todayDay?.explanation_data?.summary) {
+      return todayDay.explanation_data.summary;
+    }
+    const raw = todayDay?.recommendation_explanation;
+    if (!raw) return null;
+    if (typeof raw === 'string' && raw.trim().startsWith('{')) {
+      try {
+        const parsed = JSON.parse(raw);
+        return typeof parsed?.summary === 'string' ? parsed.summary : null;
+      } catch {
+        return null;
+      }
+    }
+    return raw;
+  }, [todayDay]);
 
   const isWornToday = todayDay?.status === 'worn';
 
@@ -216,34 +227,86 @@ export const DailyFit: React.FC = () => {
   const [exploreError, setExploreError] = useState<string | null>(null);
   const [exploreSaved, setExploreSaved] = useState<boolean>(false);
   const [isSavingExplore, setIsSavingExplore] = useState<boolean>(false);
+  const [exploreWorn, setExploreWorn] = useState<boolean>(false);
+  const [isWearingExplore, setIsWearingExplore] = useState<boolean>(false);
+
+  const getExploreTrackedIds = useCallback((): string[] => {
+    if (!currentUser?.id) return [];
+    try {
+      const raw = window.localStorage?.getItem(`tailorbird:explore_worn:${currentUser.id}:${exploreOccasion}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.map(String) : [];
+    } catch {
+      return [];
+    }
+  }, [currentUser?.id, exploreOccasion]);
+
+  const recordExploreTrackedIds = useCallback(
+    (pieceIds: string[]) => {
+      if (!currentUser?.id || pieceIds.length === 0) return;
+      try {
+        const existing = getExploreTrackedIds();
+        const merged = Array.from(new Set([...pieceIds, ...existing])).slice(0, 12);
+        window.localStorage?.setItem(
+          `tailorbird:explore_worn:${currentUser.id}:${exploreOccasion}`,
+          JSON.stringify(merged)
+        );
+      } catch {
+        // ignore storage errors
+      }
+    },
+    [currentUser?.id, exploreOccasion, getExploreTrackedIds]
+  );
 
   const runExploreOutfit = async (forceNew: boolean = false) => {
     if (!currentUser || wardrobe.length === 0 || exploreLoading) return;
     setExploreLoading(true);
     setExploreError(null);
     setExploreSaved(false);
+    setExploreWorn(false);
 
     const cityVal = selectedCity?.trim() || currentUser?.location?.trim() || undefined;
     const lat = isLiveLocation && liveCoordinates ? liveCoordinates.latitude : undefined;
     const lon = isLiveLocation && liveCoordinates ? liveCoordinates.longitude : undefined;
-    const excludedIds =
+    const currentPieceIds =
       forceNew && exploreRec?.outfit?.pieces
-        ? exploreRec.outfit.pieces.map((p) => p.id)
-        : undefined;
+        ? exploreRec.outfit.pieces.map((p) => String(p.id))
+        : [];
+    const trackedIds = getExploreTrackedIds();
+    const excludedIds = Array.from(new Set([...currentPieceIds, ...trackedIds]));
 
     try {
-      const recs = await api.recommendations.generate({
+      let recs = await api.recommendations.generate({
         limit: 1,
         recommendationMode: 'occasion',
         occasion: exploreOccasion,
         city: cityVal,
         latitude: lat,
         longitude: lon,
-        forceRegenerate: forceNew,
-        excludedItemIds: excludedIds,
+        forceRegenerate: true,
+        excludedItemIds: excludedIds.length > 0 ? excludedIds : undefined,
       });
+      // If local occasion wear tracking exhausted all combinations, reset local tracking and retry once
+      if ((!recs || recs.length === 0 || recs[0]?.status === 'no_items') && trackedIds.length > 0) {
+        try {
+          window.localStorage?.removeItem(`tailorbird:explore_worn:${currentUser.id}:${exploreOccasion}`);
+        } catch {
+          // ignore
+        }
+        recs = await api.recommendations.generate({
+          limit: 1,
+          recommendationMode: 'occasion',
+          occasion: exploreOccasion,
+          city: cityVal,
+          latitude: lat,
+          longitude: lon,
+          forceRegenerate: true,
+          excludedItemIds: currentPieceIds.length > 0 ? currentPieceIds : undefined,
+        });
+      }
       if (recs && recs.length > 0) {
         setExploreRec(recs[0]);
+        setExploreWorn(recs[0]?.wornStatus === 'worn');
       } else {
         setExploreError('No matching outfit found for this occasion in your wardrobe.');
       }
@@ -251,6 +314,25 @@ export const DailyFit: React.FC = () => {
       setExploreError("Couldn't find an outfit right now. Please try again.");
     } finally {
       setExploreLoading(false);
+    }
+  };
+
+  const handleWearExploreOutfit = async () => {
+    if (!exploreRec || exploreWorn || isWearingExplore) return;
+    setIsWearingExplore(true);
+    try {
+      await api.recommendations.markWorn(exploreRec.id);
+      setExploreWorn(true);
+      const pieceIds = (exploreRec.outfit?.pieces || []).map((p) => String(p.id));
+      recordExploreTrackedIds(pieceIds);
+      apiCache.invalidate('calendar');
+      apiCache.invalidate('wardrobe');
+      refreshData();
+      showToast("Outfit saved to today's calendar.", 'success');
+    } catch {
+      showToast("Couldn't record this outfit. Please try again.", 'info');
+    } finally {
+      setIsWearingExplore(false);
     }
   };
 
@@ -587,7 +669,17 @@ export const DailyFit: React.FC = () => {
                       </p>
                     )}
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        disabled={exploreWorn || isWearingExplore}
+                        onClick={handleWearExploreOutfit}
+                        className="flex-1 bg-[#23483E] hover:bg-[#1A362E] text-[#F5F1E8]"
+                        icon={<Check className="w-3.5 h-3.5" />}
+                      >
+                        {exploreWorn ? 'Worn Today' : isWearingExplore ? 'Saving...' : 'Wear This Outfit'}
+                      </Button>
                       <Button
                         variant={exploreSaved ? 'outline' : 'primary'}
                         size="sm"
@@ -601,7 +693,7 @@ export const DailyFit: React.FC = () => {
                         )}
                         icon={<Bookmark className="w-3.5 h-3.5" />}
                       >
-                        {exploreSaved ? 'Saved to Collection' : isSavingExplore ? 'Saving...' : 'Save Outfit'}
+                        {exploreSaved ? 'Saved' : isSavingExplore ? 'Saving...' : 'Save Outfit'}
                       </Button>
                     </div>
                   </motion.div>
