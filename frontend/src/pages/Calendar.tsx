@@ -26,6 +26,9 @@ import { EditorialPageHeader } from '../components/editorial/EditorialPageHeader
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { PullToRefresh } from '../components/ui/PullToRefresh';
+import { sortOutfitPieces } from '../utils/outfitOrder';
+import { formatGarmentName } from '../utils/garmentName';
+import { FALLBACK_POST_IMAGE } from '../utils/imageUrl';
 import { useApp } from '../context/AppContext';
 import {
   CalendarEvent,
@@ -972,18 +975,11 @@ export const Calendar: React.FC = () => {
                             </div>
 
                             {/* Inferred Context Badges */}
-                            {(event.inferredDressCode || event.inferred_dress_code || formalityPercent !== null) && (
+                            {(event.inferredDressCode || event.inferred_dress_code) && (
                               <div className="flex items-center gap-2 mt-1.5">
-                                {(event.inferredDressCode || event.inferred_dress_code) && (
-                                  <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
-                                    {event.inferredDressCode || event.inferred_dress_code}
-                                  </span>
-                                )}
-                                {formalityPercent !== null && (
-                                  <span className="text-[10px] font-medium text-zinc-500 dark:text-zinc-400">
-                                    {formalityPercent}% Formality
-                                  </span>
-                                )}
+                                <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#EFEAE0] dark:bg-[#262C28] text-[#232923] dark:text-[#F5F1E8]">
+                                  {event.inferredDressCode || event.inferred_dress_code}
+                                </span>
                               </div>
                             )}
 
@@ -995,21 +991,34 @@ export const Calendar: React.FC = () => {
                           </div>
                         </div>
 
-                        {/* Outfit Pieces Thumbnails */}
+                        {/* Outfit Pieces Thumbnails (Ordered + Simple Category Labels) */}
                         {event.outfit && event.outfit.pieces && event.outfit.pieces.length > 0 && (
-                          <div className="flex items-center gap-1.5 mt-3 pt-2.5 border-t border-zinc-200 dark:border-zinc-800">
-                            {event.outfit.pieces.slice(0, 4).map((p) => (
-                              <img
-                                key={p.id}
-                                src={p.image}
-                                alt={p.name}
-                                title={`${p.name} (${p.category})`}
-                                className="w-8 h-8 rounded object-cover border border-zinc-200 dark:border-zinc-700"
-                              />
-                            ))}
-                            {event.outfit.pieces.length > 4 && (
-                              <span className="text-xs text-zinc-500 dark:text-zinc-400 font-medium">
-                                +{event.outfit.pieces.length - 4}
+                          <div className="flex flex-wrap items-start gap-2.5 mt-3 pt-3 border-t border-[#DDD8CC] dark:border-[#343B36]">
+                            {sortOutfitPieces(event.outfit.pieces).slice(0, 5).map((p) => {
+                              const label = formatGarmentName(p.name, p.category);
+                              return (
+                                <div key={p.id} className="w-12 flex flex-col items-center gap-1">
+                                  <img
+                                    src={p.image || FALLBACK_POST_IMAGE}
+                                    alt={label}
+                                    loading="lazy"
+                                    decoding="async"
+                                    onError={(e) => {
+                                      if (e.currentTarget.src !== FALLBACK_POST_IMAGE) {
+                                        e.currentTarget.src = FALLBACK_POST_IMAGE;
+                                      }
+                                    }}
+                                    className="w-12 h-14 rounded-[3px] object-cover bg-[#EFEAE0] dark:bg-[#262C28] border border-[#DDD8CC] dark:border-[#343B36]"
+                                  />
+                                  <span className="text-[10px] text-[#656A63] dark:text-[#A3ABA5] truncate w-full text-center">
+                                    {label}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                            {event.outfit.pieces.length > 5 && (
+                              <span className="text-xs text-[#656A63] dark:text-[#A3ABA5] font-medium self-center">
+                                +{event.outfit.pieces.length - 5}
                               </span>
                             )}
                           </div>

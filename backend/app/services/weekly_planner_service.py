@@ -1736,16 +1736,13 @@ class WeeklyPlannerService:
         target_day.status = new_status
         target_day.updated_at = datetime.now(timezone.utc)
 
-        # Idempotently record wear history and update laundry tracking if marked worn
+        # Idempotently record wear history and update laundry + calendar tracking if marked worn
         if new_status == "worn" and prev_status != "worn" and target_day.outfit_id:
             try:
-                self.rec_service.mark_outfit_as_worn(user_id=user_id, outfit_id=target_day.outfit_id)
-                laundry_service = LaundryService(self.db)
-                laundry_service.record_wear(
+                self.rec_service.mark_outfit_as_worn(
                     user_id=user_id,
                     outfit_id=target_day.outfit_id,
                     target_date=target_day.plan_date,
-                    source="planner",
                 )
             except Exception as e:
                 logger.warning(f"Could not record wear history: {e}")

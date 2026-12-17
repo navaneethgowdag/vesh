@@ -30,6 +30,7 @@ import { Modal } from '../components/ui/Modal';
 import { useApp } from '../context/AppContext';
 import { sortOutfitPieces } from '../utils/outfitOrder';
 import { formatGarmentName } from '../utils/garmentName';
+import { OutfitComposition } from '../components/outfit/OutfitComposition';
 import { api } from '../services/api';
 import {
   WeeklyPlan,
@@ -64,15 +65,42 @@ export const WeeklyPlanner: React.FC = () => {
   const [planError, setPlanError] = useState<string | null>(null);
   const [selectedDayDate, setSelectedDayDate] = useState<string>(todayStr);
   const [isDayCardOpen, setIsDayCardOpen] = useState<boolean>(false);
+  const [hoveredDayDate, setHoveredDayDate] = useState<string | null>(null);
+  const hoverTimerRef = useRef<number | null>(null);
+
+  const scheduleHoverOpen = useCallback((planDate: string) => {
+    if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = window.setTimeout(() => {
+      setHoveredDayDate(planDate);
+    }, 120);
+  }, []);
+
+  const scheduleHoverClose = useCallback(() => {
+    if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current);
+    hoverTimerRef.current = window.setTimeout(() => {
+      setHoveredDayDate(null);
+    }, 140);
+  }, []);
+
+  const cancelHoverTimer = useCallback(() => {
+    if (hoverTimerRef.current) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsDayCardOpen(false);
+        setHoveredDayDate(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      if (hoverTimerRef.current) window.clearTimeout(hoverTimerRef.current);
+    };
   }, []);
 
   const generatingRef = useRef<boolean>(false);
@@ -519,7 +547,11 @@ export const WeeklyPlanner: React.FC = () => {
                 <span>Select a day to view or swap its outfit</span>
               </div>
 
-              {/* 7 Side-by-Side Lookbook Columns (with smooth GPU hover/focus expansion) */}
+              {/* 7 Side-by-Side Lookbook Columns + Anchored Lookbook Spread */}
+              <div
+                onMouseLeave={scheduleHoverClose}
+                className="space-y-4"
+              >
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3.5 items-stretch py-2">
                 {plan.days.map((day, dayIdx) => {
                   const dayTints = [
@@ -554,8 +586,11 @@ export const WeeklyPlanner: React.FC = () => {
                       key={day.id}
                       role="button"
                       tabIndex={0}
+                      onMouseEnter={() => scheduleHoverOpen(day.plan_date)}
+                      onFocus={() => setHoveredDayDate(day.plan_date)}
                       onClick={() => {
                         setSelectedDayDate(day.plan_date);
+                        setHoveredDayDate(day.plan_date);
                         setIsDayCardOpen(true);
                       }}
                       onKeyDown={(e) => {
@@ -720,6 +755,100 @@ export const WeeklyPlanner: React.FC = () => {
                     </div>
                   );
                 })}
+              </div>
+
+              {/* Anchored Lookbook Spread Panel (smoothly reveals complete outfit details on hover/focus/tap) */}
+              {(() => {
+                const spreadDay =
+                  plan.days.find((d) => d.plan_date === hoveredDayDate) || null;
+                if (!spreadDay) return null;
+                const sExp = spreadDay.explanation_data || {};
+                const sCtx = sExp.context || {};
+                const sOutfit = spreadDay.outfit;
+                const sPieces = sOutfit?.clothing_items || [];
+                const sDateLabel = new Date(spreadDay.plan_date + 'T00:00:00').toLocaleDateString(undefined, {
+                  weekday: 'long',
+                  month: 'short',
+                  day: 'numeric',
+                });
+                const sWeather =
+                  typeof sCtx.weather === 'string'
+                    ? sCtx.weather
+                    : sCtx.temperature !== undefined
+                      ? `${Math.round(Number(sCtx.temperature))}°C`
+                      : null;
+                const sWhy =
+                  sExp.summary ||
+                  (Array.isArray(sExp.reasons) && sExp.reasons.length > 0 ? sExp.reasons[0] : null) ||
+                  sOutfit?.description ||
+                  null;
+
+                return (
+                  <div
+                    onMouseEnter={cancelHoverTimer}
+                    className="rounded-[4px] bg-[#F5F1E8] dark:bg-[#1F2421] border border-[#23483E]/40 dark:border-[#79A896]/40 p-5 sm:p-6 space-y-5 transition-all duration-200 animate-fade-in shadow-soft"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DDD8CC] dark:border-[#343B36]">
+                      <div>
+                        <p className="text-xs font-medium text-[#23483E] dark:text-[#79A896]">
+                          {sDateLabel}
+                        </p>
+                        <h3 className="text-lg sm:text-xl font-sans font-semibold text-[#232923] dark:text-[#F5F1E8] mt-0.5">
+                          {sOutfit?.name || sCtx.occasion || sExp.occasion || 'Planned Outfit'}
+                        </h3>
+                        {sWeather && (
+                          <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] mt-0.5">
+                            Forecast: {sWeather}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {spreadDay.status !== 'worn' && sOutfit && (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            disabled={actionDayId === spreadDay.id}
+                            onClick={() => handleUpdateStatus(spreadDay.id, 'worn')}
+                            icon={<Check className="w-3.5 h-3.5" />}
+                          >
+                            Mark Worn
+                          </Button>
+                        )}
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={regeneratingDayId === spreadDay.id}
+                          onClick={() => handleRegenerateDay(spreadDay.id)}
+                          icon={<RefreshCw className={cn('w-3.5 h-3.5', regeneratingDayId === spreadDay.id && 'animate-spin')} />}
+                        >
+                          Regenerate Day
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setSelectedDayDate(spreadDay.plan_date);
+                            setIsDayCardOpen(true);
+                          }}
+                        >
+                          Full Details
+                        </Button>
+                      </div>
+                    </div>
+
+                    {sPieces.length > 0 && (
+                      <OutfitComposition pieces={sPieces as any} compact />
+                    )}
+
+                    {sWhy && (
+                      <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] leading-relaxed">
+                        {sWhy}
+                      </p>
+                    )}
+                  </div>
+                );
+              })()}
               </div>
             </div>
 

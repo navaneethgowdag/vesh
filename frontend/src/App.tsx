@@ -27,7 +27,6 @@ const WardrobeInsights = lazy(() => import('./pages/WardrobeInsights').then((m) 
 const AskStylist = lazy(() => import('./pages/AskStylist').then((m) => ({ default: m.AskStylist })));
 const ShoppingDiscovery = lazy(() => import('./pages/ShoppingDiscovery').then((m) => ({ default: m.ShoppingDiscovery })));
 const OccasionVault = lazy(() => import('./pages/OccasionVault').then((m) => ({ default: m.OccasionVault })));
-const ModelLearning = lazy(() => import('./pages/ModelLearning').then((m) => ({ default: m.ModelLearning })));
 
 // Admin Console Routes (Restricted ML Ops & Governance)
 const AdminProtectedRoute = lazy(() => import('./components/admin/AdminProtectedRoute').then((m) => ({ default: m.AdminProtectedRoute })));
@@ -227,11 +226,7 @@ export const App: React.FC = () => {
                 />
                 <Route
                   path="/model-learning"
-                  element={
-                    <ProtectedRoute>
-                      <ModelLearning />
-                    </ProtectedRoute>
-                  }
+                  element={<Navigate to="/daily-fit" replace />}
                 />
                 <Route
                   path="/wardrobe/:id"

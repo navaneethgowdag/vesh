@@ -528,25 +528,16 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                 </div>
               </div>
 
-              {/* Photo Metadata / Classifier Advisory */}
+              {/* Garment Details Summary */}
               <div className="p-3.5 rounded-[3px] bg-[#FFFFFF] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] space-y-2 text-xs">
                 <div className="flex items-center justify-between font-semibold text-[#232923] dark:text-[#F5F1E8]">
-                  <span className="flex items-center gap-1.5 font-sans">
-                    <Sparkles className="w-3.5 h-3.5 text-[#23483E] dark:text-[#79A896]" />
-                    TailorBird Vision AI
-                  </span>
-                  {rawPrediction?.category_score !== undefined && (
-                    <span className="text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-[2px] bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400 border border-[#426B50]/20">
-                      {Math.round(rawPrediction.category_score * 100)}% Confidence
-                    </span>
-                  )}
+                  <span className="font-sans">Detected Attributes</span>
                 </div>
                 <p className="text-[11px] text-[#656A63] dark:text-[#A3ABA5] leading-relaxed">
-                  9 multi-task fashion attributes extracted directly from your photo. Edits will refine your wardrobe intelligence and recommendations.
+                  Review and adjust any garment details below before saving to your wardrobe.
                 </p>
-                <div className="flex items-center justify-between text-[10px] font-sans text-[#656A63] dark:text-[#79A896] pt-2 border-t border-[#DDD8CC]/60 dark:border-[#343B36]/60">
-                  <span>9 GARMENT ATTRIBUTES</span>
-                  <span className="text-[#426B50] dark:text-emerald-400 font-semibold">PREDICTIONS READY</span>
+                <div className="flex items-center justify-between text-[11px] text-[#23483E] dark:text-[#79A896] pt-2 border-t border-[#DDD8CC]/60 dark:border-[#343B36]/60">
+                  <span>Ready to save</span>
                 </div>
               </div>
             </div>

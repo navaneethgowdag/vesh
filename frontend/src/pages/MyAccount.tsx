@@ -13,7 +13,6 @@ import {
   Eye,
   EyeOff,
   Lock,
-  Brain,
   LogOut,
   MapPin,
 } from 'lucide-react';
@@ -193,14 +192,9 @@ export const MyAccount: React.FC = () => {
     { id: 'profile', label: 'Personal Profile', icon: User },
     { id: 'styling', label: 'Styling & Lifestyle', icon: Sliders },
     { id: 'laundry', label: 'Laundry & Wear Rules', icon: Shirt },
-    { id: 'appearance', label: 'Appearance & AI', icon: Sun },
+    { id: 'appearance', label: 'Appearance & Preferences', icon: Sun },
     { id: 'security', label: 'Security & Password', icon: Shield },
   ];
-
-  const rawConfidence = learnedData?.confidence ?? learnedData?.confidenceScore ?? 0;
-  const confidencePercent = Math.round(
-    Math.min(1, Math.max(0, typeof rawConfidence === 'number' ? rawConfidence : 0)) * 100
-  );
 
   return (
     <AppShell>
@@ -515,24 +509,15 @@ export const MyAccount: React.FC = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
                         <h3 className="text-lg font-display font-semibold text-[#232923] dark:text-[#F5F1E8]">
-                          Recommendation Personalization
+                          Personal Style Signals
                         </h3>
                         <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] mt-0.5">
                           {isLoadingLearned
-                            ? 'Loading personalization signals...'
-                            : `Personalization confidence: ${confidencePercent}%`}
+                            ? 'Loading your saved style preferences...'
+                            : 'Reset learned style signals to start fresh with your outfit feedback.'}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => navigate('/model-learning')}
-                          icon={<Brain className="w-4 h-4" />}
-                        >
-                          Model Learning
-                        </Button>
                         <Button
                           type="button"
                           variant="outline"

@@ -233,12 +233,20 @@ function invalidateMutationCaches(endpoint: string) {
     apiCache.invalidate('recommendations');
     if (endpoint.includes('/wear') || endpoint.includes('/accept') || endpoint.includes('/schedule')) {
       apiCache.invalidate('planner');
+      apiCache.invalidate('calendar');
+    }
+  } else if (endpoint.startsWith('/outfits')) {
+    apiCache.invalidate('outfits');
+    if (endpoint.includes('/wear')) {
+      apiCache.invalidate('calendar');
+      apiCache.invalidate('planner');
     }
   } else if (endpoint.startsWith('/calendar')) {
     apiCache.invalidate('calendar');
     apiCache.invalidate('planner');
   } else if (endpoint.startsWith('/planner')) {
     apiCache.invalidate('planner');
+    apiCache.invalidate('calendar');
   } else if (endpoint.startsWith('/posts')) {
     apiCache.invalidate('posts');
     apiCache.invalidate('feed');
@@ -1582,6 +1590,8 @@ export const api = {
       const res = await request<any>(`/outfits/${outfitId}/wear`, { method: 'POST' });
       apiCache.invalidate('wardrobe');
       apiCache.invalidate('recommendations');
+      apiCache.invalidate('calendar');
+      apiCache.invalidate('planner');
       return res;
     },
   },
@@ -1927,6 +1937,7 @@ export const api = {
       apiCache.invalidate('recommendation');
       apiCache.invalidate('planner');
       apiCache.invalidate('wardrobe');
+      apiCache.invalidate('calendar');
       return request<any>(`/recommendations/${recommendationId}/wear`, {
         method: 'POST',
       });
@@ -1937,6 +1948,7 @@ export const api = {
       apiCache.invalidate('daily_fit');
       apiCache.invalidate('planner');
       apiCache.invalidate('wardrobe');
+      apiCache.invalidate('calendar');
       return request<any>(`/recommendations/${recommendationId}/wear/undo`, {
         method: 'POST',
       });
@@ -2401,6 +2413,7 @@ export const api = {
 
     async updateDayStatus(planId: string, dayId: string, status: WeeklyDayStatus): Promise<WeeklyPlanDay> {
       apiCache.invalidate('planner');
+      apiCache.invalidate('calendar');
       return request<WeeklyPlanDay>(`/planner/weekly/${planId}/days/${dayId}/status`, {
         method: 'PATCH',
         body: JSON.stringify({ status }),

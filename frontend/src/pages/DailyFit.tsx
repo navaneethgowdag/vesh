@@ -634,7 +634,7 @@ export const DailyFit: React.FC = () => {
 
                     <div className="flex items-center gap-2">
                       <span className="text-[11px] font-sans font-medium px-2.5 py-0.5 rounded-[2px] bg-white dark:bg-[#171A18] text-[#23483E] dark:text-[#79A896] border border-[#DDD8CC] dark:border-[#343B36]">
-                        {recommendation.score}% Match
+                        Curated for today
                       </span>
                     </div>
                   </div>

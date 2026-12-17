@@ -806,7 +806,7 @@ class ClothingPredictionService:
                 "model_version": pred_dict.get("model_version", "1.0.0"),
                 "review_status": "reviewed",
                 "reviewed_at": datetime.now(timezone.utc).isoformat(),
-                "training_eligible": not bool(clothing.exclude_from_training),
+                "training_eligible": False,
             })
             fv["personal_learning"] = pl
 

@@ -73,55 +73,113 @@ function Reveal({ children, className = '' }: { children: React.ReactNode; class
 }
 
 const outfit = [
-  { label: 'Shirt', image: images.shirt, color: '#EBD386', offset: 38, rotation: -5 },
-  { label: 'Pants', image: images.pants, color: '#A3B8CE', offset: -25, rotation: 4 },
-  { label: 'Shoes', image: images.shoes, color: '#E3B29D', offset: 48, rotation: -4 },
+  { label: 'Shirt', image: images.shirt },
+  { label: 'Pants', image: images.pants },
+  { label: 'Shoes', image: images.shoes },
 ] as const;
 
-function OutfitPiece({ item, progress, reduce }: {
-  item: typeof outfit[number];
-  progress: ReturnType<typeof useScroll>['scrollYProgress'];
-  reduce: boolean;
-}) {
-  const y = useTransform(progress, [0, 0.28, 0.68], [item.offset, item.offset, 0]);
-  const rotate = useTransform(progress, [0, 0.28, 0.68], [item.rotation, item.rotation, 0]);
-  return (
-    <motion.figure className="tb-piece" style={reduce ? undefined : { y, rotate }}>
-      <div className="tb-piece-image" style={{ backgroundColor: item.color }}>
-        <Photo id={item.image} alt={item.label} width={640} sizes="(max-width: 767px) 28vw, 15vw" />
-      </div>
-      <figcaption>{item.label}</figcaption>
-    </motion.figure>
-  );
-}
+const storyPanels = [
+  {
+    step: '01',
+    title: 'Your clothes',
+    body: 'Shirts, pants, dresses, jackets and shoes — all the pieces already hanging in your closet.',
+    bg: '#F5F1E8',
+    fg: '#232923',
+    items: [
+      { label: 'Shirt', image: images.shirt },
+      { label: 'Jacket', image: images.jacket },
+      { label: 'Shoes', image: images.shoes },
+    ],
+  },
+  {
+    step: '02',
+    title: 'Your digital wardrobe',
+    body: 'Every uploaded piece is organized into a clean, searchable clothing collection.',
+    bg: '#EBD386',
+    fg: '#232923',
+    items: [
+      { label: 'Collection', image: images.collection },
+      { label: 'Pants', image: images.pants },
+    ],
+  },
+  {
+    step: '03',
+    title: 'Your daily outfit',
+    body: 'Selected garments come together in natural clothing order — Shirt, Pants, Shoes.',
+    bg: '#A3B8CE',
+    fg: '#1D2927',
+    items: [
+      { label: 'Shirt', image: images.shirt },
+      { label: 'Pants', image: images.pants },
+      { label: 'Shoes', image: images.shoes },
+    ],
+  },
+  {
+    step: '04',
+    title: 'Your week, styled',
+    body: 'Seven days of outfits planned around your calendar events and local weather.',
+    bg: '#E3B29D',
+    fg: '#232923',
+    items: [
+      { label: 'Jacket', image: images.jacket },
+      { label: 'Pants', image: images.pants },
+    ],
+  },
+  {
+    step: '05',
+    title: 'Make more of your wardrobe',
+    body: 'See color balance, category mix and missing staples from the clothes you own.',
+    bg: '#DCE7E2',
+    fg: '#23483E',
+    items: [
+      { label: 'Wardrobe', image: images.wardrobe },
+    ],
+  },
+] as const;
 
-// An explicitly illustrative example, not an AI generation action.
+// An explicitly illustrative horizontal storytelling sequence driven by native vertical scroll.
 // No scroll listener fetches data or triggers recommendations.
 function WardrobeStory() {
   const ref = useRef<HTMLElement | null>(null);
   const reduce = Boolean(useReducedMotion());
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
-  const progress = useTransform(scrollYProgress, [0, 0.75], [0, 1]);
+  const x = useTransform(scrollYProgress, [0, 1], ['0%', '-64%']);
+  const progress = useTransform(scrollYProgress, [0, 1], [0, 1]);
   return (
     <section id="wardrobe" ref={ref} className="tb-story">
       <div className="tb-story-sticky">
-        <div className="tb-wrap tb-story-layout">
-          <div className="tb-story-copy">
+        <div className="tb-wrap tb-story-top">
+          <div>
             <h2 className="tb-display">Same clothes.<br />New outfits.</h2>
-            <p>Upload your clothing photos. TailorBird organizes them and suggests combinations from your own wardrobe.</p>
-            <a href="#how-it-works" className="tb-text-link">See how it works <ArrowRight size={16} aria-hidden="true" /></a>
           </div>
-          <div className="tb-story-board">
-            <div className="tb-board-head">
-              <span>Example outfit</span>
-              <span className="tb-board-small">From your closet</span>
-            </div>
-            <div className="tb-pieces">
-              {outfit.map(item => <OutfitPiece key={item.label} item={item} progress={scrollYProgress} reduce={reduce} />)}
-            </div>
-            <div className="tb-progress-track" aria-hidden="true">
-              <motion.div style={{ scaleX: reduce ? 1 : progress }} />
-            </div>
+          <p className="tb-story-sub">Scroll to follow how your clothes become coordinated outfits for every day.</p>
+        </div>
+        <div className="tb-h-viewport">
+          <motion.div className="tb-h-track" style={reduce ? undefined : { x }}>
+            {storyPanels.map((panel) => (
+              <article key={panel.step} className="tb-h-panel" style={{ backgroundColor: panel.bg, color: panel.fg }}>
+                <div className="tb-h-panel-head">
+                  <span className="tb-h-step">{panel.step}</span>
+                  <h3>{panel.title}</h3>
+                  <p>{panel.body}</p>
+                </div>
+                <div className="tb-h-panel-grid">
+                  {panel.items.map((it) => (
+                    <figure key={it.label} className="tb-h-card">
+                      <div>
+                        <Photo id={it.image} alt={it.label} width={640} sizes="(max-width: 767px) 42vw, 18vw" />
+                      </div>
+                      <figcaption>{it.label}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </motion.div>
+        </div>
+        <div className="tb-wrap">
+          <div className="tb-progress-track" aria-hidden="true">
+            <motion.div style={{ scaleX: reduce ? 1 : progress }} />
           </div>
         </div>
       </div>
@@ -336,20 +394,24 @@ const styles = `
 .tb-hero-note{position:absolute;bottom:0;right:0;background:#23483E;color:#fff;padding:clamp(12px,2.4vw,24px);font-size:clamp(.8rem,1.4vw,1.1rem)}
 .tb-hero-swatch{position:absolute;top:18px;left:8px;width:24px;height:24px;background:#C96C4B;border-radius:50%}
 .tb-photo-fallback{width:100%;height:100%;display:grid;place-items:center;background:#E7E3D9;color:#23483E;text-align:center;padding:12px}
-.tb-story{background:#EBD386;color:#23483E;min-height:150vh;position:relative}
-.tb-story-sticky{position:sticky;top:74px;min-height:calc(100vh - 74px);display:grid;align-items:center;padding-block:54px}
-.tb-story-layout{display:grid;grid-template-columns:.78fr 1.22fr;gap:clamp(24px,5vw,80px);align-items:center}
-.tb-story-copy p{font-size:1.05rem;max-width:390px;margin-block:20px!important}
-.tb-text-link{display:inline-flex;align-items:center;gap:8px;font-weight:600;text-decoration:underline!important;text-underline-offset:4px;min-height:44px}
-.tb-story-board{min-width:0;background:#F5F1E8;border:1px solid #D7C8A2;padding:clamp(14px,2.3vw,30px);border-radius:5px;overflow:hidden}
-.tb-board-head{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:600;margin-bottom:28px}
-.tb-board-small{font-size:12px;font-weight:400}
-.tb-pieces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,1vw,14px);padding-block:42px 54px}
-.tb-piece{min-width:0;position:relative}
-.tb-piece-image{aspect-ratio:3/4;overflow:hidden;border-radius:3px}
-.tb-piece figcaption{text-align:center;font-size:14px;font-weight:600;margin-top:8px}
-.tb-progress-track{height:3px;background:#DDD8CC;overflow:hidden}
-.tb-progress-track div{height:100%;background:#23483E;transform-origin:left}
+.tb-story{background:#23483E;color:#F5F1E8;min-height:220vh;position:relative}
+.tb-story-sticky{position:sticky;top:74px;min-height:calc(100vh - 74px);display:flex;flex-direction:column;justify-content:center;gap:24px;padding-block:36px;overflow:hidden}
+.tb-story-top{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.tb-story-sub{max-width:360px;color:#DCE7E2;font-size:15px}
+.tb-h-viewport{width:100%;overflow:hidden;padding-inline:max(24px,calc((100vw - 1340px)/2))}
+.tb-h-track{display:flex;gap:20px;width:max-content;will-change:transform}
+.tb-h-panel{width:min(78vw,540px);flex-shrink:0;border-radius:6px;padding:clamp(20px,2.4vw,32px);display:flex;flex-direction:column;justify-content:space-between;gap:20px}
+.tb-h-panel-head{display:grid;gap:8px}
+.tb-h-step{font-size:12px;font-weight:700;opacity:.65}
+.tb-h-panel-head h3{font-family:"Barlow Condensed",sans-serif;font-size:clamp(1.75rem,3vw,2.5rem);line-height:1;font-weight:700}
+.tb-h-panel-head p{font-size:14px;opacity:.88;max-width:42ch}
+.tb-h-panel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px}
+.tb-h-card>div{aspect-ratio:3/4;overflow:hidden;border-radius:4px;background:rgba(35,41,35,.08)}
+.tb-h-card img{width:100%;height:100%;object-fit:cover;transition:transform .3s ease}
+.tb-h-card:hover img{transform:scale(1.04)}
+.tb-h-card figcaption{font-size:13px;font-weight:600;margin-top:6px;text-align:center}
+.tb-progress-track{height:3px;background:rgba(245,241,232,.25);overflow:hidden;border-radius:2px}
+.tb-progress-track div{height:100%;background:#EBD386;transform-origin:left}
 .tb-section{padding-block:clamp(62px,9vw,125px)}
 .tb-section-heading{display:grid;grid-template-columns:1.2fr .8fr;align-items:end;gap:30px}
 .tb-section-heading p,.tb-process p{color:var(--muted)}
@@ -404,9 +466,10 @@ const styles = `
   .tb-hero-photo{aspect-ratio:5/4}
   .tb-actions{display:grid;grid-template-columns:minmax(0,1fr)}
   .tb-story{min-height:auto}
-  .tb-story-sticky{position:static;min-height:0;padding-block:52px}
-  .tb-piece{transform:none!important}
-  .tb-pieces{padding-block:5px 14px}
+  .tb-story-sticky{position:static;min-height:0;padding-block:48px}
+  .tb-h-viewport{overflow-x:auto;padding-inline:18px;-webkit-overflow-scrolling:touch}
+  .tb-h-track{transform:none!important}
+  .tb-h-panel{width:82vw}
   .tb-progress-track{display:none}
   .tb-board-head{margin-bottom:12px}
   .tb-process{grid-template-columns:minmax(0,1fr);gap:32px;margin-top:25px}

@@ -627,21 +627,13 @@ export const ClothingDetail: React.FC = () => {
                 </div>
               </div>
 
-              {/* AI Classifier Diagnostics Card */}
+              {/* Garment Details Card */}
               <div className="p-3.5 rounded-[3px] bg-[#FFFFFF] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] space-y-2 text-xs">
                 <div className="flex items-center justify-between font-semibold text-[#232923] dark:text-[#F5F1E8]">
-                  <span className="flex items-center gap-1.5 font-sans">
-                    <Sparkles className="w-3.5 h-3.5 text-[#23483E] dark:text-[#79A896]" />
-                    Multi-Task Classifier
-                  </span>
-                  {overallConf !== null && (
-                    <span className="text-[10px] font-sans font-bold px-1.5 py-0.5 rounded-[2px] bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400 border border-[#426B50]/20">
-                      {overallConf}% Confidence
-                    </span>
-                  )}
+                  <span className="font-sans">Garment Analysis</span>
                 </div>
                 <p className="text-[11px] text-[#656A63] dark:text-[#A3ABA5] leading-relaxed">
-                  Attributes extracted across 9 multi-task prediction heads. Edits automatically improve your personal styling recommendations.
+                  Review and update your garment details anytime to improve outfit suggestions.
                 </p>
                 <div className="pt-1 flex items-center justify-end">
                   <Button
@@ -1032,30 +1024,6 @@ export const ClothingDetail: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Personal Model Learning Consent Toggle */}
-                    <div className="pt-2 border-t border-[#DDD8CC]/80 dark:border-[#343B36]/80 flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <div className="text-xs font-semibold text-[#232923] dark:text-[#F5F1E8] flex items-center gap-1.5 font-sans">
-                          <Cpu className="w-3.5 h-3.5 text-[#656A63] dark:text-[#A3ABA5]" />
-                          <span>Model Training Eligibility</span>
-                        </div>
-                        <p className="text-[10px] text-[#656A63] dark:text-[#A3ABA5]">
-                          {excludeFromTraining
-                            ? 'Excluded from candidate model fine-tuning.'
-                            : 'Eligible to train personal recommendation model.'}
-                        </p>
-                      </div>
-
-                      <label className="relative inline-flex items-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={!excludeFromTraining}
-                          onChange={(e) => setExcludeFromTraining(!e.target.checked)}
-                          className="sr-only peer"
-                        />
-                        <div className="w-9 h-5 bg-[#DDD8CC] peer-focus:outline-none rounded-full peer dark:bg-[#343B36] peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-[#23483E]"></div>
-                      </label>
-                    </div>
                   </div>
 
                   {/* Edit Mode Bottom Action Bar */}
@@ -1351,28 +1319,6 @@ export const ClothingDetail: React.FC = () => {
                           {purchasePrice ? `$${parseFloat(purchasePrice).toFixed(2)}` : 'Not recorded'}
                         </span>
                       </div>
-                    </div>
-
-                    <div className="pt-2 border-t border-[#DDD8CC]/80 dark:border-[#343B36]/80 flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <div className="text-xs font-semibold text-[#232923] dark:text-[#F5F1E8] flex items-center gap-1.5 font-sans">
-                          <Cpu className="w-3.5 h-3.5 text-[#656A63] dark:text-[#A3ABA5]" />
-                          <span>Model Training Eligibility</span>
-                        </div>
-                        <p className="text-[10px] text-[#656A63] dark:text-[#A3ABA5]">
-                          {excludeFromTraining
-                            ? 'Excluded from candidate model fine-tuning.'
-                            : 'Eligible to train personal recommendation model.'}
-                        </p>
-                      </div>
-
-                      <span className={`text-[10px] font-sans font-semibold px-2 py-0.5 rounded-[2px] ${
-                        excludeFromTraining
-                          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20'
-                          : 'bg-[#426B50]/15 text-[#426B50] dark:text-emerald-400 border border-[#426B50]/20'
-                      }`}>
-                        {excludeFromTraining ? 'Excluded' : 'Eligible'}
-                      </span>
                     </div>
                   </div>
                 </div>

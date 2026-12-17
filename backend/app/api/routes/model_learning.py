@@ -72,7 +72,7 @@ class RollbackRequest(BaseModel):
 @router.get("/stats")
 def get_dataset_statistics(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
 ):
     """
     Retrieve real wardrobe dataset statistics:
@@ -85,7 +85,7 @@ def get_dataset_statistics(
 @router.get("/classes")
 def get_class_coverage(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
 ):
     """
     Retrieve sample counts for all classes across all 9 heads and identify
@@ -103,7 +103,7 @@ def get_class_coverage(
 def start_training_job(
     request: Optional[TrainingConfigRequest] = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
 ):
     """
     Start a background fine-tuning job using the owner's reviewed garments.
@@ -132,7 +132,7 @@ def start_training_job(
 def list_training_jobs(
     limit: int = 10,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
 ):
     """List recent personal model training jobs and statuses."""
     jobs = (
@@ -164,7 +164,7 @@ def list_training_jobs(
 def get_training_job_status(
     job_id: UUID,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
 ):
     """Retrieve details and live training logs for a training job."""
     job = db.query(BackgroundJob).filter(BackgroundJob.id == job_id).first()
@@ -188,7 +188,7 @@ def get_training_job_status(
 @router.get("/versions")
 def list_model_versions(
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
 ):
     """List all candidate and production model versions."""
     return model_version_service.list_versions(db, current_user.id)
@@ -198,7 +198,7 @@ def list_model_versions(
 def get_model_comparison(
     candidate_version: Optional[str] = None,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
 ):
     """
     Compare candidate model against active production model side-by-side:
@@ -311,7 +311,7 @@ def toggle_clothing_training_eligibility(
     item_id: UUID,
     request: TrainingEligibilityToggleRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_admin_user),
 ):
     """Toggle exclusion from personal training dataset for an individual garment."""
     clothing = db.query(Clothing).filter(Clothing.id == item_id).first()

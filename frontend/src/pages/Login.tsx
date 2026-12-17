@@ -63,31 +63,62 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F1E8] dark:bg-[#171A18] flex flex-col justify-between py-10 px-4 sm:px-6 lg:px-8 transition-colors duration-200">
-      {/* Top Bar with brand */}
-      <div className="max-w-md w-full mx-auto flex items-center justify-between">
+    <div className="min-h-screen bg-[#F5F1E8] dark:bg-[#171A18] grid grid-cols-1 lg:grid-cols-12 transition-colors duration-200">
+      {/* Desktop Left Editorial Wardrobe Panel */}
+      <div className="hidden lg:flex lg:col-span-6 bg-[#23483E] text-[#F5F1E8] p-12 xl:p-16 flex-col justify-between relative overflow-hidden">
         <TailorBirdLogo size="md" onClick={() => navigate('/')} />
-        <Link
-          to="/"
-          className="text-xs font-sans font-semibold uppercase tracking-[0.12em] text-[#656A63] dark:text-[#A3ABA5] hover:text-[#232923] dark:hover:text-[#F5F1E8]"
-        >
-          Home
-        </Link>
-      </div>
 
-      {/* Main Form Container */}
-      <div className="sm:mx-auto sm:w-full sm:max-w-md my-auto py-8">
-        <div className="text-center mb-8">
-          <h1 className="text-4xl font-serif font-medium text-[#232923] dark:text-[#F5F1E8] tracking-tight leading-tight">
-            <span>Welcome </span>
-            <span className="italic font-normal text-[#23483E] dark:text-[#79A896]">back</span>
+        <div className="space-y-8 max-w-lg my-auto">
+          <h1 className="font-condensed text-6xl xl:text-7xl font-bold leading-[0.95] tracking-tight">
+            Welcome back to your wardrobe.
           </h1>
-          <p className="mt-2 text-xs sm:text-sm text-[#656A63] dark:text-[#A3ABA5] font-sans">
-            Sign in to view your wardrobe and daily outfits.
-          </p>
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { label: 'Shirt', bg: '#EBD386', img: 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?auto=format&fit=crop&w=500&q=80' },
+              { label: 'Pants', bg: '#A3B8CE', img: 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?auto=format&fit=crop&w=500&q=80' },
+              { label: 'Shoes', bg: '#E3B29D', img: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?auto=format&fit=crop&w=500&q=80' },
+            ].map((piece) => (
+              <div key={piece.label} className="space-y-1.5">
+                <div className="aspect-[3/4] rounded-[4px] overflow-hidden" style={{ backgroundColor: piece.bg }}>
+                  <img src={piece.img} alt={piece.label} className="w-full h-full object-cover" loading="eager" />
+                </div>
+                <p className="text-xs font-medium text-[#F5F1E8]/85 text-center">{piece.label}</p>
+              </div>
+            ))}
+          </div>
         </div>
 
-        <div className="bg-[#FFFFFF] dark:bg-[#1F2421] py-8 px-6 sm:px-9 rounded-[4px] border border-[#DDD8CC] dark:border-[#343B36] shadow-sm space-y-6">
+        <p className="text-xs text-[#DCE7E2]/80">TailorBird · Personal Wardrobe Studio</p>
+      </div>
+
+      {/* Right Column: Immediate Sign-In Form */}
+      <div className="lg:col-span-6 flex flex-col justify-between py-8 px-4 sm:px-8 lg:px-14">
+        <div className="max-w-md w-full mx-auto flex items-center justify-between lg:justify-end">
+          <div className="lg:hidden">
+            <TailorBirdLogo size="sm" onClick={() => navigate('/')} />
+          </div>
+          <Link
+            to="/"
+            className="text-xs font-sans font-medium text-[#656A63] dark:text-[#A3ABA5] hover:text-[#232923] dark:hover:text-[#F5F1E8] min-h-[44px] inline-flex items-center"
+          >
+            Back to Home
+          </Link>
+        </div>
+
+        <div className="sm:mx-auto sm:w-full sm:max-w-md my-auto py-6">
+          <div className="mb-7">
+            <h2 className="lg:hidden font-condensed text-4xl font-bold text-[#232923] dark:text-[#F5F1E8] tracking-tight leading-none mb-2">
+              Welcome back to your wardrobe.
+            </h2>
+            <h2 className="hidden lg:block text-2xl font-sans font-semibold text-[#232923] dark:text-[#F5F1E8] tracking-tight">
+              Sign in
+            </h2>
+            <p className="mt-1.5 text-sm text-[#656A63] dark:text-[#A3ABA5] font-sans">
+              Access your organized closet and daily outfits.
+            </p>
+          </div>
+
+          <div className="bg-[#FFFFFF] dark:bg-[#1F2421] py-7 px-6 sm:px-8 rounded-[4px] border border-[#DDD8CC] dark:border-[#343B36] space-y-5">
           {oauthError === 'account_collision' && (
             <div className="p-3.5 rounded-[2px] bg-[#F5F1E8] dark:bg-[#171A18] border border-amber-500/40 flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
               <Info className="w-4 h-4 flex-shrink-0 mt-0.5 text-[#23483E]" />
@@ -207,9 +238,9 @@ export const Login: React.FC = () => {
         </div>
       </div>
 
-      {/* Footer minimal info */}
-      <div className="text-center text-[11px] font-sans font-medium text-[#656A63] dark:text-[#A3ABA5]">
+      <div className="max-w-md w-full mx-auto text-center lg:text-left text-xs font-sans text-[#656A63] dark:text-[#A3ABA5]">
         TailorBird · Personal Wardrobe Planner
+      </div>
       </div>
     </div>
   );

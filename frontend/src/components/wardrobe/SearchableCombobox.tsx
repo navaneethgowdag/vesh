@@ -103,26 +103,13 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
             </span>
           )}
 
-          {confPercent !== null && (
+          {confPercent !== null && isLowConfidence && (
             <span
-              className={`text-[10px] font-sans font-semibold px-1.5 py-0.5 rounded-[2px] flex items-center gap-1 border ${
-                isLowConfidence
-                  ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
-                  : 'bg-[#426B50]/10 text-[#426B50] dark:text-emerald-400 border-[#426B50]/20'
-              }`}
-              title={`AI confidence: ${confPercent}%`}
+              className="text-[10px] font-sans font-medium px-1.5 py-0.5 rounded-[2px] flex items-center gap-1 border bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30"
+              title="Please verify this attribute"
             >
-              {isLowConfidence ? (
-                <>
-                  <AlertCircle className="w-2.5 h-2.5" />
-                  <span>{confPercent}% · Review</span>
-                </>
-              ) : (
-                <>
-                  <Sparkles className="w-2.5 h-2.5" />
-                  <span>{confPercent}% match</span>
-                </>
-              )}
+              <AlertCircle className="w-2.5 h-2.5" />
+              <span>Review</span>
             </span>
           )}
         </div>
@@ -222,9 +209,9 @@ export const SearchableCombobox: React.FC<SearchableComboboxProps> = ({
                     ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 border-zinc-900 dark:border-zinc-100 font-semibold'
                     : 'bg-zinc-100 dark:bg-zinc-800/80 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700 hover:border-zinc-400'
                 }`}
-                title={`Confidence: ${Math.round(alt.confidence * 100)}%`}
+                title={alt.label}
               >
-                {alt.label} <span className="opacity-60">({Math.round(alt.confidence * 100)}%)</span>
+                {alt.label}
               </button>
             );
           })}
