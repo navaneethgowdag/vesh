@@ -133,7 +133,7 @@ class WardrobeRepository:
             "image_url", "description", "is_favorite", "wear_count"
         }
         vault_fields = {
-            "wear_tier", "is_luxury", "purchase_price", "purchase_date",
+            "is_vault_item", "wear_tier", "is_luxury", "purchase_price", "purchase_date",
             "care_type", "special_use_restriction", "reserved_status",
             "notes", "wardrobe_groups", "suitable_occasions", "formality"
         }
@@ -168,7 +168,7 @@ class WardrobeRepository:
             "image_url", "description", "is_favorite", "wear_count"
         }
         vault_fields = {
-            "wear_tier", "is_luxury", "purchase_price", "purchase_date",
+            "is_vault_item", "wear_tier", "is_luxury", "purchase_price", "purchase_date",
             "care_type", "special_use_restriction", "reserved_status",
             "notes", "wardrobe_groups", "suitable_occasions", "formality"
         }

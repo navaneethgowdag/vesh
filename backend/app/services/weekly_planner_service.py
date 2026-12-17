@@ -697,17 +697,21 @@ class WeeklyPlannerService:
                 primary_event: Optional[CalendarEvent] = day_ctx.get("primary_event")
                 resolved_day_occasion = day_ctx.get("occasion") or "Everyday"
 
-                # Enforce Vault items only for Wedding / Party occasions
+                # Enforce Vault items only for special-occasion days (Wedding / Party / Gala / Festival)
                 from app.core.taxonomy import normalize_occasion
                 canon_occ_obj = normalize_occasion(resolved_day_occasion)
                 canon_occ_id = canon_occ_obj.id if canon_occ_obj else resolved_day_occasion.lower()
-                is_wedding_or_party = canon_occ_id in ("wedding", "wedding_reception", "engagement", "party")
+                is_wedding_or_party = canon_occ_id in ("wedding", "wedding_reception", "engagement", "party", "gala", "festival")
                 day_wardrobe_items = (
                     raw_items
                     if is_wedding_or_party
                     else [
                         it for it in raw_items
-                        if not (getattr(it, "wear_tier", "daily") == "luxury_special" or bool(getattr(it, "is_luxury", False)))
+                        if not (
+                            bool(getattr(it, "is_vault_item", False))
+                            or getattr(it, "wear_tier", "daily") == "luxury_special"
+                            or bool(getattr(it, "is_luxury", False))
+                        )
                     ]
                 )
                 tradition_pref = day_ctx.get("tradition", "any")

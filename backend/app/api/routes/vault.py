@@ -32,18 +32,8 @@ router = APIRouter(prefix="/vault", tags=["occasion_vault"])
 
 
 def _is_vault_item(item: Clothing) -> bool:
-    """Returns True if garment belongs to the Occasion Vault."""
-    tier = getattr(item, "wear_tier", "daily")
-    if tier in ("luxury_special", "elevated"):
-        return True
-    if getattr(item, "is_luxury", False):
-        return True
-    groups = getattr(item, "wardrobe_groups", [])
-    if "luxury_special" in [g.lower() for g in groups]:
-        return True
-    if getattr(item, "reserved_status", "available") != "available":
-        return True
-    return False
+    """Authoritative check: returns True only if garment is explicitly assigned to the Occasion Vault."""
+    return bool(getattr(item, "is_vault_item", False))
 
 
 @router.get("/items", response_model=List[ClothingResponse])
@@ -97,6 +87,21 @@ def update_vault_settings(
         if val is not None:
             setattr(clothing, field, val)
             clothing.set_provenance(field, "user_confirmed")
+
+    # Keep authoritative is_vault_item synchronized with explicit user vault updates
+    if data.get("is_vault_item") is False:
+        clothing.is_vault_item = False
+        clothing.is_luxury = False
+        clothing.wear_tier = "daily"
+        clothing.special_use_restriction = "none"
+        clothing.set_provenance("is_vault_item", "user_confirmed")
+    elif (
+        data.get("is_vault_item") is True
+        or data.get("is_luxury") is True
+        or data.get("wear_tier") in ("luxury_special", "elevated")
+    ):
+        clothing.is_vault_item = True
+        clothing.set_provenance("is_vault_item", "user_confirmed")
 
     clothing.updated_at = datetime.now(timezone.utc)
     db.commit()
@@ -212,9 +217,9 @@ def prepare_event_outfit(
     # Deduplicate care reminders
     care_reminders = list(dict.fromkeys(care_reminders))
 
-    # Evaluate combinations & missing components
-    has_top_or_dress = any(classify_garment(i) in ("western_top", "western_dress", "indian_saree", "indian_kurta", "indian_kurti", "indian_sherwani", "indian_lehenga") for i in (eligible_vault or all_clothes))
-    has_bottom = any(classify_garment(i) in ("western_bottom", "indian_bottom", "indian_blouse") for i in (eligible_vault or all_clothes))
+    # Evaluate combinations & missing components strictly from eligible vault garments (and formal footwear)
+    has_top_or_dress = any(classify_garment(i) in ("western_top", "western_dress", "indian_saree", "indian_kurta", "indian_kurti", "indian_sherwani", "indian_lehenga") for i in eligible_vault)
+    has_bottom = any(classify_garment(i) in ("western_bottom", "indian_bottom", "indian_blouse") for i in eligible_vault)
     has_formal_shoes = any(
         classify_garment(i) == "footwear" and get_garment_formality(i) >= 0.60
         for i in all_clothes
@@ -225,9 +230,9 @@ def prepare_event_outfit(
         missing_components.append({
             "slot": "top_or_dress",
             "severity": "critical",
-            "message": f"No suitable special/formal top, dress, or traditional wear found for {canon.display_name}."
+            "message": f"No suitable special/formal top, dress, or traditional wear found in your Occasion Vault for {canon.display_name}."
         })
-    if not has_bottom and not any(classify_garment(i) in ("western_dress", "indian_saree", "indian_lehenga") for i in (eligible_vault or all_clothes)):
+    if not has_bottom and not any(classify_garment(i) in ("western_dress", "indian_saree", "indian_lehenga") for i in eligible_vault):
         missing_components.append({
             "slot": "bottom",
             "severity": "critical",

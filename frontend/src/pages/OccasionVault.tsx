@@ -33,7 +33,7 @@ import {
   CalendarEvent,
 } from '../types';
 import { api } from '../services/api';
-import { formatGarmentName } from '../utils/garmentName';
+import { formatGarmentName, getGarmentCategoryLabel } from '../utils/garmentName';
 import {
   CANONICAL_OCCASION_GROUPS,
   EVENT_ATTENDEE_ROLES,
@@ -238,6 +238,22 @@ export const OccasionVault: React.FC = () => {
     }
   };
 
+  const handleRemoveFromVault = async (item: ClothingItem) => {
+    try {
+      await api.vault.updateSettings(item.id, {
+        is_vault_item: false,
+        is_luxury: false,
+        wear_tier: 'daily',
+        special_use_restriction: 'none',
+      } as any);
+      showToast('Removed from Occasion Vault.', 'success');
+      setVaultItems((prev) => prev.filter((i) => i.id !== item.id));
+      refreshData();
+    } catch (err: any) {
+      showToast(err.message || 'Could not update vault membership', 'info');
+    }
+  };
+
   const toggleGroupSelection = (grp: string) => {
     setEditWardrobeGroups((prev) =>
       prev.includes(grp) ? prev.filter((g) => g !== grp) : [...prev, grp]
@@ -247,18 +263,18 @@ export const OccasionVault: React.FC = () => {
   return (
     <AppShell showRightSidebar={true}>
       <div className="max-w-5xl mx-auto space-y-8 pb-16 select-none">
-        {/* Header Banner */}
-        <div className="relative rounded-[4px] p-6 sm:p-8 bg-[#23483E] text-[#F5F1E8] overflow-hidden border border-[#23483E] dark:border-[#343B36]">
+        {/* Header Banner — Deep Forest Green + Muted Plum + Warm Cream */}
+        <div className="relative rounded-[4px] p-6 sm:p-8 bg-gradient-to-br from-[#23483E] via-[#23483E] to-[#3B2E38] text-[#F5F1E8] overflow-hidden border border-[#23483E] dark:border-[#343B36]">
           <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-xl">
-              <span className="inline-block px-2.5 py-0.5 rounded-[2px] bg-[#C96C4B] text-[#F5F1E8] text-xs font-medium">
-                Special Occasion Collection
+              <span className="inline-block px-2.5 py-0.5 rounded-[2px] bg-[#79566E] text-[#F5F1E8] text-xs font-medium">
+                Protected Collection
               </span>
               <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight font-sans text-[#F5F1E8]">
                 Occasion Vault
               </h1>
               <p className="text-[#F5F1E8]/85 text-sm leading-relaxed font-sans">
-                Reserve special-occasion, formal, and festive garments so they are protected from everyday casual rotations.
+                Premium and special-occasion garments protected from everyday outfit rotations.
               </p>
             </div>
 
@@ -266,11 +282,11 @@ export const OccasionVault: React.FC = () => {
               <Button
                 variant="primary"
                 size="sm"
-                className="bg-[#23483E] hover:bg-[#1A362E] text-white rounded-[3px] text-xs font-medium"
+                className="bg-[#EBD386] hover:bg-[#DFC36B] text-[#232923] rounded-[3px] text-xs font-semibold"
                 onClick={() => navigate('/wardrobe')}
                 icon={<Plus className="w-3.5 h-3.5" />}
               >
-                Add Garments
+                Designate from Wardrobe
               </Button>
             </div>
           </div>
@@ -278,28 +294,28 @@ export const OccasionVault: React.FC = () => {
           {/* Quick Metrics */}
           {analytics && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/10 text-xs">
-              <div className="bg-white/5 backdrop-blur-sm p-3.5 rounded-[2px] border border-white/10">
-                <span className="text-[#DDD8CC] block text-[10px] uppercase tracking-[0.14em] font-sans">Vault Valuation</span>
-                <span className="text-2xl font-light font-serif text-[#79A896] mt-0.5 block">
+              <div className="bg-white/8 p-3.5 rounded-[2px] border border-white/10">
+                <span className="text-[#DDD8CC] block text-[11px] font-sans">Vault Pieces</span>
+                <span className="text-2xl font-light font-serif text-[#F5F1E8] mt-0.5 block">
+                  {vaultItems.length}
+                </span>
+              </div>
+              <div className="bg-white/8 p-3.5 rounded-[2px] border border-white/10">
+                <span className="text-[#DDD8CC] block text-[11px] font-sans">Reserved</span>
+                <span className="text-2xl font-light font-serif text-[#EBD386] mt-0.5 block">
+                  {(analytics.reserved_items_count ?? (analytics as any).reserved_count ?? 0)}
+                </span>
+              </div>
+              <div className="bg-white/8 p-3.5 rounded-[2px] border border-white/10">
+                <span className="text-[#DDD8CC] block text-[11px] font-sans">Valuation</span>
+                <span className="text-2xl font-light font-serif text-[#F5F1E8] mt-0.5 block">
                   ${Math.round(Number(analytics.total_valuation ?? (analytics as any).total_vault_valuation ?? 0)).toLocaleString()}
                 </span>
               </div>
-              <div className="bg-white/5 backdrop-blur-sm p-3.5 rounded-[2px] border border-white/10">
-                <span className="text-[#DDD8CC] block text-[10px] uppercase tracking-[0.14em] font-sans">Avg. Cost Per Wear</span>
+              <div className="bg-white/8 p-3.5 rounded-[2px] border border-white/10">
+                <span className="text-[#DDD8CC] block text-[11px] font-sans">Avg. Cost / Wear</span>
                 <span className="text-2xl font-light font-serif text-[#F5F1E8] mt-0.5 block">
-                  ${Math.round(Number(analytics.average_cost_per_wear ?? 0))} <span className="text-xs text-[#DDD8CC] font-sans">/ wear</span>
-                </span>
-              </div>
-              <div className="bg-white/5 backdrop-blur-sm p-3.5 rounded-[2px] border border-white/10">
-                <span className="text-[#DDD8CC] block text-[10px] uppercase tracking-[0.14em] font-sans">Luxury & Special</span>
-                <span className="text-2xl font-light font-serif text-[#F5F1E8] mt-0.5 block">
-                  {analytics.luxury_items_count ?? 0} <span className="text-xs text-[#DDD8CC] font-sans">pieces</span>
-                </span>
-              </div>
-              <div className="bg-white/5 backdrop-blur-sm p-3.5 rounded-[2px] border border-white/10">
-                <span className="text-[#DDD8CC] block text-[10px] uppercase tracking-[0.14em] font-sans">Reserved Garments</span>
-                <span className="text-2xl font-light font-serif text-emerald-400 mt-0.5 block">
-                  {(analytics.reserved_items_count ?? (analytics as any).reserved_count ?? 0)} <span className="text-xs text-[#DDD8CC] font-sans">locked</span>
+                  ${Math.round(Number(analytics.average_cost_per_wear ?? 0))}
                 </span>
               </div>
             </div>
@@ -583,22 +599,22 @@ export const OccasionVault: React.FC = () => {
               subtitle="Gathering reserved and special-occasion garments."
             />
           ) : filteredItems.length === 0 ? (
-            <div className="text-center py-20 px-4 bg-white dark:bg-[#1F2421] rounded-[3px] border border-[#DDD8CC] dark:border-[#343B36] max-w-md mx-auto space-y-3">
-              <div className="w-12 h-12 rounded-[2px] bg-[#EFEAE0] dark:bg-[#262C28] text-[#23483E] border border-[#DDD8CC] dark:border-[#343B36] flex items-center justify-center mx-auto">
+            <div className="text-center py-20 px-6 bg-[#F5F1E8] dark:bg-[#1F2421] rounded-[4px] border border-[#DDD8CC] dark:border-[#343B36] max-w-md mx-auto space-y-3">
+              <div className="w-12 h-12 rounded-[3px] bg-[#79566E]/15 text-[#79566E] dark:text-[#E3B29D] flex items-center justify-center mx-auto">
                 <Shield className="w-5 h-5" />
               </div>
-              <h3 className="text-base font-serif font-normal text-[#232923] dark:text-[#F5F1E8]">
-                No garments in this Vault view
+              <h3 className="text-lg font-sans font-semibold text-[#232923] dark:text-[#F5F1E8]">
+                Your Occasion Vault is empty.
               </h3>
-              <p className="text-xs text-[#656A63] dark:text-[#79A896]">
-                Tag any wardrobe piece as Special, Luxury, or Elevated to keep it protected in the Vault.
+              <p className="text-sm text-[#656A63] dark:text-[#A3ABA5]">
+                Keep your premium and special-occasion pieces here.
               </p>
               <Button
-                variant="outline"
+                variant="primary"
                 size="sm"
                 onClick={() => navigate('/wardrobe')}
                 icon={<Shirt className="w-3.5 h-3.5" />}
-                className="rounded-[2px] font-sans uppercase tracking-[0.14em] text-[10px]"
+                className="bg-[#23483E] text-[#F5F1E8] rounded-[3px] text-xs font-medium"
               >
                 Browse My Wardrobe
               </Button>
@@ -607,20 +623,20 @@ export const OccasionVault: React.FC = () => {
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
               {filteredItems.map((item) => {
                 const isReserved = (item.reservedStatus || item.reserved_status) === 'reserved';
-                const isLux = item.isLuxury || item.is_luxury || item.wearTier === 'luxury_special' || item.wear_tier === 'luxury_special';
+                const catLabel = getGarmentCategoryLabel(item.category);
                 const cpw = item.costPerWear ?? item.cost_per_wear;
                 const price = item.purchasePrice ?? item.purchase_price;
 
                 return (
                   <div
                     key={item.id}
-                    className="group relative rounded-[3px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] overflow-hidden flex flex-col justify-between transition-colors hover:border-[#23483E] duration-300"
+                    className="group relative rounded-[4px] bg-[#F5F1E8] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] overflow-hidden flex flex-col justify-between transition-colors hover:border-[#79566E] duration-200"
                   >
                     {/* Image Thumbnail */}
-                    <div className="relative aspect-[3/4] bg-[#EFEAE0] dark:bg-[#1F2421] overflow-hidden">
+                    <div className="relative aspect-[3/4] bg-[#EDE7DA] dark:bg-[#1A1E1B] overflow-hidden">
                       <img
                         src={resolveImageUrl(item.image)}
-                        alt={formatGarmentName(item.name, item.category)}
+                        alt={catLabel}
                         loading="lazy"
                         decoding="async"
                         className="w-full h-full object-cover transition-transform group-hover:scale-[1.03] duration-300 ease-out"
@@ -632,73 +648,77 @@ export const OccasionVault: React.FC = () => {
                       {/* Reserved Status Overlay */}
                       <div className="absolute top-2.5 right-2.5">
                         {isReserved ? (
-                          <span className="px-2 py-0.5 rounded-[2px] bg-[#23483E] text-white font-sans font-semibold text-[9px] tracking-[0.14em] uppercase flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded-[2px] bg-[#79566E] text-[#F5F1E8] font-sans font-medium text-[10px] flex items-center gap-1">
                             <Lock className="w-2.5 h-2.5" />
-                            RESERVED
+                            Reserved
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded-[2px] bg-[#232923]/80 text-[#F5F1E8] font-sans text-[9px] tracking-[0.14em] uppercase backdrop-blur-xs">
-                            Available
+                          <span className="px-2 py-0.5 rounded-[2px] bg-[#23483E] text-[#F5F1E8] font-sans font-medium text-[10px]">
+                            Protected
                           </span>
                         )}
                       </div>
                     </div>
 
                     {/* Garment Details */}
-                    <div className="p-3.5 space-y-2 flex-1 flex flex-col justify-between">
+                    <div className="p-3.5 space-y-2.5 flex-1 flex flex-col justify-between bg-white dark:bg-[#1F2421]">
                       <div>
-                        <div className="flex items-center justify-between text-[10px] text-[#656A63] dark:text-[#79A896] uppercase tracking-[0.14em] font-sans">
-                          <span>{item.category}</span>
-                          {item.brand && <span className="text-[#232923] dark:text-[#F5F1E8] truncate max-w-[90px] font-sans">{item.brand}</span>}
-                        </div>
-                        <h4 className="text-sm font-serif font-normal text-[#232923] dark:text-[#F5F1E8] truncate mt-1">
-                          {item.name}
+                        <h4 className="text-sm font-semibold text-[#232923] dark:text-[#F5F1E8] truncate">
+                          {catLabel}
                         </h4>
+                        {item.brand && (
+                          <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] truncate">
+                            {item.brand}
+                          </p>
+                        )}
                       </div>
 
                       {/* Valuation / Cost Per Wear stats */}
-                      <div className="pt-2 border-t border-[#DDD8CC] dark:border-[#343B36] flex items-center justify-between text-[11px]">
-                        <div>
-                          <span className="text-[#656A63] block text-[9px] font-sans uppercase tracking-[0.12em]">Price</span>
-                          <span className="font-semibold font-sans text-xs text-[#232923] dark:text-[#F5F1E8]">
-                            {price ? `$${price}` : '—'}
-                          </span>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-[#656A63] block text-[9px] font-sans uppercase tracking-[0.12em]">Cost / Wear</span>
-                          <span className="font-semibold font-sans text-xs text-[#232923] dark:text-[#F5F1E8]">
-                            {cpw ? `$${Math.round(cpw)}` : '—'}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Care Instruction Tag */}
-                      {(item.careType || item.care_type) && (
-                        <div className="text-[9px] font-sans uppercase tracking-[0.12em] text-[#656A63] dark:text-[#79A896] bg-[#EFEAE0] dark:bg-[#262C28] px-2 py-1 rounded-[2px] border border-[#DDD8CC] dark:border-[#343B36] truncate">
-                          Care: {(item.careType || item.care_type || '').replace('_', ' ')}
+                      {(price || cpw) && (
+                        <div className="pt-2 border-t border-[#DDD8CC] dark:border-[#343B36] flex items-center justify-between text-xs">
+                          <div>
+                            <span className="text-[#656A63] block text-[10px]">Price</span>
+                            <span className="font-semibold text-[#232923] dark:text-[#F5F1E8]">
+                              {price ? `$${price}` : '—'}
+                            </span>
+                          </div>
+                          <div className="text-right">
+                            <span className="text-[#656A63] block text-[10px]">Cost / Wear</span>
+                            <span className="font-semibold text-[#232923] dark:text-[#F5F1E8]">
+                              {cpw ? `$${Math.round(cpw)}` : '—'}
+                            </span>
+                          </div>
                         </div>
                       )}
 
                       {/* Actions */}
-                      <div className="flex items-center gap-2 pt-1">
+                      <div className="flex items-center gap-1.5 pt-1">
                         <button
                           type="button"
                           onClick={() => handleToggleReserve(item)}
-                          className={`flex-1 py-1.5 px-2 rounded-[2px] text-[10px] font-sans uppercase tracking-[0.12em] transition-colors flex items-center justify-center gap-1 cursor-pointer ${
+                          className={`flex-1 py-1.5 px-2 rounded-[2px] text-[11px] font-medium transition-colors flex items-center justify-center gap-1 cursor-pointer ${
                             isReserved
-                              ? 'bg-[#23483E]/15 text-[#23483E] dark:text-[#79A896] hover:bg-[#23483E]/25 border border-[#23483E]/30'
-                              : 'bg-[#EFEAE0] dark:bg-[#262C28] text-[#232923] dark:text-[#F5F1E8] border border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E]'
+                              ? 'bg-[#79566E]/15 text-[#79566E] dark:text-[#E3B29D] hover:bg-[#79566E]/25 border border-[#79566E]/30'
+                              : 'bg-[#F5F1E8] dark:bg-[#262C28] text-[#232923] dark:text-[#F5F1E8] border border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E]'
                           }`}
                         >
                           {isReserved ? (
                             <>
-                              <Unlock className="w-3 h-3" /> Free
+                              <Unlock className="w-3 h-3" /> Release
                             </>
                           ) : (
                             <>
                               <Lock className="w-3 h-3" /> Reserve
                             </>
                           )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveFromVault(item)}
+                          title="Remove from Occasion Vault"
+                          className="p-1.5 rounded-[2px] border border-[#DDD8CC] dark:border-[#343B36] text-[#656A63] hover:text-[#B44D4D] hover:border-[#B44D4D] transition-colors cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
                         </button>
 
                         <button

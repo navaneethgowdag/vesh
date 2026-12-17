@@ -925,7 +925,11 @@ class RecommendationService:
                 filter_counts["unavailable"] += 1
                 continue
 
-            is_special = (getattr(item, "wear_tier", "daily") == "luxury_special") or getattr(item, "is_luxury", False)
+            is_special = (
+                bool(getattr(item, "is_vault_item", False))
+                or (getattr(item, "wear_tier", "daily") == "luxury_special")
+                or getattr(item, "is_luxury", False)
+            )
             if is_special and eval_prof["target_formality"] < 0.75 and not include_luxury:
                 filter_counts["category_mismatch"] += 1
                 continue
@@ -2198,7 +2202,7 @@ class RecommendationService:
                     learned_pref = None
         if "user" in pre_ctx:
             user = pre_ctx["user"]
-        elif not pre_ctx.get("weather_data") and not (city and str(city).strip()) and (latitude is None or longitude is None):
+        elif not pre_ctx.get("weather_data") and not (city and str(city).strip()) and (pre_ctx.get("latitude") is None or pre_ctx.get("longitude") is None):
             temp = 22.0
             feels_like = 22.0
             humidity = 50

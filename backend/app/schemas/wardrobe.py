@@ -67,6 +67,7 @@ class ClothingUpdate(BaseModel):
     is_favorite: Optional[bool] = None
     wear_count: Optional[int] = None
     # Occasion Vault & Groups
+    is_vault_item: Optional[bool] = None
     wear_tier: Optional[str] = None
     is_luxury: Optional[bool] = None
     formality: Optional[float] = None
@@ -125,6 +126,7 @@ class ClothingResponse(ClothingBase):
     track_laundry: bool = True
 
     # Occasion Vault & Wardrobe Groups
+    is_vault_item: bool = False
     wear_tier: Optional[str] = "daily"
     is_luxury: Optional[bool] = False
     wardrobe_groups: List[str] = Field(default_factory=lambda: ["daily_work"])
@@ -210,6 +212,7 @@ class ClothingAttributesUpdateRequest(BaseModel):
     brand: Optional[str] = None
     category_specific: Optional[dict] = None
     # Occasion Vault & Groups
+    is_vault_item: Optional[bool] = None
     wear_tier: Optional[str] = None
     is_luxury: Optional[bool] = None
     wardrobe_groups: Optional[List[str]] = None
@@ -346,6 +349,7 @@ class BatchStatusResponse(BaseModel):
 # -----------------------------------------------------------------------------
 
 class VaultSettingsUpdateRequest(BaseModel):
+    is_vault_item: Optional[bool] = None
     wear_tier: Optional[str] = None  # 'daily', 'elevated', 'luxury_special'
     is_luxury: Optional[bool] = None
     purchase_price: Optional[float] = None

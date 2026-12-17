@@ -365,16 +365,6 @@ class Clothing(Base):
         val = self.vault_data.get("wear_tier")
         if val:
             return str(val)
-        name_l = (self.name or "").lower()
-        sub_l = (self.subcategory or "").lower()
-        cat_l = (self.category or "").lower()
-        occ_l = (self.occasion or "").lower()
-        if any(w in name_l or w in sub_l or w in cat_l for w in ["tuxedo", "ballgown", "sherwani", "lehenga", "saree", "bridal"]):
-            return "luxury_special"
-        if any(w in name_l or w in sub_l or w in cat_l for w in ["blazer", "suit", "oxford", "derby"]):
-            return "elevated"
-        if "formal" in occ_l or "wedding" in occ_l:
-            return "elevated"
         return "daily"
 
     @wear_tier.setter
@@ -385,23 +375,41 @@ class Clothing(Base):
     def is_luxury(self) -> bool:
         if "is_luxury" in self.vault_data:
             return bool(self.vault_data["is_luxury"])
-        return self.wear_tier == "luxury_special"
+        return False
 
     @is_luxury.setter
     def is_luxury(self, val: bool):
         self._update_vault_data("is_luxury", bool(val))
 
     @property
+    def is_vault_item(self) -> bool:
+        """Authoritative Occasion Vault membership flag.
+        Never inferred from garment category, name, or occasion heuristics.
+        """
+        vd = self.vault_data
+        if "is_vault_item" in vd:
+            return bool(vd["is_vault_item"])
+        # Legacy explicit vault assignments (without category/occasion heuristics)
+        if vd.get("is_luxury") is True:
+            return True
+        if vd.get("wear_tier") == "luxury_special":
+            return True
+        groups = vd.get("wardrobe_groups")
+        if isinstance(groups, list) and "luxury_special" in [str(g).lower() for g in groups]:
+            return True
+        if vd.get("wear_tier") == "elevated" and self.provenance.get("wear_tier") == "user_confirmed":
+            return True
+        return False
+
+    @is_vault_item.setter
+    def is_vault_item(self, val: bool):
+        self._update_vault_data("is_vault_item", bool(val))
+
+    @property
     def wardrobe_groups(self) -> List[str]:
         val = self.vault_data.get("wardrobe_groups")
         if isinstance(val, list) and val:
             return val
-        tier = self.wear_tier
-        if tier == "luxury_special":
-            return ["luxury_special"]
-        occ_l = (self.occasion or "").lower()
-        if "party" in occ_l or "date" in occ_l:
-            return ["party_evening"]
         return ["daily_work"]
 
     @wardrobe_groups.setter

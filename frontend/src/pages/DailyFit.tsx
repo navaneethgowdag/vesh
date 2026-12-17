@@ -1,1099 +1,627 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
+  Check,
+  Bookmark,
   RefreshCw,
-  Info,
-  CheckCircle,
   Calendar as CalendarIcon,
-  Thermometer,
-  Compass,
-  ArrowRight,
-  Clock,
-  Palette,
-  ShieldCheck,
-  Heart,
-  ThumbsDown,
   SunMedium,
   Shirt,
-  Bookmark,
-  Check,
-  AlertCircle,
-  Layers,
-  ArrowLeftRight,
-  X,
-  Plus,
-  Crown,
-  ChevronDown,
-  CloudSun,
+  Sparkles,
+  ArrowRight,
   RotateCcw,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
-import { WardrobeLoader, AtelierSpinner } from '../components/ui/LuxuryPageLoader';
-import { EditorialPageHeader } from '../components/editorial/EditorialPageHeader';
 import { Button } from '../components/ui/Button';
-import { Modal } from '../components/ui/Modal';
-import { WhyThisOutfitModal } from '../components/recommendation/WhyThisOutfitModal';
-import { OutfitComposition } from '../components/outfit/OutfitComposition';
-import { formatGarmentName } from '../utils/garmentName';
-import { ScheduleOutfitModal } from '../components/recommendation/ScheduleOutfitModal';
-import { DailySuggestionsSections } from '../components/recommendation/DailySuggestionsSections';
-import { PullToRefresh } from '../components/ui/PullToRefresh';
-import { WeatherCard } from '../components/ui/WeatherCard';
+import { OutfitComposition, OutfitPieceItem } from '../components/outfit/OutfitComposition';
 import { useApp, useCurrentUser } from '../context/AppContext';
-import { CalendarEvent, Recommendation, ClothingItem } from '../types';
-import { api } from '../services/api';
-import { resolveImageUrl, FALLBACK_POST_IMAGE } from '../utils/imageUrl';
-import { recommendationCache } from '../utils/recommendationCache';
-import { CANONICAL_OCCASION_GROUPS, ALL_CANONICAL_OCCASIONS } from '../constants/occasions';
+import { Recommendation, WeeklyPlan, WeeklyPlanDay } from '../types';
+import { api, apiCache } from '../services/api';
+import { cn } from '../utils/cn';
 
 export const OCCASIONS_FULL_LIST = [
-  'Everyday',
+  'Casual',
   'Office',
-  'Business Meeting',
-  'Presentation',
-  'Casual Outing',
-  'Weekend Outing',
-  'College',
-  'Date Night',
-  'Dinner',
-  'Party & Night Out',
+  'Business',
+  'Party',
   'Wedding',
-  'Gala & Black Tie',
-  'Festival & Cultural',
-  'Family Gathering',
-  'Gym & Workout',
-  'Travel & Airport',
-  'Custom Occasion',
+  'Festival',
+  'Travel',
+  'Formal',
 ] as const;
+
+const EXPLORE_OCCASIONS: { label: string; value: string }[] = [
+  { label: 'Casual', value: 'Casual Outing' },
+  { label: 'Office', value: 'Office' },
+  { label: 'Business', value: 'Business Meeting' },
+  { label: 'Party', value: 'Party & Night Out' },
+  { label: 'Wedding', value: 'Wedding' },
+  { label: 'Festival', value: 'Festival & Cultural' },
+  { label: 'Travel', value: 'Travel & Airport' },
+  { label: 'Formal', value: 'Formal Event' },
+];
+
+function getLocalDateStr(d: Date = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function getMondayOfWeekStr(d: Date = new Date()): string {
+  const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const dayOfWeek = copy.getDay(); // 0 = Sun, 1 = Mon...
+  const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  copy.setDate(copy.getDate() + diffToMon);
+  return getLocalDateStr(copy);
+}
+
+function formatReadableDate(dateStr: string): string {
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, (m || 1) - 1, d || 1);
+  return dt.toLocaleDateString(undefined, {
+    weekday: 'long',
+    month: 'short',
+    day: 'numeric',
+  });
+}
 
 export const DailyFit: React.FC = () => {
   const {
-    dailyFit,
-    setDailyFit,
-    dailyFitError,
     weather,
-    wearDailyFit,
-    undoWearDailyFit,
-    showToast,
     wardrobe,
-    activeOccasion,
-    setActiveOccasion,
-    loadActiveDailyFit,
-    regenerateDailyFit,
-    isGeneratingDailyFit,
+    showToast,
+    refreshData,
+    selectedCity,
+    isLiveLocation,
+    liveCoordinates,
   } = useApp();
   const currentUser = useCurrentUser();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const prefersReducedMotion = useReducedMotion();
 
-  // Active view tab: Recommendation vs Saved Outfits
-  const [activeTab, setActiveTab] = useState<'recommendation' | 'saved_outfits'>('recommendation');
+  const todayStr = useMemo(() => getLocalDateStr(), []);
+  const weekStartStr = useMemo(() => getMondayOfWeekStr(), []);
 
-  // Active recommended outfit directly from shared AppContext
-  const recommendation = dailyFit;
-  const isGenerating = isGeneratingDailyFit;
-  const [generationError, setGenerationError] = useState<string | null>(null);
-
-  // Luxury pieces inclusion toggle
-  const [includeLuxury, setIncludeLuxury] = useState<boolean>(false);
-  const [showAllOccasionsModal, setShowAllOccasionsModal] = useState<boolean>(false);
-
-  // Custom occasion state
-  const [customOccasionInput, setCustomOccasionInput] = useState<string>('');
-  const [showCustomModal, setShowCustomModal] = useState<boolean>(false);
-
-  // Action states
-  const isWorn = dailyFit?.wornStatus === 'worn';
-  const [isLoved, setIsLoved] = useState<boolean>(false);
-  const [isSaved, setIsSaved] = useState<boolean>(false);
+  // ---------------------------------------------------------------------------
+  // SECTION 1 STATE — Today's Outfit (authoritative Weekly Planner source)
+  // ---------------------------------------------------------------------------
+  const [weeklyPlan, setWeeklyPlan] = useState<WeeklyPlan | null>(null);
+  const [todayDay, setTodayDay] = useState<WeeklyPlanDay | null>(null);
+  const [loadingToday, setLoadingToday] = useState<boolean>(true);
+  const [todayError, setTodayError] = useState<string | null>(null);
   const [isRecordingWear, setIsRecordingWear] = useState<boolean>(false);
-  const isRecordingWearRef = useRef(false);
+  const isRecordingWearRef = useRef<boolean>(false);
 
-  // Modals
-  const [whyModalOpen, setWhyModalOpen] = useState<boolean>(false);
-  const [scheduleModalOpen, setScheduleModalOpen] = useState<boolean>(false);
-
-  // Replace Item Modal state
-  const [replaceModalOpen, setReplaceModalOpen] = useState<boolean>(false);
-  const [selectedPieceToReplace, setSelectedPieceToReplace] = useState<ClothingItem | null>(null);
-  const [showMobileWeather, setShowMobileWeather] = useState<boolean>(false);
-
-  // Saved outfits state
-  const [savedOutfitsList, setSavedOutfitsList] = useState<any[]>([]);
-  const [loadingSaved, setLoadingSaved] = useState<boolean>(false);
-
-  // Calendar integration (optional)
-  const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
-  const [todayEvent, setTodayEvent] = useState<CalendarEvent | null>(null);
-
-  // Load calendar events & initial active recommendation ONCE in coordinated sequence (prevents duplicate calls)
-  const dailyFitBootstrapRef = useRef<string | null>(null);
-  useEffect(() => {
-    if (!currentUser?.id || wardrobe.length === 0) return;
-    const bootstrapKey = `${currentUser.id}:${wardrobe.length > 0}`;
-    if (dailyFitBootstrapRef.current === bootstrapKey) return;
-    dailyFitBootstrapRef.current = bootstrapKey;
-
-    const initDailyFit = async () => {
-      let resolvedOccasion = activeOccasion;
-      try {
-        const todayStr = new Date().toISOString().split('T')[0];
-        const nextWeek = new Date();
-        nextWeek.setDate(nextWeek.getDate() + 7);
-        const events = await api.calendar.listEvents(todayStr, nextWeek.toISOString().split('T')[0]);
-        setCalendarEvents(events);
-        const matchingToday = events.find((e) => e.eventDate === todayStr);
-        if (matchingToday) {
-          setTodayEvent(matchingToday);
-          if (matchingToday.occasion) {
-            resolvedOccasion = matchingToday.occasion;
-          }
-        }
-      } catch {
-        // Optional
-      }
-      if (!dailyFit || resolvedOccasion !== activeOccasion) {
-        await loadActiveDailyFit(resolvedOccasion);
-      }
-    };
-    initDailyFit();
-  }, [currentUser?.id, wardrobe.length]);
-
-  // Format today's date in editorial style
-  const formattedToday = new Intl.DateTimeFormat('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  }).format(new Date());
-
-  // Open replace modal if URL requested action=replace
-  useEffect(() => {
-    if (searchParams.get('action') === 'replace' && dailyFit?.outfit?.pieces?.length) {
-      const pieces = dailyFit.outfit.pieces;
-      setSelectedPieceToReplace(pieces[0] || null);
-      setReplaceModalOpen(true);
-    }
-  }, [searchParams, dailyFit]);
-
-  // Occasion selection handler with instant caching
-  const handleSelectOccasion = async (occ: string) => {
-    if (occ === 'Custom occasion' || occ === 'Custom Occasion') {
-      setShowCustomModal(true);
+  const loadTodayFromPlanner = useCallback(async () => {
+    if (!currentUser?.id) return;
+    if (wardrobe.length === 0) {
+      setLoadingToday(false);
       return;
     }
-    setShowAllOccasionsModal(false);
-    await loadActiveDailyFit(occ, { includeLuxury });
-  };
-
-  const handleToggleLuxury = async () => {
-    const nextVal = !includeLuxury;
-    setIncludeLuxury(nextVal);
-    showToast(
-      nextVal
-        ? 'Special & luxury pieces now eligible for curation.'
-        : 'Special & luxury pieces protected in Occasion Vault.',
-      'info'
-    );
-    await regenerateDailyFit(activeOccasion, undefined, { includeLuxury: nextVal });
-  };
-
-  // Custom Occasion confirm handler (single request via regenerateDailyFit)
-  const handleConfirmCustomOccasion = async () => {
-    if (!customOccasionInput.trim()) return;
-    const customText = customOccasionInput.trim();
-    setShowCustomModal(false);
-    setGenerationError(null);
-    await regenerateDailyFit('Custom Occasion', undefined, {
-      includeLuxury,
-      customOccasion: customText,
-    });
-  };
-
-  // Explicit regeneration of the ONE outfit
-  const handleRegenerate = async () => {
-    if (isGeneratingDailyFit) return;
-    setGenerationError(null);
-    await regenerateDailyFit(activeOccasion, undefined, { includeLuxury });
-  };
-
-  // Action: Wear this outfit
-  const handleWearToday = async () => {
-    if (!dailyFit || isRecordingWearRef.current || isWorn) return;
-
-    isRecordingWearRef.current = true;
-    setIsRecordingWear(true);
-
+    setLoadingToday(true);
+    setTodayError(null);
     try {
-      await wearDailyFit();
-      import('canvas-confetti')
-        .then((mod) =>
-          mod.default({
-            particleCount: 80,
-            spread: 60,
-            origin: { y: 0.6 },
-            colors: ['#232923', '#899783', '#727D69', '#E9E6DE'],
-          })
-        )
-        .catch(() => {});
-      showToast("Look recorded! Marked as today's worn outfit.", 'success');
-    } catch (err: any) {
-      showToast(err.message || 'Failed to record wear', 'info');
-    } finally {
-      isRecordingWearRef.current = false;
-      setIsRecordingWear(false);
-    }
-  };
-
-  // Action: Undo wearing this outfit
-  const handleUndoWearToday = async () => {
-    if (!dailyFit || isRecordingWearRef.current || !isWorn) return;
-    isRecordingWearRef.current = true;
-    setIsRecordingWear(true);
-    try {
-      await undoWearDailyFit();
-    } catch (err: any) {
-      showToast(err.message || 'Failed to undo wear log', 'info');
-    } finally {
-      isRecordingWearRef.current = false;
-      setIsRecordingWear(false);
-    }
-  };
-
-  // Action: Love look
-  const handleLoveLook = async () => {
-    if (!recommendation) return;
-    try {
-      await api.recommendations.sendFeedback(recommendation.id, 'like');
-      setIsLoved(true);
-      showToast('Loved this outfit! Style preferences updated.', 'heart');
+      const plan = await api.planner.getWeeklyPlan(weekStartStr, true);
+      setWeeklyPlan(plan);
+      const match =
+        plan?.days?.find((d) => d.plan_date === todayStr) ||
+        plan?.days?.[0] ||
+        null;
+      setTodayDay(match);
     } catch {
-      setIsLoved(true);
+      setTodayError("Couldn't load today's outfit. Please try again.");
+    } finally {
+      setLoadingToday(false);
     }
-  };
+  }, [currentUser?.id, wardrobe.length, weekStartStr, todayStr]);
 
-  // Action: Not My Style
-  const handleNotMyStyle = async () => {
-    if (!dailyFit) return;
-    try {
-      await api.recommendations.sendFeedback(dailyFit.id, 'reject', 'not_my_style');
-      showToast('Noted. We will avoid this style combination in future looks.', 'info');
-    } catch {}
-    handleRegenerate();
-  };
-
-  // Action: Save Outfit
-  const handleSaveOutfit = async () => {
-    if (!dailyFit || !dailyFit.outfit) return;
-    try {
-      await api.recommendations.sendFeedback(dailyFit.id, 'save', 'saved_outfit');
-      setIsSaved(true);
-      showToast('Outfit saved to your Daily Fit collection!', 'success');
-    } catch {
-      setIsSaved(true);
-      showToast('Outfit saved!', 'success');
-    }
-  };
-
-  // Action: Replace an item in outfit
-  const handleOpenReplaceModal = (piece?: ClothingItem) => {
-    const pieces = dailyFit?.outfit?.pieces || [];
-    setSelectedPieceToReplace(piece || pieces[0] || null);
-    setReplaceModalOpen(true);
-  };
-
-  const handleApplyReplacement = (newPiece: ClothingItem) => {
-    if (!dailyFit || !dailyFit.outfit || !selectedPieceToReplace) return;
-    const pieces = dailyFit.outfit.pieces || [];
-    const updatedPieces = pieces.map((p) => (p.id === selectedPieceToReplace.id ? newPiece : p));
-
-    const updatedRec: Recommendation = {
-      ...dailyFit,
-      outfit: {
-        ...dailyFit.outfit,
-        pieces: updatedPieces,
-      },
-    };
-    setDailyFit(updatedRec);
-    if (currentUser) {
-      const todayStr = new Date().toISOString().split('T')[0];
-      recommendationCache.set(currentUser.id, todayStr, activeOccasion, updatedRec);
-    }
-
-    setReplaceModalOpen(false);
-    showToast(`Swapped with ${newPiece.name}!`, 'success');
-  };
-
-  // Load saved outfits when tab changes
   useEffect(() => {
-    if (activeTab === 'saved_outfits') {
-      const fetchSaved = async () => {
-        setLoadingSaved(true);
-        try {
-          const items = await api.outfits.list();
-          setSavedOutfitsList(items);
-        } catch {
-          // Ignore
-        } finally {
-          setLoadingSaved(false);
-        }
-      };
-      fetchSaved();
+    loadTodayFromPlanner();
+  }, [loadTodayFromPlanner]);
+
+  const handleWearToday = async () => {
+    if (!weeklyPlan || !todayDay || todayDay.status === 'worn' || isRecordingWearRef.current) {
+      return;
     }
-  }, [activeTab]);
-
-  const outfit = recommendation?.outfit;
-  const pieces = outfit?.pieces || [];
-  const gapWarning = (recommendation as any)?.context?.gap_warning;
-
-  // Replacement candidates matching category of selected piece
-  const replacementCandidates = wardrobe.filter((i) => {
-    if (!selectedPieceToReplace) return false;
-    if (i.id === selectedPieceToReplace.id) return false;
-    if (i.reviewRequired) return false;
-    const targetCat = (selectedPieceToReplace.category || '').toLowerCase();
-    const itemCat = (i.category || '').toLowerCase();
-    return targetCat === itemCat || targetCat.includes(itemCat) || itemCat.includes(targetCat);
-  });
-
-  return (
-    <AppShell showRightSidebar={true}>
-      <PullToRefresh onRefresh={() => handleRegenerate()}>
-        <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 pb-12 select-none">
-          {/* Page Header */}
-          <EditorialPageHeader
-            title="Daily"
-            italicTitle="Fit"
-            description={`${formattedToday} · Matched to your occasion and local weather.`}
-            actions={
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowMobileWeather((v) => !v)}
-                  className="flex items-center gap-2 bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] px-3.5 py-1.5 rounded-[2px] shadow-xs text-xs font-sans cursor-pointer xl:cursor-default"
-                >
-                  <CloudSun className="w-4 h-4 text-[#23483E] dark:text-[#79A896]" />
-                  <span className="font-medium text-[#232923] dark:text-[#F5F1E8]">
-                    {weather?.city
-                      ? `${weather.city} · ${weather.temp}°C`
-                      : 'Turn on Location'}
-                  </span>
-                </button>
-              </div>
+    isRecordingWearRef.current = true;
+    setIsRecordingWear(true);
+    try {
+      const updatedDay = await api.planner.updateDayStatus(weeklyPlan.id, todayDay.id, 'worn');
+      setTodayDay(updatedDay);
+      setWeeklyPlan((prev) =>
+        prev
+          ? {
+              ...prev,
+              days: prev.days.map((d) => (d.id === updatedDay.id ? updatedDay : d)),
             }
-          />
+          : prev
+      );
+      apiCache.invalidate('planner');
+      apiCache.invalidate('calendar');
+      apiCache.invalidate('wardrobe');
+      refreshData();
+      showToast("Outfit saved to today's calendar.", 'success');
+    } catch {
+      showToast("Couldn't record today's outfit. Please try again.", 'info');
+    } finally {
+      isRecordingWearRef.current = false;
+      setIsRecordingWear(false);
+    }
+  };
 
-          {showMobileWeather && (
-            <div className="xl:hidden">
-              <WeatherCard />
-            </div>
-          )}
+  const handleUndoWearToday = async () => {
+    if (!weeklyPlan || !todayDay || todayDay.status !== 'worn' || isRecordingWearRef.current) {
+      return;
+    }
+    isRecordingWearRef.current = true;
+    setIsRecordingWear(true);
+    try {
+      const updatedDay = await api.planner.updateDayStatus(weeklyPlan.id, todayDay.id, 'planned');
+      setTodayDay(updatedDay);
+      setWeeklyPlan((prev) =>
+        prev
+          ? {
+              ...prev,
+              days: prev.days.map((d) => (d.id === updatedDay.id ? updatedDay : d)),
+            }
+          : prev
+      );
+      apiCache.invalidate('planner');
+      apiCache.invalidate('calendar');
+      apiCache.invalidate('wardrobe');
+      refreshData();
+      showToast("Removed from today's worn log.", 'info');
+    } catch {
+      showToast("Couldn't update wear status. Please try again.", 'info');
+    } finally {
+      isRecordingWearRef.current = false;
+      setIsRecordingWear(false);
+    }
+  };
 
-          {/* Top Bar: Switcher between Today's Look and Saved Outfits */}
-          <div className="flex items-center gap-2 border-b border-[#DDD8CC] dark:border-[#343B36] pb-3">
-            <button
-              type="button"
-              onClick={() => setActiveTab('recommendation')}
-              className={`flex-1 sm:flex-initial justify-center px-3 sm:px-4 py-2 rounded-[2px] text-xs font-medium uppercase tracking-[0.12em] sm:tracking-[0.14em] transition-all flex items-center gap-2 cursor-pointer ${
-                activeTab === 'recommendation'
-                  ? 'bg-[#232923] text-[#F5F1E8] dark:bg-[#F5F1E8] dark:text-[#232923] shadow-xs'
-                  : 'text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8] hover:bg-[#EFEAE0] dark:hover:bg-[#262C28]'
-              }`}
-            >
-              <SunMedium className="w-3.5 h-3.5 text-[#79A896]" />
-              <span>Today&apos;s Outfit</span>
-            </button>
+  const todayPieces: OutfitPieceItem[] = useMemo(() => {
+    const raw = todayDay?.outfit?.pieces || [];
+    return raw.map((p: any) => ({
+      id: String(p.id),
+      name: p.name,
+      category: p.category,
+      color: p.color,
+      brand: p.brand,
+      image: p.image || p.image_url,
+      image_url: p.image_url || p.image,
+      preferredImageUrl: p.preferredImageUrl || p.preferred_image_url,
+    }));
+  }, [todayDay]);
 
-            <button
-              type="button"
-              onClick={() => navigate('/saved')}
-              className="flex-1 sm:flex-initial justify-center px-3 sm:px-4 py-2 rounded-[2px] text-xs font-medium transition-all flex items-center gap-2 cursor-pointer text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8] hover:bg-[#EDE7DA] dark:hover:bg-[#262C28]"
-            >
-              <Bookmark className="w-3.5 h-3.5" />
-              <span>Saved Collection</span>
-            </button>
+  const todayOccasion =
+    todayDay?.calendar?.occasion ||
+    todayDay?.outfit?.occasion ||
+    'Everyday';
+
+  const todayGuidance =
+    todayDay?.explanation_data?.summary ||
+    todayDay?.recommendation_explanation ||
+    null;
+
+  const isWornToday = todayDay?.status === 'worn';
+
+  // ---------------------------------------------------------------------------
+  // SECTION 2 STATE — Explore an Outfit (independent occasion-based state)
+  // ---------------------------------------------------------------------------
+  const [exploreOccasion, setExploreOccasion] = useState<string>('Casual Outing');
+  const [exploreRec, setExploreRec] = useState<Recommendation | null>(null);
+  const [exploreLoading, setExploreLoading] = useState<boolean>(false);
+  const [exploreError, setExploreError] = useState<string | null>(null);
+  const [exploreSaved, setExploreSaved] = useState<boolean>(false);
+  const [isSavingExplore, setIsSavingExplore] = useState<boolean>(false);
+
+  const runExploreOutfit = async (forceNew: boolean = false) => {
+    if (!currentUser || wardrobe.length === 0 || exploreLoading) return;
+    setExploreLoading(true);
+    setExploreError(null);
+    setExploreSaved(false);
+
+    const cityVal = selectedCity?.trim() || currentUser?.location?.trim() || undefined;
+    const lat = isLiveLocation && liveCoordinates ? liveCoordinates.latitude : undefined;
+    const lon = isLiveLocation && liveCoordinates ? liveCoordinates.longitude : undefined;
+    const excludedIds =
+      forceNew && exploreRec?.outfit?.pieces
+        ? exploreRec.outfit.pieces.map((p) => p.id)
+        : undefined;
+
+    try {
+      const recs = await api.recommendations.generate({
+        limit: 1,
+        recommendationMode: 'occasion',
+        occasion: exploreOccasion,
+        city: cityVal,
+        latitude: lat,
+        longitude: lon,
+        forceRegenerate: forceNew,
+        excludedItemIds: excludedIds,
+      });
+      if (recs && recs.length > 0) {
+        setExploreRec(recs[0]);
+      } else {
+        setExploreError('No matching outfit found for this occasion in your wardrobe.');
+      }
+    } catch {
+      setExploreError("Couldn't find an outfit right now. Please try again.");
+    } finally {
+      setExploreLoading(false);
+    }
+  };
+
+  const handleSaveExploreOutfit = async () => {
+    if (!exploreRec || exploreSaved || isSavingExplore) return;
+    setIsSavingExplore(true);
+    try {
+      await api.recommendations.sendFeedback(exploreRec.id, 'save', 'saved_outfit');
+      setExploreSaved(true);
+      apiCache.invalidate('outfits');
+      apiCache.invalidate('saved');
+      showToast('Outfit saved to your collection.', 'success');
+    } catch {
+      showToast("Couldn't save this outfit. Please try again.", 'info');
+    } finally {
+      setIsSavingExplore(false);
+    }
+  };
+
+  const explorePieces: OutfitPieceItem[] = useMemo(() => {
+    const raw = exploreRec?.outfit?.pieces || [];
+    return raw.map((p: any) => ({
+      id: String(p.id),
+      name: p.name,
+      category: p.category,
+      color: p.color,
+      brand: p.brand,
+      image: p.image || p.image_url,
+      image_url: p.image_url || p.image,
+      preferredImageUrl: p.preferredImageUrl || p.preferred_image_url,
+    }));
+  }, [exploreRec]);
+
+  // ---------------------------------------------------------------------------
+  // RENDER
+  // ---------------------------------------------------------------------------
+  return (
+    <AppShell>
+      <div className="max-w-7xl mx-auto pb-16 space-y-6">
+        {/* Compact Page Header */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-[#DDD8CC] dark:border-[#343B36]">
+          <div>
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight font-sans text-[#232923] dark:text-[#F5F1E8]">
+              Daily Fit
+            </h1>
+            <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] mt-1">
+              What you are wearing today, plus a space to explore outfits for any occasion.
+            </p>
           </div>
-
-          {/* TAB 1: DAILY FIT RECOMMENDATION */}
-          {activeTab === 'recommendation' && (
-            <div className="space-y-6">
-              {/* Occasion Selector & Vault Protection Bar */}
-              <div className="bg-[#EFEAE0] dark:bg-[#262C28] p-2.5 rounded-[3px] border border-[#DDD8CC] dark:border-[#343B36] flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 flex-wrap">
-                  {/* Luxury Protection Toggle */}
-                  <button
-                    type="button"
-                    onClick={handleToggleLuxury}
-                    className={`px-3 py-1.5 rounded-[2px] font-medium shrink-0 transition-all flex items-center gap-1.5 cursor-pointer text-[10px] uppercase tracking-[0.12em] ${
-                      includeLuxury
-                        ? 'bg-[#23483E] text-white font-bold shadow-xs'
-                        : 'text-[#232923] dark:text-[#F5F1E8] hover:bg-[#DDD8CC]/40 bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36]'
-                    }`}
-                    title="Allow special-occasion and luxury attire from Occasion Vault to be recommended"
-                  >
-                    <Crown className="w-3.5 h-3.5 text-[#79A896]" />
-                    <span>{includeLuxury ? 'Vault Unlocked' : 'Vault Shielded'}</span>
-                  </button>
-
-                  <div className="h-4 w-px bg-[#DDD8CC] dark:bg-[#343B36] shrink-0 hidden sm:block" />
-
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[#656A63] dark:text-[#79A896] text-[10px] font-sans uppercase tracking-[0.14em]">
-                      Occasion:
-                    </span>
-                    <span className="px-2.5 py-1 rounded-[2px] bg-[#232923] text-[#F5F1E8] dark:bg-[#F5F1E8] dark:text-[#232923] font-semibold text-[10px] uppercase tracking-[0.12em]">
-                      {activeOccasion}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Browse All Occasions Dialog Trigger */}
-                <button
-                  type="button"
-                  onClick={() => setShowAllOccasionsModal(true)}
-                  className="px-3.5 py-1.5 rounded-[2px] font-semibold shrink-0 transition-all cursor-pointer text-[10px] uppercase tracking-[0.12em] text-[#23483E] dark:text-[#79A896] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E] flex items-center gap-1.5"
-                >
-                  <span>Browse All</span>
-                  <ChevronDown className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              {/* Structured Missing Component Alert */}
-              {((recommendation?.missingComponents && recommendation.missingComponents.length > 0) ||
-                (recommendation?.missing_components && recommendation.missing_components.length > 0)) && (
-                <div className="p-4 rounded-[3px] bg-[#EFEAE0] dark:bg-[#262C28] border border-[#79A896] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div className="flex items-center gap-2.5">
-                    <AlertCircle className="w-5 h-5 text-[#23483E] shrink-0" />
-                    <div>
-                      <span className="font-serif font-bold text-[#232923] dark:text-[#F5F1E8]">
-                        Missing Outfit Component:{' '}
-                      </span>
-                      <span className="text-[#656A63] dark:text-[#DDD8CC] font-sans">
-                        {(recommendation.missingComponents || recommendation.missing_components || [])
-                          .map((mc) => `${mc.slot.toUpperCase()}: ${mc.reason || mc.message || 'Recommended to complete look'}`)
-                          .join(' · ')}
-                      </span>
-                    </div>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigate('/insights?tab=gaps')}
-                    className="shrink-0 text-xs font-semibold rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em]"
-                  >
-                    Explore Gap Solutions →
-                  </Button>
-                </div>
-              )}
-
-              {/* Wardrobe Gap Warning Banner */}
-              {gapWarning && (
-                <div className="p-4 rounded-[3px] bg-[#EFEAE0] dark:bg-[#262C28] border border-[#DDD8CC] dark:border-[#343B36] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                  <div className="flex items-center gap-2.5">
-                    <AlertCircle className="w-5 h-5 text-[#23483E] shrink-0" />
-                    <div>
-                      <span className="font-serif font-bold text-[#232923] dark:text-[#F5F1E8]">
-                        Wardrobe Gap Detected:{' '}
-                      </span>
-                      <span className="text-[#656A63] dark:text-[#DDD8CC] font-sans">{gapWarning}</span>
-                    </div>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => navigate('/insights?tab=gaps')}
-                    className="shrink-0 text-xs font-semibold rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em]"
-                  >
-                    View Gap Solutions →
-                  </Button>
-                </div>
-              )}
-
-              {/* MAIN HERO STAGE: THE ONE RECOMMENDED OUTFIT */}
-              {wardrobe.length === 0 ? (
-                <div className="text-center py-16 px-6 bg-white dark:bg-[#1F2421] rounded-[3px] border border-[#DDD8CC] dark:border-[#343B36] shadow-xs max-w-lg mx-auto">
-                  <Shirt className="w-12 h-12 text-[#23483E] dark:text-[#79A896] mx-auto mb-3 opacity-60" />
-                  <h2 className="text-2xl font-normal font-serif text-[#232923] dark:text-[#F5F1E8]">
-                    Your Wardrobe is Empty
-                  </h2>
-                  <p className="text-xs text-[#656A63] dark:text-[#DDD8CC] mt-2 max-w-sm mx-auto mb-5 leading-relaxed font-sans">
-                    Upload your shirts, pants, dresses, or shoes. TailorBird styles personalized looks strictly from your actual garments.
-                  </p>
-                  <Button
-                    variant="primary"
-                    size="md"
-                    onClick={() => navigate('/wardrobe')}
-                    className="rounded-[2px] bg-[#23483E] hover:bg-[#1A362E] text-white uppercase tracking-[0.14em] text-xs font-semibold"
-                  >
-                    Add Pieces to Wardrobe
-                  </Button>
-                </div>
-              ) : isGenerating ? (
-                <div className="bg-white dark:bg-[#1F2421] rounded-[3px] border border-[#DDD8CC] dark:border-[#343B36] shadow-xs">
-                  <WardrobeLoader
-                    title="Selecting your outfit"
-                    subtitle={`Matching pieces from your wardrobe for ${activeOccasion}.`}
-                  />
-                </div>
-              ) : (generationError || dailyFitError) && !recommendation ? (
-                <div className="text-center py-16 px-6 bg-white dark:bg-[#1F2421] rounded-[3px] border border-[#DDD8CC] dark:border-[#343B36] shadow-xs max-w-lg mx-auto space-y-4">
-                  <div className="w-12 h-12 rounded-[2px] bg-[#EFEAE0] dark:bg-[#262C28] text-[#23483E] flex items-center justify-center mx-auto border border-[#DDD8CC]">
-                    <Info className="w-6 h-6" />
-                  </div>
-                  <h2 className="text-xl font-normal font-serif text-[#232923] dark:text-[#F5F1E8]">Styling Notice</h2>
-                  <p className="text-xs text-[#656A63] dark:text-[#DDD8CC] font-sans">{generationError || dailyFitError}</p>
-                  <Button variant="outline" size="md" onClick={handleRegenerate} className="rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em] text-xs">
-                    Try Again
-                  </Button>
-                </div>
-              ) : recommendation?.status === 'no_items' ? (
-                <div className="text-center py-16 px-6 bg-white dark:bg-[#1F2421] rounded-[3px] border border-[#DDD8CC] dark:border-[#343B36] shadow-xs max-w-lg mx-auto space-y-4">
-                  <div className="w-14 h-14 rounded-[2px] bg-[#EFEAE0] dark:bg-[#262C28] text-[#23483E] dark:text-[#79A896] flex items-center justify-center mx-auto border border-[#DDD8CC]">
-                    <Shirt className="w-7 h-7" />
-                  </div>
-                  <div>
-                    <h2 className="text-2xl font-normal text-[#232923] dark:text-[#F5F1E8] font-serif">
-                      No garments found for {activeOccasion}
-                    </h2>
-                    <p className="text-xs sm:text-sm text-[#656A63] dark:text-[#DDD8CC] mt-2 max-w-md mx-auto leading-relaxed font-sans">
-                      {recommendation.emptyReason?.message ||
-                        `Your wardrobe has no verified garments matching ${activeOccasion} criteria.`}
-                    </p>
-                  </div>
-
-                  {/* Contextual Action Buttons */}
-                  <div className="flex items-center justify-center gap-2.5 pt-2 flex-wrap">
-                    {recommendation.emptyReason?.action === 'review_pending' ? (
-                      <Button
-                        variant="primary"
-                        size="md"
-                        onClick={() => navigate('/wardrobe?tab=pending')}
-                        icon={<CheckCircle className="w-4 h-4" />}
-                        className="rounded-[2px] bg-[#23483E] hover:bg-[#1A362E] text-white uppercase tracking-[0.14em] text-xs font-semibold"
-                      >
-                        Review Pending Garments
-                      </Button>
-                    ) : recommendation.emptyReason?.action === 'laundry' ? (
-                      <>
-                        <Button
-                          variant="outline"
-                          size="md"
-                          onClick={() => navigate('/wardrobe?tab=accepted')}
-                          icon={<Shirt className="w-4 h-4" />}
-                          className="rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em] text-xs"
-                        >
-                          Check Laundry Filter
-                        </Button>
-                        <Button
-                          variant="primary"
-                          size="md"
-                          onClick={() => navigate('/wardrobe')}
-                          icon={<Plus className="w-4 h-4" />}
-                          className="rounded-[2px] bg-[#23483E] hover:bg-[#1A362E] text-white uppercase tracking-[0.14em] text-xs font-semibold"
-                        >
-                          Upload More Pieces
-                        </Button>
-                      </>
-                    ) : (
-                      <>
-                        <Button
-                          variant="primary"
-                          size="md"
-                          onClick={() => navigate('/wardrobe')}
-                          icon={<Plus className="w-4 h-4" />}
-                          className="rounded-[2px] bg-[#23483E] hover:bg-[#1A362E] text-white uppercase tracking-[0.14em] text-xs font-semibold"
-                        >
-                          Upload Garments
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="md"
-                          onClick={() => navigate('/insights?tab=gaps')}
-                          icon={<Layers className="w-4 h-4" />}
-                          className="rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em] text-xs"
-                        >
-                          View Wardrobe Gap
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ) : recommendation && outfit ? (
-                <div
-                  key={recommendation.id || outfit.title || activeOccasion}
-                  className="relative rounded-[4px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] overflow-hidden animate-fade-in"
-                >
-                  {/* Top Ribbon */}
-                  <div className="bg-[#23483E] px-4 sm:px-8 py-3.5 text-[#F5F1E8] flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <SunMedium className="w-4 h-4 text-[#EBD386]" />
-                      <span className="text-xs font-sans font-semibold text-[#F5F1E8]">
-                        {outfit.occasion || activeOccasion}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-sans font-medium px-2.5 py-0.5 rounded-[2px] bg-[#EBD386] text-[#232923]">
-                        Curated for today
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Main Content Area */}
-                  <div className="p-4 sm:p-8 space-y-6 sm:space-y-8">
-                    {(recommendation.status === 'no_fresh_combinations' || recommendation.status === 'reused' || recommendation.status === 'limited' || recommendation.isReused) && (
-                      <div className="p-3.5 bg-[#EFEAE0] dark:bg-[#262C28] border border-[#79A896] rounded-[3px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                        <div className="flex items-start sm:items-center gap-2 text-[#232923] dark:text-[#F5F1E8]">
-                          <AlertCircle className="w-4 h-4 text-[#23483E] shrink-0 mt-0.5 sm:mt-0" />
-                          <span>
-                            {recommendation.reusedReason ||
-                              recommendation.emptyReason?.message ||
-                              'No more fresh outfit combinations are available from your current wardrobe. Some clothing items had to be reused.'}
-                          </span>
-                        </div>
-                        <button
-                          onClick={() => navigate('/wardrobe')}
-                          className="font-medium underline uppercase tracking-[0.1em] text-[#23483E] dark:text-[#79A896] hover:text-[#232923] whitespace-nowrap cursor-pointer text-xs self-start sm:self-auto"
-                        >
-                          Add Clothes →
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Stale Look Alert Banner */}
-                    {recommendation.status === 'stale' && (
-                      <div className="p-3.5 bg-[#EFEAE0] dark:bg-[#262C28] border border-[#79A896] rounded-[3px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                        <div className="flex items-start sm:items-center gap-2 text-[#232923] dark:text-[#F5F1E8]">
-                          <AlertCircle className="w-4 h-4 text-[#23483E] shrink-0 mt-0.5 sm:mt-0" />
-                          <span>One item or setting is no longer current. Refresh to sync with latest wardrobe state.</span>
-                        </div>
-                        <button
-                          onClick={handleRegenerate}
-                          className="font-medium underline uppercase tracking-[0.1em] text-[#23483E] dark:text-[#79A896] hover:text-[#232923] whitespace-nowrap cursor-pointer text-xs self-start sm:self-auto"
-                        >
-                          Refresh suggestion →
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Partial Outfit Alert Banner */}
-                    {recommendation.status === 'partial_outfit' && (
-                      <div className="p-3.5 bg-[#EFEAE0] dark:bg-[#262C28] border border-[#79A896] rounded-[3px] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                        <div className="flex items-start sm:items-center gap-2 text-[#232923] dark:text-[#F5F1E8]">
-                          <AlertCircle className="w-4 h-4 text-[#23483E] shrink-0 mt-0.5 sm:mt-0" />
-                          <span>
-                            {recommendation.emptyReason?.message || `No footwear found for ${activeOccasion}. Ensemble is partial.`}
-                          </span>
-                        </div>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => navigate('/insights?tab=gaps')}
-                          className="shrink-0 text-xs font-semibold rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em] self-start sm:self-auto"
-                        >
-                          View Wardrobe Gap →
-                        </Button>
-                      </div>
-                    )}
-
-                    {/* Outfit Title & Style Vibe */}
-                    <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pb-5 border-b border-[#DDD8CC] dark:border-[#343B36]">
-                      <div>
-                        <h2 className="text-2xl sm:text-4xl font-normal text-[#232923] dark:text-[#F5F1E8] tracking-tight font-serif">
-                          {outfit.title || `${activeOccasion} Ensemble`}
-                        </h2>
-                        <p className="text-xs sm:text-sm text-[#656A63] dark:text-[#DDD8CC] mt-1 font-sans">
-                          {outfit.description || 'Color-coordinated palette tailored for your day and occasion rules.'}
-                        </p>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setWhyModalOpen(true)}
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.1em] text-[#23483E] dark:text-[#79A896] hover:underline cursor-pointer self-start sm:self-auto"
-                      >
-                        <Info className="w-3.5 h-3.5" />
-                        <span>Why This Look?</span>
-                      </button>
-                    </div>
-
-                    {/* GARMENT TILES (STANDARDIZED OUTFIT ORDER) */}
-                    <div>
-                      <div className="flex flex-wrap items-center justify-between gap-1 mb-3">
-                        <span className="text-xs font-medium text-[#656A63] dark:text-[#A3ABA5]">
-                          Outfit pieces ({pieces.length})
-                        </span>
-                        <span className="text-xs text-[#656A63] dark:text-[#A3ABA5]">
-                          Tap any piece to inspect or swap
-                        </span>
-                      </div>
-
-                      <OutfitComposition
-                        pieces={pieces as any}
-                        onPieceClick={(piece) => navigate(`/wardrobe/${piece.id}`)}
-                        onReplacePiece={(piece) => handleOpenReplaceModal(piece as any)}
-                      />
-                    </div>
-
-                    {/* HERO ACTION CONSOLE */}
-                    <div className="pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#DDD8CC] dark:border-[#343B36]">
-                      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
-                        {/* 1. Wear This Outfit */}
-                        <Button
-                          variant="primary"
-                          size="lg"
-                          onClick={handleWearToday}
-                          disabled={isRecordingWear || isWorn || recommendation?.canWear === false}
-                          isLoading={isRecordingWear}
-                          loadingText="Recording Wear..."
-                          className={`col-span-2 sm:col-span-1 w-full sm:w-auto rounded-[2px] uppercase tracking-[0.14em] text-xs font-semibold px-6 py-3 ${
-                            isWorn ? '!bg-emerald-700 !text-white' : 'bg-[#23483E] hover:bg-[#1A362E] text-white'
-                          }`}
-                          icon={isWorn ? <Check className="w-4 h-4" /> : <Shirt className="w-4 h-4" />}
-                        >
-                          {isWorn
-                            ? '✓ Worn Today'
-                            : recommendation?.canWear === false
-                            ? 'Partial Outfit'
-                            : 'Wear This Outfit'}
-                        </Button>
-
-                        {isWorn && (
-                          <Button
-                            variant="outline"
-                            size="lg"
-                            onClick={handleUndoWearToday}
-                            disabled={isRecordingWear}
-                            className="col-span-2 sm:col-span-1 w-full sm:w-auto rounded-[2px] border-[#23483E]/50 text-[#23483E] dark:text-[#79A896] hover:bg-[#23483E]/10 uppercase tracking-[0.12em] text-xs px-5 py-3"
-                            icon={<RotateCcw className="w-3.5 h-3.5" />}
-                          >
-                            Undo Wore
-                          </Button>
-                        )}
-
-                        {/* 2. Regenerate */}
-                        <Button
-                          variant="outline"
-                          size="lg"
-                          onClick={handleRegenerate}
-                          disabled={isGenerating || isRecordingWear}
-                          isLoading={isGenerating}
-                          loadingText="Curating..."
-                          className="w-full sm:w-auto rounded-[2px] border-[#DDD8CC] dark:border-[#343B36] uppercase tracking-[0.12em] text-xs px-4 sm:px-5 py-3"
-                          icon={<RefreshCw className={`w-3.5 h-3.5 ${isGenerating ? 'animate-spin' : ''}`} />}
-                        >
-                          Regenerate
-                        </Button>
-
-                        {/* 3. Replace an Item */}
-                        <Button
-                          variant="outline"
-                          size="lg"
-                          onClick={() => handleOpenReplaceModal()}
-                          className="w-full sm:w-auto rounded-[2px] border-[#DDD8CC] dark:border-[#343B36] uppercase tracking-[0.12em] text-xs px-4 sm:px-5 py-3"
-                          icon={<ArrowLeftRight className="w-3.5 h-3.5" />}
-                        >
-                          Replace Item
-                        </Button>
-                      </div>
-
-                      <div className="flex items-center justify-end sm:justify-start gap-2 w-full sm:w-auto">
-                        {/* 4. Save Outfit */}
-                        <Button
-                          variant="outline"
-                          size="md"
-                          onClick={handleSaveOutfit}
-                          className={`rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em] text-xs ${
-                            isSaved ? 'text-[#23483E] border-[#23483E]' : ''
-                          }`}
-                          icon={<Bookmark className="w-3.5 h-3.5" />}
-                        >
-                          {isSaved ? 'Saved' : 'Save Look'}
-                        </Button>
-
-                        {/* 5. Not My Style */}
-                        <button
-                          type="button"
-                          onClick={handleNotMyStyle}
-                          className="p-2.5 min-h-[42px] min-w-[42px] rounded-[2px] border border-[#DDD8CC] dark:border-[#343B36] bg-white dark:bg-[#1F2421] text-[#656A63] hover:text-[#23483E] transition-all cursor-pointer flex items-center justify-center shadow-xs"
-                          title="Not My Style (Adjust recommendations)"
-                        >
-                          <ThumbsDown className="w-4 h-4" />
-                        </button>
-
-                        {/* Love Feedback */}
-                        <button
-                          type="button"
-                          onClick={handleLoveLook}
-                          className={`p-2.5 min-h-[42px] min-w-[42px] rounded-[2px] border transition-all cursor-pointer flex items-center justify-center shadow-xs ${
-                            isLoved
-                              ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-600'
-                              : 'bg-white dark:bg-[#1F2421] border-[#DDD8CC] dark:border-[#343B36] text-[#656A63] hover:text-[#23483E]'
-                          }`}
-                          title="Love this look"
-                        >
-                          <Heart className={`w-4 h-4 ${isLoved ? 'fill-rose-600 text-rose-600' : ''}`} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ) : null}
-
-              {/* Expanded Daily Suggestions Sections (Complete the Look, Weather Essentials, Gaps, Discover Products) */}
-              {recommendation && !isGenerating && wardrobe.length > 0 && (
-                <DailySuggestionsSections recommendation={recommendation} />
-              )}
-            </div>
-          )}
-
-          {/* TAB 2: SAVED OUTFITS VIEW */}
-          {activeTab === 'saved_outfits' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-2xl sm:text-3xl font-normal tracking-tight text-[#232923] dark:text-[#F5F1E8] font-serif">
-                  Saved Outfits Collection
-                </h2>
-                <p className="text-xs text-[#656A63] dark:text-[#DDD8CC] mt-1 font-sans">
-                  Your bookmarked styling ensembles for quick daily rotation.
-                </p>
-              </div>
-
-              {loadingSaved ? (
-                <div className="py-16 flex flex-col items-center gap-3 text-xs text-[#656A63] dark:text-[#A3ABA5]">
-                  <AtelierSpinner size="md" />
-                  <span>Loading saved outfits...</span>
-                </div>
-              ) : savedOutfitsList.length === 0 ? (
-                <div className="text-center py-20 bg-white dark:bg-[#1F2421] rounded-[3px] border border-[#DDD8CC] dark:border-[#343B36] p-6 shadow-xs">
-                  <Bookmark className="w-10 h-10 text-[#23483E] mx-auto mb-2 opacity-50" />
-                  <h3 className="font-serif text-xl font-normal text-[#232923] dark:text-[#F5F1E8]">
-                    No Saved Outfits Yet
-                  </h3>
-                  <p className="text-xs text-[#656A63] dark:text-[#DDD8CC] mt-1 max-w-sm mx-auto mb-4 leading-relaxed font-sans">
-                    When you like a recommended look, tap "Save Look" to keep it here for quick styling.
-                  </p>
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => setActiveTab('recommendation')}
-                    className="rounded-[2px] bg-[#23483E] hover:bg-[#1A362E] text-white uppercase tracking-[0.14em] text-xs font-semibold"
-                  >
-                    Curate Today's Look
-                  </Button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {savedOutfitsList.map((item) => (
-                    <div
-                      key={item.id}
-                      className="p-5 rounded-[3px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] shadow-xs flex items-center justify-between"
-                    >
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-11 h-11 rounded-[2px] bg-[#EFEAE0] dark:bg-[#262C28] flex items-center justify-center text-[#23483E] border border-[#DDD8CC] dark:border-[#343B36]">
-                          <Shirt className="w-5 h-5" />
-                        </div>
-                        <div>
-                          <p className="font-serif text-base font-normal text-[#232923] dark:text-[#F5F1E8]">
-                            {item.title || 'Saved Ensemble'}
-                          </p>
-                          <p className="text-xs text-[#656A63] font-sans mt-0.5">
-                            {item.pieces_count || 3} Pieces · Saved look
-                          </p>
-                        </div>
-                      </div>
-
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setActiveTab('recommendation');
-                          showToast('Loaded saved outfit look!', 'info');
-                        }}
-                        className="rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em] text-xs"
-                      >
-                        Wear Look
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
+          {weather && typeof weather.temp === 'number' && (
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EDE7DA] dark:bg-[#262C28] text-xs font-medium text-[#232923] dark:text-[#F5F1E8] self-start sm:self-auto">
+              <SunMedium className="w-3.5 h-3.5 text-[#C96C4B]" />
+              <span>
+                {Math.round(weather.temp)}°C
+                {weather.condition ? ` · ${weather.condition}` : ''}
+                {weather.city ? ` · ${weather.city}` : ''}
+              </span>
             </div>
           )}
         </div>
 
-        {/* ------------------------------------------------------------- */}
-        {/* REPLACE PIECE MODAL */}
-        {/* ------------------------------------------------------------- */}
-        {replaceModalOpen && selectedPieceToReplace && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-            <div className="bg-white dark:bg-[#1F2421] rounded-[4px] border border-[#DDD8CC] dark:border-[#343B36] max-w-lg w-full p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-[#DDD8CC] dark:border-[#343B36] pb-3">
+        {/* Empty Wardrobe State */}
+        {wardrobe.length === 0 ? (
+          <div className="rounded-[4px] bg-[#EBD386]/35 dark:bg-[#262C28] border border-[#DDD8CC] dark:border-[#343B36] p-10 text-center max-w-lg mx-auto space-y-4">
+            <div className="w-12 h-12 rounded-[3px] bg-[#23483E] text-[#F5F1E8] flex items-center justify-center mx-auto">
+              <Shirt className="w-5 h-5" />
+            </div>
+            <h2 className="text-xl font-semibold text-[#232923] dark:text-[#F5F1E8]">
+              Add clothes to see today&apos;s outfit
+            </h2>
+            <p className="text-sm text-[#656A63] dark:text-[#A3ABA5]">
+              Upload your shirts, pants, dresses, or shoes and TailorBird will style your daily and weekly looks.
+            </p>
+            <Button
+              variant="primary"
+              size="sm"
+              className="bg-[#23483E] text-[#F5F1E8]"
+              onClick={() => navigate('/wardrobe')}
+            >
+              Go to My Wardrobe
+            </Button>
+          </div>
+        ) : (
+          /* Two-Section Grid: ~58% Today's Outfit (7 cols) / ~42% Explore an Outfit (5 cols) */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* ============================================================== */}
+            {/* SECTION 1: TODAY'S OUTFIT (Synced with Weekly Planner)          */}
+            {/* ============================================================== */}
+            <section
+              aria-label="Today's Outfit"
+              className="lg:col-span-7 rounded-[4px] bg-[#EBD386]/40 dark:bg-[#2A2618] border border-[#DFC36B] dark:border-[#4B4429] p-5 sm:p-7 space-y-6"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <h3 className="text-lg font-normal text-[#232923] dark:text-[#F5F1E8] font-serif">
-                    Replace {selectedPieceToReplace.category}
-                  </h3>
-                  <p className="text-xs text-[#656A63] dark:text-[#DDD8CC] mt-0.5 font-sans">
-                    Currently: {selectedPieceToReplace.name}
+                  <span className="inline-block px-2.5 py-0.5 rounded-[2px] bg-[#23483E] text-[#F5F1E8] text-xs font-medium mb-2">
+                    Today&apos;s Outfit
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl font-semibold text-[#232923] dark:text-[#F5F1E8]">
+                    {formatReadableDate(todayStr)}
+                  </h2>
+                  <p className="text-sm text-[#4A4E47] dark:text-[#D5CEB8] mt-0.5">
+                    Planned for <span className="font-semibold">{todayOccasion}</span>
+                    {todayDay?.calendar?.event_title ? ` · ${todayDay.calendar.event_title}` : ''}
                   </p>
                 </div>
+
                 <button
-                  onClick={() => setReplaceModalOpen(false)}
-                  className="p-1 rounded-[2px] text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8] cursor-pointer"
+                  type="button"
+                  onClick={() => navigate('/planner')}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-[#23483E] dark:text-[#EBD386] hover:underline cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  <span>Edit in Weekly Planner</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              {replacementCandidates.length === 0 ? (
-                <div className="py-8 text-center text-xs text-[#656A63] dark:text-[#DDD8CC]">
-                  No other clean items found in your wardrobe matching category "{selectedPieceToReplace.category}".
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 gap-2 max-h-72 overflow-y-auto pr-1">
-                  {replacementCandidates.map((cand) => {
-                    const candImg =
-                      resolveImageUrl(cand.preferredImageUrl || cand.image) || FALLBACK_POST_IMAGE;
-                    return (
+              <AnimatePresence mode="wait">
+                {loadingToday ? (
+                  <motion.div
+                    key="today-loading"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="grid grid-cols-2 sm:grid-cols-3 gap-4"
+                  >
+                    {[1, 2, 3].map((n) => (
                       <div
-                        key={cand.id}
-                        onClick={() => handleApplyReplacement(cand)}
-                        className="p-3 rounded-[2px] border border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E] cursor-pointer flex items-center gap-3 transition-colors group bg-[#EFEAE0] dark:bg-[#262C28]"
-                      >
-                        <img
-                          src={candImg}
-                          alt={cand.name}
-                          loading="lazy"
-                          decoding="async"
-                          className="w-12 h-12 object-cover rounded-[2px] bg-[#EFEAE0] dark:bg-[#262C28] border border-[#DDD8CC]"
-                        />
-                        <div className="flex-1 min-w-0 text-xs">
-                          <p className="font-serif font-normal text-sm text-[#232923] dark:text-[#F5F1E8] truncate group-hover:text-[#23483E]">
-                            {cand.name}
-                          </p>
-                          <p className="text-[#656A63] dark:text-[#DDD8CC] font-sans truncate">
-                            {cand.color} {cand.brand && `· ${cand.brand}`}
-                          </p>
-                        </div>
-                        <span className="text-xs text-[#23483E] dark:text-[#79A896] font-semibold uppercase tracking-[0.08em]">Select</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+                        key={n}
+                        className="aspect-[3/4] rounded-[4px] bg-[#F5F1E8]/70 dark:bg-[#1F2421] animate-pulse"
+                      />
+                    ))}
+                  </motion.div>
+                ) : todayError ? (
+                  <motion.div
+                    key="today-error"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="rounded-[4px] bg-[#F5F1E8] dark:bg-[#1F2421] p-6 text-center space-y-3"
+                  >
+                    <p className="text-sm text-[#656A63] dark:text-[#A3ABA5]">{todayError}</p>
+                    <Button variant="outline" size="sm" onClick={loadTodayFromPlanner}>
+                      Try Again
+                    </Button>
+                  </motion.div>
+                ) : todayPieces.length > 0 ? (
+                  <motion.div
+                    key={todayDay?.id || 'today-outfit'}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.25 }}
+                    className="space-y-5"
+                  >
+                    <OutfitComposition
+                      pieces={todayPieces}
+                      onPieceClick={(piece) => navigate(`/wardrobe/${piece.id}`)}
+                    />
 
-              <div className="pt-2 flex justify-end">
-                <Button variant="outline" size="sm" onClick={() => setReplaceModalOpen(false)} className="rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em] text-xs">
-                  Cancel
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
+                    {todayGuidance && (
+                      <p className="text-sm text-[#232923] dark:text-[#F5F1E8] bg-[#F5F1E8]/75 dark:bg-[#1F2421]/80 rounded-[3px] px-4 py-3 border border-[#DDD8CC]/80 dark:border-[#343B36]">
+                        {todayGuidance}
+                      </p>
+                    )}
 
-        {/* ------------------------------------------------------------- */}
-        {/* CUSTOM OCCASION MODAL */}
-        {/* ------------------------------------------------------------- */}
-        {showCustomModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-            <div className="bg-white dark:bg-[#1F2421] rounded-[4px] border border-[#DDD8CC] dark:border-[#343B36] max-w-md w-full p-6 shadow-2xl space-y-4">
-              <div className="flex items-center justify-between border-b border-[#DDD8CC] dark:border-[#343B36] pb-3">
-                <h3 className="text-lg font-normal text-[#232923] dark:text-[#F5F1E8] font-serif">
-                  Custom Styling Occasion
-                </h3>
-                <button
-                  onClick={() => setShowCustomModal(false)}
-                  className="p-1 rounded-[2px] text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8] cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                    {/* Primary Action: Wear This Outfit / Worn Today */}
+                    <div className="flex flex-wrap items-center gap-3 pt-1">
+                      {isWornToday ? (
+                        <>
+                          <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[3px] bg-[#23483E] text-[#F5F1E8] text-sm font-semibold">
+                            <Check className="w-4 h-4" />
+                            <span>Worn Today</span>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={isRecordingWear}
+                            onClick={handleUndoWearToday}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[3px] text-xs font-medium text-[#656A63] dark:text-[#A3ABA5] hover:text-[#232923] dark:hover:text-[#F5F1E8] cursor-pointer"
+                          >
+                            <RotateCcw className="w-3.5 h-3.5" />
+                            <span>Undo</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => navigate('/calendar')}
+                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-[3px] text-xs font-medium text-[#23483E] dark:text-[#EBD386] hover:underline cursor-pointer ml-auto"
+                          >
+                            <CalendarIcon className="w-3.5 h-3.5" />
+                            <span>View in Calendar</span>
+                          </button>
+                        </>
+                      ) : (
+                        <Button
+                          variant="primary"
+                          size="md"
+                          disabled={isRecordingWear}
+                          onClick={handleWearToday}
+                          className="bg-[#23483E] hover:bg-[#1A362E] text-[#F5F1E8] font-semibold px-6"
+                          icon={<Check className="w-4 h-4" />}
+                        >
+                          {isRecordingWear ? 'Saving...' : 'Wear This Outfit'}
+                        </Button>
+                      )}
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="today-empty"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="rounded-[4px] bg-[#F5F1E8] dark:bg-[#1F2421] p-6 text-center space-y-3"
+                  >
+                    <p className="text-sm text-[#656A63] dark:text-[#A3ABA5]">
+                      No outfit planned for today yet.
+                    </p>
+                    <Button variant="primary" size="sm" onClick={() => navigate('/planner')}>
+                      Open Weekly Planner
+                    </Button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </section>
+
+            {/* ============================================================== */}
+            {/* SECTION 2: EXPLORE AN OUTFIT (Independent Occasion Explorer)   */}
+            {/* ============================================================== */}
+            <section
+              aria-label="Explore an Outfit"
+              className="lg:col-span-5 rounded-[4px] bg-[#A3B8CE]/25 dark:bg-[#1E252D] border border-[#8FA8C2]/55 dark:border-[#343B36] p-5 sm:p-6 space-y-5"
+            >
+              <div>
+                <span className="inline-block px-2.5 py-0.5 rounded-[2px] bg-[#C96C4B] text-[#F5F1E8] text-xs font-medium mb-2">
+                  Explore an Outfit
+                </span>
+                <h2 className="text-xl sm:text-2xl font-semibold text-[#232923] dark:text-[#F5F1E8]">
+                  Style for another occasion
+                </h2>
+                <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] mt-1">
+                  Try combinations from your wardrobe without changing today&apos;s plan.
+                </p>
               </div>
-              <p className="text-xs text-[#656A63] dark:text-[#DDD8CC] font-sans">
-                Describe the event or context (e.g. "Gallery opening", "Rooftop dinner", "Keynote speech"):
-              </p>
-              <input
-                type="text"
-                value={customOccasionInput}
-                onChange={(e) => setCustomOccasionInput(e.target.value)}
-                placeholder="e.g. Gallery opening, Rooftop cocktails"
-                className="w-full p-3 rounded-[2px] border border-[#DDD8CC] dark:border-[#343B36] bg-[#EFEAE0] dark:bg-[#262C28] text-sm text-[#232923] dark:text-[#F5F1E8] font-sans focus:outline-none focus:border-[#23483E] focus:ring-1 focus:ring-[#23483E]"
-              />
-              <div className="flex justify-end gap-2 pt-2">
-                <Button variant="outline" size="sm" onClick={() => setShowCustomModal(false)} className="rounded-[2px] border-[#DDD8CC] uppercase tracking-[0.1em] text-xs">
-                  Cancel
-                </Button>
+
+              {/* Occasion Selector Pills */}
+              <div className="flex flex-wrap gap-2">
+                {EXPLORE_OCCASIONS.map((occ) => {
+                  const active = exploreOccasion === occ.value;
+                  return (
+                    <button
+                      key={occ.value}
+                      type="button"
+                      onClick={() => setExploreOccasion(occ.value)}
+                      className={cn(
+                        'px-3 py-1.5 min-h-[36px] rounded-[3px] text-xs font-medium transition-colors cursor-pointer border',
+                        active
+                          ? 'bg-[#23483E] text-[#F5F1E8] border-[#23483E]'
+                          : 'bg-[#F5F1E8] dark:bg-[#171A18] text-[#232923] dark:text-[#F5F1E8] border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E]'
+                      )}
+                    >
+                      {occ.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Primary Action: Find an Outfit */}
+              <div className="flex items-center gap-2">
                 <Button
                   variant="primary"
                   size="sm"
-                  onClick={handleConfirmCustomOccasion}
-                  disabled={!customOccasionInput.trim()}
-                  className="rounded-[2px] bg-[#23483E] hover:bg-[#1A362E] text-white uppercase tracking-[0.14em] text-xs font-semibold"
+                  disabled={exploreLoading}
+                  onClick={() => runExploreOutfit(false)}
+                  className="bg-[#23483E] hover:bg-[#1A362E] text-[#F5F1E8] font-semibold flex-1"
+                  icon={<Sparkles className={cn('w-4 h-4', exploreLoading && 'animate-spin')} />}
                 >
-                  Style for this Occasion
+                  {exploreLoading ? 'Finding an outfit...' : 'Find an Outfit'}
                 </Button>
+                {exploreRec && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={exploreLoading}
+                    onClick={() => runExploreOutfit(true)}
+                    icon={<RefreshCw className="w-3.5 h-3.5" />}
+                  >
+                    Try Another
+                  </Button>
+                )}
               </div>
-            </div>
-          </div>
-        )}
 
-        {/* ------------------------------------------------------------- */}
-        {/* ALL CANONICAL OCCASIONS MODAL */}
-        {/* ------------------------------------------------------------- */}
-        <Modal
-          isOpen={showAllOccasionsModal}
-          onClose={() => setShowAllOccasionsModal(false)}
-          title="Browse All Styling Occasions"
-        >
-          <div className="space-y-5 max-h-[65vh] overflow-y-auto pr-1">
-            {CANONICAL_OCCASION_GROUPS.map((group) => (
-              <div key={group.categoryKey} className="space-y-2">
-                <h4 className="text-[11px] font-bold text-[#777C75] dark:text-[#A3ABA0] uppercase tracking-wider font-sans">
-                  {group.name}
-                </h4>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {group.occasions.map((occ) => {
-                    const isSelected =
-                      activeOccasion.toLowerCase() === occ.name.toLowerCase() ||
-                      activeOccasion.toLowerCase() === occ.id;
-                    return (
-                      <button
-                        key={occ.id}
-                        type="button"
-                        onClick={() => handleSelectOccasion(occ.name)}
-                        className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
-                          isSelected
-                            ? 'bg-[#232923] text-[#F5F1E8] dark:bg-[#F5F1E8] dark:text-[#232923] border-transparent shadow-subtle'
-                            : 'bg-[#F5F1E8] dark:bg-[#242A25] border-[#DDD8CC] dark:border-[#2D342F] hover:bg-[#E9E6DE] text-[#232923] dark:text-[#F5F1E8]'
-                        }`}
+              {/* Exploratory Outfit Result */}
+              <AnimatePresence mode="wait">
+                {exploreLoading ? (
+                  <motion.div
+                    key="explore-loading"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="grid grid-cols-2 gap-3 pt-2"
+                  >
+                    {[1, 2].map((n) => (
+                      <div
+                        key={n}
+                        className="aspect-[3/4] rounded-[4px] bg-[#F5F1E8]/70 dark:bg-[#1F2421] animate-pulse"
+                      />
+                    ))}
+                  </motion.div>
+                ) : exploreError ? (
+                  <motion.div
+                    key="explore-error"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="rounded-[4px] bg-[#F5F1E8] dark:bg-[#1F2421] p-4 text-xs text-[#656A63] dark:text-[#A3ABA5]"
+                  >
+                    {exploreError}
+                  </motion.div>
+                ) : exploreRec && explorePieces.length > 0 ? (
+                  <motion.div
+                    key={exploreRec.id}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.25 }}
+                    className="space-y-4 pt-1"
+                  >
+                    <OutfitComposition
+                      pieces={explorePieces}
+                      compact
+                      onPieceClick={(piece) => navigate(`/wardrobe/${piece.id}`)}
+                    />
+
+                    {(typeof exploreRec.reasoning === 'string' ? exploreRec.reasoning : exploreRec.reasons?.[0]) && (
+                      <p className="text-xs text-[#232923] dark:text-[#F5F1E8] bg-[#F5F1E8]/80 dark:bg-[#1F2421]/80 rounded-[3px] px-3.5 py-2.5 border border-[#DDD8CC]/80 dark:border-[#343B36] leading-relaxed">
+                        {typeof exploreRec.reasoning === 'string' ? exploreRec.reasoning : exploreRec.reasons?.[0]}
+                      </p>
+                    )}
+
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant={exploreSaved ? 'outline' : 'primary'}
+                        size="sm"
+                        disabled={exploreSaved || isSavingExplore}
+                        onClick={handleSaveExploreOutfit}
+                        className={cn(
+                          'flex-1',
+                          exploreSaved
+                            ? 'border-[#23483E] text-[#23483E] dark:text-[#EBD386]'
+                            : 'bg-[#79566E] hover:bg-[#65465B] text-[#F5F1E8]'
+                        )}
+                        icon={<Bookmark className="w-3.5 h-3.5" />}
                       >
-                        <span className="font-bold text-xs">{occ.name}</span>
-                        <span
-                          className={`text-[10px] mt-1 line-clamp-2 ${
-                            isSelected
-                              ? 'text-[#D8D3C8] dark:text-[#50564E]'
-                              : 'text-[#777C75] dark:text-[#A3ABA0]'
-                          }`}
-                        >
-                          {occ.description}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+                        {exploreSaved ? 'Saved to Collection' : isSavingExplore ? 'Saving...' : 'Save Outfit'}
+                      </Button>
+                    </div>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="explore-idle"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="rounded-[4px] bg-[#F5F1E8]/65 dark:bg-[#1F2421]/60 border border-dashed border-[#8FA8C2] dark:border-[#343B36] p-6 text-center"
+                  >
+                    <p className="text-xs text-[#656A63] dark:text-[#A3ABA5]">
+                      Choose an occasion above and click <span className="font-semibold text-[#232923] dark:text-[#F5F1E8]">Find an Outfit</span> to explore looks.
+                    </p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </section>
           </div>
-        </Modal>
-
-        {/* Breakdown modal */}
-        {recommendation && (
-          <WhyThisOutfitModal
-            isOpen={whyModalOpen}
-            onClose={() => setWhyModalOpen(false)}
-            recommendation={recommendation}
-          />
         )}
-      </PullToRefresh>
+      </div>
     </AppShell>
   );
 };
