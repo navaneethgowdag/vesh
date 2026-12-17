@@ -151,15 +151,18 @@ const storyPanels = [
 // Measure the real horizontal travel. This uses native scrolling, not wheel interception.
 // Works when the document scrolls or the router renders this page inside a scroll container.
 function bindStoryScroll(section: HTMLElement, stage: HTMLElement, viewport: HTMLElement, track: HTMLElement) {
-  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   const desktop = window.matchMedia('(min-width: 768px)');
   const panels = Array.from(track.querySelectorAll<HTMLElement>('.tb-h-panel'));
+  const progressBar = section.querySelector<HTMLElement>('.tb-progress-track > div');
   const header = section.closest('.tb-landing')?.querySelector<HTMLElement>('.tb-header');
   let scrollRoot: HTMLElement | null = null;
   let travel = 0;
   let pinOffset = 0;
   let viewWidth = 0;
   let panelStarts: number[] = [];
+  let prevEntries: number[] = [];
+  let targetX = 0;
+  let currentX = 0;
   let frame = 0;
   let measureFrame = 0;
   let mode: 'scroll' | 'swipe' | 'static' = 'static';
@@ -174,29 +177,44 @@ function bindStoryScroll(section: HTMLElement, stage: HTMLElement, viewport: HTM
     return null;
   }
 
-  function draw() {
+  function step() {
     frame = 0;
     if (mode !== 'scroll') return;
-    const rootTop = scrollRoot ? scrollRoot.getBoundingClientRect().top + scrollRoot.clientTop : 0;
-    const sectionTop = section.getBoundingClientRect().top;
-    const amount = clamp(rootTop + pinOffset - sectionTop, 0, travel);
-    // The stage translates exactly as far down as the vertical scroll, hence stays in view.
-    // No dependency on position:sticky or transformed/overflow-hidden wrapping elements.
-    stage.style.setProperty('--tb-pin-y', amount + 'px');
-    track.style.setProperty('--tb-track-x', -amount + 'px');
-    section.style.setProperty('--tb-progress', String(travel ? amount / travel : 0));
+    const diff = targetX - currentX;
+    if (Math.abs(diff) < 0.4) {
+      currentX = targetX;
+    } else {
+      currentX += diff * 0.22;
+      frame = requestAnimationFrame(step);
+    }
+
+    track.style.transform = `translate3d(${-currentX.toFixed(2)}px, 0, 0)`;
+    if (progressBar) {
+      const p = travel ? currentX / travel : 0;
+      progressBar.style.transform = `scaleX(${p.toFixed(4)})`;
+    }
 
     for (let i = 0; i < panels.length; i++) {
-      const left = panelStarts[i] - amount;
-      // Start the multi-directional garment reveal as each panel enters from the right.
+      const left = panelStarts[i] - currentX;
       const entered = clamp((viewWidth - left) / Math.max(1, viewWidth * 0.55), 0, 1);
       const eased = 1 - Math.pow(1 - entered, 3);
-      panels[i].style.setProperty('--tb-entry', String(eased));
+      if (Math.abs(eased - (prevEntries[i] ?? -1)) > 0.015 || (eased === 1 && prevEntries[i] !== 1)) {
+        prevEntries[i] = eased;
+        panels[i].style.setProperty('--tb-entry', eased.toFixed(3));
+      }
     }
   }
 
+  function draw() {
+    if (mode !== 'scroll') return;
+    const rootTop = scrollRoot ? scrollRoot.getBoundingClientRect().top + scrollRoot.clientTop : 0;
+    const sectionTop = section.getBoundingClientRect().top;
+    targetX = clamp(rootTop + pinOffset - sectionTop, 0, travel);
+    if (!frame) frame = requestAnimationFrame(step);
+  }
+
   function queueDraw() {
-    if (!frame) frame = requestAnimationFrame(draw);
+    draw();
   }
 
   function measure() {
@@ -206,6 +224,7 @@ function bindStoryScroll(section: HTMLElement, stage: HTMLElement, viewport: HTM
     const headerInsideRoot = header && (!scrollRoot || scrollRoot.contains(header));
     pinOffset = headerInsideRoot ? header!.getBoundingClientRect().height : 0;
     const usableHeight = rootHeight - pinOffset;
+    section.style.setProperty('--tb-pin-top', pinOffset + 'px');
     section.style.setProperty('--tb-stage-height', Math.max(0, usableHeight) + 'px');
     viewWidth = viewport.clientWidth;
     section.style.setProperty('--tb-view-width', viewWidth + 'px');
@@ -217,6 +236,7 @@ function bindStoryScroll(section: HTMLElement, stage: HTMLElement, viewport: HTM
       viewport.scrollLeft = 0;
       travel = Math.max(0, track.offsetWidth - viewport.clientWidth);
       panelStarts = panels.map(panel => panel.offsetLeft);
+      prevEntries = panels.map(() => -1);
       const stageHeight = stage.offsetHeight;
       // Keep scroll mode active on standard Windows 125%/150% DPI viewports; only fall back if severely clipped.
       if (stageHeight > usableHeight + 48 || travel <= 0) {
@@ -224,14 +244,17 @@ function bindStoryScroll(section: HTMLElement, stage: HTMLElement, viewport: HTM
         section.dataset.mode = mode;
       } else {
         section.style.height = Math.max(stageHeight, usableHeight) + travel + 'px';
-        draw();
+        const rootTop = scrollRoot ? scrollRoot.getBoundingClientRect().top + scrollRoot.clientTop : 0;
+        const sectionTop = section.getBoundingClientRect().top;
+        targetX = clamp(rootTop + pinOffset - sectionTop, 0, travel);
+        currentX = targetX;
+        if (!frame) frame = requestAnimationFrame(step);
         return;
       }
     }
     section.style.removeProperty('height');
-    stage.style.removeProperty('--tb-pin-y');
-    track.style.removeProperty('--tb-track-x');
-    section.style.removeProperty('--tb-progress');
+    track.style.removeProperty('transform');
+    if (progressBar) progressBar.style.removeProperty('transform');
     panels.forEach(panel => panel.style.setProperty('--tb-entry', '1'));
   }
 
@@ -241,7 +264,6 @@ function bindStoryScroll(section: HTMLElement, stage: HTMLElement, viewport: HTM
   // Capture scroll events from nested application scroll areas as well as the document.
   window.addEventListener('scroll', queueDraw, { passive: true, capture: true });
   window.addEventListener('resize', queueMeasure, { passive: true });
-  reduced.addEventListener('change', queueMeasure);
   desktop.addEventListener('change', queueMeasure);
   const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(queueMeasure) : undefined;
   observer?.observe(viewport);
@@ -256,7 +278,6 @@ function bindStoryScroll(section: HTMLElement, stage: HTMLElement, viewport: HTM
     observer?.disconnect();
     window.removeEventListener('scroll', queueDraw, true);
     window.removeEventListener('resize', queueMeasure);
-    reduced.removeEventListener('change', queueMeasure);
     desktop.removeEventListener('change', queueMeasure);
     cancelAnimationFrame(frame);
     cancelAnimationFrame(measureFrame);
@@ -673,14 +694,14 @@ const styles = `
 .tb-photo-fallback{width:100%;height:100%;display:grid;place-items:center;background:#E7E3D9;color:#23483E;text-align:center;padding:12px}
 .tb-story{background:#23483E;color:#F5F1E8;position:relative;overflow:clip;--tb-progress:0}
 .tb-story-sticky{position:relative;display:flex;flex-direction:column;justify-content:center;gap:20px;padding-block:28px}
-.tb-story[data-mode="scroll"] .tb-story-sticky{min-height:var(--tb-stage-height);transform:translate3d(0,var(--tb-pin-y,0px),0)}
+.tb-story[data-mode="scroll"] .tb-story-sticky{position:sticky;top:var(--tb-pin-top,74px);min-height:var(--tb-stage-height)}
 .tb-story-top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .tb-story-top .tb-display{font-size:clamp(2.35rem,5vw,5rem)}
 .tb-story-sub{max-width:360px;color:#DCE7E2;font-size:15px}
 .tb-h-viewport{width:100%;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:24px;-webkit-overflow-scrolling:touch}
 .tb-h-track{position:relative;display:flex;gap:20px;width:max-content;min-width:100%;padding-inline:max(24px,calc((var(--tb-view-width,100vw) - 1280px)/2))}
 .tb-story[data-mode="scroll"] .tb-h-viewport{overflow:hidden;scroll-snap-type:none}
-.tb-story[data-mode="scroll"] .tb-h-track{transform:translate3d(var(--tb-track-x,0px),0,0);will-change:transform}
+.tb-story[data-mode="scroll"] .tb-h-track{will-change:transform}
 .tb-h-panel{--tb-entry:1;width:min(78vw,690px);flex:0 0 auto;scroll-snap-align:start;border-radius:6px;padding:clamp(16px,2vw,26px);display:flex;flex-direction:column;justify-content:space-between;gap:14px;min-width:0}
 .tb-h-panel-head{display:grid;gap:6px}
 .tb-h-step{font-size:12px;font-weight:700;opacity:.65}
@@ -694,7 +715,7 @@ const styles = `
 .tb-h-card img{width:100%;height:100%;object-fit:cover;transition:transform .3s ease}
 @media(hover:hover){.tb-h-card:hover img{transform:scale(1.04)}}
 .tb-h-card figcaption{font-size:13px;font-weight:600;margin-top:6px;text-align:center}
-.tb-week-demo{display:flex;gap:5px;height:180px;min-width:0}
+.tb-week-demo{display:flex;gap:5px;flex:1;min-height:190px;min-width:0}
 .tb-week-strip{display:flex;flex:1 1 0;flex-direction:column;min-width:0;border-radius:3px;padding:5px;border:1px solid #23292322;overflow:hidden;gap:5px;font-size:10px;font-weight:600;color:#232923;transition:flex .38s cubic-bezier(.22,1,.36,1),box-shadow .25s ease;cursor:pointer}
 .tb-week-strip.is-active{flex:2.8 1 0;box-shadow:0 6px 16px rgba(35,41,35,.14)}
 .tb-week-photo{min-height:0;flex:1;overflow:hidden;border-radius:2px;opacity:.45;transition:opacity .3s ease,transform .35s ease}
@@ -770,7 +791,7 @@ const styles = `
   .tb-h-panel-grid:has(.tb-h-card:only-child){grid-template-columns:1fr}
   .tb-h-card>div{aspect-ratio:4/4.4;max-height:none}
   .tb-h-panel-grid:has(.tb-h-card:only-child) .tb-h-card>div{aspect-ratio:4/3;max-height:none}
-  .tb-week-demo{height:170px}
+  .tb-week-demo{flex:1;min-height:240px}
   .tb-story[data-mode="static"] .tb-h-track{padding-inline:16px}
   .tb-process{grid-template-columns:minmax(0,1fr);gap:28px;margin-top:25px}
   .tb-process-photo{aspect-ratio:4/3}

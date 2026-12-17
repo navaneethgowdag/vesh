@@ -564,12 +564,15 @@ class FashionModelService:
             mapping = self.class_mappings.get(task, {})
             idx_to_label = mapping.get("idx_to_label", {})
 
-            # Filter out NaN/None/Null labels
+            # Filter out NaN/None/Null labels and suppressed classes (Bra)
             valid_candidates = []
             for p, idx in zip(top_probs, top_indices):
                 lbl = idx_to_label.get(str(idx.item()), "Unknown")
-                if lbl.lower() not in ("nan", "none", "null", ""):
-                    valid_candidates.append((lbl, round(float(p.item()), 4)))
+                if lbl.lower() in ("nan", "none", "null", ""):
+                    continue
+                if snake_key in ("article_type", "sub_category") and lbl.strip().lower() == "bra":
+                    continue
+                valid_candidates.append((lbl, round(float(p.item()), 4)))
 
             if valid_candidates:
                 best_label, best_conf = valid_candidates[0]
