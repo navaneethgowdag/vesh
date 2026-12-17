@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import { TailorBirdLogo } from '../components/brand/TailorBirdLogo';
 import { useApp } from '../context/AppContext';
@@ -12,6 +12,9 @@ const photo = (id: string, width = 900) =>
 
 const images = {
   wardrobe: 'photo-1558769132-cb1aea458c5e',
+  wardrobeRack: 'photo-1567401893414-76b7b1e5a7a5',
+  foldedClothes: 'photo-1489987707025-afc232f7ea0f',
+  uploadClothes: 'photo-1523381210434-271e8be1f52b',
   shirt: 'photo-1596755094514-f87e34085b2c',
   pants: 'photo-1624378439575-d8705ad7ae80',
   shoes: 'photo-1549298916-b41d501d3772',
@@ -95,12 +98,12 @@ const storyPanels = [
   {
     step: '02',
     title: 'Your closet, organized.',
-    body: 'Upload your clothes and keep everything in one place.',
+    body: 'Upload your clothes and keep your entire wardrobe in one place.',
     bg: '#EBD386',
     fg: '#232923',
     items: [
-      { label: 'Collection', image: images.collection, from: { x: -24, y: 20, rotate: -2 } },
-      { label: 'Pants', image: images.pants, from: { x: 24, y: 20, rotate: 2 } },
+      { label: 'Wardrobe Rack', image: images.wardrobeRack, from: { x: -28, y: 24, rotate: -3 } },
+      { label: 'Folded Wardrobe', image: images.foldedClothes, from: { x: 28, y: 24, rotate: 3 } },
     ],
   },
   {
@@ -255,11 +258,22 @@ function bindStoryScroll(section: HTMLElement, stage: HTMLElement, viewport: HTM
   };
 }
 
+const weekDemoDays = [
+  { day: 'Mon', bg: '#EBD386', image: images.shirt, alt: 'Monday shirt' },
+  { day: 'Tue', bg: '#A3B8CE', image: images.jacket, alt: 'Tuesday jacket' },
+  { day: 'Wed', bg: '#F5F1E8', image: images.pants, alt: 'Wednesday pants' },
+  { day: 'Thu', bg: '#DCE7E2', image: images.wardrobeRack, alt: 'Thursday outfit' },
+  { day: 'Fri', bg: '#E6D8E2', image: images.shoes, alt: 'Friday shoes' },
+  { day: 'Sat', bg: '#EDE4D0', image: images.foldedClothes, alt: 'Saturday casual' },
+  { day: 'Sun', bg: '#C8DFDC', image: images.collection, alt: 'Sunday look' },
+] as const;
+
 function WardrobeStory() {
   const sectionRef = useRef<HTMLElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
+  const [activeWeekDay, setActiveWeekDay] = useState(1);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -298,13 +312,29 @@ function WardrobeStory() {
                   <p>{panel.body}</p>
                 </div>
                 {'isWeekDemo' in panel && panel.isWeekDemo ? (
-                  <div className="tb-week-demo" aria-label="Illustrative seven-day outfit plan">
-                    {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day, i) => (
-                      <div key={day} className="tb-week-strip" style={{ backgroundColor: ['#EBD386','#A3B8CE','#F5F1E8','#DCE7E2','#E6D8E2','#EDE4D0','#C8DFDC'][i] }}>
-                        <span>{day}</span>
-                        {i === 1 && <div className="tb-week-photo"><Photo id={images.jacket} alt="Jacket" width={400} sizes="120px" /></div>}
-                      </div>
-                    ))}
+                  <div
+                    className="tb-week-demo"
+                    aria-label="Illustrative seven-day outfit plan"
+                    onMouseLeave={() => setActiveWeekDay(1)}
+                  >
+                    {weekDemoDays.map((item, i) => {
+                      const isActive = activeWeekDay === i;
+                      return (
+                        <div
+                          key={item.day}
+                          className={'tb-week-strip' + (isActive ? ' is-active' : '')}
+                          style={{ backgroundColor: item.bg }}
+                          onMouseEnter={() => setActiveWeekDay(i)}
+                          onFocus={() => setActiveWeekDay(i)}
+                          tabIndex={0}
+                        >
+                          <span>{item.day}</span>
+                          <div className="tb-week-photo">
+                            <Photo id={item.image} alt={item.alt} width={400} sizes="120px" />
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="tb-h-panel-grid" style={{ '--tb-items': panel.items.length } as React.CSSProperties}>
@@ -350,6 +380,18 @@ export const Landing: React.FC = () => {
   const { isAuthenticated } = useApp();
   const [menuOpen, setMenuOpen] = useState(false);
   const reduce = Boolean(useReducedMotion());
+  const heroRef = useRef<HTMLElement | null>(null);
+
+  const { scrollYProgress } = useScroll();
+  const scrollScaleX = useSpring(scrollYProgress, { stiffness: 160, damping: 28, restDelta: 0.001 });
+
+  const { scrollYProgress: heroScroll } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const heroArtY = useTransform(heroScroll, [0, 1], reduce ? [0, 0] : [0, 42]);
+  const heroNoteY = useTransform(heroScroll, [0, 1], reduce ? [0, 0] : [0, -24]);
+  const heroSwatchY = useTransform(heroScroll, [0, 1], reduce ? [0, 0] : [0, -34]);
 
   const start = () => {
     setMenuOpen(false);
@@ -379,6 +421,7 @@ export const Landing: React.FC = () => {
             {menuOpen ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
+        {!reduce && <motion.div className="tb-scroll-bar" style={{ scaleX: scrollScaleX }} aria-hidden="true" />}
         {menuOpen && (
           <nav id="tb-mobile-menu" aria-label="Mobile navigation" className="tb-mobile-menu tb-wrap">
             {links.map(([href, label]) => <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>)}
@@ -389,21 +432,45 @@ export const Landing: React.FC = () => {
       </header>
 
       <main>
-        <section className="tb-hero tb-wrap" aria-labelledby="tb-title">
+        <section ref={heroRef} className="tb-hero tb-wrap" aria-labelledby="tb-title">
           <div className="tb-hero-copy">
-            <h1 id="tb-title" className="tb-display">
+            <motion.h1
+              id="tb-title"
+              className="tb-display"
+              initial={reduce ? false : { opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduce ? 0 : 0.6, ease }}
+            >
               Your wardrobe.<br /><span>More to wear.</span>
-            </h1>
-            <p className="tb-intro">Upload photos of your clothes, get personalized outfits and plan what to wear every day.</p>
-            <div className="tb-actions">
+            </motion.h1>
+            <motion.p
+              className="tb-intro"
+              initial={reduce ? false : { opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduce ? 0 : 0.55, delay: reduce ? 0 : 0.1, ease }}
+            >
+              Upload photos of your clothes, get personalized outfits and plan what to wear every day.
+            </motion.p>
+            <motion.div
+              className="tb-actions"
+              initial={reduce ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduce ? 0 : 0.5, delay: reduce ? 0 : 0.18, ease }}
+            >
               <button type="button" className="tb-button" onClick={start}>{isAuthenticated ? 'See today’s outfit' : 'Create your wardrobe'} <ArrowRight size={18} aria-hidden="true" /></button>
               <button type="button" className="tb-outline" onClick={secondary}>{isAuthenticated ? 'My wardrobe' : 'Sign in'}</button>
-            </div>
+            </motion.div>
           </div>
-          <motion.div className="tb-hero-art" initial={reduce ? false : { y: 12 }} animate={{ y: 0 }} transition={{ duration: reduce ? 0 : 0.45, ease }}>
+          <motion.div
+            className="tb-hero-art"
+            style={{ y: heroArtY }}
+            initial={reduce ? false : { opacity: 0, y: 24, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: reduce ? 0 : 0.65, delay: reduce ? 0 : 0.08, ease }}
+          >
             <div className="tb-hero-photo"><Photo id={images.wardrobe} alt="Clothing collection arranged on a rail" width={1280} eager /></div>
-            <div className="tb-hero-note">Your clothes.<br /><strong>Your combinations.</strong></div>
-            <div className="tb-hero-swatch" aria-hidden="true" />
+            <motion.div className="tb-hero-note" style={{ y: heroNoteY }}>Your clothes.<br /><strong>Your combinations.</strong></motion.div>
+            <motion.div className="tb-hero-swatch" style={{ y: heroSwatchY }} aria-hidden="true" />
           </motion.div>
         </section>
 
@@ -414,15 +481,22 @@ export const Landing: React.FC = () => {
             <h2 className="tb-display">Getting dressed, simplified.</h2>
             <div className="tb-process">
               {[
-                { title: 'Upload your clothes', desc: 'Photograph the pieces you own.', id: images.jacket, tone: 'peach' },
-                { title: 'Organize your wardrobe', desc: 'Clothes are sorted by category, color and other useful details.', id: images.collection, tone: 'blue' },
-                { title: 'Get dressed', desc: 'See outfits chosen for your day and your weekly plans.', id: images.shirt, tone: 'yellow' },
+                { title: 'Upload your clothes', desc: 'Photograph the pieces you own.', id: images.uploadClothes, alt: 'Neatly folded clothes ready to upload', tone: 'peach' },
+                { title: 'Organize your wardrobe', desc: 'Clothes are sorted by category, color and other useful details.', id: images.wardrobeRack, alt: 'Organized clothing rack in a wardrobe', tone: 'blue' },
+                { title: 'Get dressed', desc: 'See outfits chosen for your day and your weekly plans.', id: images.shirt, alt: 'Styled shirt ready to wear', tone: 'yellow' },
               ].map((step, index) => (
-                <article key={step.title}>
-                  <div className={'tb-process-photo tb-' + step.tone}><Photo id={step.id} alt={step.title === 'Upload your clothes' ? 'Jacket' : step.title === 'Organize your wardrobe' ? 'Clothing collection' : 'Shirt'} width={640} /></div>
+                <motion.article
+                  key={step.title}
+                  initial={reduce ? false : { opacity: 0, y: 28 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: reduce ? 0 : 0.52, delay: reduce ? 0 : index * 0.12, ease }}
+                  whileHover={reduce ? undefined : { y: -4 }}
+                >
+                  <div className={'tb-process-photo tb-' + step.tone}><Photo id={step.id} alt={step.alt} width={640} /></div>
                   <div className="tb-step-heading"><span>Step {index + 1}</span><h3>{step.title}</h3></div>
                   <p>{step.desc}</p>
-                </article>
+                </motion.article>
               ))}
             </div>
           </Reveal>
@@ -434,23 +508,49 @@ export const Landing: React.FC = () => {
               <h2 className="tb-display">A fit for<br />every day.</h2>
               <p>Get outfits from your own clothes, matched to your routine, weather and occasions.</p>
               <dl className="tb-feature-list">
-                <div><dt>Daily Fit</dt><dd>Know what to wear today.</dd></div>
-                <div><dt>Weekly Planner</dt><dd>Plan the week and rotate pieces.</dd></div>
-                <div><dt>Wear &amp; laundry log</dt><dd>Keep track of worn and unavailable clothes.</dd></div>
+                {[
+                  { dt: 'Daily Fit', dd: 'Know what to wear today.' },
+                  { dt: 'Weekly Planner', dd: 'Plan the week and rotate pieces.' },
+                  { dt: 'Wear & laundry log', dd: 'Keep track of worn and unavailable clothes.' },
+                ].map((item, idx) => (
+                  <motion.div
+                    key={item.dt}
+                    initial={reduce ? false : { opacity: 0, x: -16 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: reduce ? 0 : 0.45, delay: reduce ? 0 : idx * 0.09, ease }}
+                  >
+                    <dt>{item.dt}</dt>
+                    <dd>{item.dd}</dd>
+                  </motion.div>
+                ))}
               </dl>
             </div>
-            <div className="tb-feature-visual">
+            <motion.div
+              className="tb-feature-visual"
+              initial={reduce ? false : { opacity: 0, y: 24, scale: 0.97 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: reduce ? 0 : 0.55, ease }}
+            >
               <p className="tb-feature-label">Example • Daily Fit</p>
               <div className="tb-feature-outfit">
-                {outfit.map(item => (
-                  <figure key={item.label}>
+                {outfit.map((item, idx) => (
+                  <motion.figure
+                    key={item.label}
+                    initial={reduce ? false : { opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: reduce ? 0 : 0.45, delay: reduce ? 0 : 0.1 + idx * 0.1, ease }}
+                    whileHover={reduce ? undefined : { y: -4 }}
+                  >
                     <div><Photo id={item.image} alt={item.label} width={480} sizes="(max-width: 767px) 28vw, 14vw" /></div>
                     <figcaption>{item.label}</figcaption>
-                  </figure>
+                  </motion.figure>
                 ))}
               </div>
               <p className="tb-feature-caption">Smart casual · Workday</p>
-            </div>
+            </motion.div>
           </Reveal>
         </section>
 
@@ -461,11 +561,18 @@ export const Landing: React.FC = () => {
               <p>From everyday wear to celebrations. Keep special pieces in your Occasion Vault.</p>
             </div>
             <div className="tb-occasions">
-              {occasions.map(occasion => (
-                <figure key={occasion.title}>
+              {occasions.map((occasion, idx) => (
+                <motion.figure
+                  key={occasion.title}
+                  initial={reduce ? false : { opacity: 0, y: 26 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: reduce ? 0 : 0.48, delay: reduce ? 0 : idx * 0.08, ease }}
+                  whileHover={reduce ? undefined : { y: -5 }}
+                >
                   <div><Photo id={occasion.id} alt={occasion.title + ' clothing inspiration'} width={640} sizes="(max-width: 767px) 48vw, 19vw" /></div>
                   <figcaption>{occasion.title}</figcaption>
-                </figure>
+                </motion.figure>
               ))}
             </div>
           </Reveal>
@@ -473,12 +580,25 @@ export const Landing: React.FC = () => {
 
         <section id="smart-shopping" className="tb-gap">
           <Reveal className="tb-wrap tb-gap-grid">
-            <div className="tb-gap-photo"><Photo id={images.collection} alt="Clothing collection" /></div>
-            <div>
+            <motion.div
+              className="tb-gap-photo"
+              initial={reduce ? false : { opacity: 0, x: -24, scale: 0.97 }}
+              whileInView={{ opacity: 1, x: 0, scale: 1 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: reduce ? 0 : 0.58, ease }}
+            >
+              <Photo id={images.collection} alt="Clothing collection" />
+            </motion.div>
+            <motion.div
+              initial={reduce ? false : { opacity: 0, x: 24 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: true, amount: 0.25 }}
+              transition={{ duration: reduce ? 0 : 0.58, delay: reduce ? 0 : 0.08, ease }}
+            >
               <h2 className="tb-display">Buy less.<br />Wear more.</h2>
               <p>Use Wardrobe Gap to see what is missing from your closet. Check how a new piece could work with the clothes you already own.</p>
               <button type="button" className="tb-button" onClick={start}>{isAuthenticated ? 'Open app' : 'Get started'} <ArrowRight size={16} aria-hidden="true" /></button>
-            </div>
+            </motion.div>
           </Reveal>
         </section>
 
@@ -517,6 +637,7 @@ const styles = `
 .tb-wrap{width:min(100% - 64px,1280px);margin-inline:auto}
 .tb-display{font-family:"Barlow Condensed","Arial Narrow","General Sans",system-ui,sans-serif;font-weight:700;font-size:clamp(2.65rem,6vw,6rem);line-height:0.99;letter-spacing:-0.035em;text-wrap:balance}
 .tb-header{position:sticky;top:0;z-index:50;background:var(--canvas);border-bottom:1px solid var(--line)}
+.tb-scroll-bar{position:absolute;left:0;right:0;bottom:-1px;height:2.5px;background:var(--terracotta);transform-origin:left;pointer-events:none}
 .tb-nav{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:74px}
 .tb-desktop-nav,.tb-desktop-actions{display:flex;align-items:center;gap:22px}
 .tb-desktop-nav a,.tb-footer a{font-size:14px;white-space:nowrap}
@@ -568,9 +689,11 @@ const styles = `
 @media(hover:hover){.tb-h-card:hover img{transform:scale(1.04)}}
 .tb-h-card figcaption{font-size:13px;font-weight:600;margin-top:6px;text-align:center}
 .tb-week-demo{display:flex;gap:5px;height:180px;min-width:0}
-.tb-week-strip{display:flex;flex:1 1 0;flex-direction:column;min-width:0;border-radius:3px;padding:5px;border:1px solid #23292322;overflow:hidden;gap:5px;font-size:10px;font-weight:600;color:#232923}
-.tb-week-strip:nth-child(2){flex:2.6 1 0}
-.tb-week-photo{min-height:0;flex:1;overflow:hidden;border-radius:2px}
+.tb-week-strip{display:flex;flex:1 1 0;flex-direction:column;min-width:0;border-radius:3px;padding:5px;border:1px solid #23292322;overflow:hidden;gap:5px;font-size:10px;font-weight:600;color:#232923;transition:flex .38s cubic-bezier(.22,1,.36,1),box-shadow .25s ease;cursor:pointer}
+.tb-week-strip.is-active{flex:2.8 1 0;box-shadow:0 6px 16px rgba(35,41,35,.14)}
+.tb-week-photo{min-height:0;flex:1;overflow:hidden;border-radius:2px;opacity:.45;transition:opacity .3s ease,transform .35s ease}
+.tb-week-strip.is-active .tb-week-photo{opacity:1}
+.tb-week-strip.is-active .tb-week-photo img{transform:scale(1.03)}
 .tb-progress-track{height:3px;background:rgba(245,241,232,.25);overflow:hidden;border-radius:2px;display:none}
 .tb-story[data-mode="scroll"] .tb-progress-track{display:block}
 .tb-progress-track div{height:100%;background:#EBD386;transform-origin:left;transform:scaleX(var(--tb-progress,0))}
