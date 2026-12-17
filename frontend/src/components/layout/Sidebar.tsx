@@ -93,7 +93,7 @@ export const Sidebar: React.FC = () => {
                     cn(
                       'group flex items-center justify-between px-3 py-2 min-h-[38px] rounded-[3px] text-[13px] font-sans transition-all duration-150',
                       isActive
-                        ? 'bg-[#DCE7E2] dark:bg-[#1D3830] text-[#232923] dark:text-[#F5F1E8] font-semibold border-l-2 border-[#23483E] dark:border-[#79A896]'
+                        ? 'bg-[#EBD386] dark:bg-[#23483E] text-[#232923] dark:text-[#F5F1E8] font-semibold border-l-2 border-[#23483E] dark:border-[#EBD386]'
                         : 'text-[#656A63] dark:text-[#A3ABA5] font-medium hover:text-[#232923] dark:hover:text-[#F5F1E8] hover:bg-[#EDE7DA] dark:hover:bg-[#262C28]'
                     )
                   }
@@ -147,7 +147,7 @@ export const Sidebar: React.FC = () => {
                     cn(
                       'group flex items-center gap-3 px-3 py-2 min-h-[38px] rounded-[3px] text-[13px] font-sans transition-all duration-150',
                       isActive
-                        ? 'bg-[#DCE7E2] dark:bg-[#1D3830] text-[#232923] dark:text-[#F5F1E8] font-semibold border-l-2 border-[#23483E] dark:border-[#79A896]'
+                        ? 'bg-[#EBD386] dark:bg-[#23483E] text-[#232923] dark:text-[#F5F1E8] font-semibold border-l-2 border-[#23483E] dark:border-[#EBD386]'
                         : 'text-[#656A63] dark:text-[#A3ABA5] font-medium hover:text-[#232923] dark:hover:text-[#F5F1E8] hover:bg-[#EDE7DA] dark:hover:bg-[#262C28]'
                     )
                   }
@@ -187,7 +187,7 @@ export const Sidebar: React.FC = () => {
                     cn(
                       'group flex items-center gap-3 px-3 py-2 min-h-[38px] rounded-[3px] text-[13px] font-sans transition-all duration-150',
                       isActive
-                        ? 'bg-[#DCE7E2] dark:bg-[#1D3830] text-[#232923] dark:text-[#F5F1E8] font-semibold border-l-2 border-[#23483E] dark:border-[#79A896]'
+                        ? 'bg-[#EBD386] dark:bg-[#23483E] text-[#232923] dark:text-[#F5F1E8] font-semibold border-l-2 border-[#23483E] dark:border-[#EBD386]'
                         : 'text-[#656A63] dark:text-[#A3ABA5] font-medium hover:text-[#232923] dark:hover:text-[#F5F1E8] hover:bg-[#EDE7DA] dark:hover:bg-[#262C28]'
                     )
                   }
@@ -228,7 +228,7 @@ export const Sidebar: React.FC = () => {
                     cn(
                       'group flex items-center justify-between px-3 py-2 min-h-[38px] rounded-[3px] text-[13px] font-sans transition-all duration-150',
                       isActive
-                        ? 'bg-[#DCE7E2] dark:bg-[#1D3830] text-[#232923] dark:text-[#F5F1E8] font-semibold border-l-2 border-[#23483E] dark:border-[#79A896]'
+                        ? 'bg-[#EBD386] dark:bg-[#23483E] text-[#232923] dark:text-[#F5F1E8] font-semibold border-l-2 border-[#23483E] dark:border-[#EBD386]'
                         : 'text-[#656A63] dark:text-[#A3ABA5] font-medium hover:text-[#232923] dark:hover:text-[#F5F1E8] hover:bg-[#EDE7DA] dark:hover:bg-[#262C28]'
                     )
                   }
@@ -253,7 +253,7 @@ export const Sidebar: React.FC = () => {
 
           <button
             onClick={openTutorial}
-            className="mt-2 w-full flex items-center gap-3 px-3 py-2 min-h-[38px] rounded-[3px] text-[13px] font-sans font-medium text-[#23483E] dark:text-[#79A896] bg-[#EDE7DA] dark:bg-[#262C28] border border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E] dark:hover:border-[#79A896] transition-colors duration-150 cursor-pointer"
+            className="mt-2 w-full flex items-center gap-3 px-3 py-2 min-h-[38px] rounded-[3px] text-[13px] font-sans font-medium text-[#23483E] dark:text-[#F5F1E8] bg-[#DCE7E2] dark:bg-[#1D3830] border border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E] dark:hover:border-[#EBD386] transition-colors duration-150 cursor-pointer"
           >
             <BookOpen className="w-4 h-4 shrink-0" />
             <span>Wardrobe Guide</span>

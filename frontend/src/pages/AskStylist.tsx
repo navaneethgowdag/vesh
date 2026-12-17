@@ -158,7 +158,7 @@ export const AskStylist: React.FC = () => {
                     type="button"
                     disabled={asking}
                     onClick={() => sendMessage(prompt)}
-                    className="px-4 py-2.5 min-h-[42px] rounded-[3px] bg-[#EFEAE0] dark:bg-[#1F2421] hover:bg-[#EBD386]/45 dark:hover:bg-[#23483E]/50 text-[#232923] dark:text-[#F5F1E8] border border-[#DDD8CC] dark:border-[#343B36] text-sm font-medium transition-colors cursor-pointer text-left"
+                    className="px-4 py-2.5 min-h-[42px] rounded-[3px] bg-[#EBD386]/35 dark:bg-[#1F2421] hover:bg-[#EBD386]/65 dark:hover:bg-[#23483E]/60 text-[#232923] dark:text-[#F5F1E8] border border-[#DDD8CC] dark:border-[#343B36] text-sm font-medium transition-colors cursor-pointer text-left"
                   >
                     {prompt}
                   </button>
@@ -181,7 +181,7 @@ export const AskStylist: React.FC = () => {
                       'max-w-[90%] sm:max-w-[78%] rounded-[4px] px-4 py-3.5 text-sm leading-relaxed font-sans',
                       isUser
                         ? 'bg-[#23483E] text-[#F5F1E8]'
-                        : 'bg-[#EFEAE0] dark:bg-[#1F2421] text-[#232923] dark:text-[#F5F1E8] border border-[#DDD8CC] dark:border-[#343B36]'
+                        : 'bg-[#DCE7E2]/55 dark:bg-[#1F2421] text-[#232923] dark:text-[#F5F1E8] border border-[#C6D5CD] dark:border-[#343B36]'
                     )}
                   >
                     {msg.structured_reply ? (

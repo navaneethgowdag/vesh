@@ -444,7 +444,7 @@ export const Wardrobe: React.FC = () => {
                 variant="primary"
                 size="sm"
                 onClick={() => setAddModalOpen(true)}
-                className="rounded-[2px] bg-[#232923] hover:bg-[#353734] dark:bg-[#F5F1E8] dark:hover:bg-[#E2DFD7] text-[#F5F1E8] dark:text-[#171A18] text-xs font-medium"
+                className="rounded-[3px] bg-[#23483E] hover:bg-[#1A362E] text-[#F5F1E8] text-xs font-medium"
                 icon={<Plus className="w-3.5 h-3.5" />}
               >
                 Add Piece
@@ -512,10 +512,10 @@ export const Wardrobe: React.FC = () => {
           {wardrobeSection !== 'pending' && (
             <button
               onClick={() => navigate('/vault')}
-              className="mb-2 sm:mb-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-[2px] bg-[#23483E]/10 dark:bg-[#79A896]/15 text-[#23483E] dark:text-[#79A896] hover:bg-[#23483E]/15 dark:hover:bg-[#79A896]/20 text-xs font-medium transition-colors cursor-pointer"
+              className="mb-2 sm:mb-0 inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#E3B29D]/50 dark:bg-[#C96C4B]/20 text-[#232923] dark:text-[#F5F1E8] hover:bg-[#E3B29D]/75 text-xs font-medium transition-colors cursor-pointer"
               title="Safeguard gala attire, wedding outfits, and reserved pieces"
             >
-              <Crown className="w-3.5 h-3.5" />
+              <Crown className="w-3.5 h-3.5 text-[#C96C4B]" />
               <span>Occasion Vault</span>
             </button>
           )}

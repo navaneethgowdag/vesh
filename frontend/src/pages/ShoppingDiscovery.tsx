@@ -192,15 +192,21 @@ export const ShoppingDiscovery: React.FC = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {filteredProducts.map((prod) => {
+              {filteredProducts.map((prod, idx) => {
                 const catLabel = getGarmentCategoryLabel(prod.category);
+                const surfaceClass =
+                  idx % 3 === 0
+                    ? 'bg-[#E3B29D]/25 dark:bg-[#262C28]'
+                    : idx % 3 === 1
+                      ? 'bg-[#A3B8CE]/25 dark:bg-[#262C28]'
+                      : 'bg-[#EBD386]/25 dark:bg-[#262C28]';
                 return (
                   <article
                     key={prod.id}
                     className="group bg-white dark:bg-[#1F2421] rounded-[4px] border border-[#DDD8CC] dark:border-[#343B36] overflow-hidden flex flex-col justify-between transition-colors hover:border-[#23483E]"
                   >
                     <div>
-                      <div className="aspect-[3/4] relative overflow-hidden bg-[#EFEAE0] dark:bg-[#262C28]">
+                      <div className={`aspect-[3/4] relative overflow-hidden ${surfaceClass}`}>
                         <img
                           src={prod.image_url || FALLBACK_POST_IMAGE}
                           alt={catLabel}
@@ -213,7 +219,7 @@ export const ShoppingDiscovery: React.FC = () => {
                           }}
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                         />
-                        <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-[2px] bg-[#F5F1E8]/92 dark:bg-[#171A18]/90 text-[#232923] dark:text-[#F5F1E8] text-xs font-medium">
+                        <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-[2px] bg-[#EBD386]/95 dark:bg-[#171A18]/90 text-[#232923] dark:text-[#F5F1E8] text-xs font-medium">
                           {catLabel}
                         </span>
                       </div>

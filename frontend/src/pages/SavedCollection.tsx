@@ -141,14 +141,20 @@ export const SavedCollection: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-6">
-              {outfits.map((outfit) => {
+              {outfits.map((outfit, idx) => {
                 const items = Array.isArray(outfit.clothing_items) ? outfit.clothing_items : [];
                 const isBusy = busyId === outfit.id;
+                const cardAccents = [
+                  'border-t-4 border-t-[#EBD386]',
+                  'border-t-4 border-t-[#A3B8CE]',
+                  'border-t-4 border-t-[#E3B29D]',
+                  'border-t-4 border-t-[#23483E]',
+                ];
 
                 return (
                   <article
                     key={outfit.id}
-                    className="p-5 sm:p-6 rounded-[4px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] space-y-5 transition-colors"
+                    className={`p-5 sm:p-6 rounded-[4px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] space-y-5 transition-colors ${cardAccents[idx % cardAccents.length]}`}
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#DDD8CC] dark:border-[#343B36]">
                       <div className="space-y-1">

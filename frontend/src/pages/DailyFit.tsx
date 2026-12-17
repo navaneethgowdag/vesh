@@ -624,16 +624,16 @@ export const DailyFit: React.FC = () => {
                   className="relative rounded-[4px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] overflow-hidden animate-fade-in"
                 >
                   {/* Top Ribbon */}
-                  <div className="bg-[#EFEAE0] dark:bg-[#262C28] px-4 sm:px-8 py-3 text-[#232923] dark:text-[#F5F1E8] flex items-center justify-between border-b border-[#DDD8CC] dark:border-[#343B36]">
+                  <div className="bg-[#23483E] px-4 sm:px-8 py-3.5 text-[#F5F1E8] flex items-center justify-between">
                     <div className="flex items-center gap-2">
-                      <SunMedium className="w-3.5 h-3.5 text-[#23483E] dark:text-[#79A896]" />
-                      <span className="text-[11px] font-sans uppercase font-semibold tracking-[0.12em] text-[#232923] dark:text-[#F5F1E8]">
+                      <SunMedium className="w-4 h-4 text-[#EBD386]" />
+                      <span className="text-xs font-sans font-semibold text-[#F5F1E8]">
                         {outfit.occasion || activeOccasion}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-[11px] font-sans font-medium px-2.5 py-0.5 rounded-[2px] bg-white dark:bg-[#171A18] text-[#23483E] dark:text-[#79A896] border border-[#DDD8CC] dark:border-[#343B36]">
+                      <span className="text-xs font-sans font-medium px-2.5 py-0.5 rounded-[2px] bg-[#EBD386] text-[#232923]">
                         Curated for today
                       </span>
                     </div>

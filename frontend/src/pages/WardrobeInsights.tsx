@@ -327,10 +327,10 @@ export const WardrobeInsights: React.FC = () => {
 
         {/* Editorial Summary Strip */}
         <div className="grid grid-cols-2 md:grid-cols-4 bg-white dark:bg-[#1F2421] border-y border-[#DDD8CC] dark:border-[#343B36] divide-y md:divide-y-0 md:divide-x divide-[#DDD8CC] dark:divide-[#343B36]">
-          <div className="p-5 sm:p-6">
+          <div className="p-5 sm:p-6 bg-[#EBD386]/35 dark:bg-[#2C2819]">
             <div className="flex items-center justify-between text-[#656A63] dark:text-[#A3ABA5] mb-2">
               <span className="text-xs font-medium">Cataloged pieces</span>
-              <Shirt className="w-4 h-4 text-[#23483E] dark:text-[#79A896]" />
+              <Shirt className="w-4 h-4 text-[#23483E] dark:text-[#EBD386]" />
             </div>
             <p className="text-3xl sm:text-4xl font-serif text-[#232923] dark:text-[#F5F1E8]">{activeItems.length}</p>
             <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] mt-1">
@@ -338,7 +338,7 @@ export const WardrobeInsights: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-5 sm:p-6">
+          <div className="p-5 sm:p-6 bg-[#DCE7E2]/60 dark:bg-[#192822]">
             <div className="flex items-center justify-between text-[#656A63] dark:text-[#A3ABA5] mb-2">
               <span className="text-xs font-medium">Wardrobe health</span>
               <Award className="w-4 h-4 text-[#23483E] dark:text-[#79A896]" />
@@ -351,19 +351,19 @@ export const WardrobeInsights: React.FC = () => {
             </p>
           </div>
 
-          <div className="p-5 sm:p-6">
+          <div className="p-5 sm:p-6 bg-[#A3B8CE]/35 dark:bg-[#1E252D]">
             <div className="flex items-center justify-between text-[#656A63] dark:text-[#A3ABA5] mb-2">
               <span className="text-xs font-medium">Distinct colors</span>
-              <PieChart className="w-4 h-4 text-[#656A63] dark:text-[#A3ABA5]" />
+              <PieChart className="w-4 h-4 text-[#23483E] dark:text-[#A3B8CE]" />
             </div>
             <p className="text-3xl sm:text-4xl font-serif text-[#232923] dark:text-[#F5F1E8]">{colorCounts.length}</p>
             <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] mt-1">Palettes cataloged</p>
           </div>
 
-          <div className="p-5 sm:p-6">
+          <div className="p-5 sm:p-6 bg-[#E3B29D]/35 dark:bg-[#2D211C]">
             <div className="flex items-center justify-between text-[#656A63] dark:text-[#A3ABA5] mb-2">
               <span className="text-xs font-medium">Identified gaps</span>
-              <Layers className="w-4 h-4 text-[#23483E] dark:text-[#79A896]" />
+              <Layers className="w-4 h-4 text-[#C96C4B] dark:text-[#E3B29D]" />
             </div>
             <p className="text-3xl sm:text-4xl font-serif text-[#232923] dark:text-[#F5F1E8]">
               {data?.gaps ? data.gaps.length : 0}
@@ -388,25 +388,25 @@ export const WardrobeInsights: React.FC = () => {
           <div className="w-full h-3 rounded-[2px] overflow-hidden flex bg-[#EFEAE0] dark:bg-[#262C28] border border-[#DDD8CC] dark:border-[#343B36]">
             <div
               style={{ width: `${formalityScores.casual}%` }}
-              className="bg-[#23483E] transition-all duration-500"
+              className="bg-[#EBD386] transition-all duration-500"
               title={`Casual: ${formalityScores.casual}%`}
             />
             <div
               style={{ width: `${formalityScores.smartCasual}%` }}
-              className="bg-[#23483E] transition-all duration-500"
+              className="bg-[#A3B8CE] transition-all duration-500"
               title={`Smart Casual: ${formalityScores.smartCasual}%`}
             />
             <div
               style={{ width: `${formalityScores.formal}%` }}
-              className="bg-[#232923] dark:bg-[#F5F1E8] transition-all duration-500"
+              className="bg-[#C96C4B] transition-all duration-500"
               title={`Formal / Evening: ${formalityScores.formal}%`}
             />
           </div>
 
           <div className="grid grid-cols-3 gap-3 text-center pt-2">
-            <div className="p-3.5 rounded-[2px] bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36]">
+            <div className="p-3.5 rounded-[2px] bg-[#EBD386]/30 dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36]">
               <div className="flex items-center justify-center gap-1.5 mb-1">
-                <span className="inline-block w-2 h-2 rounded-[1px] bg-[#23483E]" />
+                <span className="inline-block w-2 h-2 rounded-[1px] bg-[#EBD386]" />
                 <span className="text-[10px] font-sans uppercase tracking-[0.14em] text-[#656A63] dark:text-[#79A896]">Casual</span>
               </div>
               <p className="text-xl font-serif text-[#232923] dark:text-[#F5F1E8]">

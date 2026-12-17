@@ -81,58 +81,61 @@ const outfit = [
 const storyPanels = [
   {
     step: '01',
-    title: 'Your clothes',
-    body: 'Shirts, pants, dresses, jackets and shoes — all the pieces already hanging in your closet.',
+    title: 'It starts with what you own.',
+    body: 'Shirts, pants, jackets, dresses, traditional wear and shoes — already in your closet.',
     bg: '#F5F1E8',
     fg: '#232923',
     items: [
-      { label: 'Shirt', image: images.shirt },
-      { label: 'Jacket', image: images.jacket },
-      { label: 'Shoes', image: images.shoes },
+      { label: 'Shirt', image: images.shirt, from: { x: -42, y: 0, rotate: -6 } },
+      { label: 'Pants', image: images.pants, from: { x: 0, y: 42, rotate: 4 } },
+      { label: 'Jacket', image: images.jacket, from: { x: 36, y: -32, rotate: 5 } },
+      { label: 'Shoes', image: images.shoes, from: { x: 36, y: 36, rotate: -4 } },
     ],
   },
   {
     step: '02',
-    title: 'Your digital wardrobe',
-    body: 'Every uploaded piece is organized into a clean, searchable clothing collection.',
+    title: 'Your closet, organized.',
+    body: 'Upload your clothes and keep everything in one place.',
     bg: '#EBD386',
     fg: '#232923',
     items: [
-      { label: 'Collection', image: images.collection },
-      { label: 'Pants', image: images.pants },
+      { label: 'Collection', image: images.collection, from: { x: -24, y: 20, rotate: -2 } },
+      { label: 'Pants', image: images.pants, from: { x: 24, y: 20, rotate: 2 } },
     ],
   },
   {
     step: '03',
-    title: 'Your daily outfit',
-    body: 'Selected garments come together in natural clothing order — Shirt, Pants, Shoes.',
+    title: 'Every day, a new way to wear it.',
+    body: 'Clothing pieces come together in natural order — Shirt, Pants, Shoes.',
     bg: '#A3B8CE',
     fg: '#1D2927',
     items: [
-      { label: 'Shirt', image: images.shirt },
-      { label: 'Pants', image: images.pants },
-      { label: 'Shoes', image: images.shoes },
+      { label: 'Shirt', image: images.shirt, from: { x: -20, y: -16, rotate: -3 } },
+      { label: 'Pants', image: images.pants, from: { x: 0, y: 24, rotate: 0 } },
+      { label: 'Shoes', image: images.shoes, from: { x: 20, y: 28, rotate: 3 } },
     ],
   },
   {
     step: '04',
-    title: 'Your week, styled',
-    body: 'Seven days of outfits planned around your calendar events and local weather.',
+    title: 'A whole week, thoughtfully styled.',
+    body: 'Seven vertical day panels — hover any day to open its full outfit spread.',
     bg: '#E3B29D',
     fg: '#232923',
+    isWeekDemo: true,
     items: [
-      { label: 'Jacket', image: images.jacket },
-      { label: 'Pants', image: images.pants },
+      { label: 'Mon', image: images.shirt, from: { x: 0, y: 16, rotate: 0 } },
+      { label: 'Tue', image: images.jacket, from: { x: 0, y: 16, rotate: 0 } },
+      { label: 'Wed', image: images.pants, from: { x: 0, y: 16, rotate: 0 } },
     ],
   },
   {
     step: '05',
-    title: 'Make more of your wardrobe',
-    body: 'See color balance, category mix and missing staples from the clothes you own.',
+    title: 'Styled for your real life.',
+    body: 'Work, travel, celebrations, weather and calendar events — all from your own wardrobe.',
     bg: '#DCE7E2',
     fg: '#23483E',
     items: [
-      { label: 'Wardrobe', image: images.wardrobe },
+      { label: 'Wardrobe', image: images.wardrobe, from: { x: 0, y: 20, rotate: 0 } },
     ],
   },
 ] as const;
@@ -143,7 +146,7 @@ function WardrobeStory() {
   const ref = useRef<HTMLElement | null>(null);
   const reduce = Boolean(useReducedMotion());
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end end'] });
-  const x = useTransform(scrollYProgress, [0, 1], ['0%', '-64%']);
+  const x = useTransform(scrollYProgress, [0, 1], ['0%', '-72%']);
   const progress = useTransform(scrollYProgress, [0, 1], [0, 1]);
   return (
     <section id="wardrobe" ref={ref} className="tb-story">
@@ -163,16 +166,50 @@ function WardrobeStory() {
                   <h3>{panel.title}</h3>
                   <p>{panel.body}</p>
                 </div>
-                <div className="tb-h-panel-grid">
-                  {panel.items.map((it) => (
-                    <figure key={it.label} className="tb-h-card">
-                      <div>
-                        <Photo id={it.image} alt={it.label} width={640} sizes="(max-width: 767px) 42vw, 18vw" />
+                {'isWeekDemo' in panel && panel.isWeekDemo ? (
+                  <div className="grid grid-cols-7 gap-1.5 h-44">
+                    {[
+                      { d: 'Mon', c: '#EBD386', grow: 1 },
+                      { d: 'Tue', c: '#A3B8CE', grow: 2.6 },
+                      { d: 'Wed', c: '#F5F1E8', grow: 1 },
+                      { d: 'Thu', c: '#DCE7E2', grow: 1 },
+                      { d: 'Fri', c: '#E6D8E2', grow: 1 },
+                      { d: 'Sat', c: '#EDE4D0', grow: 1 },
+                      { d: 'Sun', c: '#C8DFDC', grow: 1 },
+                    ].map((strip) => (
+                      <div
+                        key={strip.d}
+                        style={{ backgroundColor: strip.c, flexGrow: strip.grow }}
+                        className="rounded-[3px] p-1.5 flex flex-col justify-between border border-[#232923]/10 overflow-hidden"
+                      >
+                        <span className="text-[10px] font-semibold text-[#232923]">{strip.d}</span>
+                        {strip.grow > 1 && (
+                          <div className="flex-1 mt-1 rounded-[2px] overflow-hidden">
+                            <Photo id={images.jacket} alt="Weekly outfit" width={400} />
+                          </div>
+                        )}
                       </div>
-                      <figcaption>{it.label}</figcaption>
-                    </figure>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="tb-h-panel-grid">
+                    {panel.items.map((it, idx) => (
+                      <motion.figure
+                        key={it.label}
+                        className="tb-h-card"
+                        initial={reduce ? false : { opacity: 0, x: it.from.x, y: it.from.y, rotate: it.from.rotate }}
+                        whileInView={{ opacity: 1, x: 0, y: 0, rotate: 0 }}
+                        viewport={{ once: true, amount: 0.25 }}
+                        transition={{ duration: reduce ? 0 : 0.55, delay: idx * 0.08, ease }}
+                      >
+                        <div>
+                          <Photo id={it.image} alt={it.label} width={640} sizes="(max-width: 767px) 42vw, 18vw" />
+                        </div>
+                        <figcaption>{it.label}</figcaption>
+                      </motion.figure>
+                    ))}
+                  </div>
+                )}
               </article>
             ))}
           </motion.div>

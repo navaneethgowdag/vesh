@@ -66,6 +66,7 @@ export const WeeklyPlanner: React.FC = () => {
   const [selectedDayDate, setSelectedDayDate] = useState<string>(todayStr);
   const [isDayCardOpen, setIsDayCardOpen] = useState<boolean>(false);
   const [hoveredDayDate, setHoveredDayDate] = useState<string | null>(null);
+  const [lockedDayDate, setLockedDayDate] = useState<string | null>(null);
   const hoverTimerRef = useRef<number | null>(null);
 
   const scheduleHoverOpen = useCallback((planDate: string) => {
@@ -82,18 +83,12 @@ export const WeeklyPlanner: React.FC = () => {
     }, 140);
   }, []);
 
-  const cancelHoverTimer = useCallback(() => {
-    if (hoverTimerRef.current) {
-      window.clearTimeout(hoverTimerRef.current);
-      hoverTimerRef.current = null;
-    }
-  }, []);
-
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsDayCardOpen(false);
         setHoveredDayDate(null);
+        setLockedDayDate(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -531,325 +526,368 @@ export const WeeklyPlanner: React.FC = () => {
             </Button>
           </div>
         ) : (
-          <div className="space-y-6">
-            {/* ------------------------------------------------------- */}
-            {/* 7 SIDE-BY-SIDE WARDROBE DAY STACKS (MON - SUN)          */}
-            {/* ------------------------------------------------------- */}
-            <div className="space-y-3">
-              <div className="flex items-center justify-between px-1 text-[11px] font-sans font-medium text-[#656A63] dark:text-[#A3ABA5]">
-                <span>Monday – Sunday</span>
-                <span>Select a day to view or swap its outfit</span>
-              </div>
+          <div className="space-y-4">
+            {/* ======================================================= */}
+            {/* DESKTOP: FULL-WIDTH 7-PANEL ACCORDION WARDROBE          */}
+            {/* ======================================================= */}
+            {(() => {
+              const activeAccordionDate = lockedDayDate || hoveredDayDate;
+              const hasActive = Boolean(activeAccordionDate);
+              const panelPalettes = [
+                'bg-[#EBD386] dark:bg-[#2F2B1D]', // Mon: butter yellow
+                'bg-[#A3B8CE] dark:bg-[#1F2730]', // Tue: dusty blue
+                'bg-[#E3B29D] dark:bg-[#2E221D]', // Wed: soft peach
+                'bg-[#DCE7E2] dark:bg-[#1D2925]', // Thu: pale sage
+                'bg-[#E6D8E2] dark:bg-[#2A2028]', // Fri: muted plum
+                'bg-[#EDE4D0] dark:bg-[#2A261E]', // Sat: warm sand
+                'bg-[#C8DFDC] dark:bg-[#1B2B29]', // Sun: soft teal
+              ];
 
-              {/* Lookbook Header */}
-              <div className="flex items-center justify-between px-1 pb-2 border-b border-[#DDD8CC] dark:border-[#343B36] text-xs font-sans text-[#656A63] dark:text-[#A3ABA5]">
-                <span>Monday – Sunday Lookbook</span>
-                <span>Select a day to view or swap its outfit</span>
-              </div>
+              return (
+                <div
+                  onMouseLeave={scheduleHoverClose}
+                  className="hidden lg:flex items-stretch gap-1.5 w-full h-[calc(100vh-14rem)] min-h-[520px] max-h-[680px]"
+                >
+                  {plan.days.map((day, dayIdx) => {
+                    const bgClass = panelPalettes[dayIdx % panelPalettes.length];
+                    const dObj = new Date(day.plan_date + 'T00:00:00');
+                    const weekdayShort = dObj.toLocaleDateString(undefined, { weekday: 'short' });
+                    const weekdayLong = dObj.toLocaleDateString(undefined, { weekday: 'long' });
+                    const dateNum = dObj.getDate();
+                    const dateShort = dObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+                    const isToday = day.plan_date === todayStr;
+                    const isActive = activeAccordionDate === day.plan_date;
+                    const isShrunk = hasActive && !isActive;
 
-              {/* 7 Side-by-Side Lookbook Columns + Anchored Lookbook Spread */}
-              <div
-                onMouseLeave={scheduleHoverClose}
-                className="space-y-4"
-              >
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3.5 items-stretch py-2">
-                {plan.days.map((day, dayIdx) => {
-                  const dayTints = [
-                    'bg-[#F5F1E8] dark:bg-[#1F2421]',
-                    'bg-[#EBD386]/20 dark:bg-[#232A24]',
-                    'bg-[#A3B8CE]/20 dark:bg-[#1F262A]',
-                    'bg-[#E3B29D]/20 dark:bg-[#262220]',
-                  ];
-                  const cardTint = dayTints[dayIdx % dayTints.length];
-                  const dObj = new Date(day.plan_date + 'T00:00:00');
-                  const weekdayShort = dObj.toLocaleDateString(undefined, { weekday: 'short' });
-                  const dateShort = dObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-                  const isToday = day.plan_date === todayStr;
-                  const isSelected = day.plan_date === selectedDayDate && isDayCardOpen;
+                    const exp = day.explanation_data || {};
+                    const context = exp.context || {};
+                    const outfit = day.outfit;
+                    const items = sortOutfitPieces(outfit?.clothing_items || []);
+                    const sWeather =
+                      typeof context.weather === 'string'
+                        ? context.weather
+                        : context.temperature !== undefined
+                          ? `${Math.round(Number(context.temperature))}°C`
+                          : null;
+                    const sWhy =
+                      exp.summary ||
+                      (Array.isArray(exp.reasons) && exp.reasons.length > 0 ? exp.reasons[0] : null) ||
+                      outfit?.description ||
+                      null;
 
-                  const exp = day.explanation_data || {};
-                  const context = exp.context || {};
-                  const calMeta = day.calendar || exp.calendar;
-                  const isCalendarDriven = Boolean(
-                    calMeta && (calMeta.source === 'llm' || calMeta.source === 'rules')
-                  );
-                  const outfit = day.outfit;
-                  const items = outfit?.clothing_items || [];
-                  const dayEvents = calendarEvents.filter((e) => e.event_date === day.plan_date);
-                  const reusedIds = new Set(
-                    (Array.isArray(exp.reused_garments) ? exp.reused_garments : []).map((g: any) => String(g.id))
-                  );
-                  const hasReused = reusedIds.size > 0 || Boolean(exp.wardrobe_limitation);
-
-                  return (
-                    <div
-                      key={day.id}
-                      role="button"
-                      tabIndex={0}
-                      onMouseEnter={() => scheduleHoverOpen(day.plan_date)}
-                      onFocus={() => setHoveredDayDate(day.plan_date)}
-                      onClick={() => {
-                        setSelectedDayDate(day.plan_date);
-                        setHoveredDayDate(day.plan_date);
-                        setIsDayCardOpen(true);
-                      }}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          setSelectedDayDate(day.plan_date);
-                          setIsDayCardOpen(true);
-                        }
-                      }}
-                      className={cn(
-                        'flex flex-col rounded-[4px] border transition-all duration-300 ease-out cursor-pointer overflow-hidden group select-none relative text-left origin-center',
-                        cardTint,
-                        'lg:hover:scale-[1.10] lg:focus-visible:scale-[1.10] lg:hover:z-20 lg:focus-visible:z-20 lg:hover:-translate-y-1.5 lg:hover:shadow-soft-lg hover:border-[#23483E] dark:hover:border-[#79A896]',
-                        isSelected
-                          ? 'border-[#23483E] dark:border-[#79A896] ring-1 ring-[#23483E]/30 dark:ring-[#79A896]/30 -translate-y-0.5'
-                          : isToday
-                          ? 'border-[#23483E] dark:border-[#79A896]'
-                          : 'border-[#DDD8CC] dark:border-[#343B36]'
-                      )}
-                    >
-                      {/* Day Header */}
+                    return (
                       <div
+                        key={day.id}
+                        role="button"
+                        tabIndex={0}
+                        aria-expanded={isActive}
+                        onMouseEnter={() => scheduleHoverOpen(day.plan_date)}
+                        onFocus={() => setHoveredDayDate(day.plan_date)}
+                        onClick={() => {
+                          setSelectedDayDate(day.plan_date);
+                          setLockedDayDate((prev) => (prev === day.plan_date ? null : day.plan_date));
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedDayDate(day.plan_date);
+                            setLockedDayDate((prev) => (prev === day.plan_date ? null : day.plan_date));
+                          }
+                        }}
+                        style={{
+                          flexGrow: isActive ? 8.5 : isShrunk ? 0.65 : 1,
+                          flexBasis: 0,
+                          transition: 'flex-grow 520ms cubic-bezier(0.22, 1, 0.36, 1)',
+                        }}
                         className={cn(
-                          'p-2.5 border-b flex items-center justify-between',
-                          isSelected
-                            ? 'bg-[#23483E] text-white'
+                          'min-w-0 rounded-[4px] border overflow-hidden flex flex-col cursor-pointer select-none relative text-left focus:outline-none',
+                          bgClass,
+                          isActive
+                            ? 'border-[#23483E] dark:border-[#79A896] shadow-soft-lg'
                             : isToday
-                            ? 'bg-[#EFEAE0] dark:bg-[#1F2421] border-[#23483E] text-[#232923] dark:text-[#F5F1E8]'
-                            : 'bg-[#EFEAE0]/70 dark:bg-[#262C28]/50 border-[#DDD8CC] dark:border-[#343B36]'
+                              ? 'border-[#23483E]/70 dark:border-[#79A896]/70'
+                              : 'border-[#DDD8CC]/80 dark:border-[#343B36]'
                         )}
                       >
-                        <div>
-                          <div className="flex items-center gap-1.5">
-                            <span className={cn(
-                              'text-[10px] font-sans font-bold uppercase tracking-[0.16em]',
-                              isSelected ? 'text-white' : 'text-[#23483E] dark:text-[#79A896]'
-                            )}>
-                              {weekdayShort}
+                        {/* Compact Day Strip Header */}
+                        <div className="px-3 py-2.5 border-b border-[#232923]/10 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
+                          <div className="min-w-0">
+                            <span className="text-xs font-semibold text-[#23483E] dark:text-[#79A896] block truncate">
+                              {isActive ? weekdayLong : weekdayShort}
                             </span>
-                            {isToday && (
-                              <span className={cn(
-                                'text-[8px] px-1 py-0.2 rounded-[2px] font-sans font-bold uppercase',
-                                isSelected ? 'bg-white text-[#23483E]' : 'bg-[#23483E] text-white'
-                              )}>
-                                Today
-                              </span>
-                            )}
+                            <span className="text-xs font-medium text-[#232923] dark:text-[#F5F1E8] block truncate">
+                              {isShrunk ? dateNum : dateShort}
+                            </span>
                           </div>
-                          <p className={cn(
-                            'text-xs font-serif font-semibold mt-0.5',
-                            isSelected ? 'text-white' : 'text-[#232923] dark:text-[#F5F1E8]'
-                          )}>
-                            {dateShort}
-                          </p>
-                        </div>
-
-                        {day.status === 'worn' ? (
-                          <span
-                            className={cn(
-                              'w-5 h-5 rounded-full flex items-center justify-center text-[10px]',
-                              isSelected ? 'bg-white text-[#23483E]' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300'
-                            )}
-                            title="Marked as Worn"
-                          >
-                            ✓
-                          </span>
-                        ) : day.status === 'accepted' ? (
-                          <span
-                            className={cn('w-2 h-2 rounded-full', isSelected ? 'bg-white' : 'bg-emerald-500')}
-                            title="Accepted Look"
-                          />
-                        ) : null}
-                      </div>
-
-                      {/* Occasion & Piece Count Strip */}
-                      <div className="px-2.5 pt-2 pb-1 flex items-center justify-between gap-1 border-b border-dashed border-[#DDD8CC] dark:border-[#343B36]">
-                        <div className="flex items-center gap-1 min-w-0">
-                          <span className="text-[10px] font-serif font-bold text-[#232923] dark:text-[#F5F1E8] truncate">
-                            {outfit?.name || context.occasion || exp.occasion || 'Daily Look'}
-                          </span>
-                          {isCalendarDriven && (
-                            <span
-                              className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded-[2px] bg-[#23483E]/10 text-[#23483E] dark:bg-[#79A896]/15 dark:text-[#79A896] text-[8px] font-sans uppercase shrink-0"
-                              title={calMeta?.event_title ? `Calendar: ${calMeta.event_title}` : 'Matched from Google Calendar'}
-                            >
-                              <CalendarIcon className="w-2.5 h-2.5" />
-                              <span>Cal</span>
-                            </span>
+                          {!isShrunk && (
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {day.status === 'worn' && (
+                                <span className="px-2 py-0.5 rounded-[2px] bg-[#23483E] text-[#F5F1E8] text-[10px] font-medium">
+                                  Worn
+                                </span>
+                              )}
+                              {lockedDayDate === day.plan_date && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setLockedDayDate(null);
+                                  }}
+                                  aria-label="Collapse day"
+                                  className="p-1 rounded-[2px] bg-white/60 dark:bg-black/30 text-[#232923] dark:text-[#F5F1E8] hover:bg-white cursor-pointer"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
-                        {items.length > 0 && (
-                          <span className="garment-tag shrink-0 text-[#656A63] dark:text-[#A3ABA5]">
-                            {items.length} pcs
-                          </span>
-                        )}
-                      </div>
 
-                      {/* Vertical Stack of Garment Pieces in This Day's Look */}
-                      <div key={`${day.id}-${outfit?.id || 'empty'}`} className="p-2.5 space-y-2 flex-1 flex flex-col justify-between animate-fade-in">
-                        {outfit && items.length > 0 ? (
-                          <div className="space-y-1.5">
-                            {sortOutfitPieces(items).map((item) => {
-                              const isPieceReused = reusedIds.has(String(item.id));
-                              const cleanName = formatGarmentName(item.name, item.category, (item as any).color);
-                              return (
-                                <div
-                                  key={item.id}
-                                  className="flex items-center gap-2 p-1.5 rounded-[3px] bg-[#F5F1E8] dark:bg-[#171A18] border border-[#DDD8CC]/80 dark:border-[#343B36] transition-colors"
-                                >
-                                  <div className="w-10 h-12 rounded-[2px] overflow-hidden bg-[#EFEAE0] dark:bg-[#262C28] shrink-0">
-                                    <img
-                                      src={resolveImageUrl(item.preferred_image_url || item.image_url)}
-                                      alt={cleanName}
-                                      loading="lazy"
-                                      decoding="async"
-                                      className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-[1.06]"
-                                    />
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <p className="text-[12px] font-sans font-medium text-[#232923] dark:text-[#F5F1E8] truncate">
-                                      {cleanName}
-                                    </p>
-                                    {isPieceReused && (
-                                      <span className="inline-block mt-0.5 text-[10px] px-1.5 py-0.2 rounded-[2px] bg-[#EFEAE0] text-[#656A63] dark:bg-[#262C28] dark:text-[#A3ABA5]">
-                                        Re-styled
-                                      </span>
-                                    )}
-                                  </div>
+                        {/* Shrunk Inactive Strip */}
+                        {isShrunk ? (
+                          <div className="flex-1 flex flex-col items-center justify-center p-2 opacity-75">
+                            <span className="[writing-mode:vertical-rl] rotate-180 text-xs font-medium text-[#232923]/80 dark:text-[#F5F1E8]/80 tracking-wide truncate max-h-40">
+                              {outfit?.name || context.occasion || exp.occasion || weekdayShort}
+                            </span>
+                          </div>
+                        ) : isActive ? (
+                          /* Expanded Active Panel Spread */
+                          <div className="flex-1 p-5 grid grid-cols-12 gap-5 overflow-hidden animate-fade-in">
+                            <div className="col-span-7 grid grid-cols-3 gap-3 items-stretch">
+                              {items.length > 0 ? (
+                                items.slice(0, 4).map((item) => {
+                                  const cleanName = formatGarmentName(item.name, item.category);
+                                  return (
+                                    <div
+                                      key={item.id}
+                                      className="flex flex-col rounded-[4px] bg-[#F5F1E8]/90 dark:bg-[#171A18]/85 border border-[#232923]/10 dark:border-white/10 overflow-hidden p-2"
+                                    >
+                                      <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+                                        <img
+                                          src={resolveImageUrl(item.preferred_image_url || item.image_url)}
+                                          alt={cleanName}
+                                          className="w-full h-full object-contain transition-transform duration-300 hover:scale-[1.04]"
+                                        />
+                                      </div>
+                                      <p className="pt-2 text-xs font-medium text-[#232923] dark:text-[#F5F1E8] text-center truncate">
+                                        {cleanName}
+                                      </p>
+                                    </div>
+                                  );
+                                })
+                              ) : (
+                                <div className="col-span-3 flex flex-col items-center justify-center rounded-[4px] border border-dashed border-[#232923]/25 p-6 text-center">
+                                  <Shirt className="w-7 h-7 mb-2 opacity-50" />
+                                  <p className="text-sm font-medium text-[#232923] dark:text-[#F5F1E8]">
+                                    No outfit assigned
+                                  </p>
                                 </div>
-                              );
-                            })}
+                              )}
+                            </div>
+
+                            <div className="col-span-5 flex flex-col justify-between bg-[#F5F1E8]/85 dark:bg-[#171A18]/85 rounded-[4px] p-4 border border-[#232923]/10 dark:border-white/10 overflow-y-auto">
+                              <div className="space-y-3">
+                                <div>
+                                  <span className="text-xs font-medium text-[#23483E] dark:text-[#79A896]">
+                                    {context.occasion || exp.occasion || 'Daily Look'}
+                                  </span>
+                                  <h3 className="text-xl font-sans font-semibold text-[#232923] dark:text-[#F5F1E8] mt-0.5">
+                                    {outfit?.name || 'Planned Outfit'}
+                                  </h3>
+                                  {sWeather && (
+                                    <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] mt-1">
+                                      Forecast: {sWeather}
+                                    </p>
+                                  )}
+                                </div>
+
+                                {sWhy && (
+                                  <p className="text-sm text-[#232923]/85 dark:text-[#F5F1E8]/85 leading-relaxed">
+                                    {sWhy}
+                                  </p>
+                                )}
+                              </div>
+
+                              <div
+                                className="pt-4 flex flex-wrap gap-2"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {day.status !== 'worn' && outfit && (
+                                  <Button
+                                    variant="primary"
+                                    size="sm"
+                                    disabled={actionDayId === day.id}
+                                    onClick={() => handleUpdateStatus(day.id, 'worn')}
+                                    icon={<Check className="w-3.5 h-3.5" />}
+                                  >
+                                    Mark Worn
+                                  </Button>
+                                )}
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  disabled={regeneratingDayId === day.id}
+                                  onClick={() => handleRegenerateDay(day.id)}
+                                  icon={<RefreshCw className={cn('w-3.5 h-3.5', regeneratingDayId === day.id && 'animate-spin')} />}
+                                >
+                                  Regenerate
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => {
+                                    setSelectedDayDate(day.plan_date);
+                                    setIsDayCardOpen(true);
+                                  }}
+                                >
+                                  More Details
+                                </Button>
+                              </div>
+                            </div>
                           </div>
                         ) : (
-                          <div className="flex-1 min-h-[140px] rounded-[3px] border border-dashed border-[#DDD8CC] dark:border-[#343B36] flex flex-col items-center justify-center text-center p-3 text-[#656A63] dark:text-[#A3ABA5] bg-[#F5F1E8]/60 dark:bg-[#171A18]/40">
-                            <Shirt className="w-5 h-5 mb-1.5 opacity-40" />
-                            <span className="text-[11px] font-medium">
-                              {exp.status === 'WARDROBE_GAP' || day.status === 'needs_manual_selection' ? 'Wardrobe gap' : 'Unassigned'}
-                            </span>
-                            <span className="text-[10px] font-sans mt-1 opacity-80 line-clamp-2">
-                              Click to resolve
-                            </span>
+                          /* Default Equal-Width Vertical Strip */
+                          <div className="flex-1 p-2.5 flex flex-col justify-between gap-2 overflow-hidden">
+                            {items.length > 0 ? (
+                              <div className="flex-1 grid grid-rows-3 gap-2 min-h-0">
+                                {items.slice(0, 3).map((item) => {
+                                  const cleanName = formatGarmentName(item.name, item.category);
+                                  return (
+                                    <div
+                                      key={item.id}
+                                      className="rounded-[3px] bg-[#F5F1E8]/85 dark:bg-[#171A18]/80 p-1.5 flex flex-col items-center justify-between min-h-0 overflow-hidden"
+                                    >
+                                      <div className="flex-1 w-full min-h-0 flex items-center justify-center overflow-hidden">
+                                        <img
+                                          src={resolveImageUrl(item.preferred_image_url || item.image_url)}
+                                          alt={cleanName}
+                                          loading="lazy"
+                                          decoding="async"
+                                          className="w-full h-full object-contain"
+                                        />
+                                      </div>
+                                      <span className="text-[11px] font-medium text-[#232923] dark:text-[#F5F1E8] truncate w-full text-center pt-1">
+                                        {cleanName}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            ) : (
+                              <div className="flex-1 rounded-[3px] border border-dashed border-[#232923]/20 flex flex-col items-center justify-center text-center p-2">
+                                <Shirt className="w-5 h-5 mb-1 opacity-40" />
+                                <span className="text-xs text-[#656A63]">Unassigned</span>
+                              </div>
+                            )}
+
+                            <p className="text-[11px] font-medium text-[#232923]/80 dark:text-[#F5F1E8]/80 truncate text-center">
+                              {context.occasion || exp.occasion || 'Daily'}
+                            </p>
                           </div>
                         )}
-
-                        <div className="pt-1.5 space-y-1">
-                          {hasReused && (
-                            <div className="text-[10px] text-[#656A63] dark:text-[#A3ABA5] bg-[#EFEAE0]/80 dark:bg-[#262C28] px-2 py-0.5 rounded-[2px] text-center">
-                              Includes re-styled piece
-                            </div>
-                          )}
-                          {dayEvents.length > 0 && (
-                            <div className="pt-1 border-t border-[#DDD8CC] dark:border-[#343B36] flex items-center gap-1.5 text-[10px] font-sans text-[#23483E] dark:text-[#79A896] truncate">
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#23483E] shrink-0" />
-                              <span className="truncate font-medium">{dayEvents[0].display_title}</span>
-                            </div>
-                          )}
-                          <div className="text-[9px] font-sans uppercase tracking-[0.14em] text-center text-[#656A63] dark:text-[#A3ABA5] opacity-0 group-hover:opacity-100 transition-opacity pt-0.5">
-                            Click to view recommendation →
-                          </div>
-                        </div>
                       </div>
-                    </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
+
+            {/* ======================================================= */}
+            {/* MOBILE: COMPACT 7-DAY SELECTOR + FULL-WIDTH DAY OUTFIT  */}
+            {/* ======================================================= */}
+            <div className="lg:hidden space-y-4">
+              <div className="grid grid-cols-7 gap-1.5">
+                {plan.days.map((day, idx) => {
+                  const dObj = new Date(day.plan_date + 'T00:00:00');
+                  const weekdayShort = dObj.toLocaleDateString(undefined, { weekday: 'short' });
+                  const dateNum = dObj.getDate();
+                  const active = selectedDayDate === day.plan_date;
+                  const tints = [
+                    'bg-[#EBD386]',
+                    'bg-[#A3B8CE]',
+                    'bg-[#E3B29D]',
+                    'bg-[#DCE7E2]',
+                    'bg-[#E6D8E2]',
+                    'bg-[#EDE4D0]',
+                    'bg-[#C8DFDC]',
+                  ];
+                  return (
+                    <button
+                      key={day.id}
+                      type="button"
+                      onClick={() => setSelectedDayDate(day.plan_date)}
+                      className={cn(
+                        'py-2 px-1 min-h-[52px] rounded-[3px] border flex flex-col items-center justify-center transition-colors cursor-pointer',
+                        active
+                          ? 'bg-[#23483E] text-[#F5F1E8] border-[#23483E]'
+                          : cn(tints[idx % tints.length], 'text-[#232923] border-[#DDD8CC]')
+                      )}
+                    >
+                      <span className="text-[10px] font-semibold">{weekdayShort}</span>
+                      <span className="text-xs font-bold mt-0.5">{dateNum}</span>
+                    </button>
                   );
                 })}
               </div>
 
-              {/* Anchored Lookbook Spread Panel (smoothly reveals complete outfit details on hover/focus/tap) */}
               {(() => {
-                const spreadDay =
-                  plan.days.find((d) => d.plan_date === hoveredDayDate) || null;
-                if (!spreadDay) return null;
-                const sExp = spreadDay.explanation_data || {};
-                const sCtx = sExp.context || {};
-                const sOutfit = spreadDay.outfit;
-                const sPieces = sOutfit?.clothing_items || [];
-                const sDateLabel = new Date(spreadDay.plan_date + 'T00:00:00').toLocaleDateString(undefined, {
-                  weekday: 'long',
-                  month: 'short',
-                  day: 'numeric',
-                });
-                const sWeather =
-                  typeof sCtx.weather === 'string'
-                    ? sCtx.weather
-                    : sCtx.temperature !== undefined
-                      ? `${Math.round(Number(sCtx.temperature))}°C`
-                      : null;
-                const sWhy =
-                  sExp.summary ||
-                  (Array.isArray(sExp.reasons) && sExp.reasons.length > 0 ? sExp.reasons[0] : null) ||
-                  sOutfit?.description ||
-                  null;
-
+                const mobileDay = plan.days.find((d) => d.plan_date === selectedDayDate) || plan.days[0];
+                if (!mobileDay) return null;
+                const mExp = mobileDay.explanation_data || {};
+                const mCtx = mExp.context || {};
+                const mOutfit = mobileDay.outfit;
+                const mPieces = mOutfit?.clothing_items || [];
                 return (
                   <div
-                    onMouseEnter={cancelHoverTimer}
-                    className="rounded-[4px] bg-[#F5F1E8] dark:bg-[#1F2421] border border-[#23483E]/40 dark:border-[#79A896]/40 p-5 sm:p-6 space-y-5 transition-all duration-200 animate-fade-in shadow-soft"
+                    key={mobileDay.id}
+                    className="rounded-[4px] bg-[#F5F1E8] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] p-4 space-y-4 animate-fade-in"
                   >
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#DDD8CC] dark:border-[#343B36]">
+                    <div className="flex items-center justify-between gap-2">
                       <div>
                         <p className="text-xs font-medium text-[#23483E] dark:text-[#79A896]">
-                          {sDateLabel}
+                          {mCtx.occasion || mExp.occasion || 'Planned Outfit'}
                         </p>
-                        <h3 className="text-lg sm:text-xl font-sans font-semibold text-[#232923] dark:text-[#F5F1E8] mt-0.5">
-                          {sOutfit?.name || sCtx.occasion || sExp.occasion || 'Planned Outfit'}
+                        <h3 className="text-lg font-sans font-semibold text-[#232923] dark:text-[#F5F1E8]">
+                          {mOutfit?.name || 'Daily Look'}
                         </h3>
-                        {sWeather && (
-                          <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] mt-0.5">
-                            Forecast: {sWeather}
-                          </p>
-                        )}
                       </div>
-
-                      <div className="flex flex-wrap items-center gap-2">
-                        {spreadDay.status !== 'worn' && sOutfit && (
-                          <Button
-                            variant="primary"
-                            size="sm"
-                            disabled={actionDayId === spreadDay.id}
-                            onClick={() => handleUpdateStatus(spreadDay.id, 'worn')}
-                            icon={<Check className="w-3.5 h-3.5" />}
-                          >
-                            Mark Worn
-                          </Button>
-                        )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={regeneratingDayId === spreadDay.id}
-                          onClick={() => handleRegenerateDay(spreadDay.id)}
-                          icon={<RefreshCw className={cn('w-3.5 h-3.5', regeneratingDayId === spreadDay.id && 'animate-spin')} />}
-                        >
-                          Regenerate Day
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            setSelectedDayDate(spreadDay.plan_date);
-                            setIsDayCardOpen(true);
-                          }}
-                        >
-                          Full Details
-                        </Button>
-                      </div>
+                      {mobileDay.status === 'worn' && (
+                        <span className="px-2.5 py-0.5 rounded-[2px] bg-[#23483E] text-[#F5F1E8] text-xs font-medium">
+                          Worn
+                        </span>
+                      )}
                     </div>
 
-                    {sPieces.length > 0 && (
-                      <OutfitComposition pieces={sPieces as any} compact />
-                    )}
+                    {mPieces.length > 0 && <OutfitComposition pieces={mPieces as any} />}
 
-                    {sWhy && (
-                      <p className="text-sm text-[#656A63] dark:text-[#A3ABA5] leading-relaxed">
-                        {sWhy}
-                      </p>
-                    )}
+                    <div className="flex flex-wrap gap-2 pt-2">
+                      {mobileDay.status !== 'worn' && mOutfit && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={actionDayId === mobileDay.id}
+                          onClick={() => handleUpdateStatus(mobileDay.id, 'worn')}
+                          icon={<Check className="w-3.5 h-3.5" />}
+                        >
+                          Mark Worn
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        disabled={regeneratingDayId === mobileDay.id}
+                        onClick={() => handleRegenerateDay(mobileDay.id)}
+                        icon={<RefreshCw className={cn('w-3.5 h-3.5', regeneratingDayId === mobileDay.id && 'animate-spin')} />}
+                      >
+                        Regenerate
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => setIsDayCardOpen(true)}>
+                        Details
+                      </Button>
+                    </div>
                   </div>
                 );
               })()}
-              </div>
             </div>
 
             {/* ------------------------------------------------------- */}

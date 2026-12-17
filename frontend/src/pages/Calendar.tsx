@@ -178,7 +178,20 @@ export const Calendar: React.FC = () => {
       const startStr = `${year}-${String(month + 1).padStart(2, '0')}-01`;
       const endStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(totalDays).padStart(2, '0')}`;
       const srcParam = sourceFilter === 'all' ? undefined : sourceFilter;
-      const data = await api.calendar.listEvents(startStr, endStr, undefined, srcParam);
+      const rawData = await api.calendar.listEvents(startStr, endStr, undefined, srcParam);
+      // Deduplicate events cleanly by google_event_id or stable composite key
+      const seen = new Set<string>();
+      const data = (Array.isArray(rawData) ? rawData : []).filter((ev) => {
+        const gId = (ev as any).google_event_id || (ev as any).googleEventId;
+        const src = ev.eventSource || ev.event_source || 'manual';
+        const dStr = ev.eventDate || ev.event_date || '';
+        const key = gId
+          ? `g:${gId}:${dStr}`
+          : `${src}:${dStr}:${ev.outfitId || ev.outfit_id || ''}:${ev.title || ev.occasion || ''}:${ev.status || ''}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
       setEvents(data);
       eventsRef.current = data;
       hasLoadedEventsRef.current = true;
@@ -610,29 +623,43 @@ export const Calendar: React.FC = () => {
           )}
         </div>
 
-        {/* Source Filter Tabs */}
-        <div className="flex items-center gap-2 mb-8 border-b border-[#DDD8CC] dark:border-[#343B36] pb-3">
-          <span className="text-xs font-sans uppercase tracking-[0.14em] text-[#656A63] dark:text-[#79A896] flex items-center gap-1 mr-1">
-            <Filter className="w-3.5 h-3.5" /> Source:
-          </span>
-          {(['all', 'google', 'tailorbird'] as const).map((filter) => (
-            <button
-              key={filter}
-              onClick={() => setSourceFilter(filter)}
-              className={cn(
-                'px-3.5 py-1.5 rounded-[2px] text-[10px] font-medium uppercase tracking-[0.12em] transition-all cursor-pointer border',
-                sourceFilter === filter
-                  ? 'bg-[#232923] dark:bg-[#F5F1E8] text-[#F5F1E8] dark:text-[#232923] border-transparent shadow-xs'
-                  : 'bg-white dark:bg-[#1F2421] border-[#DDD8CC] dark:border-[#343B36] text-[#656A63] hover:bg-[#EFEAE0] dark:hover:bg-[#262C28]'
-              )}
-            >
-              {filter === 'all'
-                ? 'All Events'
-                : filter === 'google'
-                  ? 'Google Calendar'
-                  : 'TailorBird Fits'}
-            </button>
-          ))}
+        {/* Unified Source Filter Tabs & Visual Legend */}
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-8 border-b border-[#DDD8CC] dark:border-[#343B36] pb-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            {(['all', 'google', 'tailorbird'] as const).map((filter) => (
+              <button
+                key={filter}
+                onClick={() => setSourceFilter(filter)}
+                className={cn(
+                  'px-3.5 py-2 min-h-[38px] rounded-[3px] text-xs font-medium transition-all cursor-pointer border',
+                  sourceFilter === filter
+                    ? 'bg-[#23483E] text-[#F5F1E8] border-[#23483E]'
+                    : 'bg-white dark:bg-[#1F2421] border-[#DDD8CC] dark:border-[#343B36] text-[#656A63] hover:bg-[#EFEAE0] dark:hover:bg-[#262C28]'
+                )}
+              >
+                {filter === 'all'
+                  ? 'All Events'
+                  : filter === 'google'
+                    ? 'Google Calendar'
+                    : 'TailorBird Outfits'}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-4 text-xs text-[#656A63] dark:text-[#A3ABA5]">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#A3B8CE]" />
+              Google
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#EBD386]" />
+              Planned
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#23483E]" />
+              Worn
+            </span>
+          </div>
         </div>
 
         {error && (
@@ -725,18 +752,14 @@ export const Calendar: React.FC = () => {
                             <div
                               key={ev.id || idx}
                               className={cn(
-                                'w-1.5 h-1.5 rounded-full',
+                                'w-2 h-2 rounded-full',
                                 isGoogle
-                                  ? isSelected
-                                    ? 'bg-blue-300'
-                                    : 'bg-blue-500'
+                                  ? 'bg-[#A3B8CE]'
                                   : ev.status === 'completed'
-                                    ? 'bg-emerald-500'
-                                    : isSelected
-                                      ? 'bg-white dark:bg-[#232923]'
-                                      : 'bg-[#23483E]'
+                                    ? 'bg-[#23483E]'
+                                    : 'bg-[#EBD386]'
                               )}
-                              title={`${ev.title || ev.occasion || 'Event'}: ${ev.status}`}
+                              title={`${ev.title || ev.occasion || 'Event'}: ${ev.status === 'completed' ? 'Worn' : isGoogle ? 'Google Calendar' : 'Planned'}`}
                             />
                           );
                         })}
@@ -929,16 +952,24 @@ export const Calendar: React.FC = () => {
 
                               <span
                                 className={cn(
-                                  'text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full flex items-center gap-1',
+                                  'text-[11px] font-semibold px-2.5 py-0.5 rounded-[2px] flex items-center gap-1',
                                   event.status === 'completed'
-                                    ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20'
+                                    ? 'bg-[#23483E] text-[#F5F1E8]'
                                     : event.status === 'cancelled'
-                                      ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/20'
-                                      : 'bg-[#E9E6DE] dark:bg-[#1C201D] text-[#232923] dark:text-[#F5F1E8]'
+                                      ? 'bg-[#B44D4D]/15 text-[#B44D4D]'
+                                      : isGoogleEvent
+                                        ? 'bg-[#A3B8CE]/45 text-[#232923] dark:text-[#F5F1E8]'
+                                        : 'bg-[#EBD386]/65 text-[#232923]'
                                 )}
                               >
-                                {event.status === 'completed' && <Check className="w-2.5 h-2.5" />}
-                                {event.status === 'completed' ? 'Worn' : event.status}
+                                {event.status === 'completed' && <Check className="w-3 h-3" />}
+                                {event.status === 'completed'
+                                  ? 'Worn'
+                                  : event.status === 'cancelled'
+                                    ? 'Cancelled'
+                                    : isGoogleEvent
+                                      ? 'Google Event'
+                                      : 'Planned'}
                               </span>
                             </div>
 

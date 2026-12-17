@@ -207,7 +207,7 @@ export const MyAccount: React.FC = () => {
           />
 
           {/* Clean Profile Summary Header */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#DDD8CC] dark:border-[#343B36]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-[4px] bg-[#EBD386]/45 dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36]">
             <div className="flex items-center gap-4">
               <Avatar
                 src={currentUser.avatar}
