@@ -33,6 +33,11 @@ class Recommendation(Base):
 
     created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), nullable=False, index=True)
 
+    def __init__(self, **kwargs):
+        if kwargs.get("shown_to_user") is None:
+            kwargs["shown_to_user"] = False
+        super().__init__(**kwargs)
+
     __table_args__ = (
         Index("idx_recommendations_user_created", "user_id", "created_at"),
         Index("idx_recommendations_user_occasion_created", "user_id", "occasion", "created_at"),

@@ -373,3 +373,30 @@ def test_wardrobe_groups_filtering(test_user, db_session):
     res_lux = client.get("/api/v1/wardrobe?wardrobe_group=luxury_special", headers=headers)
     assert res_lux.status_code == 200
     assert not any(i["id"] == str(polo.id) for i in res_lux.json())
+
+
+def test_empty_recommendation_shown_to_user_is_bool(test_user, db_session):
+    """Regression: empty/wardrobe-gap recommendations must serialize shown_to_user as bool (never None -> 500)."""
+    from app.models.recommendation import Recommendation
+    from app.schemas.recommendation import RecommendationResponse
+
+    user, headers = test_user
+    client = TestClient(app)
+
+    # 1. In-memory ORM instantiation must default shown_to_user to False
+    mem_rec = Recommendation(user_id=user.id, occasion="Wedding", recommendation_score=0.0)
+    assert mem_rec.shown_to_user is False
+    parsed = RecommendationResponse.model_validate(mem_rec)
+    assert parsed.shown_to_user is False
+
+    # 2. POST /api/v1/recommendations/generate?limit=1 with no wedding clothes returns 200 (not 500)
+    res = client.post(
+        "/api/v1/recommendations/generate?limit=1",
+        json={"recommendation_mode": "occasion", "occasion": "Wedding", "force_regenerate": True, "limit": 1},
+        headers=headers,
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert isinstance(data, list) and len(data) == 1
+    assert isinstance(data[0]["shown_to_user"], bool)
+    assert data[0]["shown_to_user"] is False

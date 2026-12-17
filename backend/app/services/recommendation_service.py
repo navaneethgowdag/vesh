@@ -772,6 +772,7 @@ class RecommendationService:
             occasion=target_occasion,
             season=target_season,
             recommendation_score=0.0,
+            shown_to_user=False,
         )
         empty_rec.status = "no_items"
         empty_rec.can_wear = False
@@ -4665,6 +4666,7 @@ class RecommendationService:
                     outfit_id=None,
                     occasion=occasion,
                     recommendation_score=0.0,
+                    shown_to_user=False,
                 )
                 empty_rec.status = "no_items"
                 empty_rec.can_wear = False

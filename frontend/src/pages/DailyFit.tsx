@@ -605,6 +605,22 @@ export const DailyFit: React.FC = () => {
                       </Button>
                     </div>
                   </motion.div>
+                ) : exploreRec?.status === 'no_items' ? (
+                  <motion.div
+                    key="explore-no-items"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    className="rounded-[4px] bg-[#F5F1E8] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] p-5 text-center space-y-2"
+                  >
+                    <p className="text-xs font-medium text-[#232923] dark:text-[#F5F1E8]">
+                      No suitable outfit available for this occasion.
+                    </p>
+                    {exploreRec.empty_reason?.message && (
+                      <p className="text-xs text-[#656A63] dark:text-[#A3ABA5]">
+                        {exploreRec.empty_reason.message}
+                      </p>
+                    )}
+                  </motion.div>
                 ) : (
                   <motion.div
                     key="explore-idle"
