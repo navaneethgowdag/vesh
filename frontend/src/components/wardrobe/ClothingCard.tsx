@@ -14,9 +14,18 @@ import { formatGarmentName } from '../../utils/garmentName';
 interface ClothingCardProps {
   item: ClothingItem;
   onEdit?: (item: ClothingItem) => void;
+  selectionMode?: boolean;
+  isSelected?: boolean;
+  onToggleSelect?: (id: string) => void;
 }
 
-export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
+export const ClothingCard: React.FC<ClothingCardProps> = ({
+  item,
+  onEdit,
+  selectionMode = false,
+  isSelected = false,
+  onToggleSelect,
+}) => {
   const navigate = useNavigate();
   const { deleteClothingItem, refreshData, showToast } = useApp();
   const { execute: runDelete, isLocked: isDeleting } = useAsyncLock();
@@ -107,11 +116,38 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
 
   return (
     <div
-      onClick={() => navigate(`/wardrobe/${item.id}`)}
-      className="group relative bg-white dark:bg-[#1F2421] rounded-[3px] border border-[#DDD8CC] dark:border-[#343B36] overflow-hidden hover:border-[#23483E] dark:hover:border-[#79A896] hover:shadow-soft transition-all duration-200 cursor-pointer flex flex-col"
+      onClick={() => {
+        if (selectionMode && onToggleSelect) {
+          onToggleSelect(item.id);
+        } else {
+          navigate(`/wardrobe/${item.id}`);
+        }
+      }}
+      className={`group relative bg-white dark:bg-[#1F2421] rounded-[3px] border overflow-hidden hover:shadow-soft transition-all duration-200 cursor-pointer flex flex-col ${
+        selectionMode && isSelected
+          ? 'border-[#23483E] ring-2 ring-[#23483E] dark:border-[#79A896] dark:ring-[#79A896]'
+          : 'border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E] dark:hover:border-[#79A896]'
+      }`}
     >
       {/* Garment Image */}
       <div className="relative aspect-[3/4] bg-[#EFEAE0] dark:bg-[#171A18] overflow-hidden">
+        {selectionMode && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSelect?.(item.id);
+            }}
+            aria-label={isSelected ? `Deselect ${item.name}` : `Select ${item.name}`}
+            className={`absolute top-2.5 left-2.5 z-20 w-6 h-6 rounded-[3px] border flex items-center justify-center transition-colors shadow-sm cursor-pointer ${
+              isSelected
+                ? 'bg-[#23483E] border-[#23483E] text-white'
+                : 'bg-white/90 dark:bg-[#1F2421]/90 border-[#232923]/30 dark:border-[#F5F1E8]/30 text-transparent hover:border-[#23483E]'
+            }`}
+          >
+            <Check className="w-3.5 h-3.5" />
+          </button>
+        )}
         <img
           src={cardImageSrc}
           alt={label}

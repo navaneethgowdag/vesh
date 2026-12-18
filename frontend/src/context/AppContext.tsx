@@ -83,6 +83,7 @@ interface AppContextType {
   addClothingItem: (item: Omit<ClothingItem, 'id' | 'createdAt' | 'timesWorn'>) => Promise<ClothingItem>;
   updateClothingItem: (item: ClothingItem) => Promise<void>;
   deleteClothingItem: (id: string) => Promise<void>;
+  deleteMultipleClothingItems: (ids: string[]) => Promise<{ deletedCount: number; failedCount: number }>;
   updateProfile: (data: {
     name?: string;
     avatar?: string;
@@ -560,8 +561,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setWardrobeError(null);
       setWardrobeAuthError(false);
       try {
-        const user = await api.auth.getMe();
+        // Fire auth.getMe() and wardrobe.list() in parallel for faster initial load
+        const [userResult, wardrobeResult] = await Promise.allSettled([
+          api.auth.getMe(),
+          api.wardrobe.list(undefined, { bypassCache }),
+        ]);
         if (authEpochRef.current !== currentEpoch) return;
+
+        if (userResult.status === 'rejected') {
+          throw userResult.reason;
+        }
+        const user = userResult.value;
         setCurrentUserState(user);
         syncSettingsFromUser(user);
         setAuthError(null);
@@ -574,16 +584,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           if (gcalStatus) setGoogleCalendarStatus(gcalStatus);
         }).catch(() => {});
 
-        // Critical Wave 1: Load wardrobe immediately for recommendation & closet pages
-        try {
-          const items = await api.wardrobe.list(undefined, { bypassCache });
-          if (authEpochRef.current !== currentEpoch) return;
-          setWardrobe(items);
+        if (wardrobeResult.status === 'fulfilled') {
+          setWardrobe(wardrobeResult.value);
           setWardrobeLoaded(true);
           setWardrobeError(null);
           setWardrobeAuthError(false);
-        } catch (wErr: any) {
-          if (authEpochRef.current !== currentEpoch) return;
+        } else {
+          const wErr: any = wardrobeResult.reason;
           const isAuthFail = wErr instanceof ApiError && (wErr.status === 401 || wErr.status === 403);
           setWardrobeAuthError(isAuthFail);
           setWardrobeError(
@@ -1082,6 +1089,34 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     showToast(`Removed "${itemToDelete?.name || 'Item'}" from wardrobe`, 'info');
   };
 
+  const deleteMultipleClothingItems = async (ids: string[]) => {
+    if (!ids.length) return { deletedCount: 0, failedCount: 0 };
+    const results = await Promise.allSettled(ids.map((itemId) => api.wardrobe.delete(itemId)));
+    const deletedIds = new Set<string>();
+    results.forEach((res, idx) => {
+      if (res.status === 'fulfilled') deletedIds.add(ids[idx]);
+    });
+    const deletedCount = deletedIds.size;
+    const failedCount = ids.length - deletedCount;
+
+    if (deletedCount > 0) {
+      setWardrobe((prev) => prev.filter((i) => !deletedIds.has(i.id)));
+      if (currentUser) {
+        setCurrentUserState({
+          ...currentUser,
+          wardrobeCount: Math.max(0, (currentUser.wardrobeCount || deletedCount) - deletedCount),
+        });
+        recommendationCache.invalidateUser(currentUser.id);
+      }
+    }
+    if (failedCount === 0) {
+      showToast(`Removed ${deletedCount} item${deletedCount === 1 ? '' : 's'} from wardrobe`, 'info');
+    } else {
+      showToast(`Removed ${deletedCount} item(s); ${failedCount} failed to delete.`, 'info');
+    }
+    return { deletedCount, failedCount };
+  };
+
   const updateProfile = async (data: {
     name?: string;
     avatar?: string;
@@ -1296,6 +1331,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         addClothingItem,
         updateClothingItem,
         deleteClothingItem,
+        deleteMultipleClothingItems,
         wearDailyFit,
         undoWearDailyFit,
         cycleDailyFit,

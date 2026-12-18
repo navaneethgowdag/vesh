@@ -19,6 +19,7 @@ import { optimizeImage, formatBytes } from '../../utils/imageOptimizer';
 import { prepareImageForUpload, generateUploadId } from '../../utils/prepareImageForUpload';
 import { useAsyncLock } from '../../hooks/useAsyncLock';
 import { CANONICAL_OCCASION_GROUPS } from '../../constants/occasions';
+import { BATCH_STARTED_EVENT, BATCH_CLEARED_EVENT } from './BatchProgressDock';
 
 interface BatchUploadModalProps {
   isOpen: boolean;
@@ -68,7 +69,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
   onClose,
   onCompleted,
 }) => {
-  const { refreshData, showToast } = useApp();
+  const { refreshData, refreshWardrobe, showToast } = useApp();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedFiles, setSelectedFiles] = useState<LocalFilePreview[]>([]);
@@ -99,6 +100,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
   const [isRetrying, setIsRetrying] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const notifiedBatchRef = useRef<string | null>(null);
+  const lastCompletedRef = useRef<number>(0);
 
   const { execute: runBatchStart, isLocked: isStartingBatch } = useAsyncLock();
   const { execute: runRetry, isLocked: isRetryingBatch } = useAsyncLock();
@@ -210,9 +212,11 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
         });
 
         setBatchId(res.batchId);
+        lastCompletedRef.current = 0;
         try {
           sessionStorage.setItem(ACTIVE_BATCH_KEY, res.batchId);
         } catch {}
+        window.dispatchEvent(new CustomEvent(BATCH_STARTED_EVENT, { detail: { batchId: res.batchId } }));
 
         setBatchStatus('queued');
         setTotalItems(res.totalItems);
@@ -246,6 +250,11 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
         setProgressPercentage(data.progressPercentage);
         setCurrentProcessingItem(data.currentProcessingItem || null);
         setItems(data.items || []);
+
+        if (data.completedItems > lastCompletedRef.current) {
+          lastCompletedRef.current = data.completedItems;
+          refreshWardrobe();
+        }
 
         const isTerminal = ['completed', 'partially_completed', 'failed'].includes(data.status);
         if (isTerminal) {
@@ -321,6 +330,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
         const res = await api.clothing.cancelBatch(batchId);
         setBatchStatus(res.status || 'cancelled');
         showToast('Batch processing cancelled.', 'info');
+        window.dispatchEvent(new CustomEvent(BATCH_CLEARED_EVENT));
         refreshData();
       } catch (err: any) {
         showToast(err.message || 'Failed to cancel batch.', 'error');

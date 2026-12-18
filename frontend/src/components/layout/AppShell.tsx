@@ -4,6 +4,7 @@ import { TopBar } from './TopBar';
 import { MobileNavigation } from './MobileNavigation';
 import { RightSidebar } from './RightSidebar';
 import { ToastContainer } from '../ui/ToastContainer';
+import { BatchProgressDock } from '../wardrobe/BatchProgressDock';
 import {
   WardrobeTutorialModal,
   TUTORIAL_STORAGE_KEY,
@@ -41,10 +42,6 @@ export const AppShell: React.FC<AppShellProps> = ({
   }, []);
 
   useEffect(() => {
-    return schedulePriorityPrefetch();
-  }, []);
-
-  useEffect(() => {
     const onOpen = () => setTutorialOpen(true);
     window.addEventListener(TUTORIAL_OPEN_EVENT, onOpen);
     return () => window.removeEventListener(TUTORIAL_OPEN_EVENT, onOpen);
@@ -73,6 +70,9 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Global Toast Alerts */}
       <ToastContainer />
+
+      {/* Background Batch Upload Progress Dock */}
+      <BatchProgressDock />
 
       {/* New User Wardrobe Tutorial */}
       <WardrobeTutorialModal isOpen={tutorialOpen} onClose={() => setTutorialOpen(false)} />

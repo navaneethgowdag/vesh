@@ -13,6 +13,9 @@ import {
   RefreshCw,
   Heart,
   Crown,
+  Trash2,
+  CheckSquare,
+  X,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
 import { EditorialPageHeader } from '../components/editorial/EditorialPageHeader';
@@ -60,6 +63,7 @@ export const Wardrobe: React.FC = () => {
     wardrobeAuthError,
     refreshData,
     refreshWardrobe,
+    deleteMultipleClothingItems,
     showToast,
   } = useApp();
   const navigate = useNavigate();
@@ -93,6 +97,39 @@ export const Wardrobe: React.FC = () => {
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [reviewModalIndex, setReviewModalIndex] = useState(0);
   const [isBulkAccepting, setIsBulkAccepting] = useState(false);
+
+  // Multi-select delete state
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+
+  const toggleSelect = (itemId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+    setConfirmBulkDelete(false);
+  };
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+    setConfirmBulkDelete(false);
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedIds.size === 0 || isBulkDeleting) return;
+    setIsBulkDeleting(true);
+    try {
+      await deleteMultipleClothingItems(Array.from(selectedIds));
+      exitSelectionMode();
+    } finally {
+      setIsBulkDeleting(false);
+    }
+  };
 
   // Sync tab state with URL search param
   useEffect(() => {
@@ -428,6 +465,21 @@ export const Wardrobe: React.FC = () => {
           }`}
           actions={
             <div className="flex items-center gap-2 flex-wrap">
+              {wardrobeSection !== 'pending' && displayItems.length > 0 && (
+                <Button
+                  variant={selectionMode ? 'primary' : 'outline'}
+                  size="sm"
+                  onClick={() => (selectionMode ? exitSelectionMode() : setSelectionMode(true))}
+                  className={`rounded-[2px] text-xs ${
+                    selectionMode
+                      ? 'bg-[#232923] text-white dark:bg-[#F5F1E8] dark:text-[#171A18]'
+                      : 'border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8]'
+                  }`}
+                  icon={<CheckSquare className="w-3.5 h-3.5" />}
+                >
+                  {selectionMode ? 'Done' : 'Select'}
+                </Button>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -857,7 +909,13 @@ export const Wardrobe: React.FC = () => {
           <div className="space-y-6">
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
               {displayItems.slice(0, visibleCount).map((item) => (
-                <ClothingCard key={item.id} item={item} />
+                <ClothingCard
+                  key={item.id}
+                  item={item}
+                  selectionMode={selectionMode}
+                  isSelected={selectedIds.has(item.id)}
+                  onToggleSelect={toggleSelect}
+                />
               ))}
             </div>
             {displayItems.length > visibleCount && (
@@ -874,6 +932,84 @@ export const Wardrobe: React.FC = () => {
           </div>
         )}
       </PullToRefresh>
+
+      {/* Multi-Select Bulk Delete Bar */}
+      {selectionMode && (
+        <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-xl rounded-[4px] bg-[#232923] dark:bg-[#1F2421] text-[#F5F1E8] border border-[#3B423B] shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200">
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-sans font-semibold">
+              {selectedIds.size} selected
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const visibleIds = displayItems.slice(0, visibleCount).map((i) => i.id);
+                setSelectedIds(new Set(visibleIds));
+                setConfirmBulkDelete(false);
+              }}
+              className="text-xs font-sans text-[#EBD386] hover:underline cursor-pointer"
+            >
+              Select all ({Math.min(displayItems.length, visibleCount)})
+            </button>
+            {selectedIds.size > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedIds(new Set());
+                  setConfirmBulkDelete(false);
+                }}
+                className="text-xs font-sans text-[#C8BFB3] hover:underline cursor-pointer"
+              >
+                Clear
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 ml-auto">
+            {!confirmBulkDelete ? (
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={selectedIds.size === 0 || isBulkDeleting}
+                onClick={() => setConfirmBulkDelete(true)}
+                className="rounded-[2px] bg-[#B44D4D] hover:bg-[#993B3B] text-white text-xs font-semibold"
+                icon={<Trash2 className="w-3.5 h-3.5" />}
+              >
+                Delete ({selectedIds.size})
+              </Button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  isLoading={isBulkDeleting}
+                  loadingText="Deleting..."
+                  onClick={handleBulkDelete}
+                  className="rounded-[2px] bg-[#B44D4D] hover:bg-[#993B3B] text-white text-xs font-semibold"
+                  icon={<Trash2 className="w-3.5 h-3.5" />}
+                >
+                  Confirm Delete ({selectedIds.size})
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmBulkDelete(false)}
+                  className="px-2.5 py-1.5 text-xs text-[#F5F1E8] border border-white/25 rounded-[2px] hover:bg-white/10 cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={exitSelectionMode}
+              className="p-1.5 text-[#C8BFB3] hover:text-white cursor-pointer"
+              aria-label="Exit selection mode"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Add Single Clothing Modal */}
       {addModalOpen && (
