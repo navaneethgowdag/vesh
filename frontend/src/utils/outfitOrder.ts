@@ -44,6 +44,9 @@ function matchesAny(text: string, keywords: string[]): boolean {
 }
 
 export function getOutfitSlotRank(piece: OrderablePiece, hasOnePiece: boolean): number {
+  const order: Record<string, number> = {set:1, western_dress:1, western_top:1, indian_kurta:1, indian_kurti:1, indian_sherwani:1, indian_saree:1, indian_blouse:2, indian_lehenga:1, western_bottom:2, indian_bottom:2, indian_dupatta:3, outerwear:3, footwear:4, accessory:5};
+  const role = piece.garment_role || piece.role;
+  if (role && Object.hasOwnProperty.call(order, role)) return order[role];
   const raw = [
     piece.slot,
     piece.role,

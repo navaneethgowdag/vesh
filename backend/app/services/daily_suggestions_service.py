@@ -344,7 +344,7 @@ class DailySuggestionsService:
         return {
             "items": scored_complements[:max_items],
             "ml_active": ml_used,
-            "model_version": comp_slot.model_version if ml_used else "deterministic_fallback",
+            "model_version": "deterministic_fallback",
             "scoring_method": "complement_ranker_ml" if ml_used else "deterministic_fallback",
         }
 
@@ -389,9 +389,15 @@ class DailySuggestionsService:
                     return item
             return None
 
-        # 1. Rain Check (Umbrella + Raincoat)
-        is_rainy = rain_prob >= 40 or precip > 0.2 or any(k in condition for k in ["rain", "drizzle", "storm", "shower"])
-        if is_rainy:
+        from app.services.garment_rules import details, role, label
+        from app.services.weather_profile_service import build_daily_weather_profile
+        profile = weather.get("weather_profile") or build_daily_weather_profile(
+            weather, has_outdoor_activity=True
+        ).to_dict()
+        umbrella = profile.get("umbrella_action") == "recommended"
+        shell = profile.get("rainwear_action") == "recommended"
+        is_rainy = umbrella or shell
+        if umbrella and not any("umbrella" in label(i) for i in outfit_items or []):
             owned_umbrella = _find_owned(["umbrella", "parasol"], ["Umbrellas", "Umbrella"])
             if owned_umbrella:
                 suggestions.append({
@@ -416,14 +422,12 @@ class DailySuggestionsService:
                     "message": "Carry an umbrella to stay dry in today's rain.",
                 })
 
-            owned_raincoat = _find_owned(
-                ["raincoat", "rain jacket", "waterproof", "windbreaker", "trench"],
-                ["Rain Jacket", "Jackets", "Jacket", "Coat", "Coats"],
-            )
-            has_rain_shell_in_outfit = any(
-                any(k in f"{i.name or ''} {i.category or ''} {i.subcategory or ''}".lower() for k in ("raincoat", "rain jacket", "waterproof", "trench", "windbreaker"))
-                for i in (outfit_items or [])
-            )
+        if shell:
+            def protective(i):
+                return role(i) == "outerwear" and details(i).get("water_resistant") is True
+
+            owned_raincoat = next((i for i in user_wardrobe if protective(i)), None)
+            has_rain_shell_in_outfit = any(protective(i) for i in outfit_items or [])
             if not has_rain_shell_in_outfit:
                 if owned_raincoat:
                     suggestions.append({
@@ -448,25 +452,9 @@ class DailySuggestionsService:
                         "message": "A lightweight waterproof raincoat or shell helps block rain and wind.",
                     })
 
-        # 2. Sunlight / Bright Sky Check (NEVER suggest sunglasses on Cloudy, Overcast, Foggy, Rainy, or Snowy days!)
-        is_partly_cloudy = "partly cloudy" in condition
-        is_strict_cloudy = (
-            bool(weather.get("is_cloudy"))
-            or condition in ("cloudy", "overcast", "foggy")
-            or ("cloudy" in condition and not is_partly_cloudy)
-            or any(k in condition for k in ["fog", "mist", "snow"])
-        )
-        is_sunny_bright = (
-            not is_rainy
-            and not is_strict_cloudy
-            and (
-                "sunny" in condition
-                or "clear" in condition
-                or bool(weather.get("is_sunny"))
-                or (is_partly_cloudy and uv_index >= 6.0 and float(temp) >= 24.0 and rain_prob < 35)
-            )
-        )
-        if is_sunny_bright:
+        if profile.get("sunglasses_action") == "recommended" and not any(
+            "sunglass" in label(i) for i in outfit_items or []
+        ):
             owned_shades = _find_owned(["sunglass", "shades", "eyewear"], ["Sunglasses"])
             if owned_shades:
                 suggestions.append({

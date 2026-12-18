@@ -209,6 +209,7 @@ class FashionModelService:
         self.model_name: str = "efficientnet_b0_multitask"
         self.is_loaded: bool = False
         self.is_loading: bool = False
+        self._startup_thread: Optional[threading.Thread] = None
         self.load_error: Optional[str] = None
         self.transform: Optional[T.Compose] = None
         self.confidence_threshold: float = 0.40
@@ -470,6 +471,7 @@ class FashionModelService:
                 logger.warning(f"[FashionModelService] Background initialization error: {exc}")
 
         bg_thread = threading.Thread(target=_bg_worker, name="fashion-model-init", daemon=True)
+        self._startup_thread = bg_thread
         bg_thread.start()
         logger.info("[FashionModelService] Dispatched non-blocking model load thread.")
 
@@ -527,6 +529,11 @@ class FashionModelService:
         confidence scores, top alternatives, and review indicators.
         """
         import time
+
+        # A first upload can arrive between port binding and checkpoint readiness.
+        worker = self._startup_thread
+        if worker and worker.is_alive() and worker is not threading.current_thread():
+            worker.join(timeout=10)
 
         if self.is_loading:
             raise HTTPException(
@@ -590,8 +597,10 @@ class FashionModelService:
                 alt_candidates = []
                 is_low_conf = True
 
-            confidences.append(best_conf)
-            if is_low_conf:
+            # Retain all checkpoint logits but base the review signal only on wardrobe fields.
+            if snake_key not in ("gender", "age_group"):
+                confidences.append(best_conf)
+            if is_low_conf and snake_key not in ("gender", "age_group"):
                 any_review_required = True
 
             alternatives = [

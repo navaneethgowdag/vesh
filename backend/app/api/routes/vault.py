@@ -24,7 +24,7 @@ from app.schemas.wardrobe import (
     VaultAnalyticsResponse,
 )
 from app.core.taxonomy import normalize_occasion, get_occasion_profile_dict
-from app.services.recommendation_service import classify_garment, get_garment_formality
+from app.services.recommendation_service import get_garment_formality
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +98,7 @@ def update_vault_settings(
     elif (
         data.get("is_vault_item") is True
         or data.get("is_luxury") is True
-        or data.get("wear_tier") in ("luxury_special", "elevated")
+        or data.get("wear_tier") == "luxury_special"
     ):
         clothing.is_vault_item = True
         clothing.set_provenance("is_vault_item", "user_confirmed")
@@ -184,95 +184,32 @@ def prepare_event_outfit(
         .all()
     )
 
-    # Filter eligible vault garments for this occasion
-    eligible_vault: List[Clothing] = []
-    care_reminders: List[str] = []
+    from app.services import garment_rules as rules
+    from app.services.laundry_service import LaundryService
 
-    for item in all_clothes:
-        # Availability
-        if getattr(item, "laundry_status", "clean") == "in_laundry":
-            continue
-        if getattr(item, "review_required", False) or not getattr(item, "is_finalized", True):
-            continue
-
-        c_type = classify_garment(item)
-        f = get_garment_formality(item)
-
-        # Check suitability for ceremonial/special occasion
-        is_suitable = False
-        if c_type in canon.preferred_categories or f >= (canon.min_formality - 0.10):
-            is_suitable = True
-
-        # Check suitable_occasions whitelist if set
-        so = [s.lower() for s in getattr(item, "suitable_occasions", [])]
-        if so and not any(canon.id in s or s in canon.id for s in so):
-            is_suitable = False
-
-        if is_suitable and _is_vault_item(item):
-            eligible_vault.append(item)
-            c_type_care = getattr(item, "care_type", "machine_wash")
-            if c_type_care in ("dry_clean_only", "delicate"):
-                care_reminders.append(f"{item.name} requires {c_type_care.replace('_', ' ')} before the event.")
-
-    # Deduplicate care reminders
-    care_reminders = list(dict.fromkeys(care_reminders))
-
-    # Evaluate combinations & missing components strictly from eligible vault garments (and formal footwear)
-    has_top_or_dress = any(classify_garment(i) in ("western_top", "western_dress", "indian_saree", "indian_kurta", "indian_kurti", "indian_sherwani", "indian_lehenga") for i in eligible_vault)
-    has_bottom = any(classify_garment(i) in ("western_bottom", "indian_bottom", "indian_blouse") for i in eligible_vault)
-    has_formal_shoes = any(
-        classify_garment(i) == "footwear" and get_garment_formality(i) >= 0.60
-        for i in all_clothes
-    )
-
-    missing_components: List[Dict[str, Any]] = []
-    if not has_top_or_dress:
-        missing_components.append({
-            "slot": "top_or_dress",
-            "severity": "critical",
-            "message": f"No suitable special/formal top, dress, or traditional wear found in your Occasion Vault for {canon.display_name}."
-        })
-    if not has_bottom and not any(classify_garment(i) in ("western_dress", "indian_saree", "indian_lehenga") for i in eligible_vault):
-        missing_components.append({
-            "slot": "bottom",
-            "severity": "critical",
-            "message": f"No compatible formal trousers or ethnic bottoms found."
-        })
-    if not has_formal_shoes:
-        missing_components.append({
-            "slot": "footwear",
-            "severity": "important",
-            "message": f"No matching formal footwear (oxfords, heels, or mojaris) found in your wardrobe."
-        })
-
-    # Recommended combinations
-    recommended_combos: List[Dict[str, Any]] = []
-    tops = [i for i in eligible_vault if classify_garment(i) in ("western_top", "indian_kurta", "indian_sherwani", "outerwear")]
-    bottoms = [i for i in all_clothes if classify_garment(i) in ("western_bottom", "indian_bottom") and get_garment_formality(i) >= 0.60]
-    one_pieces = [i for i in eligible_vault if classify_garment(i) in ("western_dress", "indian_saree", "indian_lehenga")]
-
-    for op in one_pieces[:2]:
-        p_data = [{"id": str(op.id), "name": op.name, "category": op.category, "color": op.color, "image": op.preferred_image_url, "image_url": op.preferred_image_url}]
-        recommended_combos.append({
-            "style": "One-Piece / Traditional",
-            "style_notes": "One-Piece / Traditional",
-            "items": p_data,
-            "pieces": p_data,
-            "ready": True,
-        })
-    for t in tops[:2]:
-        for b in bottoms[:2]:
-            p_data = [
-                {"id": str(t.id), "name": t.name, "category": t.category, "color": t.color, "image": t.preferred_image_url, "image_url": t.preferred_image_url},
-                {"id": str(b.id), "name": b.name, "category": b.category, "color": b.color, "image": b.preferred_image_url, "image_url": b.preferred_image_url},
-            ]
-            recommended_combos.append({
-                "style": "Coordinated Two-Piece",
-                "style_notes": "Coordinated Two-Piece",
-                "items": p_data,
-                "pieces": p_data,
-                "ready": True,
-            })
+    laundry = LaundryService(db)
+    settings = laundry.get_settings(current_user.id)
+    eligible_vault = [
+        i for i in all_clothes
+        if rules.ready(i, True) and rules.suitable(i, canon.id)
+        and laundry.is_available(i, target_date, settings)[0]
+    ]
+    care_reminders = [f"{i.name} — {i.care_type}" for i in eligible_vault
+                      if i.care_type and i.care_type not in ("normal", "standard")]
+    combos, gaps = rules.assemble(eligible_vault)
+    combos.sort(key=lambda c: rules.adjustment(c, {}, canon.id)
+                - abs(sum(get_garment_formality(i) for i in c) / len(c) - target_formality), reverse=True)
+    missing_components = [
+        {"slot": slot, "severity": "critical", "message": rules.gap_message([slot])}
+        for slot in gaps
+    ]
+    recommended_combos = []
+    for combo in combos[:3]:
+        pieces = combo + rules.extras(eligible_vault, canon.id, {}, combo)
+        data = [{"id": str(i.id), "name": i.name, "category": i.category, "color": i.color,
+                 "image": i.preferred_image_url, "image_url": i.preferred_image_url} for i in pieces]
+        recommended_combos.append({"style": canon.display_name, "style_notes": canon.display_name,
+                                   "items": data, "pieces": data, "ready": True})
 
     status_readiness = "ready"
     if missing_components:

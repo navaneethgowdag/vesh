@@ -70,12 +70,9 @@ export const CanonicalOccasionSelector: React.FC<CanonicalOccasionSelectorProps>
             Suitable Occasions
           </span>
           <p className="type-caption text-[#59554E] dark:text-[#C8BFB3] mt-0.5">
-            Multi-occasion compatibility used by TailorBird’s recommendation engine.
+            Select all occasions that fit this garment.
           </p>
         </div>
-        <span className={`text-[11px] font-sans font-semibold px-2.5 py-0.5 rounded-[2px] border ${statusBadge.cls}`}>
-          {statusBadge.label}
-        </span>
       </div>
 
       {/* Review Reasons if any */}

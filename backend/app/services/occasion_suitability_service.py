@@ -718,26 +718,9 @@ class OccasionSuitabilityService:
         else:
             suitability_score = None
 
-        # Derive wear tier & wardrobe groups coherently
+        # Collection membership is a user choice. Keep legacy response defaults.
         wear_tier = "daily"
-        if canon_cat in ("indian_sherwani", "indian_lehenga", "indian_saree") or any(
-            k in _clean_lower(at) for k in ("tuxedo", "ballgown", "bridal")
-        ):
-            wear_tier = "luxury_special"
-        elif effective_formality >= 0.72:
-            wear_tier = "elevated"
-
-        groups: List[str] = []
-        if any(o in suitable_ids for o in ("wedding", "wedding_reception", "gala", "formal_event")) or wear_tier == "luxury_special":
-            groups.append("luxury_special")
-        if any(o in suitable_ids for o in ("festival", "cultural_event")):
-            groups.append("traditional_festive")
-        if any(o in suitable_ids for o in ("party", "date", "dinner", "birthday")):
-            groups.append("party_evening")
-        if any(o in suitable_ids for o in ("everyday", "office", "business_meeting", "college", "casual_outing", "gym", "travel")):
-            groups.append("daily_work")
-        if not groups:
-            groups = ["daily_work"] if wear_tier == "daily" else ["luxury_special"]
+        groups = ["daily_work"]
 
         return OccasionSuitabilityResult(
             suitable_occasions=suitable_ids,
