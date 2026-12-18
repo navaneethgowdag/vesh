@@ -347,19 +347,12 @@ def classify_garment(item: Clothing) -> str:
     ]):
         return "western_bottom"
 
-    # 5. Western Top
-    if any(k in cat or k in sub or k in name for k in ["shirt", "t_shirt", "t-shirt", "tee", "top", "tops", "sweater", "hoodie", "tank", "polo"]):
-        return "western_top"
-
-    # 6. Footwear
-    if any(k in cat or k in sub or k in name for k in ["shoes", "sneakers", "sandals", "heels", "flats", "formal_shoes", "boots", "loafers", "mojaris", "juttis", "footwear"]):
-        return "footwear"
-
-    # 7. Accessories & Personal Care (never mandatory outfit components)
+    # 5. Accessories & Personal Care (check BEFORE western_top so "Laptop Bag" / "Bag" never matches "top"!)
     if any(
         k in cat or k in sub or k in name
         for k in [
-            "accessories", "accessory", "bags", "handbag", "backpack", "tote", "clutch",
+            "accessories", "accessory", "bag", "bags", "handbag", "backpack", "tote", "clutch",
+            "duffel", "messenger", "satchel", "sling", "briefcase", "pouch", "rucksack",
             "belt", "watch", "scarf", "scarves", "stole", "jewelry", "jewellery",
             "earring", "necklace", "bracelet", "bangle", "ring", "pendant",
             "sunglasses", "eyewear", "umbrella", "perfume", "fragrance", "cologne",
@@ -368,6 +361,14 @@ def classify_garment(item: Clothing) -> str:
         ]
     ):
         return "accessory"
+
+    # 6. Western Top
+    if any(k in cat or k in sub or k in name for k in ["shirt", "t_shirt", "t-shirt", "tee", "top", "tops", "sweater", "hoodie", "tank", "polo"]):
+        return "western_top"
+
+    # 7. Footwear
+    if any(k in cat or k in sub or k in name for k in ["shoes", "sneakers", "sandals", "heels", "flats", "formal_shoes", "boots", "loafers", "mojaris", "juttis", "footwear"]):
+        return "footwear"
 
     # Fallbacks based on category_group or standard category
     if grp == "western":
@@ -941,7 +942,12 @@ class RecommendationService:
                 or getattr(item, "is_luxury", False)
             )
             is_vault_scope = (wardrobe_group or "").lower().strip() == "luxury_vault"
-            if is_special and not is_vault_scope and eval_prof["target_formality"] < 0.75 and not include_luxury:
+            is_daily_scope = (
+                (wardrobe_group or "").lower().strip() == "daily_rotation"
+                or eval_prof["target_formality"] < 0.85
+            )
+            # Luxury / Occasion Vault garments must NEVER be used in daily recommendations
+            if is_special and not is_vault_scope and not include_luxury and is_daily_scope:
                 filter_counts["category_mismatch"] += 1
                 continue
 
