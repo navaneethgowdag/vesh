@@ -331,6 +331,7 @@ async def batch_upload_clothing_images(
             clothing.is_vault_item = True
             clothing.is_luxury = True
             clothing.wear_tier = "luxury_special"
+            clothing.reserved_status = "reserved"
             clothing.wardrobe_groups = ["luxury_special"]
             clothing.set_provenance("is_vault_item", "user_confirmed")
             clothing.set_provenance("is_luxury", "user_confirmed")

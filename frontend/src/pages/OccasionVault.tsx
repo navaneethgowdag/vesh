@@ -331,7 +331,12 @@ export const OccasionVault: React.FC = () => {
           prev ? { ...prev, reservedStatus: nextReserved ? 'reserved' : 'available', reserved_status: nextReserved ? 'reserved' : 'available' } : null
         );
       }
-      showToast(nextReserved ? 'Reserved for upcoming occasion.' : 'Reservation released.', 'success');
+      showToast(
+        nextReserved
+          ? 'Locked in Occasion Vault. Unlock it anytime to use in event recommendations.'
+          : 'Unlocked! Available for Occasion Vault event recommendations.',
+        'success'
+      );
     } catch {
       showToast('Could not update reservation status.', 'info');
     }
@@ -719,15 +724,16 @@ export const OccasionVault: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleToggleReserve(item)}
-                            title={isReserved ? 'Release reservation' : 'Reserve for an occasion'}
+                            title={isReserved ? 'Unlock for event recommendations' : 'Lock in Occasion Vault'}
                             className={cn(
-                              'px-2 py-1 rounded-[2px] text-[11px] font-medium transition-colors cursor-pointer shrink-0',
+                              'px-2.5 py-1 rounded-[2px] text-[11px] font-medium transition-colors cursor-pointer shrink-0 inline-flex items-center gap-1',
                               isReserved
-                                ? 'bg-[#57343F]/15 text-[#57343F] dark:text-[#E3B29D]'
+                                ? 'bg-[#57343F] text-[#F5F1E8] hover:bg-[#42252E]'
                                 : 'bg-[#EDE7DA] dark:bg-[#262C28] text-[#232923] dark:text-[#F5F1E8] hover:bg-[#E5D5B5]'
                             )}
                           >
-                            {isReserved ? 'Release' : 'Reserve'}
+                            {isReserved ? <Unlock className="w-3 h-3" /> : <Lock className="w-3 h-3" />}
+                            <span>{isReserved ? 'Unlock' : 'Lock'}</span>
                           </button>
                         </div>
                       </motion.article>

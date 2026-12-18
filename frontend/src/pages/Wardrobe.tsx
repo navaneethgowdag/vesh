@@ -167,6 +167,15 @@ export const Wardrobe: React.FC = () => {
 
   const acceptedItems = useMemo(() => {
     return wardrobe.filter((item) => {
+      const isLuxuryItem = Boolean(
+        item.isVaultItem ||
+          item.is_vault_item ||
+          item.isLuxury ||
+          item.is_luxury ||
+          item.wearTier === 'luxury_special' ||
+          item.wear_tier === 'luxury_special'
+      );
+      if (isLuxuryItem) return false;
       const isPending =
         item.reviewRequired ||
         item.isFinalized === false ||

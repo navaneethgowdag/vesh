@@ -533,10 +533,15 @@ def normalize_extracted_attributes(
             )
         return clean_raw_label(val), None
 
+    _suppressed_private = {
+        "bra", "briefs", "boxers", "baby dolls", "bath robe", "camisoles",
+        "innerwear vests", "night suits", "nightdress", "shapewear",
+        "stockings", "swimwear", "trunk", "innerwear", "loungewear and nightwear",
+    }
     raw_article, conf_article = _head("article_type")
-    if raw_article and raw_article.lower() == "bra":
+    if raw_article and raw_article.lower() in _suppressed_private:
         alts = (raw_prediction.get("article_type") or {}).get("alternatives") or []
-        replacement = next((a for a in alts if isinstance(a, dict) and str(a.get("label", "")).strip().lower() != "bra"), None)
+        replacement = next((a for a in alts if isinstance(a, dict) and str(a.get("label", "")).strip().lower() not in _suppressed_private), None)
         if replacement:
             raw_article = clean_raw_label(replacement.get("label"))
             conf_article = round(float(replacement["confidence"]), 4) if replacement.get("confidence") is not None else conf_article
@@ -545,7 +550,7 @@ def normalize_extracted_attributes(
 
     raw_master, conf_master = _head("master_category")
     raw_sub, conf_sub = _head("sub_category")
-    if raw_sub and raw_sub.lower() == "bra":
+    if raw_sub and raw_sub.lower() in _suppressed_private:
         raw_sub = "Topwear"
     raw_color, conf_color = _head("base_colour")
     raw_pattern, conf_pattern = _head("pattern")

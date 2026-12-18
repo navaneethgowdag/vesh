@@ -654,16 +654,24 @@ class ClothingPredictionService:
             elif attr == "is_vault_item":
                 clothing.is_vault_item = bool(new_val)
                 clothing.set_provenance("is_vault_item", "user_confirmed")
+                if bool(new_val) and "reserved_status" not in attribute_updates:
+                    clothing.reserved_status = "reserved"
             elif attr == "wear_tier":
                 clothing.wear_tier = str(new_val)
                 clothing.set_provenance("wear_tier", "user_confirmed")
                 if str(new_val) == "luxury_special" and "is_vault_item" not in attribute_updates:
                     clothing.is_vault_item = True
+                if str(new_val) == "luxury_special" and "reserved_status" not in attribute_updates:
+                    clothing.reserved_status = "reserved"
             elif attr == "is_luxury":
                 clothing.is_luxury = bool(new_val)
                 clothing.set_provenance("is_luxury", "user_confirmed")
                 if "is_vault_item" not in attribute_updates:
                     clothing.is_vault_item = bool(new_val)
+                if bool(new_val) and "reserved_status" not in attribute_updates:
+                    clothing.reserved_status = "reserved"
+            elif attr == "reserved_status":
+                clothing.reserved_status = str(new_val)
             elif attr == "wardrobe_groups":
                 clothing.wardrobe_groups = new_val
             elif attr == "suitable_occasions":

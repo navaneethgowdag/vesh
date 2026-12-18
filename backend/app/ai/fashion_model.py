@@ -564,13 +564,19 @@ class FashionModelService:
             mapping = self.class_mappings.get(task, {})
             idx_to_label = mapping.get("idx_to_label", {})
 
-            # Filter out NaN/None/Null labels and suppressed classes (Bra)
+            # Filter out NaN/None/Null labels and private/intimate/underwear classes
+            _suppressed_private = {
+                "bra", "briefs", "boxers", "baby dolls", "bath robe", "camisoles",
+                "innerwear vests", "night suits", "nightdress", "shapewear",
+                "stockings", "swimwear", "trunk", "innerwear", "loungewear and nightwear",
+            }
             valid_candidates = []
             for p, idx in zip(top_probs, top_indices):
                 lbl = idx_to_label.get(str(idx.item()), "Unknown")
-                if lbl.lower() in ("nan", "none", "null", ""):
+                lbl_low = lbl.strip().lower()
+                if lbl_low in ("nan", "none", "null", ""):
                     continue
-                if snake_key in ("article_type", "sub_category") and lbl.strip().lower() == "bra":
+                if snake_key in ("article_type", "sub_category") and lbl_low in _suppressed_private:
                     continue
                 valid_candidates.append((lbl, round(float(p.item()), 4)))
 
@@ -795,9 +801,15 @@ class FashionModelService:
 
         canonical = get_canonical_attribute_options()
         article_classes = (self.class_mappings or {}).get("articleType", {}).get("classes", [])
+        _suppressed_private = {
+            "bra", "briefs", "boxers", "baby dolls", "bath robe", "camisoles",
+            "innerwear vests", "night suits", "nightdress", "shapewear",
+            "stockings", "swimwear", "trunk", "innerwear", "loungewear and nightwear",
+        }
         supported_articles = [
             c for c in article_classes
-            if str(c).strip().lower() not in ("nan", "none", "null", "", "bra")
+            if str(c).strip().lower() not in ("nan", "none", "null", "")
+            and str(c).strip().lower() not in _suppressed_private
             and is_supported_wardrobe_class(str(c))[0]
         ]
 

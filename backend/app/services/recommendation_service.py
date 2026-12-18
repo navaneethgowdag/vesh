@@ -2857,6 +2857,8 @@ class RecommendationService:
                     continue
                 if bool(getattr(cand_acc, "is_vault_item", False)) != is_vault_scope:
                     continue
+                if getattr(cand_acc, "reserved_status", "available") in ("reserved", "in_care"):
+                    continue
                 if not getattr(cand_acc, "is_finalized", True) or getattr(cand_acc, "review_required", False):
                     continue
                 avail = laundry_service.is_available(cand_acc, target_date, laundry_settings)[0]
@@ -2870,8 +2872,19 @@ class RecommendationService:
                     sg_action = wp_dict.get("sunglasses_action") if isinstance(wp_dict, dict) else None
                     if not weather_available or sg_action not in ("recommended", "optional"):
                         continue
-                if ("tie" in cat_low or "cufflink" in cat_low) and not any(k in occ_low for k in ("office", "business", "formal", "wedding", "gala", "interview")):
-                    continue
+                if "tie" in cat_low or "cufflink" in cat_low:
+                    if not any(k in occ_low for k in ("office", "business", "formal", "wedding", "gala", "interview")):
+                        continue
+                    # Never pair a tie or cufflinks with T-shirts, polos, hoodies, sweatshirts, or casual tops
+                    has_collared_formal = False
+                    for sel in selected_items:
+                        sel_txt = f"{getattr(sel, 'category', '')} {getattr(sel, 'subcategory', '')} {getattr(sel, 'name', '')}".lower()
+                        is_casual_top = any(cw in sel_txt for cw in ("tshirt", "t-shirt", "t shirt", "tee", "polo", "hoodie", "sweatshirt", "tank", "camisole", "kurta", "kurti"))
+                        if not is_casual_top and any(fw in sel_txt for fw in ("shirt", "blazer", "suit", "tuxedo", "waistcoat")):
+                            has_collared_formal = True
+                            break
+                    if not has_collared_formal:
+                        continue
                 acc_bucket = next((k for k in acc_keywords if k in cat_low), cat_low)
                 if acc_bucket in seen_acc_types:
                     continue
