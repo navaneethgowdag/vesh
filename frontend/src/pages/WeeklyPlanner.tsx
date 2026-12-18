@@ -40,8 +40,15 @@ import {
   ClothingItem,
   CalendarEvent,
 } from '../types';
-import { resolveImageUrl } from '../utils/imageUrl';
+import { FALLBACK_POST_IMAGE } from '../utils/imageUrl';
 import { cn } from '../utils/cn';
+import { useSignedMediaUrl } from '../utils/mediaDelivery';
+
+function PlannerImage({ src, alt, className }: { src?: string | null; alt: string; className?: string }) {
+  const image = useSignedMediaUrl(src, FALLBACK_POST_IMAGE);
+  return <img src={image.src} alt={alt} className={className} loading="lazy" decoding="async" onError={image.handleImageError} />;
+}
+
 
 export const WeeklyPlanner: React.FC = () => {
   const { wardrobe, showToast } = useApp();
@@ -663,8 +670,8 @@ export const WeeklyPlanner: React.FC = () => {
                                       className="flex flex-col rounded-[4px] bg-[#F5F1E8]/90 dark:bg-[#171A18]/85 border border-[#232923]/10 dark:border-white/10 overflow-hidden p-2"
                                     >
                                       <div className="flex-1 min-h-0 flex items-center justify-center overflow-hidden">
-                                        <img
-                                          src={resolveImageUrl(item.preferred_image_url || item.image_url)}
+                                        <PlannerImage
+                                          src={item.preferred_image_url || item.image_url}
                                           alt={cleanName}
                                           className="w-full h-full object-contain transition-transform duration-300 hover:scale-[1.04]"
                                         />
@@ -758,11 +765,9 @@ export const WeeklyPlanner: React.FC = () => {
                                       className="rounded-[3px] bg-[#F5F1E8]/85 dark:bg-[#171A18]/80 p-1.5 flex flex-col items-center justify-between min-h-0 overflow-hidden"
                                     >
                                       <div className="flex-1 w-full min-h-0 flex items-center justify-center overflow-hidden">
-                                        <img
-                                          src={resolveImageUrl(item.preferred_image_url || item.image_url)}
+                                        <PlannerImage
+                                          src={item.preferred_image_url || item.image_url}
                                           alt={cleanName}
-                                          loading="lazy"
-                                          decoding="async"
                                           className="w-full h-full object-contain"
                                         />
                                       </div>
@@ -1098,11 +1103,9 @@ export const WeeklyPlanner: React.FC = () => {
                               className="bg-[#EFEAE0] dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] rounded-[2px] overflow-hidden group shadow-2xs"
                             >
                               <div className="aspect-[4/5] bg-white dark:bg-[#171A18] overflow-hidden relative">
-                                <img
-                                  src={resolveImageUrl(item.preferred_image_url || item.image_url)}
+                                <PlannerImage
+                                  src={item.preferred_image_url || item.image_url}
                                   alt={item.name}
-                                  loading="lazy"
-                                  decoding="async"
                                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                                 />
                                 {isReusedPiece && (
@@ -1172,8 +1175,8 @@ export const WeeklyPlanner: React.FC = () => {
                           : 'border-[#DDD8CC] dark:border-[#343B36] opacity-75 hover:opacity-100'
                       )}
                     >
-                      <img
-                        src={resolveImageUrl(top.preferredImageUrl || top.imageUrl)}
+                      <PlannerImage
+                        src={top.preferredImageUrl || top.imageUrl}
                         alt={top.name}
                         className="w-full h-full object-cover"
                       />
@@ -1204,8 +1207,8 @@ export const WeeklyPlanner: React.FC = () => {
                           : 'border-[#DDD8CC] dark:border-[#343B36] opacity-75 hover:opacity-100'
                       )}
                     >
-                      <img
-                        src={resolveImageUrl(bot.preferredImageUrl || bot.imageUrl)}
+                      <PlannerImage
+                        src={bot.preferredImageUrl || bot.imageUrl}
                         alt={bot.name}
                         className="w-full h-full object-cover"
                       />
@@ -1236,8 +1239,8 @@ export const WeeklyPlanner: React.FC = () => {
                           : 'border-[#DDD8CC] dark:border-[#343B36] opacity-75 hover:opacity-100'
                       )}
                     >
-                      <img
-                        src={resolveImageUrl(sho.preferredImageUrl || sho.imageUrl)}
+                      <PlannerImage
+                        src={sho.preferredImageUrl || sho.imageUrl}
                         alt={sho.name}
                         className="w-full h-full object-cover"
                       />

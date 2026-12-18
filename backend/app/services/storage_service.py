@@ -279,6 +279,11 @@ class BackblazeB2StorageService:
             code = str(ce.response.get("Error", {}).get("Code", ""))
             if code in ("404", "NoSuchKey", "NotFound"):
                 raise FileNotFoundError(f"Object not found in B2: {object_key}") from ce
+            message = str(ce.response.get("Error", {}).get("Message", "")).lower()
+            if code == "AccessDenied" and "cap" in message and ("bandwidth" in message or "transaction" in message):
+                raise StorageError("Image storage has reached its download or transaction limit. Retry after the limit resets. You do not need to upload again.") from ce
+            if code == "AccessDenied":
+                raise StorageError("Image storage denied read access. Ask the administrator to check storage permissions.") from ce
             raise StorageError("Failed to retrieve image object from Backblaze B2.") from ce
         except BotoCoreError as err:
             raise StorageError("Failed to retrieve image object from Backblaze B2.") from err

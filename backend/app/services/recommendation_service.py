@@ -700,7 +700,8 @@ class RecommendationService:
                         end_date=target_date,
                         limit=10,
                     )
-                    day_events = list(raw_events or [])
+                    from app.services.routine import active_events
+                    day_events = active_events(raw_events, gcal_connected)
                 except Exception:
                     day_events = []
 
@@ -734,17 +735,9 @@ class RecommendationService:
         # 4. Lifestyle & occupation / Default "Everyday"
         # -----------------------------------------------------------------
         user_pref = pre_ctx["user_pref"] if "user_pref" in pre_ctx else self.user_repo.get_preferences(user_id)
-        weekday_name = target_date.strftime("%A") if target_date else datetime.now().strftime("%A")
-
-        routine_entry = None
-        if user_pref and user_pref.weekly_routine:
-            for r in user_pref.weekly_routine:
-                if isinstance(r, dict) and r.get("day", "").lower() == weekday_name.lower():
-                    routine_entry = r
-                    break
-
-        lifestyle = user_pref.lifestyle_occupation if user_pref else {}
-        occupation = (lifestyle.get("occupation") or "").lower() if isinstance(lifestyle, dict) else ""
+        from app.services.routine import resolve_routine
+        routine = resolve_routine(user_pref, target_date or date.today())
+        pre_ctx = {**pre_ctx, "user_pref": user_pref}
 
         occ_clean = str(occasion or "").strip()
         is_default_or_empty_occ = occ_clean.lower() in ("", "general", "everyday", "casual daily")
@@ -771,33 +764,15 @@ class RecommendationService:
         elif day_events and target_event_category != "other":
             canon_def = normalize_occasion(target_event_category)
             target_occasion = canon_def.display_name if canon_def else target_event_category.replace("_", " ").title()
-        elif routine_entry:
-            act = routine_entry.get("activity", "")
-            dc = routine_entry.get("dress_code", "")
-            if act in ("Work", "Office"):
-                target_occasion = "Office"
-            elif act in ("College", "Study"):
-                target_occasion = "College"
-            elif act in ("Gym", "Sports", "Workout"):
-                target_occasion = "Gym"
-            elif act in ("Outing", "Party"):
-                target_occasion = "Casual Outing"
-            elif dc:
-                canon_dc = normalize_occasion(dc)
-                target_occasion = canon_dc.display_name if canon_dc else dc
-            else:
-                target_occasion = "Everyday"
-            if dc and not target_event_dress_code:
-                target_event_dress_code = dc
-        elif occupation:
-            if occupation == "student":
-                target_occasion = "College"
-            elif occupation in ("working_professional", "freelancer"):
-                target_occasion = "Office"
-            else:
-                target_occasion = "Everyday"
         else:
-            target_occasion = "Everyday"
+            target_occasion = routine["occasion"]
+            target_event_dress_code = dress_code or routine["dress_code"]
+            if formality is None:
+                formality = routine["formality"]
+
+        if rules.occasion_id(target_occasion) in rules.WORK and not dress_code and not day_events:
+            if routine["occasion"] == "Office":
+                target_event_dress_code = routine["dress_code"]
 
         # Align event classifier parameters with resolved target occasion
         occ_lower = target_occasion.lower()
@@ -953,7 +928,11 @@ class RecommendationService:
                 w_profile = build_daily_weather_profile(
                     weather,
                     target_date=target_date,
-                    activity_window=rules.activity_window(event, target_time),
+                    activity_window=rules.activity_window(
+                        event, target_time,
+                        routine["routine_entry"].get("time_range") if not day_events and
+                        rules.occasion_id(target_occasion) == rules.occasion_id(routine["occasion"]) else None,
+                    ),
                     has_outdoor_activity=has_outdoor,
                 )
                 if w_profile.representative_temp is not None:
@@ -1249,6 +1228,18 @@ class RecommendationService:
             include_luxury=include_luxury,
         )
 
+        user_pref = pre_ctx["user_pref"]
+        preferred_set = set(preferred_item_ids or [])
+        blocked_colors = list(avoided_colors or [])
+        if getattr(user_pref, "personalization_enabled", True):
+            blocked_colors.extend(getattr(user_pref, "avoided_colors", None) or [])
+        if rules.occasion_id(target_occasion) in rules.WORK:
+            eligible_wardrobe = rules.office_pool(eligible_wardrobe, user_pref, target_event_dress_code)
+        eligible_wardrobe = rules.candidate_pool(
+            eligible_wardrobe, set(excluded_item_ids or []), blocked_colors,
+            preferred_set, set(), specific_clothing_id, {},
+        )
+
         fallback_level = "exact"
         alternative_occasion_used: Optional[str] = None
         # Only the original unscoped API supports non-wearable previews without shoes.
@@ -1432,9 +1423,14 @@ class RecommendationService:
         # 4. CANDIDATE COMBINATION GENERATOR (prioritize fresh items not in 7-day history)
         profile = (weather.get("weather_profile") or {}) if weather_available else {}
         recent = set(history_ctx["recent_item_rec_counts"]) | yesterday_top_ids | yesterday_shoe_ids
-        ordered = sorted(eligible_wardrobe, key=lambda i: (i.id != specific_clothing_id, i.id in recent))
+        ordered = rules.candidate_pool(
+            eligible_wardrobe, set(), None,
+            preferred_set, recent, specific_clothing_id, profile,
+        )
         candidates, _ = rules.assemble(ordered, 140 if pre_ctx.get("weekly_fast_mode") else 200, allow_partial=preview)
-        candidates = [rules.with_layer(c, ordered, profile) for c in candidates if any(rules.role(i) == "footwear" for i in c) or len(c) >= 2]
+        layer = rules.choose_layer(ordered, profile)
+        if layer:
+            candidates = [[*c[:-1], layer, c[-1]] for c in candidates]
 
         if not candidates:
             earliest_dt = filter_counts.get("earliest_laundry_return")
@@ -1479,35 +1475,11 @@ class RecommendationService:
             ]
 
         # 5. HARD FILTERING
-        user_pref = pre_ctx["user_pref"] if "user_pref" in pre_ctx else self.user_repo.get_preferences(user_id)
-        learned_pref = pre_ctx["learned_pref"] if "learned_pref" in pre_ctx else self.user_repo.get_or_create_learned_preferences(user_id)
 
-        filtered_candidates = []
-        avoided_colors_set = set(c.lower().strip() for c in (avoided_colors or []))
-        excluded_set = set(excluded_item_ids or [])
-        preferred_set = set(preferred_item_ids or [])
-
-        for items in candidates:
-            # A. Excluded Items Hard Filter
-            if excluded_set and any(i.id in excluded_set for i in items):
-                continue
-
-            # B. Specific Clothing ID Lock-In
-            if specific_clothing_id and not any(i.id == specific_clothing_id for i in items):
-                continue
-
-            # C. Avoided Colors Exclusion
-            if avoided_colors_set:
-                has_avoided = False
-                for it in items:
-                    c1 = (it.color or "").lower().strip()
-                    c2 = (it.secondary_color or "").lower().strip()
-                    if c1 in avoided_colors_set or c2 in avoided_colors_set:
-                        has_avoided = True
-                        break
-                if has_avoided:
-                    continue
-            filtered_candidates.append(items)
+        filtered_candidates = [
+            items for items in candidates
+            if not specific_clothing_id or any(i.id == specific_clothing_id for i in items)
+        ]
 
         if not filtered_candidates:
             return [self._build_wardrobe_gap_recommendation(
@@ -1527,37 +1499,6 @@ class RecommendationService:
             len(filtered_candidates),
             fallback_level,
         )
-
-        # Bounded diversity cap before ML / deterministic feature extraction:
-        # keeps all unique top/bottom/dress pairs represented while eliminating redundant layer/shoe duplicates
-        MAX_SCORED_CANDIDATES = 140 if pre_ctx.get("weekly_fast_mode") else 200
-        if len(filtered_candidates) > MAX_SCORED_CANDIDATES:
-            from app.services.rotation_policy_service import compute_main_garments_fingerprint as _cap_main_fp
-
-            capped: List[List[Clothing]] = []
-            seen_main_caps: Dict[str, int] = {}
-            for cand_items in filtered_candidates:
-                mfp = _cap_main_fp(cand_items)
-                cnt = seen_main_caps.get(mfp, 0)
-                if cnt == 0:
-                    seen_main_caps[mfp] = 1
-                    capped.append(cand_items)
-                    if len(capped) >= MAX_SCORED_CANDIDATES:
-                        break
-            if len(capped) < MAX_SCORED_CANDIDATES:
-                capped_sigs = {frozenset(i.id for i in c) for c in capped}
-                for cand_items in filtered_candidates:
-                    sig = frozenset(i.id for i in cand_items)
-                    if sig in capped_sigs:
-                        continue
-                    mfp = _cap_main_fp(cand_items)
-                    if seen_main_caps.get(mfp, 0) < 2:
-                        seen_main_caps[mfp] = seen_main_caps.get(mfp, 0) + 1
-                        capped_sigs.add(sig)
-                        capped.append(cand_items)
-                        if len(capped) >= MAX_SCORED_CANDIDATES:
-                            break
-            filtered_candidates = capped
 
         # 6. DETERMINISTIC SCORING & EVENT-AWARE PERSONALIZED RANKING (LAYER 1 ML + LAYER 2 FALLBACK)
         personalization_enabled = getattr(user_pref, "personalization_enabled", True) if user_pref else True
@@ -1667,7 +1608,8 @@ class RecommendationService:
 
             # Layer 2 Deterministic Score
             base_score = round(
-                0.35 * score_occasion +
+                0.20 * score_occasion +
+                0.15 * score_event +
                 0.25 * compat_score +
                 0.15 * score_weather +
                 0.10 * score_color +
@@ -2186,7 +2128,7 @@ class RecommendationService:
 
             s_data["context"]["missing_components"] = missing_components
             selected_items = list(selected_items) + rules.extras(
-                eligible_wardrobe, target_occasion, profile, selected_items)
+                ordered, target_occasion, profile, selected_items)
 
 
             outfit_name = f"{target_occasion} Look" if len(distinct_combinations) == 1 else f"{target_occasion} Look {idx + 1}"

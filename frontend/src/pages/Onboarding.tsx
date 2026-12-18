@@ -159,39 +159,33 @@ export const Onboarding: React.FC = () => {
     }
   };
 
-  // Quick routine template application
-  const applyRoutineTemplate = (type: 'work' | 'college' | 'hybrid' | 'casual') => {
-    if (type === 'work') {
-      setWeeklyRoutine([
-        { day: 'Monday', activity: 'Work', time_range: '09:00 - 18:00', dress_code: 'Smart Casual' },
-        { day: 'Tuesday', activity: 'Work', time_range: '09:00 - 18:00', dress_code: 'Business Casual' },
-        { day: 'Wednesday', activity: 'Work', time_range: '09:00 - 18:00', dress_code: 'Smart Casual' },
-        { day: 'Thursday', activity: 'Work', time_range: '09:00 - 18:00', dress_code: 'Smart Casual' },
-        { day: 'Friday', activity: 'Work', time_range: '09:00 - 17:00', dress_code: 'Casual' },
-        { day: 'Saturday', activity: 'Outing', time_range: '12:00 - 22:00', dress_code: 'Casual' },
-        { day: 'Sunday', activity: 'Rest', time_range: 'All Day', dress_code: 'Casual' },
-      ]);
-    } else if (type === 'college') {
-      setWeeklyRoutine([
-        { day: 'Monday', activity: 'College', time_range: '09:00 - 16:00', dress_code: 'Casual' },
-        { day: 'Tuesday', activity: 'College', time_range: '09:00 - 16:00', dress_code: 'Casual' },
-        { day: 'Wednesday', activity: 'College', time_range: '09:00 - 16:00', dress_code: 'Casual' },
-        { day: 'Thursday', activity: 'College', time_range: '09:00 - 16:00', dress_code: 'Casual' },
-        { day: 'Friday', activity: 'College', time_range: '09:00 - 15:00', dress_code: 'Casual' },
-        { day: 'Saturday', activity: 'Outing', time_range: '14:00 - 22:00', dress_code: 'Casual' },
-        { day: 'Sunday', activity: 'Rest', time_range: 'All Day', dress_code: 'Casual' },
-      ]);
-    } else if (type === 'hybrid') {
-      setWeeklyRoutine([
-        { day: 'Monday', activity: 'Work (Home)', time_range: '09:00 - 18:00', dress_code: 'Casual' },
-        { day: 'Tuesday', activity: 'Work (Office)', time_range: '09:00 - 18:00', dress_code: 'Smart Casual' },
-        { day: 'Wednesday', activity: 'Work (Office)', time_range: '09:00 - 18:00', dress_code: 'Smart Casual' },
-        { day: 'Thursday', activity: 'Work (Home)', time_range: '09:00 - 18:00', dress_code: 'Casual' },
-        { day: 'Friday', activity: 'Work (Office)', time_range: '09:00 - 17:00', dress_code: 'Smart Casual' },
-        { day: 'Saturday', activity: 'Outing', time_range: '12:00 - 21:00', dress_code: 'Casual' },
-        { day: 'Sunday', activity: 'Rest', time_range: 'All Day', dress_code: 'Casual' },
-      ]);
+  const [routineEdited, setRoutineEdited] = useState(false);
+  type Template = 'work' | 'college' | 'hybrid' | 'remote' | 'casual';
+
+  const buildRoutine = (type: Template) => DEFAULT_WEEKLY_ROUTINE.map((day, index) => {
+    if (index >= 5) return { ...day };
+    if (type === 'college') {
+      return { ...day, activity: 'College', dress_code: studentDetails.campusDress, time_range: '09:00 - 16:00' };
     }
+    if (type === 'casual') return { ...day, activity: 'Rest', dress_code: 'Casual', time_range: 'All Day' };
+    const home = type === 'remote' || (type === 'hybrid' && [0, 3].includes(index));
+    return { ...day, activity: home ? 'Work (Home)' : 'Work (Office)', dress_code: home ? 'Casual' : workDetails.dressCode };
+  });
+
+  const nextStep = () => {
+    if (step === 1 && !routineEdited) {
+      const mode: Template = workDetails.workMode === 'Remote' ? 'remote'
+        : workDetails.workMode === 'Hybrid' ? 'hybrid' : 'work';
+      setWeeklyRoutine(buildRoutine(occupation === 'student' ? 'college'
+        : occupation === 'working_professional' ? mode
+        : occupation === 'freelancer' ? 'remote' : 'casual'));
+    }
+    setStep(step + 1);
+  };
+
+  const applyRoutineTemplate = (type: Template) => {
+    setRoutineEdited(true);
+    setWeeklyRoutine(buildRoutine(type));
     showToast('Routine template applied!', 'success');
   };
 
@@ -503,12 +497,14 @@ export const Onboarding: React.FC = () => {
                           value={item.activity}
                           onChange={(e) => {
                             const updated = [...weeklyRoutine];
-                            updated[idx].activity = e.target.value;
+                            updated[idx] = { ...updated[idx], activity: e.target.value };
+                            setRoutineEdited(true);
                             setWeeklyRoutine(updated);
                           }}
                           className="w-full p-2 rounded-[2px] bg-[#F5F1E8] dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] font-medium"
                         >
-                          <option value="Work">Work / Office</option>
+                          <option value="Work (Office)">Work / Office</option>
+                          <option value="Work (Home)">Work from home</option>
                           <option value="College">College / Study</option>
                           <option value="Gym">Gym / Workout</option>
                           <option value="Outing">Outing / Social</option>
@@ -523,7 +519,8 @@ export const Onboarding: React.FC = () => {
                           value={item.dress_code}
                           onChange={(e) => {
                             const updated = [...weeklyRoutine];
-                            updated[idx].dress_code = e.target.value;
+                            updated[idx] = { ...updated[idx], dress_code: e.target.value };
+                            setRoutineEdited(true);
                             setWeeklyRoutine(updated);
                           }}
                           className="w-full p-2 rounded-[2px] bg-[#F5F1E8] dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] font-medium"
@@ -531,6 +528,12 @@ export const Onboarding: React.FC = () => {
                           <option value="Smart Casual">Smart Casual</option>
                           <option value="Business Casual">Business Casual</option>
                           <option value="Formal">Formal</option>
+                          <option value="Business Formal">Business Formal</option>
+                          <option value="Tech Casual">Tech Casual</option>
+                          <option value="Uniform / Scrubs">Uniform / Scrubs</option>
+                          <option value="Smart casual">Campus Smart Casual</option>
+                          <option value="Strict formal / Uniform">Strict Formal / Uniform</option>
+                          <option value="Creative / Expressive">Creative / Expressive</option>
                           <option value="Casual">Casual</option>
                           <option value="Activewear">Activewear</option>
                           <option value="Festive">Festive / Traditional</option>
@@ -544,7 +547,8 @@ export const Onboarding: React.FC = () => {
                           value={item.time_range}
                           onChange={(e) => {
                             const updated = [...weeklyRoutine];
-                            updated[idx].time_range = e.target.value;
+                            updated[idx] = { ...updated[idx], time_range: e.target.value };
+                            setRoutineEdited(true);
                             setWeeklyRoutine(updated);
                           }}
                           className="w-full p-2 rounded-[2px] bg-[#F5F1E8] dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] font-medium"
@@ -971,7 +975,7 @@ export const Onboarding: React.FC = () => {
             <Button
               variant="primary"
               size="md"
-              onClick={() => setStep(step + 1)}
+              onClick={nextStep}
               className="flex items-center gap-2 rounded-[3px] uppercase tracking-[0.14em] text-xs"
             >
               Next Step

@@ -72,7 +72,7 @@ RULES = [
         ("unknown", "night suit|swim suit|bathing suit|body suit"),
         (
             "set",
-            "suit|pantsuit|pant suit|tracksuit|track suit|co ord|coord|kurta pajama set|kurta pyjama set|kurta set|salwar kameez set|lehenga set|sharara set|indo western set|anarkali set|ethnic set",
+            "uniform set|scrub set|scrubs|suit|pantsuit|pant suit|tracksuit|track suit|co ord|coord|kurta pajama set|kurta pyjama set|kurta set|salwar kameez set|lehenga set|sharara set|indo western set|anarkali set|ethnic set",
         ),
         ("indian_saree", "saree|sari"),
         ("indian_lehenga", "lehenga|lehnga"),
@@ -85,7 +85,7 @@ RULES = [
         ),
         (
             "western_top",
-            "dress shirt|t shirt|tshirt|shirt|tee|polo|blouse|top|topwear|tunic|sweater|sweatshirt|hoodie|tank|jersey|pullover|inner top",
+            "uniform shirt|scrub top|dress shirt|t shirt|tshirt|shirt|tee|polo|blouse|top|topwear|tunic|sweater|sweatshirt|hoodie|tank|jersey|pullover|inner top",
         ),
         (
             "western_bottom",
@@ -202,7 +202,11 @@ def suitable(item, occasion):
         text,
     ):
         return False
+    if occ not in ACTIVE and allowed and allowed <= ACTIVE:
+        return False
     if occ in ACTIVE and role(item) != "accessory":
+        if allowed and not allowed.intersection(ACTIVE):
+            return False
         return bool(
             re.search(
                 r"sport|athletic|gym|running|sneaker|trainer|shorts|track|legging|jersey|jogger|t shirt|tshirt|tank|sweat",
@@ -244,7 +248,40 @@ def choices(pool, slot):
     return [i for r in slot.split("|") for i in pool.get(r, [])]
 
 
-def _combinations(anchor, options):
+def candidate_pool(items, excluded, avoided, preferred, recent, locked, profile):
+    """Apply hard constraints before bounded search, including optional pieces."""
+    blocked = {color(c) for c in avoided or () if c.strip()}
+    wet = profile.get("rainwear_action") == "recommended"
+
+    def priority(i):
+        return (
+            i.id != locked,
+            i.id not in preferred,
+            wet and details(i).get("water_resistant") is not True,
+            i.id in recent,
+        )
+
+    return sorted(
+        (
+            i
+            for i in items
+            if i.id not in excluded
+            and not blocked.intersection(
+                {color(i.color), color(getattr(i, "secondary_color", None))}
+            )
+        ),
+        key=priority,
+    )
+
+
+def _combinations(anchor, options, footwear):
+    # Shift shoes across successive bottoms without duplicating any combination.
+    if footwear and len(options) > 1:
+        shoes = options[-1]
+        for offset in range(len(shoes)):
+            for j, parts in enumerate(product(*options[:-1])):
+                yield [anchor, *parts, shoes[(offset + j) % len(shoes)]]
+        return
     for reversed_slots in product(*reversed(options)):
         yield [anchor, *reversed(reversed_slots)]
 
@@ -267,7 +304,7 @@ def assemble(items, limit=240, *, allow_partial=False):
             gaps.append(missing)
         else:
             # Rotate through bottoms before repeating one with every pair of shoes.
-            streams.append(_combinations(anchor, options))
+            streams.append(_combinations(anchor, options, slots[-1] == "footwear"))
     combos = (list(row) for group in zip_longest(*streams) for row in group if row)
     default = ["top or one-piece"]
     if not pool["western_bottom"] and not pool["indian_bottom"]:
@@ -342,7 +379,7 @@ def gap_message(slots):
     return "Missing compatible pieces: " + ", ".join(names) + "."
 
 
-def activity_window(event, target_time=None):
+def activity_window(event, target_time=None, routine_range=None):
     when = str(target_time or "").strip().lower()
     windows = {
         "morning": (6, 11),
@@ -357,6 +394,14 @@ def activity_window(event, target_time=None):
         return (hour, min(23, hour + 3))
     start, end = getattr(event, "start_time", None), getattr(event, "end_time", None)
     if not start:
+        match = re.fullmatch(
+            r"([01]?\d|2[0-3]):[0-5]\d\s*[-–]\s*([01]?\d|2[0-3]):[0-5]\d",
+            str(routine_range or "").strip(),
+        )
+        if match:
+            first, last = map(int, match.groups())
+            if last > first:
+                return first, last
         return (6, 22)
     return (
         start.hour,
@@ -365,10 +410,15 @@ def activity_window(event, target_time=None):
 
 
 def with_layer(outfit, pool, profile):
+    layer = choose_layer(pool, profile)
+    return [*outfit[:-1], layer, outfit[-1]] if layer else outfit
+
+
+def choose_layer(pool, profile):
     wet = profile.get("rainwear_action") == "recommended"
     cold = profile.get("needs_warm_outerwear")
     if not (wet or cold or profile.get("needs_removable_layer")):
-        return outfit
+        return None
     layers = [
         i
         for i in pool
@@ -379,7 +429,7 @@ def with_layer(outfit, pool, profile):
         and (not wet or details(i).get("water_resistant") is True or cold)
     ]
     if not layers:
-        return outfit
+        return None
 
     def priority(i):
         return (
@@ -387,7 +437,7 @@ def with_layer(outfit, pool, profile):
             details(i).get("weight") == ("heavy" if cold else "light"),
         )
 
-    return [*outfit[:-1], max(layers, key=priority), outfit[-1]]
+    return max(layers, key=priority)
 
 
 def color(value):
@@ -449,3 +499,59 @@ def vault_scope(group, include_luxury=False):
     if not group:
         return bool(include_luxury)
     return group.strip().lower() in {"luxury_special", "luxury_vault", "luxury"}
+
+
+def office_pool(items, pref, dress_code):
+    """Require evidence for nonstandard office pieces instead of using them for variety."""
+    if pref is None and not dress_code:
+        return items
+    code = clean(dress_code)
+    strict = code in {"formal", "business formal", "business casual"}
+    uniform = "uniform" in code or "scrubs" in code
+    styles = {clean(s) for s in getattr(pref, "preferred_styles", None) or []}
+    traditional = (
+        bool(styles & {"traditional indian", "traditional", "ethnic"})
+        or code == "festive"
+    )
+    accepted = []
+    for item in items:
+        kind = role(item)
+        text = label(item)
+        tags = {occasion_id(x) for x in getattr(item, "suitable_occasions", None) or []}
+        source = (getattr(item, "attribute_provenance", None) or {}).get(
+            "suitable_occasions"
+        ) or (getattr(item, "provenance", None) or {}).get("suitable_occasions")
+        confirmed = source in {"user_confirmed", "manually_entered"} and bool(
+            tags & WORK
+        )
+        if confirmed:
+            accepted.append(item)
+            continue
+        if uniform and kind not in {"footwear", "accessory", "outerwear"}:
+            if not re.search(r"\b(uniforms?|scrubs?)\b", text):
+                continue
+        if kind.startswith("indian_") or (
+            kind == "set"
+            and re.search(
+                r"kurta|ethnic|salwar|lehenga|sharara|anarkali|indo western", text
+            )
+        ):
+            if not traditional or re.search("lehenga|sherwani|dhoti", text):
+                continue
+        if (
+            kind == "western_dress"
+            and pref is not None
+            and not (re.search("office|business|sheath|shirt dress", text))
+        ):
+            continue
+        if re.search(
+            r"\b(gowns?|sandals?|flip flops?|slippers?|tracksuits?|joggers?|shorts?|hoodies?|sports?|activewear|athletic|running|gym|party|bridal)\b",
+            text,
+        ):
+            continue
+        if strict and re.search(
+            r"\b(jeans?|denim|sneakers?|trainers?|tees?|t shirts?|tshirts?)\b", text
+        ):
+            continue
+        accepted.append(item)
+    return accepted

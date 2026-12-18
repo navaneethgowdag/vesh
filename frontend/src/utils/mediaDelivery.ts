@@ -221,7 +221,7 @@ export function useSignedMediaUrl(
       setRenewAttempted(true);
       invalidateSignedUrl(mediaId);
       const renewed = await refreshSignedUrl(mediaId);
-      if (renewed) {
+      if (renewed && renewed !== src) {
         setSrc(renewed);
         return;
       }

@@ -89,5 +89,5 @@ def test_frontend_guards_scope_onboarding_to_account_creation():
     assert "sessionStorage.setItem('tailorbird_onboarding_session', 'true')" in app_ctx
     assert "sessionStorage.removeItem('tailorbird_onboarding_session')" in app_ctx
     assert "sessionStorage.removeItem('tailorbird_onboarding_session')" in onboarding
-    assert "navigate('/home', { replace: true })" in onboarding
+    assert "navigate('/daily-fit', { replace: true })" in onboarding
     assert "res.is_new_user" in oauth_cb

@@ -226,6 +226,7 @@ async def upload_clothing_image(
         signed_url_expires_at=signed_delivery["expires_at"] if signed_delivery else None,
         status_url=f"/api/v1/clothing/{clothing.id}/processing-status",
         prediction=pred_res.get("prediction"),
+        processing_error=clothing.processing_error if clothing.processing_status == "failed" else None,
     )
 
 

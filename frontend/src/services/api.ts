@@ -998,6 +998,7 @@ export const api = {
       itemId: string;
       status: string;
       stage: string;
+      processingError?: string;
       originalImageUrl: string;
       mediaAssetId?: string;
       signedImageUrl?: string;
@@ -1059,6 +1060,7 @@ export const api = {
         itemId: String(data.item_id),
         status: data.status,
         stage: data.stage,
+        processingError: data.processing_error,
         originalImageUrl: resolveImageUrl(data.original_image_url, data.media_asset_id, data.signed_image_url),
         mediaAssetId: data.media_asset_id ? String(data.media_asset_id) : undefined,
         signedImageUrl: data.signed_image_url || undefined,

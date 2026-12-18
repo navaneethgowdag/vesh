@@ -207,111 +207,11 @@ class WeeklyPlannerService:
         user_pref: Optional[Any] = None,
     ) -> Dict[str, Any]:
         """Resolves day occasion/dress code from the user's stored daily routine for this weekday."""
-        from app.core.taxonomy import normalize_occasion
+        from app.services.routine import resolve_routine
 
-        weekday_name = target_date.strftime("%A")
         if user_pref is None:
             user_pref = self.rec_service.user_repo.get_preferences(user_id)
-        routine_entry: Optional[Dict[str, Any]] = None
-        if user_pref and user_pref.weekly_routine:
-            for r in user_pref.weekly_routine:
-                if isinstance(r, dict) and str(r.get("day", "")).strip().lower() == weekday_name.lower():
-                    routine_entry = r
-                    break
-
-        act = str((routine_entry or {}).get("activity") or "").strip()
-        dc_raw = str((routine_entry or {}).get("dress_code") or "").strip()
-        time_range = str((routine_entry or {}).get("time_range") or "").strip()
-
-        act_low = act.lower()
-        resolved_occ = "Everyday"
-        resolved_dc = dc_raw.lower().replace(" ", "_") if dc_raw else "casual"
-        resolved_formality = 0.35
-
-        if routine_entry:
-            if any(k in act_low for k in ("work", "office", "meeting", "corporate")):
-                resolved_occ = "Office"
-                resolved_dc = resolved_dc if dc_raw else "smart_casual"
-                resolved_formality = 0.64 if (dc_raw and "casual" in dc_raw.lower() and "smart" not in dc_raw.lower() and "business" not in dc_raw.lower()) else 0.72
-            elif any(k in act_low for k in ("college", "study", "class", "university", "campus")):
-                resolved_occ = "College"
-                resolved_dc = resolved_dc if dc_raw else "casual"
-                resolved_formality = 0.40
-            elif any(k in act_low for k in ("gym", "sport", "workout", "athletic", "run", "fitness")):
-                resolved_occ = "Gym"
-                resolved_dc = resolved_dc if dc_raw else "athletic"
-                resolved_formality = 0.15
-            elif any(k in act_low for k in ("date", "anniversary")):
-                resolved_occ = "Date Night"
-                resolved_dc = resolved_dc if dc_raw else "smart_casual"
-                resolved_formality = 0.62
-            elif any(k in act_low for k in ("party", "dinner", "celebration")):
-                canon_act = normalize_occasion(act)
-                resolved_occ = canon_act.display_name if canon_act else "Party"
-                resolved_dc = resolved_dc if dc_raw else "party"
-                resolved_formality = 0.65
-            elif any(k in act_low for k in ("travel", "flight", "airport", "trip")):
-                resolved_occ = "Travel"
-                resolved_dc = resolved_dc if dc_raw else "casual"
-                resolved_formality = 0.35
-            elif any(k in act_low for k in ("outing", "social")):
-                resolved_occ = "Casual Outing"
-                resolved_dc = resolved_dc if dc_raw else "casual"
-                resolved_formality = 0.48
-            elif any(k in act_low for k in ("rest", "home", "weekend", "relax", "errand")):
-                resolved_occ = "Everyday"
-                resolved_dc = resolved_dc if dc_raw else "casual"
-                resolved_formality = 0.28
-            elif dc_raw:
-                canon_dc = normalize_occasion(dc_raw)
-                if canon_dc:
-                    resolved_occ = canon_dc.display_name
-                    resolved_formality = round((canon_dc.min_formality + canon_dc.max_formality) / 2.0, 2)
-            elif act:
-                canon_act = normalize_occasion(act)
-                if canon_act:
-                    resolved_occ = canon_act.display_name
-                    resolved_formality = round((canon_act.min_formality + canon_act.max_formality) / 2.0, 2)
-            occasion_source = "daily_routine"
-            rationale = (
-                f"Styled from your {weekday_name} daily routine"
-                + (f" ({act}" + (f" · {dc_raw}" if dc_raw else "") + ")." if act else ".")
-            )
-        else:
-            lifestyle = user_pref.lifestyle_occupation if user_pref else {}
-            occ_role = str((lifestyle or {}).get("occupation") or "").lower()
-            is_weekday = target_date.weekday() < 5
-            if is_weekday and occ_role == "student":
-                resolved_occ = "College"
-                resolved_dc = "casual"
-                resolved_formality = 0.40
-                occasion_source = "daily_routine"
-                rationale = f"Matched to your weekday student routine for {weekday_name}."
-            elif is_weekday and occ_role in ("working_professional", "freelancer"):
-                resolved_occ = "Office"
-                resolved_dc = "smart_casual"
-                resolved_formality = 0.70
-                occasion_source = "daily_routine"
-                rationale = f"Matched to your weekday work routine for {weekday_name}."
-            else:
-                occasion_source = "default"
-                rationale = f"Default everyday styling for {weekday_name}."
-
-        return {
-            "has_calendar_plan": False,
-            "occasion": resolved_occ,
-            "sentiment": "routine",
-            "mood": "routine",
-            "dress_code": resolved_dc,
-            "formality": round(resolved_formality, 2),
-            "rationale": rationale,
-            "provider": occasion_source,
-            "occasion_source": occasion_source,
-            "google_calendar_connected": google_calendar_connected,
-            "routine_entry": routine_entry or {"day": weekday_name, "activity": act or resolved_occ, "time_range": time_range, "dress_code": dc_raw or resolved_dc},
-            "events": [],
-            "primary_event": None,
-        }
+        return resolve_routine(user_pref, target_date, google_calendar_connected)
 
     def _resolve_day_occasion_context(
         self,
@@ -332,6 +232,8 @@ class WeeklyPlannerService:
             if day_events is not None
             else self.calendar_repo.list_by_user_and_date_range(user_id, target_date, target_date)
         )
+        from app.services.routine import active_events
+        events = active_events(events, google_calendar_connected)
         if events:
             from app.services.calendar_sentiment_service import CalendarSentimentService
             # Use LLM sentiment only when Google Calendar is connected and events lack explicit occasion tags
@@ -806,14 +708,18 @@ class WeeklyPlannerService:
         # Compute per-shirt flexibility across all 7 days (how many days each shirt fits)
         # so global optimization schedules constrained shirts on their matching days first
         # and keeps versatile multi-day shirts fresh for remaining days.
+        candidate_tops = {}
+        candidate_shoes = {}
         shirt_day_flexibility: Dict[UUID, int] = {}
         total_plan_days = max(1, sum(1 for s in day_specs if s.get("candidates")))
         for spec in day_specs:
             day_shirts: Set[UUID] = set()
             for cand in (spec.get("candidates") or []):
-                for ci in (getattr(getattr(cand, "outfit", None), "clothing_items", None) or []):
-                    if getattr(ci, "id", None) is not None and classify_rotation_role(ci) in ("primary_top", "one_piece"):
-                        day_shirts.add(ci.id)
+                roles = [(ci.id, classify_rotation_role(ci)) for ci in cand.outfit.clothing_items]
+                tops = {cid for cid, role in roles if role in ("primary_top", "one_piece")}
+                candidate_tops[id(cand)] = tops
+                candidate_shoes[id(cand)] = {cid for cid, role in roles if role == "footwear"}
+                day_shirts.update(tops)
             for sid in day_shirts:
                 shirt_day_flexibility[sid] = shirt_day_flexibility.get(sid, 0) + 1
 
@@ -904,13 +810,13 @@ class WeeklyPlannerService:
                 # Actual laundry was filtered for the target date. Projected wears are
                 # preferences so a small clean capsule can still be repeated.
                 pool = avail_cands or candidates
-                pool_shoes_count = len({
-                    ci.id
-                    for c in pool
-                    for ci in (getattr(getattr(c, "outfit", None), "clothing_items", None) or [])
-                    if getattr(ci, "id", None) is not None and classify_rotation_role(ci) == "footwear"
-                })
-                has_multiple_shoes = pool_shoes_count >= 2
+                # A fresh shirt takes precedence over rotating the shoes or trousers.
+                # Every candidate here has already passed the actual laundry checks.
+                fresh = [c for c in pool if candidate_tops[id(c)].isdisjoint(beam["week_item_counts"])]
+                if not fresh and avail_cands:
+                    fresh = [c for c in candidates if candidate_tops[id(c)].isdisjoint(beam["week_item_counts"])]
+                pool = fresh or pool
+                has_multiple_shoes = len(set().union(*(candidate_shoes[id(c)] for c in pool))) >= 2
 
                 expanded_for_beam: List[Tuple[float, Any, List[str], bool, int, List[Clothing]]] = []
                 # 5-Level Wardrobe-Aware Fallback Ladder:
@@ -1304,7 +1210,7 @@ class WeeklyPlannerService:
         nov_score = float(sb.get("diversity_score", 0.75))
 
         base_score = (
-            w["occasion"] * occ_score
+            w["occasion"] * (0.6 * occ_score + 0.4 * float(sb.get("event_suitability", occ_score)))
             + w["weather"] * wea_score
             + w["style"] * sty_score
             + w["color"] * col_score

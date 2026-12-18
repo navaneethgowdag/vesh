@@ -179,6 +179,10 @@ export const Wardrobe: React.FC = () => {
     });
   }, [wardrobe]);
 
+  const failedCount = pendingItems.filter(
+    (item) => item.processingStatus === 'failed' || item.processingStage === 'failed',
+  ).length;
+
   const readyToReviewItems = useMemo(() => {
     return pendingItems.filter((item) => {
       const isReady =
@@ -416,18 +420,16 @@ export const Wardrobe: React.FC = () => {
 
   // Handle opening review modal for an item
   const handleOpenReview = (item: ClothingItem) => {
-    const idx = pendingItems.findIndex((p) => p.id === item.id);
-    setReviewModalIndex(idx >= 0 ? idx : 0);
+    const idx = readyToReviewItems.findIndex((p) => p.id === item.id);
+    if (idx < 0) return;
+    setReviewModalIndex(idx);
     setReviewModalOpen(true);
   };
 
   // Handle reviewing all pending items sequentially
   const handleReviewAllPending = () => {
     if (readyToReviewItems.length === 0) return;
-    const firstReadyIdx = pendingItems.findIndex(
-      (p) => p.id === readyToReviewItems[0].id
-    );
-    setReviewModalIndex(firstReadyIdx >= 0 ? firstReadyIdx : 0);
+    setReviewModalIndex(0);
     setReviewModalOpen(true);
   };
 
@@ -610,7 +612,11 @@ export const Wardrobe: React.FC = () => {
                 </h3>
               </div>
               <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] mt-1 font-sans">
-                Confirm garment tags so these pieces can be used in your daily and weekly outfits.
+                {failedCount > 0 && <span>{failedCount} failed. Check the upload error before retrying. </span>}
+                {pendingItems.length - failedCount - readyToReviewItems.length > 0 && (
+                  <span>{pendingItems.length - failedCount - readyToReviewItems.length} awaiting analysis. </span>
+                )}
+                {readyToReviewItems.length > 0 && 'Confirm garment tags to include these pieces in outfits.'}
               </p>
             </div>
 
@@ -1049,12 +1055,12 @@ export const Wardrobe: React.FC = () => {
       )}
 
       {/* Dedicated Clothing Review & Acceptance Modal */}
-      {reviewModalOpen && pendingItems.length > 0 && (
+      {reviewModalOpen && readyToReviewItems.length > 0 && (
         <Suspense fallback={null}>
           <ClothingReviewModal
             isOpen={reviewModalOpen}
             onClose={() => setReviewModalOpen(false)}
-            items={pendingItems}
+            items={readyToReviewItems}
             initialIndex={reviewModalIndex}
             onItemAccepted={() => refreshWardrobe()}
           />

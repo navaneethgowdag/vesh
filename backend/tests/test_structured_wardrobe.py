@@ -322,6 +322,7 @@ def test_available_legacy_and_unavailable(closet):
 
 
 def test_weather_and_activity_window():
+    assert rules.activity_window(None, None, "09:00 - 18:00") == (9, 18)
     assert rules.activity_window(None, "19:00") == (19, 22)
     assert rules.activity_window(None, "Morning") == (6, 11)
     assert rules.activity_window(None, "invalid") == (6, 22)
@@ -329,7 +330,7 @@ def test_weather_and_activity_window():
     assert not rules.suitable(piece("Gym shorts"), "Office")
 
 
-def test_photo_review_and_batch_queue(closet, monkeypatch):
+def test_photo_review_and_batch_queue(closet, monkeypatch, tmp_path):
     """Use repository fixtures and a private local S3 emulator only."""
     from pathlib import Path
     from app.core.config import settings
@@ -341,6 +342,14 @@ def test_photo_review_and_batch_queue(closet, monkeypatch):
     ):
         pytest.skip("Requires the local vesh S3 emulator")
     client, user, db, add = closet
+    monkeypatch.setenv("GARMENT_HANDOFF_DIR", str(tmp_path))
+    from app.services.storage_service import BackblazeB2StorageService
+
+    monkeypatch.setattr(
+        BackblazeB2StorageService,
+        "get_object_bytes",
+        lambda *args: pytest.fail("Unexpected B2 download"),
+    )
     photos = Path(__file__).parents[1] / "static" / "uploads"
     files = [
         (name, (photos / name).read_bytes(), "image/webp")
@@ -384,3 +393,135 @@ def test_photo_review_and_batch_queue(closet, monkeypatch):
     for job in queued:
         item = db.get(Clothing, job["clothing_id"])
         assert item.is_vault_item and item.user_id == user.id and not item.is_finalized
+
+
+def test_office_profile_and_specific_choices():
+    shirt, kurta, dress, sandals, shoes, suit = map(
+        piece, ["Shirt", "Kurta Set", "Dress", "Sandals", "Shoes", "Suit"]
+    )
+    items = [shirt, kurta, dress, sandals, shoes, suit]
+    pref = SimpleNamespace(preferred_styles=["Minimalist", "Smart casual"])
+    assert rules.office_pool(items, pref, "business_casual") == [shirt, shoes, suit]
+    pref.preferred_styles = ["Traditional Indian"]
+    dress.suitable_occasions = ["office"]
+    dress.attribute_provenance = {"suitable_occasions": "user_confirmed"}
+    assert rules.office_pool(items, pref, "smart_casual") == [
+        shirt,
+        kurta,
+        dress,
+        shoes,
+        suit,
+    ]
+
+
+def test_schedule_priority():
+    from app.services.routine import resolve_routine
+
+    monday = date(2026, 12, 14)
+    pref = SimpleNamespace(
+        weekly_routine=[],
+        lifestyle_occupation={
+            "occupation": "working_professional",
+            "details": {"dressCode": "Business Formal", "workMode": "In-office"},
+        },
+    )
+    assert resolve_routine(pref, monday)["dress_code"] == "business_formal"
+    assert resolve_routine(pref, monday + timedelta(days=6))["occasion"] == "Everyday"
+    for activity, expected in [
+        ("Work (Home)", "Everyday"),
+        ("Work (Office)", "Office"),
+        ("Workout", "Gym"),
+        ("College", "College"),
+    ]:
+        pref.weekly_routine = [{"day": "Monday", "activity": activity}]
+        assert resolve_routine(pref, monday)["occasion"] == expected
+
+
+def test_bounded_pool():
+    top, shoe, boot, coat = map(piece, ["Shirt", "Shoe", "Boot", "Coat"])
+    coat.secondary_color = "Grey"
+    items = [top, shoe, boot, coat, *[piece("Pants") for _ in range(205)]]
+    pool = rules.candidate_pool(items, set(), ["gray"], set(), set(), None, {})
+    assert coat not in pool
+    combos, _ = rules.assemble(pool, 2)
+    assert [c[-1] for c in combos] == [shoe, boot]
+
+
+def test_upload_handoff_and_cap(tmp_path, monkeypatch):
+    from hashlib import sha256
+    from unittest.mock import Mock
+    from botocore.exceptions import ClientError
+    from app.services import upload_handoff
+    from app.services.storage_service import BackblazeB2StorageService, StorageError
+
+    monkeypatch.setenv("GARMENT_HANDOFF_DIR", str(tmp_path))
+    data = b"fixture"
+    asset = SimpleNamespace(
+        asset_type="wardrobe",
+        checksum=sha256(data).hexdigest(),
+        id=uuid4(),
+        user_id=uuid4(),
+    )
+    upload_handoff.stage(asset, data)
+    other = SimpleNamespace(**vars(asset))
+    other.user_id = uuid4()
+    assert upload_handoff.take(other) is None
+    assert upload_handoff.take(asset) == data
+    assert upload_handoff.take(asset) is None
+    client = Mock()
+    client.get_object.side_effect = ClientError(
+        {
+            "Error": {
+                "Code": "AccessDenied",
+                "Message": "Download bandwidth cap reached",
+            }
+        },
+        "GetObject",
+    )
+    with pytest.raises(StorageError, match="transaction limit"):
+        BackblazeB2StorageService(client).get_object_bytes("example")
+
+
+@pytest.mark.asyncio
+async def test_onboarding_drives_office_week(closet):
+    client, user, db, add = closet
+    start = date.today() + timedelta(days=7 - date.today().weekday())
+    payload = {
+        "lifestyle_occupation": {
+            "occupation": "working_professional",
+            "details": {"workMode": "In-office", "dressCode": "Business Casual"},
+        },
+        "preferred_styles": ["Minimalist", "Smart casual"],
+        "avoided_colors": ["Red"],
+        "weekly_routine": [
+            {
+                "day": (start + timedelta(days=n)).strftime("%A"),
+                "activity": "Work (Office)",
+                "dress_code": "Business Casual",
+                "time_range": "09:00 - 18:00",
+            }
+            for n in range(5)
+        ],
+    }
+    result = client.post("/api/v1/users/me/onboarding", json=payload)
+    assert result.status_code == 200, result.text
+    for name in (
+        ["Shirt"] * 5
+        + ["Trousers"] * 3
+        + ["Shoes", "Loafers", "Kurta Set", "Dress", "Sandals", "Jeans", "Sneakers"]
+    ):
+        add(name)
+    red = add("Shirt")
+    red.color = "Red"
+    db.commit()
+    plan = await WeeklyPlannerService(db).generate_weekly_plan(
+        user.id, week_start_date=start
+    )
+    days = sorted(plan.days, key=lambda d: d.plan_date)
+    for day in days[:5]:
+        assert day.outfit
+        assert {i.article_type for i in day.outfit.clothing_items} in (
+            {"Shirt", "Trousers", "Shoes"},
+            {"Shirt", "Trousers", "Loafers"},
+        )
+        assert red.id not in {i.id for i in day.outfit.clothing_items}

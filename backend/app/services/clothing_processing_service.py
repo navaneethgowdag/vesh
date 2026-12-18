@@ -1,6 +1,7 @@
 import io
 import time
 import logging
+from app.services.storage_service import StorageError
 from typing import Dict, Any, Optional
 from uuid import UUID
 from datetime import datetime, timezone
@@ -85,7 +86,7 @@ class ClothingProcessingService:
     ) -> Dict[str, Any]:
         """
         Execute AI garment attribute prediction on the ORIGINAL uploaded photograph:
-        1. Fetch original image binary from Neon BYTEA.
+        1. Read the authorized upload handoff or fetch the image from storage.
         2. Correct mobile EXIF orientation and validate dimensions.
         3. Pass ORIGINAL image directly to MultiTaskEfficientNetB0.
         4. Extract 9 classification heads (articleType, masterCategory, subCategory,
@@ -111,13 +112,17 @@ class ClothingProcessingService:
                 upload_type = "single"
 
         # 1. Fetch original image binary from Neon
-        orig_res = self.image_service.get_image(clothing_id, user_id, image_type="original")
+        try:
+            orig_res = self.image_service.get_image(clothing_id, user_id, image_type="original")
+        except StorageError as exc:
+            self._update_metadata(clothing, status="failed", stage="failed", error_message=str(exc), commit=True)
+            return {"status": "failed", "error": str(exc)}
         if not orig_res:
             self._update_metadata(
                 clothing,
                 status="failed",
                 stage="failed",
-                error_message="Original image binary not found in database.",
+                error_message="Original image not found in storage.",
                 commit=True,
             )
             logger.error(

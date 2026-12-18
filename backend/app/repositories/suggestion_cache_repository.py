@@ -49,7 +49,7 @@ def compute_wardrobe_fingerprint(db: Session, user_id: UUID) -> str:
     processing states, and styling preferences. Any garment add/edit/delete,
     laundry change, or preference edit alters this hash automatically.
     """
-    hasher = hashlib.sha256()
+    hasher = hashlib.sha256(b"profile-routine-v2")
     try:
         rows = (
             db.query(

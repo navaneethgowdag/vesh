@@ -94,6 +94,12 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
         });
 
         setActiveItemId(res.itemId);
+        if (res.status === 'failed' || res.stage === 'failed') {
+          setStep('failed');
+          setErrorMessage(res.processingError || 'Photo saved. Retry analysis from your wardrobe.');
+          await refreshData(true);
+          return;
+        }
 
         setStep('review');
         showToast('AI analysis complete! Review and adjust your garment attributes below.', 'success');

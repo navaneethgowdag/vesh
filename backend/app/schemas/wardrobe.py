@@ -147,6 +147,7 @@ class ClothingResponse(ClothingBase):
 
 
 class ClothingUploadResponse(BaseModel):
+    processing_error: Optional[str] = None
     item_id: UUID
     status: str
     stage: str

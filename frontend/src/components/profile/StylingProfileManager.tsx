@@ -189,6 +189,7 @@ export const StylingProfileManager: React.FC = () => {
                       lifestyle_occupation: {
                         occupation: lifestyleForm.occupation,
                         details: {
+                          ...profile?.lifestyle_occupation?.details,
                           industry: lifestyleForm.industry,
                           dressCode: lifestyleForm.dressCode,
                           workMode: lifestyleForm.workMode,
@@ -248,9 +249,21 @@ export const StylingProfileManager: React.FC = () => {
                     <option value="Smart Casual">Smart Casual</option>
                     <option value="Business Casual">Business Casual</option>
                     <option value="Business Formal">Business Formal</option>
+                    <option value="Tech Casual">Tech Casual</option>
+                    <option value="Uniform / Scrubs">Uniform / Scrubs</option>
                     <option value="Casual">Casual</option>
                   </select>
                 </div>
+                <label className="block text-[11px] font-medium text-zinc-500">
+                  Work mode
+                  <select
+                    className="w-full p-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-800"
+                    value={lifestyleForm.workMode}
+                    onChange={(e) => setLifestyleForm({ ...lifestyleForm, workMode: e.target.value })}
+                  >
+                    {['In-office', 'Hybrid', 'Remote'].map(mode => <option key={mode}>{mode}</option>)}
+                  </select>
+                </label>
               </div>
             </div>
           ) : (
@@ -270,6 +283,59 @@ export const StylingProfileManager: React.FC = () => {
             </div>
           )}
         </div>
+
+        <section className="space-y-3 py-4 border-t border-zinc-200 dark:border-zinc-800">
+          <div className="flex items-center justify-between">
+            <h4 className="flex items-center gap-2 font-semibold"><Calendar size={16} /> Weekly routine</h4>
+            {editingSection === 'routine' ? (
+              <div className="flex gap-3 text-xs">
+                <button disabled={isSaving} onClick={() => setEditingSection(null)}>Cancel</button>
+                <button className="text-emerald-600 font-bold" disabled={isSaving}
+                  onClick={() => saveSection('routine', { weekly_routine: routineForm })}>Save</button>
+              </div>
+            ) : (
+              <button className="text-xs font-bold" onClick={() => {
+                setRoutineForm(profile?.weekly_routine || []);
+                setEditingSection('routine');
+              }}>Edit</button>
+            )}
+          </div>
+          <p className="text-xs text-zinc-500">Calendar events take priority. Each day can override your workplace defaults.</p>
+          {['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => {
+            const rows = editingSection === 'routine' ? routineForm : profile?.weekly_routine || [];
+            const row = rows.find((r: any) => r.day?.toLowerCase() === day.toLowerCase());
+            const change = (patch: Record<string, string>) => {
+              const others = routineForm.filter(r => r !== row);
+              setRoutineForm(patch.activity === '' ? others : [...others, {
+                day, dress_code: '', time_range: '', ...row, ...patch,
+              }]);
+            };
+            const field = 'min-w-0 p-1 border rounded bg-transparent dark:bg-zinc-800';
+            return (
+              <div key={day} className="grid grid-cols-[3rem_1fr_1fr] items-center gap-2 text-xs">
+                <span>{day.slice(0, 3)}</span>
+                {editingSection === 'routine' ? (
+                  <>
+                    <select className={field} aria-label={day + ' activity'} value={row?.activity || ''}
+                      onChange={e => change({ activity: e.target.value, dress_code: '' })}>
+                      <option value="">Use profile</option>
+                      {[...new Set(['Work (Office)', 'Work (Home)', 'College', 'Gym', 'Rest', 'Outing', 'Travel', row?.activity])]
+                        .filter(Boolean).map(v => <option key={v}>{v}</option>)}
+                    </select>
+                    <select className={field} aria-label={day + ' dress code'} disabled={!row}
+                      value={row?.dress_code || ''} onChange={e => change({ dress_code: e.target.value })}>
+                      <option value="">Default</option>
+                      {[...new Set(['Smart Casual', 'Business Casual', 'Business Formal', 'Tech Casual', 'Uniform / Scrubs', 'Casual', 'Activewear', 'Festive', row?.dress_code])]
+                        .filter(Boolean).map(v => <option key={v}>{v}</option>)}
+                    </select>
+                  </>
+                ) : (
+                  <><span>{row?.activity || 'Use profile'}</span><span>{row?.dress_code || 'Default'}</span></>
+                )}
+              </div>
+            );
+          })}
+        </section>
 
         {/* Subsection 2: Style Aesthetics */}
         <div className="p-5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-3">

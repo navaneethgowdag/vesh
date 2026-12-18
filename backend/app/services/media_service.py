@@ -12,6 +12,7 @@ and BackblazeB2StorageService:
 """
 
 import logging
+from app.services import upload_handoff
 import uuid
 from datetime import datetime, timezone, timedelta
 from typing import Optional, Dict, Any, List, Tuple
@@ -203,6 +204,7 @@ class MediaService:
             else:
                 self.db.flush()
 
+        upload_handoff.stage(asset, opt.data)
         return asset, opt
 
     def initiate_presigned_upload(
@@ -516,7 +518,7 @@ class MediaService:
         if user_id is not None and asset.user_id != user_id:
             raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this media asset.")
         try:
-            data = self.storage.get_object_bytes(asset.object_key)
+            data = upload_handoff.take(asset) or self.storage.get_object_bytes(asset.object_key)
             return data, asset.mime_type
         except FileNotFoundError:
             return None

@@ -67,4 +67,13 @@ backend/static/uploads/*.jpg
 backend/static/uploads/*.jpeg
 backend/static/uploads/*.png
 # Local EC2 deployment scripts & configs
-deploy/
+/deploy/*
+!/deploy/amazon-linux/
+/deploy/amazon-linux/*
+!/deploy/amazon-linux/setup-backend.sh
+!/deploy/amazon-linux/setup-frontend.sh
+!/deploy/amazon-linux/tailorbird-backend.service
+!/deploy/amazon-linux/tailorbird-worker.service
+!/deploy/amazon-linux/nginx-frontend.conf
+!/deploy/amazon-linux/nginx-backend.conf
+!/deploy/amazon-linux/release.sh

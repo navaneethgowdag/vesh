@@ -1,0 +1,21 @@
+[Unit]
+Description=TailorBird FastAPI Backend (Uvicorn)
+After=network.target
+
+[Service]
+Type=simple
+User=ec2-user
+Group=ec2-user
+WorkingDirectory=/opt/vesh/backend
+EnvironmentFile=/opt/vesh/backend/.env
+CacheDirectory=tailorbird-handoff
+CacheDirectoryMode=0700
+Environment=GARMENT_HANDOFF_DIR=/var/cache/tailorbird-handoff
+ExecStart=/opt/vesh/backend/venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

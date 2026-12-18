@@ -60,3 +60,24 @@ The full suite is unverified. A separate test imports the missing app.services.r
 ## 11. Retraining
 
 No retraining is needed for these rules or review fields. Learned ranking for traditional garments, sets and full-body outfits would require representative examples, a revised slot schema and independent validation. Checkpoints were preserved.
+
+## Profile-aware planning and production rollout
+
+Registration sets up the account. Onboarding supplies work mode, occupation, weekly activities, dress codes, colors and style choices. My Account allows changing individual days later. Daily and weekly recommendations share the routine resolver. Explicit calendar events override routine defaults. Disconnected Google events and cancelled events are ignored. Work at home, office and workouts have separate contexts.
+
+Office outfits use the day's dress code and avoid unconfirmed party, athletic and ceremonial items. Declared traditional preferences and explicitly confirmed office garments are respected. A compatible unused shirt or one-piece takes precedence over changing shoes. Plans generated with the previous fingerprint refresh on the next planner request while preserving accepted and worn days.
+
+### Existing Amazon Linux hosts
+
+The templates in deploy/amazon-linux come from the two-host deployment. Use the setup scripts for initial provisioning only. They assume Amazon Linux, ec2-user, /opt/vesh and a separately configured HTTPS termination. Keep backend/.env private on the backend host. Never copy it to the frontend.
+
+For an existing installation with dependencies installed, fast-forward each clean main checkout to the reviewed release. From /opt/vesh run the corresponding command with the same full commit hash on both hosts, backend first.
+
+```bash
+bash deploy/amazon-linux/release.sh backend "$RELEASE_SHA"
+bash deploy/amazon-linux/release.sh frontend "$RELEASE_SHA"
+```
+
+The update preserves existing Nginx and TLS configuration. Confirm API readiness, both systemd units and the published frontend bundle. Smoke-test one upload and one batch, then regenerate an unlocked office week. To roll back, deploy a reviewed revert on main through the same steps.
+
+The worker and API share an owner-only cache for optimized wardrobe uploads on the backend host. An entry is consumed once, checked against the stored checksum and ignored after 30 minutes. Staging prunes old entries and limits the queue to about 128 files. Missing or expired entries fall back to B2. The handoff does not restore delivery of stored images when B2 denies downloads. Check the provider's bandwidth and transaction caps before retrying those jobs.
