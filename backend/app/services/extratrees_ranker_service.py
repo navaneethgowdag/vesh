@@ -313,6 +313,10 @@ class ExtraTreesRankerService:
 
     @staticmethod
     def _map_usages(item: Clothing) -> str:
+        from app.services.garment_rules import MODEL_LABELS, occasion_id
+        allowed = getattr(item, "suitable_occasions", None)
+        if allowed and (getattr(item, "attribute_provenance", None) or {}).get("suitable_occasions") == "user_confirmed":
+            return "|".join(sorted({MODEL_LABELS.get(occasion_id(x), "Casual") for x in allowed}))
         usages = getattr(item, "usages", None)
         if isinstance(usages, list) and usages:
             norm = normalize_usages(usages)
@@ -347,23 +351,8 @@ class ExtraTreesRankerService:
 
     @staticmethod
     def _map_occasion_label(occasion: Optional[str]) -> str:
-        cleaned = clean_raw_label(occasion)
-        if not cleaned:
-            return "Casual"
-        low = cleaned.lower()
-        if "smart" in low:
-            return "Smart Casual"
-        if "formal" in low or "business" in low or "office" in low or "interview" in low:
-            return "Formal"
-        if "ethnic" in low or "wedding" in low or "festival" in low:
-            return "Ethnic"
-        if "party" in low or "date" in low:
-            return "Party"
-        if "sport" in low or "gym" in low or "athletic" in low:
-            return "Sports"
-        if cleaned in CANONICAL_USAGES:
-            return cleaned
-        return "Casual"
+        from app.services.garment_rules import MODEL_LABELS, occasion_id
+        return MODEL_LABELS.get(occasion_id(occasion), "Casual")
 
     def _build_candidate_row(
         self,
@@ -389,7 +378,7 @@ class ExtraTreesRankerService:
                 bottom_item = item
             elif role == "footwear" and footwear_item is None:
                 footwear_item = item
-            elif role == "outerwear" and outerwear_item is None:
+            elif role in ("outerwear", "reusable_layer") and outerwear_item is None:
                 outerwear_item = item
 
         row: Dict[str, Any] = {}
@@ -433,13 +422,8 @@ class ExtraTreesRankerService:
     @staticmethod
     def supports_extratrees_structure(items: List[Clothing]) -> bool:
         """Returns True only for Top + Bottom + Footwear (+ optional Outerwear) structures."""
-        roles = [classify_rotation_role(i) for i in items]
-        if "one_piece" in roles:
-            return False
-        has_top = "primary_top" in roles
-        has_bottom = "primary_bottom" in roles
-        has_footwear = "footwear" in roles
-        return has_top and has_bottom and has_footwear
+        from app.services.garment_rules import model_supported
+        return model_supported(items)
 
     def predict_candidate_scores(
         self,
@@ -451,7 +435,7 @@ class ExtraTreesRankerService:
         weather_available: bool = False,
         preferred_style: Optional[str] = None,
         comfort_preference: str = "Balanced",
-    ) -> Optional[List[float]]:
+    ) -> Optional[List[Optional[float]]]:
         """
         Batch-predict candidate scores using the loaded ExtraTreesRegressor pipeline.
         Only routes Top + Bottom + Footwear (+ optional Outerwear) candidates through the model;
@@ -490,8 +474,8 @@ class ExtraTreesRankerService:
                 idx: float(np.clip(float(val), 0.0, 1.0))
                 for idx, val in zip(supported_indices, raw_preds)
             }
-            # Neutral fallback score (0.5) for any unsupported complete-garment structures in mixed batches
-            scores = [supported_scores.get(i, 0.5) for i in range(len(candidate_item_lists))]
+            # Keep unsupported combinations entirely on the rule-based scale.
+            scores = [supported_scores.get(i) for i in range(len(candidate_item_lists))]
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             self.inference_count += 1
             self.total_latency_ms += elapsed_ms

@@ -59,50 +59,8 @@ def _contains_token(text: str, tokens: Tuple[str, ...]) -> bool:
 
 def classify_rotation_role(item: Any) -> str:
     """Map a clothing item into its real-world rotation role."""
-    cat = str(getattr(item, "category", "") or "").lower().strip()
-    sub = str(getattr(item, "subcategory", "") or "").lower().strip()
-    name = str(getattr(item, "name", "") or "").lower().strip()
-    cat_sub = f"{cat} {sub}"
-    combined = f"{cat} {sub} {name}"
-
-    if any(k in cat_sub for k in ("shoe", "shoes", "footwear", "sneaker", "loafer", "boot", "heel", "sandal", "flat", "jutti", "mojari")) or (
-        not any(k in cat_sub for k in ("shirt", "top", "blouse", "pant", "trouser", "jean", "dress", "kurta", "skirt"))
-        and _contains_token(name, ("shoe", "shoes", "sneaker", "sneakers", "loafer", "loafers", "oxford", "derby", "boot", "boots", "heel", "heels", "sandal", "sandals", "trainer", "slipper"))
-    ):
-        return "footwear"
-
-    acc_tokens = (
-        "watch", "watches", "belt", "belts", "bag", "bags", "handbag", "backpack",
-        "tote", "sunglass", "sunglasses", "glasses", "eyewear", "scarf", "scarves",
-        "tie", "ties", "necktie", "hat", "hats", "cap", "caps", "jewel", "jewellery",
-        "jewelry", "earring", "earrings", "necklace", "bracelet", "ring", "rings",
-        "accessory", "accessories", "cufflink", "cufflinks", "wallet", "gloves",
-    )
-    if _contains_token(cat_sub, acc_tokens) or (
-        not any(k in cat_sub for k in ("shirt", "top", "blouse", "pant", "trouser", "jean", "short", "skirt", "dress", "kurta", "jacket", "blazer", "sweater", "hoodie"))
-        and _contains_token(name, acc_tokens)
-    ):
-        return "accessory"
-
-    if any(k in combined for k in (
-        "jacket", "blazer", "coat", "outerwear", "cardigan", "trench",
-        "parka", "windbreaker", "overcoat", "vest", "shrug", "dupatta",
-    )):
-        return "reusable_layer"
-
-    if any(k in combined for k in (
-        "dress", "one_piece", "one-piece", "jumpsuit", "romper", "gown",
-        "saree", "lehenga", "sherwani", "anarkali",
-    )):
-        return "one_piece"
-
-    if any(k in combined for k in (
-        "bottom", "trouser", "jean", "denim", "chino", "pant", "pants",
-        "slack", "skirt", "short", "jogger", "sweatpant", "legging", "salwar", "churidar",
-    )):
-        return "primary_bottom"
-
-    return "primary_top"
+    from app.services.garment_rules import ROTATION, role
+    return ROTATION.get(role(item), "unknown")
 
 
 def preload_last_worn_cache(items: Iterable[Any], recent_wears: Iterable[Any]) -> None:

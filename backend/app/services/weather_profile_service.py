@@ -184,9 +184,9 @@ def build_daily_weather_profile(
             sorted_f = sorted(feels_vals)
             profile.representative_temp = round(sorted_f[len(sorted_f) // 2], 1)
 
-        morn = [float(h.get("apparent_temperature") or h["temperature_2m"]) for h in relevant_hours if 6 <= int(h.get("hour", 12)) < 12 and (h.get("temperature_2m") is not None or h.get("apparent_temperature") is not None)]
-        aftn = [float(h.get("apparent_temperature") or h["temperature_2m"]) for h in relevant_hours if 12 <= int(h.get("hour", 12)) < 18 and (h.get("temperature_2m") is not None or h.get("apparent_temperature") is not None)]
-        even = [float(h.get("apparent_temperature") or h["temperature_2m"]) for h in relevant_hours if 18 <= int(h.get("hour", 12)) <= 23 and (h.get("temperature_2m") is not None or h.get("apparent_temperature") is not None)]
+        morn = [float(h["apparent_temperature"] if h.get("apparent_temperature") is not None else h["temperature_2m"]) for h in relevant_hours if 6 <= int(h.get("hour", 12)) < 12 and (h.get("temperature_2m") is not None or h.get("apparent_temperature") is not None)]
+        aftn = [float(h["apparent_temperature"] if h.get("apparent_temperature") is not None else h["temperature_2m"]) for h in relevant_hours if 12 <= int(h.get("hour", 12)) < 18 and (h.get("temperature_2m") is not None or h.get("apparent_temperature") is not None)]
+        even = [float(h["apparent_temperature"] if h.get("apparent_temperature") is not None else h["temperature_2m"]) for h in relevant_hours if 18 <= int(h.get("hour", 12)) <= 23 and (h.get("temperature_2m") is not None or h.get("apparent_temperature") is not None)]
         profile.morning_temp = round(sum(morn) / len(morn), 1) if morn else None
         profile.afternoon_temp = round(sum(aftn) / len(aftn), 1) if aftn else None
         profile.evening_temp = round(sum(even) / len(even), 1) if even else None
@@ -295,7 +295,7 @@ def build_daily_weather_profile(
             profile.umbrella_action = "optional"
         else:
             profile.umbrella_action = "recommended"
-            if precip_mm >= 2.5:
+            if precip_mm >= 2.5 or (has_outdoor_activity and rp is not None and rp >= RAIN_PROB_HIGH):
                 profile.rainwear_action = "recommended"
     elif rp is not None and rp >= RAIN_PROB_MODERATE:
         if has_outdoor_activity:
@@ -313,8 +313,8 @@ def build_daily_weather_profile(
     # 3. UV & Sunglasses (daylight activity only, never for evening events)
     uv = profile.max_uv_index
     if start_h < 18 and uv is not None:
-        if uv >= 6.0:
-            profile.sunglasses_action = "recommended" if has_outdoor_activity or uv >= 6.0 else "optional"
+        if uv >= 6.0 and has_outdoor_activity:
+            profile.sunglasses_action = "recommended"
         elif uv >= 3.0 and has_outdoor_activity:
             profile.sunglasses_action = "optional"
 

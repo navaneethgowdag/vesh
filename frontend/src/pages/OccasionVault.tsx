@@ -254,7 +254,7 @@ export const OccasionVault: React.FC = () => {
     const q = addSearch.trim().toLowerCase();
     return wardrobe.filter((item) => {
       if (vaultIds.has(item.id)) return false;
-      if (item.isVaultItem || item.is_vault_item || item.isLuxury || item.is_luxury || item.wearTier === 'luxury_special' || item.wear_tier === 'luxury_special') {
+      if (item.isVaultItem ?? item.is_vault_item ?? item.isLuxury ?? false) {
         return false;
       }
       if (q) {
@@ -389,7 +389,7 @@ export const OccasionVault: React.FC = () => {
           .catch(() => null),
       ]);
       setVaultRec(recs?.[0] || null);
-      if (prep) setPrepResult(prep);
+      setPrepResult(prep);
     } catch {
       showToast("Couldn't curate a luxury outfit right now.", 'info');
     } finally {
@@ -1024,6 +1024,12 @@ export const OccasionVault: React.FC = () => {
                         />
                       ))}
                     </motion.div>
+                  ) : prepResult?.missing_components.length && !vaultRecPieces.length ? (
+                    <div key="incomplete" className="space-y-4">
+                      <h3 className="font-serif text-2xl">Complete your look</h3>
+                      {prepResult.eligible_vault_items?.length > 0 && <p>Available in Occasion Vault — {prepResult.eligible_vault_items.map(i => i.name).join(', ')}</p>}
+                      {prepResult.missing_components.map(m => <p key={m.slot}>{m.message || m.reason}</p>)}
+                    </div>
                   ) : vaultRec && vaultRecPieces.length > 0 ? (
                     <motion.div
                       key={vaultRec.id}

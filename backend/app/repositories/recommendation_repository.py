@@ -224,6 +224,7 @@ class RecommendationRepository:
         season: Optional[str] = None,
         user_rating: Optional[int] = None,
         increment_wear_count: bool = True,
+        worn_on: Optional[date] = None,
     ) -> Optional[WearHistory]:
         """
         Records an outfit wear event in Neon PostgreSQL.
@@ -231,7 +232,9 @@ class RecommendationRepository:
         Optionally increments wear_count on individual clothing pieces when caller isn't also delegating to LaundryService.
         """
         try:
-            today_date = date.today()
+            today_date = worn_on or date.today()
+            # Serialize concurrent submissions for the same owned outfit.
+            self.db.query(Outfit.id).filter(Outfit.id == outfit_id, Outfit.user_id == user_id).with_for_update().one()
             day_start = datetime(today_date.year, today_date.month, today_date.day, tzinfo=timezone.utc)
             day_end = day_start + timedelta(days=1)
             # Idempotency check: duplicate wear on same day
@@ -252,7 +255,7 @@ class RecommendationRepository:
             wear_entry = WearHistory(
                 user_id=user_id,
                 outfit_id=outfit_id,
-                worn_at=datetime.now(timezone.utc),
+                worn_at=datetime.combine(today_date, datetime.now(timezone.utc).timetz()),
                 temperature=temperature,
                 feels_like_temperature=feels_like_temperature,
                 humidity=humidity,

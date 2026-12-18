@@ -31,7 +31,6 @@ HEAD_KEYS = [
     "season",
     "usage",
     "pattern",
-    "age_group",
 ]
 
 HEAD_DISPLAY_NAMES = {
@@ -42,7 +41,6 @@ HEAD_DISPLAY_NAMES = {
     "season": "Season",
     "usage": "Occasion / Usage",
     "pattern": "Pattern",
-    "age_group": "Age Group",
 }
 
 
@@ -188,7 +186,7 @@ class ClothingReviewService:
         garment_name: Optional[str] = None,
     ) -> Dict[str, Any]:
         """
-        Record attribute review decisions for all 9 heads:
+        Record decisions for wardrobe attributes:
         - status: 'accepted' | 'corrected' | 'unconfirmed'
         - value: confirmed value (for corrected) or fallback
         Never overwrites original AI predictions or confidence scores.
@@ -212,6 +210,8 @@ class ClothingReviewService:
 
         # Process decisions for each head
         for head, decision in attribute_decisions.items():
+            if head not in HEAD_KEYS:
+                continue
             if isinstance(decision, str):
                 decision_status = "corrected" if decision != orig_predicted_attrs.get(head) else "accepted"
                 decision_val = decision
@@ -286,15 +286,19 @@ class ClothingReviewService:
         # Update Vault attributes if provided
         if vault_updates:
             for vk, vv in vault_updates.items():
-                if hasattr(clothing, vk) and vv is not None:
+                if vk in {"is_vault_item", "is_luxury", "wear_tier", "wardrobe_groups", "suitable_occasions",
+                          "care_type", "purchase_price", "purchase_date", "formality"} and vv is not None:
                     setattr(clothing, vk, vv)
-                verified_attrs[vk] = vv
+                    clothing.set_provenance(vk, "user_confirmed")
+                    clothing.attribute_provenance = {**(clothing.attribute_provenance or {}), vk: "user_confirmed"}
+                    verified_attrs[vk] = vv
 
         # Synchronize core clothing model columns from confirmed/verified attributes
         if "article_type" in confirmed_attrs:
             from app.ai.fashion_model import fashion_model_service
             at_val = str(confirmed_attrs["article_type"])
-            clothing.subcategory = at_val
+            clothing.article_type = at_val
+            clothing.subcategory = confirmed_attrs.get("sub_category") or at_val
             m_cat = verified_attrs.get("master_category", "")
             s_cat = verified_attrs.get("sub_category", "")
             clothing.category = fashion_model_service.map_wardrobe_category(at_val, s_cat, m_cat)
@@ -348,6 +352,9 @@ class ClothingReviewService:
             "exclusion_reason": exclusion_reason,
         })
 
+        fv.update(analysis.feature_vector or {})
+        clothing.attribute_provenance = {**(clothing.attribute_provenance or {}),
+                                         **dict.fromkeys(confirmed_attrs, "user_confirmed")}
         fv["personal_learning"] = pl
         fv["user_corrections"] = user_corrections
         fv["verified_attributes"] = verified_attrs

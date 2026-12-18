@@ -159,7 +159,7 @@ class ClothingPredictionService:
                 "wear_tier", "wardrobe_groups", "pattern", "age_group", "style",
             )
             for rk in ai_refresh_keys:
-                if rk in predicted_attrs:
+                if rk in predicted_attrs and (clothing.attribute_provenance or {}).get(rk) not in ("user_confirmed", "manually_entered"):
                     existing_va[rk] = predicted_attrs[rk]
             fv["verified_attributes"] = existing_va
             fv["is_finalized"] = False
@@ -280,10 +280,6 @@ class ClothingPredictionService:
                 clothing.formality = float(suit_dict["formality"])
                 clothing.set_provenance("formality", "system_derived")
 
-            if suit_dict.get("wear_tier") and (force_refresh or prov.get("wear_tier") not in ("user_confirmed", "manually_entered")):
-                clothing.wear_tier = suit_dict["wear_tier"]
-            if suit_dict.get("wardrobe_groups") and (force_refresh or prov.get("wardrobe_groups") not in ("user_confirmed", "manually_entered")):
-                clothing.wardrobe_groups = suit_dict["wardrobe_groups"]
 
             # If name is generic or unformatted filename, give it an informative default
             raw_name = (clothing.name or "").strip()
@@ -491,6 +487,7 @@ class ClothingPredictionService:
             ),
             "brand": verified.get("brand") or clothing.brand,
             "category_specific": verified.get("category_specific") or pred_attrs.get("category_specific", {}),
+            "is_vault_item": clothing.is_vault_item,
             "wear_tier": clothing.wear_tier,
             "is_luxury": clothing.is_luxury,
             "wardrobe_groups": clothing.wardrobe_groups,
@@ -506,7 +503,7 @@ class ClothingPredictionService:
 
         return {
             "clothing_id": str(clothing.id),
-            "is_finalized": bool(fv.get("is_finalized", False)),
+            "is_finalized": clothing.is_finalized,
             "current_attributes": current_attributes,
             "original_prediction": prediction,
             "occasion_suitability": vault_suit,
@@ -570,7 +567,8 @@ class ClothingPredictionService:
                     pass
 
             # Update verified_attributes dict
-            verified_attrs[attr] = new_val
+            if attr != "category_specific":
+                verified_attrs[attr] = new_val
 
             # Synchronize to top-level Clothing model columns
             if attr == "name":
@@ -654,22 +652,16 @@ class ClothingPredictionService:
             elif attr == "is_vault_item":
                 clothing.is_vault_item = bool(new_val)
                 clothing.set_provenance("is_vault_item", "user_confirmed")
-                if bool(new_val) and "reserved_status" not in attribute_updates:
-                    clothing.reserved_status = "reserved"
             elif attr == "wear_tier":
                 clothing.wear_tier = str(new_val)
                 clothing.set_provenance("wear_tier", "user_confirmed")
                 if str(new_val) == "luxury_special" and "is_vault_item" not in attribute_updates:
                     clothing.is_vault_item = True
-                if str(new_val) == "luxury_special" and "reserved_status" not in attribute_updates:
-                    clothing.reserved_status = "reserved"
             elif attr == "is_luxury":
                 clothing.is_luxury = bool(new_val)
                 clothing.set_provenance("is_luxury", "user_confirmed")
                 if "is_vault_item" not in attribute_updates:
                     clothing.is_vault_item = bool(new_val)
-                if bool(new_val) and "reserved_status" not in attribute_updates:
-                    clothing.reserved_status = "reserved"
             elif attr == "reserved_status":
                 clothing.reserved_status = str(new_val)
             elif attr == "wardrobe_groups":
@@ -695,8 +687,6 @@ class ClothingPredictionService:
                 clothing.care_type = str(new_val)
             elif attr == "special_use_restriction":
                 clothing.special_use_restriction = str(new_val)
-            elif attr == "reserved_status":
-                clothing.reserved_status = str(new_val)
             elif attr == "notes":
                 clothing.notes = str(new_val)
             elif attr == "category_specific" and isinstance(new_val, dict):
@@ -808,7 +798,7 @@ class ClothingPredictionService:
             user_corrs = fv.get("user_corrections", [])
             corr_heads = {c.get("attribute_name"): c.get("corrected_value") for c in user_corrs}
 
-            for head in ["article_type", "master_category", "sub_category", "base_colour", "season", "usage", "pattern", "age_group"]:
+            for head in ["article_type", "master_category", "sub_category", "base_colour", "season", "usage", "pattern"]:
                 v = verified.get(head) or pred_attrs.get(head)
                 if v:
                     confirmed[head] = v

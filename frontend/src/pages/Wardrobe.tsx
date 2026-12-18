@@ -167,14 +167,7 @@ export const Wardrobe: React.FC = () => {
 
   const acceptedItems = useMemo(() => {
     return wardrobe.filter((item) => {
-      const isLuxuryItem = Boolean(
-        item.isVaultItem ||
-          item.is_vault_item ||
-          item.isLuxury ||
-          item.is_luxury ||
-          item.wearTier === 'luxury_special' ||
-          item.wear_tier === 'luxury_special'
-      );
+      const isLuxuryItem = item.isVaultItem ?? item.is_vault_item ?? item.isLuxury ?? false;
       if (isLuxuryItem) return false;
       const isPending =
         item.reviewRequired ||
@@ -261,7 +254,7 @@ export const Wardrobe: React.FC = () => {
 
         // My Wardrobe defaults to Daily Rotation (excludes Luxury Clothing in Occasion Vault)
         if (wardrobeSection !== 'pending' && selectedWardrobeGroup !== 'luxury_special') {
-          const isVault = Boolean(item.isVaultItem || item.is_vault_item || item.isLuxury || item.is_luxury || item.wearTier === 'luxury_special' || item.wear_tier === 'luxury_special');
+          const isVault = item.isVaultItem ?? item.is_vault_item ?? item.isLuxury ?? false;
           if (isVault) return false;
         }
 
@@ -272,7 +265,7 @@ export const Wardrobe: React.FC = () => {
           const isLux = item.isLuxury || item.is_luxury;
           const cat = (item.category || '').toLowerCase();
           if (selectedWardrobeGroup === 'luxury_special') {
-            if (!groups.includes('luxury_special') && wearTier !== 'luxury_special' && !isLux) {
+            if (!(item.isVaultItem ?? item.is_vault_item ?? isLux)) {
               return false;
             }
           } else if (selectedWardrobeGroup === 'traditional_festive') {

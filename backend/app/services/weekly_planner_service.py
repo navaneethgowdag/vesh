@@ -697,28 +697,9 @@ class WeeklyPlannerService:
                 primary_event: Optional[CalendarEvent] = day_ctx.get("primary_event")
                 resolved_day_occasion = day_ctx.get("occasion") or "Everyday"
 
-                # Activate Occasion Vault (Luxury Clothing) ONLY when an applicable calendar event calls for it
-                # (Wedding, Reception, Gala, Festival, Traditional Ceremony) and the user has vault items.
-                from app.core.taxonomy import normalize_occasion
-                canon_occ_obj = normalize_occasion(resolved_day_occasion)
-                canon_occ_id = canon_occ_obj.id if canon_occ_obj else resolved_day_occasion.lower()
-                is_special_calendar_event = bool(day_ctx.get("has_calendar_plan")) and canon_occ_id in (
-                    "wedding", "wedding_reception", "engagement", "gala", "festival", "cultural_event"
-                )
-                vault_pool = [it for it in raw_items if bool(getattr(it, "is_vault_item", False))]
-                use_luxury_vault = is_special_calendar_event and len(vault_pool) > 0
-                day_wardrobe_items = (
-                    vault_pool
-                    if use_luxury_vault
-                    else [
-                        it for it in raw_items
-                        if not (
-                            bool(getattr(it, "is_vault_item", False))
-                            or getattr(it, "wear_tier", "daily") == "luxury_special"
-                            or bool(getattr(it, "is_luxury", False))
-                        )
-                    ]
-                )
+                from app.services.garment_rules import SPECIAL, occasion_id
+                use_luxury_vault = bool(day_ctx.get("has_calendar_plan")) and occasion_id(resolved_day_occasion) in SPECIAL
+                day_wardrobe_items = [it for it in raw_items if bool(it.is_vault_item) == use_luxury_vault]
                 day_wardrobe_group = "luxury_vault" if use_luxury_vault else "daily_rotation"
                 tradition_pref = day_ctx.get("tradition", "any")
                 outfit_pref = tradition_pref if tradition_pref in ("western", "indian") else "any"
@@ -920,7 +901,9 @@ class WeeklyPlannerService:
                     c for c in candidates
                     if not any(ci.id in excluded_today for ci in (c.outfit.clothing_items or []))
                 ]
-                pool = avail_cands if avail_cands else candidates
+                # Actual laundry was filtered for the target date. Projected wears are
+                # preferences so a small clean capsule can still be repeated.
+                pool = avail_cands or candidates
                 pool_shoes_count = len({
                     ci.id
                     for c in pool
@@ -1507,6 +1490,9 @@ class WeeklyPlannerService:
         if not target_day:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Day not found in weekly plan.")
 
+        if target_day.status == "worn":
+            return target_day
+
         # Re-run recommendation using Google Calendar sentiment (when connected & planned) or daily routine
         google_calendar_connected = self._is_google_calendar_connected(user_id)
         day_ctx = self._resolve_day_occasion_context(user_id, target_day.plan_date, google_calendar_connected)
@@ -1518,7 +1504,11 @@ class WeeklyPlannerService:
         if not user_city:
             user_city = None
 
+        from app.services.garment_rules import SPECIAL, occasion_id
+        special = bool(day_ctx.get("has_calendar_plan")) and occasion_id(resolved_day_occasion) in SPECIAL
         recs = await self.rec_service.generate_recommendations(
+            include_luxury=special,
+            wardrobe_group="luxury_vault" if special else "daily_rotation",
             user_id=user_id,
             calendar_event_id=primary_event.id if primary_event else None,
             recommendation_mode="calendar" if primary_event else "general",
@@ -1683,6 +1673,8 @@ class WeeklyPlannerService:
         if not target_day:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Day not found in plan.")
 
+        if target_day.status == "worn":
+            raise HTTPException(status_code=409, detail="Undo wear before editing this day.")
         if outfit_id:
             outfit = self.db.query(Outfit).filter(Outfit.id == outfit_id, Outfit.user_id == user_id).first()
             if not outfit:
@@ -1761,7 +1753,8 @@ class WeeklyPlannerService:
                     target_date=target_day.plan_date,
                 )
             except Exception as e:
-                logger.warning(f"Could not record wear history: {e}")
+                self.db.rollback()
+                raise HTTPException(status_code=409, detail="Could not synchronize wear history.") from e
         elif prev_status == "worn" and new_status != "worn" and target_day.outfit_id:
             try:
                 self.rec_service.undo_mark_outfit_as_worn(
@@ -1770,7 +1763,8 @@ class WeeklyPlannerService:
                     target_date=target_day.plan_date,
                 )
             except Exception as e:
-                logger.warning(f"Could not undo wear history: {e}")
+                self.db.rollback()
+                raise HTTPException(status_code=409, detail="Could not synchronize wear history.") from e
 
         plan.wardrobe_fingerprint = compute_wardrobe_fingerprint(self.db, user_id)
         self.repo.save_plan(plan)

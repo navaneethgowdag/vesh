@@ -565,7 +565,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                             : 'bg-white dark:bg-[#1F2421] border-[#DDD8CC] dark:border-[#343B36] text-[#656A63]'
                         }`}
                       >
-                        Luxury Clothing (Occasion Vault)
+                        Luxury Clothing
                       </button>
                     </div>
                   </div>
@@ -709,8 +709,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                       <p className="text-[10px] text-[#656A63] font-sans truncate">
                         {isItemFailed
                           ? item.error || 'Processing encountered an error'
-                          : STAGE_LABELS[item.stage] || item.stage}
-                        {item.duration_seconds > 0 ? ` (${item.duration_seconds}s)` : ''}
+                          : STAGE_LABELS[item.stage] || "Processing"}
                       </p>
                     </div>
 

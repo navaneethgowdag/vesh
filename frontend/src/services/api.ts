@@ -774,6 +774,7 @@ export const api = {
         wash_days_override: item.wash_days_override,
         trackLaundry: item.track_laundry !== false,
         track_laundry: item.track_laundry !== false,
+        isVaultItem: item.is_vault_item ?? item.is_luxury ?? false,
         wearTier: item.wear_tier,
         wear_tier: item.wear_tier,
         isLuxury: item.is_luxury,

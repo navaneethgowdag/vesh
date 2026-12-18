@@ -207,7 +207,7 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({
         )}
 
         {/* Luxury Vault Indicator */}
-        {(item.isLuxury || item.is_luxury || item.wearTier === 'luxury_special' || item.wear_tier === 'luxury_special') && (
+        {(item.isVaultItem ?? item.is_vault_item ?? item.isLuxury ?? false) && (
           <span className="absolute bottom-2.5 left-2.5 bg-[#232923]/88 backdrop-blur-sm text-[#F5F1E8] text-[10px] tracking-[0.06em] font-medium px-2 py-0.5 rounded-[2px] flex items-center gap-1 border border-[#23483E]/50">
             <Sparkles className="w-2.5 h-2.5 text-[#79A896] fill-current" />
             Vault piece

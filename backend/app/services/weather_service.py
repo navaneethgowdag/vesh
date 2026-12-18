@@ -302,7 +302,7 @@ class WeatherService:
             else:
                 weekly[cur_dt] = {
                     **base,
-                    "available": bool(base.get("temp") is not None or base.get("available", True)),
+                    "available": cur_dt == date.today() and base.get("temp") is not None,
                     "forecast_date": iso_key,
                     "forecast_source": "baseline_fallback",
                 }
@@ -403,7 +403,7 @@ class WeatherService:
                     hourly = data.get("hourly", {})
                     daily = data.get("daily", {})
 
-                    temp = round(float(current.get("temperature_2m", 0.0)), 1)
+                    temp = round(float(current["temperature_2m"]), 1)
                     feels_like = round(float(current.get("apparent_temperature", temp)), 1)
                     humidity = int(current.get("relative_humidity_2m", 0))
                     w_code = int(current.get("weather_code", 0))
@@ -437,7 +437,7 @@ class WeatherService:
                     is_cloudy = w_code in (3, 45, 48) and not is_rainy
                     is_sunny = (w_code == 0 or (w_code in (1, 2) and rain_prob < 35 and uv_index >= 5.0)) and not is_rainy and not is_cloudy
 
-                    hourly_by_date: Dict[str, List[Dict[str, Any]]] = {}
+                    hourly_by_date: Dict[str, list[Dict[str, Any]]] = {}
                     h_times = hourly.get("time") or []
                     h_temp = hourly.get("temperature_2m") or []
                     h_app = hourly.get("apparent_temperature") or []

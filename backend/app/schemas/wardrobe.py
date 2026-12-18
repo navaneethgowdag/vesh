@@ -82,6 +82,7 @@ class ClothingUpdate(BaseModel):
 
 
 class ClothingResponse(ClothingBase):
+    garment_role: Optional[str] = None
     id: UUID
     user_id: UUID
     is_favorite: bool = False
@@ -223,10 +224,6 @@ class ClothingAttributesUpdateRequest(BaseModel):
     wear_tier: Optional[str] = None
     is_luxury: Optional[bool] = None
     wardrobe_groups: Optional[List[str]] = None
-    suitable_occasions: Optional[List[str]] = None
-    purchase_price: Optional[float] = None
-    purchase_date: Optional[str] = None
-    care_type: Optional[str] = None
     special_use_restriction: Optional[str] = None
     reserved_status: Optional[str] = None
     notes: Optional[str] = None

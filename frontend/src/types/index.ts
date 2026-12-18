@@ -799,10 +799,11 @@ export interface VaultEventPrepRequest {
 }
 
 export interface VaultEventPrepResponse {
+  eligible_vault_items: ClothingItem[];
   event_name: string;
   occasion: string;
   readiness_score: number;
-  status: 'ready' | 'needs_prep' | 'action_required';
+  status: 'ready' | 'needs_prep' | 'action_required' | 'needs_attention' | 'partial';
   recommended_combinations: Array<{
     pieces: ClothingItem[];
     style_notes: string;
@@ -815,7 +816,8 @@ export interface VaultEventPrepResponse {
   }>;
   missing_components: Array<{
     slot: string;
-    reason: string;
+    message?: string;
+    reason?: string;
   }>;
 }
 

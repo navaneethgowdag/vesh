@@ -209,7 +209,7 @@ class Clothing(Base):
                 return laundry["processing_status"]
             if "ai_predictions" in fv:
                 return "completed" if fv.get("is_finalized") else "ready_for_review"
-            if fv.get("is_finalized"):
+            if fv.get("is_finalized", (fv.get("verified_attributes") or {}).get("is_finalized")):
                 return "completed"
         if hasattr(self, "_meta_dict") and "processing_status" in self._meta_dict:
             return self._meta_dict["processing_status"]
@@ -232,7 +232,7 @@ class Clothing(Base):
                 return laundry["processing_stage"]
             if "ai_predictions" in fv:
                 return "completed" if fv.get("is_finalized") else "analysis_completed"
-            if fv.get("is_finalized"):
+            if fv.get("is_finalized", (fv.get("verified_attributes") or {}).get("is_finalized")):
                 return "completed"
         if hasattr(self, "_meta_dict") and "processing_stage" in self._meta_dict:
             return self._meta_dict["processing_stage"]
@@ -253,7 +253,7 @@ class Clothing(Base):
             laundry = fv.get("laundry")
             if isinstance(laundry, dict) and "review_required" in laundry:
                 return bool(laundry["review_required"])
-            if fv.get("is_finalized"):
+            if fv.get("is_finalized", (fv.get("verified_attributes") or {}).get("is_finalized")):
                 return False
             # If predictions exist but item not finalized, review is required
             if "ai_predictions" in fv:
@@ -290,6 +290,8 @@ class Clothing(Base):
             fv = self.analysis.feature_vector
             if "is_finalized" in fv:
                 return bool(fv["is_finalized"])
+            if (fv.get("verified_attributes") or {}).get("is_finalized") and not fv.get("review_required"):
+                return True
             laundry = fv.get("laundry")
             if isinstance(laundry, dict) and "is_finalized" in laundry:
                 return bool(laundry["is_finalized"])
@@ -301,7 +303,8 @@ class Clothing(Base):
             return bool(self._meta_dict["is_finalized"])
         if hasattr(self, "_laundry_dict") and "is_finalized" in self._laundry_dict:
             return bool(self._laundry_dict["is_finalized"])
-        return False
+        # Legacy manually entered records have no upload or review state.
+        return not self.image_url and not self.media_asset_id and bool(self.category) and not self.review_required
 
     @is_finalized.setter
     def is_finalized(self, val: bool):
@@ -382,6 +385,11 @@ class Clothing(Base):
         self._update_vault_data("is_luxury", bool(val))
 
     @property
+    def garment_role(self) -> str:
+        from app.services.garment_rules import role
+        return role(self)
+
+    @property
     def is_vault_item(self) -> bool:
         """Authoritative Occasion Vault membership flag.
         Never inferred from garment category, name, or occasion heuristics.
@@ -392,12 +400,10 @@ class Clothing(Base):
         # Legacy explicit vault assignments (without category/occasion heuristics)
         if vd.get("is_luxury") is True:
             return True
-        if vd.get("wear_tier") == "luxury_special":
+        if vd.get("wear_tier") == "luxury_special" and self.provenance.get("wear_tier") == "user_confirmed":
             return True
         groups = vd.get("wardrobe_groups")
-        if isinstance(groups, list) and "luxury_special" in [str(g).lower() for g in groups]:
-            return True
-        if vd.get("wear_tier") == "elevated" and self.provenance.get("wear_tier") == "user_confirmed":
+        if self.provenance.get("wardrobe_groups") == "user_confirmed" and isinstance(groups, list) and "luxury_special" in [str(g).lower() for g in groups]:
             return True
         return False
 
