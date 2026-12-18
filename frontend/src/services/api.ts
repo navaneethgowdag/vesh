@@ -1073,6 +1073,7 @@ export const api = {
         color?: string;
         season?: string;
         occasion?: string;
+        wardrobeGroup?: string;
         uploadIds?: string[];
       }
     ): Promise<{
@@ -1096,6 +1097,7 @@ export const api = {
       if (metadata?.color) formData.append('color', metadata.color);
       if (metadata?.season) formData.append('season', metadata.season);
       if (metadata?.occasion) formData.append('occasion', metadata.occasion);
+      if (metadata?.wardrobeGroup) formData.append('wardrobe_group', metadata.wardrobeGroup);
 
       const headers: Record<string, string> = {};
       const token = tokenStorage.get();
@@ -1229,10 +1231,17 @@ export const api = {
     },
 
     async finalize(itemId: string, verifiedAttributes?: Record<string, any>): Promise<any> {
-      return request<any>('/clothing/' + itemId + '/finalize', {
+      const res = await request<any>('/clothing/' + itemId + '/finalize', {
         method: 'POST',
         body: JSON.stringify({ verified_attributes: verifiedAttributes }),
       });
+      apiCache.invalidate('clothing');
+      apiCache.invalidate('wardrobe');
+      apiCache.invalidate('vault');
+      apiCache.invalidate('recommendations');
+      apiCache.invalidate('planner');
+      apiCache.invalidate('gap-analysis');
+      return res;
     },
 
     async reanalyze(itemId: string): Promise<any> {
@@ -2547,7 +2556,7 @@ export const api = {
       if (filters?.is_luxury !== undefined) p.append('is_luxury', String(filters.is_luxury));
       if (filters?.reserved_status) p.append('reserved_status', filters.reserved_status);
       const qs = p.toString() ? `?${p.toString()}` : '';
-      const items = await request<any[]>(`/vault/items${qs}`);
+      const items = await request<any[]>(`/vault/items${qs}`, { bypassCache: true });
       return items.map((item) => ({
         id: String(item.id),
         name: formatGarmentName(item.name, item.article_type || item.category, item.color),
@@ -2558,6 +2567,10 @@ export const api = {
         style: item.occasion || 'Casual',
         season: item.season || 'All-Season',
         brand: item.brand,
+        mediaAssetId: item.media_asset_id,
+        signedImageUrl: item.signed_image_url,
+        thumbnailUrl: item.thumbnail_url,
+        isVaultItem: true,
         image: resolveImageUrl(
           item.preferred_image_url || item.image_url || `/api/v1/clothing/${item.id}/image/original`,
           item.media_asset_id,

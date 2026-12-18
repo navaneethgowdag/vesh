@@ -512,6 +512,20 @@ export const Wardrobe: React.FC = () => {
           }
         />
 
+        {/* Inline Batch Uploader (no popup modal) */}
+        {batchModalOpen && (
+          <Suspense fallback={null}>
+            <BatchUploadModal
+              isOpen={batchModalOpen}
+              onClose={() => setBatchModalOpen(false)}
+              onCompleted={() => {
+                refreshWardrobe();
+                handleTabChange('pending');
+              }}
+            />
+          </Suspense>
+        )}
+
         {/* Inline Background Batch Upload Activity */}
         <InlineBatchActivity onOpenPendingReview={() => handleTabChange('pending')} />
 
@@ -1027,20 +1041,6 @@ export const Wardrobe: React.FC = () => {
             onSwitchToBatch={() => {
               setAddModalOpen(false);
               setBatchModalOpen(true);
-            }}
-          />
-        </Suspense>
-      )}
-
-      {/* Batch Upload Modal */}
-      {batchModalOpen && (
-        <Suspense fallback={null}>
-          <BatchUploadModal
-            isOpen={batchModalOpen}
-            onClose={() => setBatchModalOpen(false)}
-            onCompleted={() => {
-              refreshWardrobe();
-              handleTabChange('pending');
             }}
           />
         </Suspense>

@@ -241,6 +241,7 @@ async def batch_upload_clothing_images(
     color: Optional[str] = Form("White"),
     season: Optional[str] = Form("All-Season"),
     occasion: Optional[str] = Form(None),
+    wardrobe_group: Optional[str] = Form("daily_work"),
     upload_ids_json: Optional[str] = Form(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
@@ -325,6 +326,15 @@ async def batch_upload_clothing_images(
         )
         db.add(clothing)
         db.flush()
+
+        if (wardrobe_group or "").strip().lower() in ("luxury", "luxury_special"):
+            clothing.is_vault_item = True
+            clothing.is_luxury = True
+            clothing.wear_tier = "luxury_special"
+            clothing.wardrobe_groups = ["luxury_special"]
+            clothing.set_provenance("is_vault_item", "user_confirmed")
+            clothing.set_provenance("is_luxury", "user_confirmed")
+            clothing.set_provenance("wear_tier", "user_confirmed")
 
         mime_type = file.content_type or "image/webp"
         item_upload_id = parsed_upload_ids[idx] if idx < len(parsed_upload_ids) else None

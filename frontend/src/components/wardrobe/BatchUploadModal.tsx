@@ -11,7 +11,6 @@ import {
   ArrowRight,
   Sparkles,
 } from 'lucide-react';
-import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { useApp } from '../../context/AppContext';
 import { api } from '../../services/api';
@@ -75,6 +74,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
   const [selectedFiles, setSelectedFiles] = useState<LocalFilePreview[]>([]);
   const [defaultCategory, setDefaultCategory] = useState<string>('Tops');
   const [defaultOccasion, setDefaultOccasion] = useState<string>('');
+  const [wardrobeGroup, setWardrobeGroup] = useState<'daily_work' | 'luxury_special'>('daily_work');
 
   const [batchId, setBatchId] = useState<string | null>(() => {
     try {
@@ -208,6 +208,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
         const res = await api.clothing.batchUpload(filesToUpload, {
           category: defaultCategory,
           occasion: defaultOccasion,
+          wardrobeGroup,
           uploadIds,
         });
 
@@ -367,20 +368,35 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
   const isTerminal = ['completed', 'partially_completed', 'failed', 'cancelled'].includes(batchStatus);
   const isProcessing = ['queued', 'processing'].includes(batchStatus);
 
+  if (!isOpen) return null;
+
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={() => {
-        if (!isProcessing) {
-          handleResetModal();
-        }
-        onClose();
-      }}
-      title="Batch Wardrobe Upload"
-      subtitle="Upload multiple clothing photographs for batch AI attribute prediction"
-      maxWidth="2xl"
+    <section
+      aria-label="Batch Wardrobe Upload"
+      className="mb-6 rounded-[3px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] p-5 shadow-xs space-y-5"
     >
-      <div className="space-y-6">
+      <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#EAE6DD] dark:border-[#343B36]">
+        <div>
+          <h3 className="font-serif text-lg text-[#232923] dark:text-[#F5F1E8]">
+            Batch Upload
+          </h3>
+          <p className="text-xs text-[#656A63] dark:text-[#A3ABA5]">
+            Select multiple clothing photos — AI extraction runs in the background while you browse.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            if (!isProcessing) handleResetModal();
+            onClose();
+          }}
+          className="p-1.5 rounded-[2px] text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8] cursor-pointer"
+          aria-label="Close batch uploader"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+      <div className="space-y-5">
         <input
           ref={fileInputRef}
           type="file"
@@ -523,6 +539,35 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                         </optgroup>
                       ))}
                     </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold uppercase tracking-[0.08em] text-[#232923] dark:text-[#F5F1E8] mb-1">
+                      Collection
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setWardrobeGroup('daily_work')}
+                        className={`p-2.5 rounded-[2px] border text-left text-xs transition-colors cursor-pointer ${
+                          wardrobeGroup === 'daily_work'
+                            ? 'bg-[#EBD386]/50 border-[#23483E] text-[#232923] font-semibold'
+                            : 'bg-white dark:bg-[#1F2421] border-[#DDD8CC] dark:border-[#343B36] text-[#656A63]'
+                        }`}
+                      >
+                        Daily Rotation
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setWardrobeGroup('luxury_special')}
+                        className={`p-2.5 rounded-[2px] border text-left text-xs transition-colors cursor-pointer ${
+                          wardrobeGroup === 'luxury_special'
+                            ? 'bg-[#23483E] border-[#23483E] text-white font-semibold'
+                            : 'bg-white dark:bg-[#1F2421] border-[#DDD8CC] dark:border-[#343B36] text-[#656A63]'
+                        }`}
+                      >
+                        Luxury Clothing (Occasion Vault)
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -743,6 +788,6 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
           </div>
         )}
       </div>
-    </Modal>
+    </section>
   );
 };

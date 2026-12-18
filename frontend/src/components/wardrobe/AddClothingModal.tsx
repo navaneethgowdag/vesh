@@ -80,6 +80,7 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
   const [possiblySuitableOccasions, setPossiblySuitableOccasions] = useState<string[]>([]);
   const [suitabilityStatus, setSuitabilityStatus] = useState<string>('unknown');
   const [reviewReasons, setReviewReasons] = useState<string[]>([]);
+  const [isLuxury, setIsLuxury] = useState(false);
 
   // Raw AI Prediction and Confidence Map
   const [rawPrediction, setRawPrediction] = useState<ClothingPrediction | null>(null);
@@ -129,6 +130,7 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
       setPossiblySuitableOccasions([]);
       setSuitabilityStatus('unknown');
       setReviewReasons([]);
+      setIsLuxury(false);
       setRawPrediction(null);
       setEditedFields(new Set());
     }
@@ -307,6 +309,10 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
           brand: brand.trim() || null,
           primary_color: baseColour,
           occasion: occasions.length > 0 ? occasions[0] : (usages.length > 0 ? usages[0] : 'Unclassified'),
+          is_vault_item: isLuxury,
+          is_luxury: isLuxury,
+          wear_tier: isLuxury ? 'luxury_special' : 'daily',
+          wardrobe_groups: isLuxury ? ['luxury_special'] : ['daily_work'],
         };
 
         await api.clothing.finalize(activeItemId, verifiedAttributes);
@@ -838,6 +844,48 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                       setOccasions(nextOccs);
                     }}
                   />
+
+                  {/* Collection Selection: Daily Rotation vs Luxury Clothing */}
+                  <div>
+                    <label className="block text-xs font-sans font-semibold text-[#232923] dark:text-[#F5F1E8] mb-2">
+                      Where should this garment belong?
+                    </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setIsLuxury(false)}
+                        className={`p-3 rounded-[4px] border text-left transition-all cursor-pointer ${
+                          !isLuxury
+                            ? 'bg-[#EBD386]/55 border-[#23483E] text-[#232923] dark:bg-[#EBD386]/20 dark:text-[#F5F1E8] ring-1 ring-[#23483E]'
+                            : 'bg-[#F5F1E8] dark:bg-[#171A18] border-[#DDD8CC] dark:border-[#343B36] text-[#656A63] dark:text-[#A3ABA5]'
+                        }`}
+                      >
+                        <span className="block text-xs font-bold text-[#232923] dark:text-[#F5F1E8]">
+                          Daily Rotation
+                        </span>
+                        <span className="block text-[11px] mt-0.5 leading-snug">
+                          Include in everyday outfit recommendations.
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setIsLuxury(true)}
+                        className={`p-3 rounded-[4px] border text-left transition-all cursor-pointer ${
+                          isLuxury
+                            ? 'bg-[#23483E] border-[#23483E] text-[#F5F1E8]'
+                            : 'bg-[#F5F1E8] dark:bg-[#171A18] border-[#DDD8CC] dark:border-[#343B36] text-[#656A63] dark:text-[#A3ABA5]'
+                        }`}
+                      >
+                        <span className="block text-xs font-bold">
+                          Luxury Clothing
+                        </span>
+                        <span className="block text-[11px] mt-0.5 leading-snug opacity-90">
+                          Keep in Occasion Vault for special occasions.
+                        </span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
 

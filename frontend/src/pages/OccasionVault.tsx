@@ -37,7 +37,31 @@ import { api, apiCache } from '../services/api';
 import { getGarmentCategoryLabel } from '../utils/garmentName';
 import { EVENT_ATTENDEE_ROLES } from '../constants/occasions';
 import { resolveImageUrl, FALLBACK_POST_IMAGE } from '../utils/imageUrl';
+import { useSignedMediaUrl } from '../utils/mediaDelivery';
 import { cn } from '../utils/cn';
+
+const VaultGarmentImage: React.FC<{ item: ClothingItem; alt: string; className?: string }> = ({
+  item,
+  alt,
+  className = '',
+}) => {
+  const { src, handleImageError } = useSignedMediaUrl(
+    item.thumbnailUrl || item.preferredImageUrl || item.image,
+    FALLBACK_POST_IMAGE,
+    item.mediaAssetId,
+    item.signedImageUrl
+  );
+  return (
+    <img
+      src={src}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      onError={handleImageError}
+      className={className}
+    />
+  );
+};
 
 type VaultView = 'collection' | 'style';
 type SortOption = 'newest' | 'most_worn' | 'least_worn';
@@ -169,7 +193,7 @@ export const OccasionVault: React.FC = () => {
 
   useEffect(() => {
     fetchVaultData();
-  }, [fetchVaultData]);
+  }, [fetchVaultData, wardrobe.length]);
 
   // Load upcoming special events from Calendar (excluding wear-history logs)
   useEffect(() => {
@@ -645,14 +669,9 @@ export const OccasionVault: React.FC = () => {
                               <Check className="w-3.5 h-3.5" />
                             </button>
                           )}
-                          <img
-                            src={resolveImageUrl(item.image)}
+                          <VaultGarmentImage
+                            item={item}
                             alt={catLabel}
-                            loading="lazy"
-                            decoding="async"
-                            onError={(e) => {
-                              (e.currentTarget as HTMLImageElement).src = FALLBACK_POST_IMAGE;
-                            }}
                             className="w-full h-full object-contain p-3 transition-transform duration-300 ease-out group-hover:scale-[1.05]"
                           />
 
