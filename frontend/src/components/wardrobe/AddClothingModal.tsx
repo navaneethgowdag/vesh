@@ -26,6 +26,8 @@ import {
   ClothingAttributesData,
 } from '../../types';
 import { SearchableCombobox } from './SearchableCombobox';
+import { CanonicalOccasionSelector } from './CanonicalOccasionSelector';
+import { toCanonicalOccasionId } from '../../constants/occasions';
 import defaultClassMappings from '../../data/classMappings.json';
 import { useAsyncLock } from '../../hooks/useAsyncLock';
 import { generateUploadId } from '../../utils/prepareImageForUpload';
@@ -71,9 +73,13 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
   const [baseColour, setBaseColour] = useState('Black');
   const [pattern, setPattern] = useState('Solid');
 
-  // 3. Catalog context (multi-value canonical season & usage)
+  // 3. Catalog context (multi-value canonical season, usage & occasions)
   const [seasons, setSeasons] = useState<string[]>([]);
   const [usages, setUsages] = useState<string[]>([]);
+  const [occasions, setOccasions] = useState<string[]>([]);
+  const [possiblySuitableOccasions, setPossiblySuitableOccasions] = useState<string[]>([]);
+  const [suitabilityStatus, setSuitabilityStatus] = useState<string>('unknown');
+  const [reviewReasons, setReviewReasons] = useState<string[]>([]);
 
   // Raw AI Prediction and Confidence Map
   const [rawPrediction, setRawPrediction] = useState<ClothingPrediction | null>(null);
@@ -119,6 +125,10 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
       setPattern('Solid');
       setSeasons([]);
       setUsages([]);
+      setOccasions([]);
+      setPossiblySuitableOccasions([]);
+      setSuitabilityStatus('unknown');
+      setReviewReasons([]);
       setRawPrediction(null);
       setEditedFields(new Set());
     }
@@ -190,6 +200,23 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
       const u = cleanVal(attrs.usage) || cleanVal(attrs.occasion);
       setUsages(u && u !== 'Unclassified' ? [u] : []);
     }
+
+    const rawOccs =
+      (Array.isArray(pred.suitable_occasions) && pred.suitable_occasions) ||
+      (Array.isArray(norm.suitable_occasions) && norm.suitable_occasions) ||
+      (Array.isArray(attrs.suitable_occasions) && attrs.suitable_occasions) ||
+      (Array.isArray(attrs.occasions) && attrs.occasions) ||
+      (Array.isArray(pred.occasion_tags) && pred.occasion_tags) ||
+      [];
+    setOccasions(Array.from(new Set(rawOccs.map((x: any) => toCanonicalOccasionId(String(x))).filter(Boolean))));
+    const rawPossibly = pred.possibly_suitable_occasions || attrs.possibly_suitable_occasions || [];
+    setPossiblySuitableOccasions(
+      Array.isArray(rawPossibly)
+        ? Array.from(new Set(rawPossibly.map((x: any) => toCanonicalOccasionId(String(x))).filter(Boolean)))
+        : []
+    );
+    setSuitabilityStatus(pred.suitability_status || attrs.suitability_status || 'unknown');
+    setReviewReasons(Array.isArray(pred.review_reasons) ? pred.review_reasons : []);
 
     // Default item name if empty
     if (!name.trim()) {
@@ -272,11 +299,14 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
           pattern: pattern,
           seasons: seasons,
           usages: usages,
+          suitable_occasions: occasions,
+          occasions: occasions,
+          occasion_tags: occasions,
           season: seasons.length > 0 ? seasons.join(', ') : null,
           usage: usages.length > 0 ? usages[0] : null,
           brand: brand.trim() || null,
           primary_color: baseColour,
-          occasion: usages.length > 0 ? usages[0] : 'Unclassified',
+          occasion: occasions.length > 0 ? occasions[0] : (usages.length > 0 ? usages[0] : 'Unclassified'),
         };
 
         await api.clothing.finalize(activeItemId, verifiedAttributes);
@@ -796,6 +826,18 @@ export const AddClothingModal: React.FC<AddClothingModalProps> = ({
                       })}
                     </div>
                   </div>
+
+                  {/* Full Canonical Occasion Selector */}
+                  <CanonicalOccasionSelector
+                    selectedOccasions={occasions}
+                    possiblySuitableOccasions={possiblySuitableOccasions}
+                    suitabilityStatus={suitabilityStatus}
+                    reviewReasons={reviewReasons}
+                    onChange={(nextOccs) => {
+                      markEdited('occasions');
+                      setOccasions(nextOccs);
+                    }}
+                  />
                 </div>
               </div>
 

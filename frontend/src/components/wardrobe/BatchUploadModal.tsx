@@ -18,6 +18,7 @@ import { api } from '../../services/api';
 import { optimizeImage, formatBytes } from '../../utils/imageOptimizer';
 import { prepareImageForUpload, generateUploadId } from '../../utils/prepareImageForUpload';
 import { useAsyncLock } from '../../hooks/useAsyncLock';
+import { CANONICAL_OCCASION_GROUPS } from '../../constants/occasions';
 
 interface BatchUploadModalProps {
   isOpen: boolean;
@@ -97,6 +98,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
   const [items, setItems] = useState<BatchItemProgress[]>([]);
   const [isRetrying, setIsRetrying] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const notifiedBatchRef = useRef<string | null>(null);
 
   const { execute: runBatchStart, isLocked: isStartingBatch } = useAsyncLock();
   const { execute: runRetry, isLocked: isRetryingBatch } = useAsyncLock();
@@ -225,9 +227,9 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
     });
   };
 
-  // Poll batch status from single consolidated endpoint
+  // Poll batch status from single consolidated endpoint (continues in background if modal is closed)
   useEffect(() => {
-    if (!isOpen || !batchId) return;
+    if (!batchId) return;
 
     let isSubscribed = true;
     let pollTimeout: any = null;
@@ -248,6 +250,22 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
         const isTerminal = ['completed', 'partially_completed', 'failed'].includes(data.status);
         if (isTerminal) {
           refreshData();
+          if (notifiedBatchRef.current !== batchId) {
+            notifiedBatchRef.current = batchId;
+            if (data.status === 'completed') {
+              showToast(
+                `Batch upload complete! ${data.completedItems} item${data.completedItems === 1 ? '' : 's'} ready for review.`,
+                'success'
+              );
+            } else if (data.status === 'partially_completed') {
+              showToast(
+                `Batch upload finished: ${data.completedItems} succeeded, ${data.failedItems} failed.`,
+                'info'
+              );
+            } else {
+              showToast('Batch upload failed. Please retry failed items.', 'error');
+            }
+          }
           try {
             sessionStorage.removeItem(ACTIVE_BATCH_KEY);
           } catch {}
@@ -275,7 +293,7 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
       isSubscribed = false;
       if (pollTimeout) clearTimeout(pollTimeout);
     };
-  }, [isOpen, batchId, refreshData]);
+  }, [batchId, refreshData, showToast]);
 
   // Retry failed images
   const handleRetryFailed = async () => {
@@ -481,14 +499,18 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
                     <select
                       value={defaultOccasion}
                       onChange={(e) => setDefaultOccasion(e.target.value)}
-                      className="w-full text-xs rounded-[2px] border border-[#DDD8CC] dark:border-[#343B36] bg-white dark:bg-[#1F2421] p-2 text-[#232923] dark:text-[#F5F1E8] uppercase tracking-[0.05em]"
+                      className="w-full text-xs rounded-[2px] border border-[#DDD8CC] dark:border-[#343B36] bg-white dark:bg-[#1F2421] p-2 text-[#232923] dark:text-[#F5F1E8]"
                     >
-                      <option value="Casual Daily">Casual Daily</option>
-                      <option value="Smart Casual">Smart Casual</option>
-                      <option value="Work / Office">Work / Office</option>
-                      <option value="Evening Formal">Evening Formal</option>
-                      <option value="Traditional Ethnic">Traditional Ethnic</option>
-                      <option value="Travel / Weekend">Travel / Weekend</option>
+                      <option value="">Auto-detect from image</option>
+                      {CANONICAL_OCCASION_GROUPS.filter((g) => g.categoryKey !== 'other').map((group) => (
+                        <optgroup key={group.categoryKey} label={group.name}>
+                          {group.occasions.map((occ) => (
+                            <option key={occ.id} value={occ.id}>
+                              {occ.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))}
                     </select>
                   </div>
                 </div>

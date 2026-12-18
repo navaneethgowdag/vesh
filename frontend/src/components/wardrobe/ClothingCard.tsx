@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Trash2, Edit3, Sparkles, Shirt, RotateCcw, Check, Ban, RefreshCw } from 'lucide-react';
+import { Trash2, Edit3, Sparkles, Shirt, RotateCcw, Check, Ban, RefreshCw, MoreVertical } from 'lucide-react';
 import { ClothingItem } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { FALLBACK_POST_IMAGE } from '../../utils/imageUrl';
@@ -21,6 +21,21 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
   const { deleteClothingItem, refreshData, showToast } = useApp();
   const { execute: runDelete, isLocked: isDeleting } = useAsyncLock();
   const [isActionLoading, setIsActionLoading] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleOutside = (ev: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(ev.target as Node)) {
+        setMenuOpen(false);
+        setConfirmingDelete(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [menuOpen]);
 
   const laundryStatus = item.laundryStatus || item.laundry_status || 'clean';
   const trackLaundry = item.trackLaundry !== false && item.track_laundry !== false;
@@ -51,13 +66,13 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
     }
   };
 
-  const handleDelete = (e: React.MouseEvent) => {
+  const handleConfirmDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (confirm(`Remove "${item.name}" from your wardrobe?`)) {
-      runDelete(async () => {
-        await deleteClothingItem(item.id);
-      });
-    }
+    runDelete(async () => {
+      await deleteClothingItem(item.id);
+      setMenuOpen(false);
+      setConfirmingDelete(false);
+    });
   };
 
   const handleEdit = (e: React.MouseEvent) => {
@@ -226,22 +241,13 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
                 <Edit3 className="w-3.5 h-3.5" />
               </button>
             )}
-            <button
-              onClick={handleDelete}
-              disabled={isDeleting}
-              className="p-2 min-h-[36px] min-w-[36px] flex items-center justify-center bg-[#23483E] hover:bg-[#1A362E] text-white rounded-[2px] transition-colors disabled:opacity-50 cursor-pointer"
-              title="Delete item"
-              aria-label={`Delete ${item.name}`}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
           </div>
         </div>
       </div>
 
       {/* Info Block */}
-      <div className="p-3.5 flex-1 flex flex-col justify-between gap-2">
-        <div>
+      <div className="p-3.5 flex-1 flex items-start justify-between gap-2 relative">
+        <div className="min-w-0 flex-1">
           <h3 className="text-[14px] font-sans font-semibold text-[#232923] dark:text-[#F5F1E8] line-clamp-1 group-hover:text-[#23483E] dark:group-hover:text-[#79A896] transition-colors">
             {label}
           </h3>
@@ -253,6 +259,97 @@ export const ClothingCard: React.FC<ClothingCardProps> = ({ item, onEdit }) => {
                 ? getOccasionDisplayName(String(item.style))
                 : item.season}
           </p>
+        </div>
+
+        {/* Overflow Action Menu (Edit / Re-analyze / 2-step Delete) */}
+        <div className="relative shrink-0" ref={menuRef}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setMenuOpen((v) => !v);
+              setConfirmingDelete(false);
+            }}
+            className="p-1.5 rounded-[2px] text-[#656A63] dark:text-[#A3ABA5] hover:text-[#232923] dark:hover:text-[#F5F1E8] hover:bg-[#EFEAE0] dark:hover:bg-[#2A332D] transition-colors cursor-pointer"
+            title="More options"
+            aria-label={`More options for ${item.name}`}
+            aria-expanded={menuOpen}
+          >
+            <MoreVertical className="w-4 h-4" />
+          </button>
+
+          {menuOpen && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute right-0 bottom-full mb-1.5 w-44 rounded-[3px] bg-white dark:bg-[#1F2421] border border-[#DDD8CC] dark:border-[#343B36] shadow-lg py-1 z-30"
+            >
+              {onEdit && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    setMenuOpen(false);
+                    handleEdit(e);
+                  }}
+                  className="w-full px-3 py-2 text-left text-xs font-sans text-[#232923] dark:text-[#F5F1E8] hover:bg-[#F5F1E8] dark:hover:bg-[#2A332D] flex items-center gap-2 cursor-pointer"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Edit attributes</span>
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={isActionLoading}
+                onClick={(e) => {
+                  setMenuOpen(false);
+                  handleReanalyze(e);
+                }}
+                className="w-full px-3 py-2 text-left text-xs font-sans text-[#232923] dark:text-[#F5F1E8] hover:bg-[#F5F1E8] dark:hover:bg-[#2A332D] flex items-center gap-2 disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isActionLoading ? 'animate-spin' : ''}`} />
+                <span>Re-run AI analysis</span>
+              </button>
+              <div className="my-1 border-t border-[#EAE6DD] dark:border-[#343B36]" />
+              {!confirmingDelete ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setConfirmingDelete(true);
+                  }}
+                  className="w-full px-3 py-2 text-left text-xs font-sans text-[#B44D4D] dark:text-[#E58A8A] hover:bg-[#FDF2F2] dark:hover:bg-[#3A2222] flex items-center gap-2 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Remove from wardrobe</span>
+                </button>
+              ) : (
+                <div className="px-2.5 py-2 space-y-1.5 bg-[#FDF2F2] dark:bg-[#331F1F]">
+                  <p className="text-[11px] font-sans font-medium text-[#8C2D2D] dark:text-[#F2B3B3]">
+                    Delete this item?
+                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={handleConfirmDelete}
+                      className="flex-1 px-2 py-1 rounded-[2px] bg-[#B44D4D] hover:bg-[#993B3B] text-white text-[11px] font-semibold disabled:opacity-50 cursor-pointer"
+                    >
+                      {isDeleting ? 'Deleting...' : 'Confirm'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setConfirmingDelete(false);
+                      }}
+                      className="px-2 py-1 rounded-[2px] border border-[#DDD8CC] dark:border-[#4F453D] text-[11px] text-[#232923] dark:text-[#F5F1E8] hover:bg-white dark:hover:bg-[#2A332D] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
