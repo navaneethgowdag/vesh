@@ -23,12 +23,18 @@ interface PendingReviewCardProps {
   item: ClothingItem;
   onReview: (item: ClothingItem) => void;
   onAccepted?: (item: ClothingItem) => void;
+  selectionMode?: boolean;
+  isSelected?: boolean;
+  onToggleSelect?: (id: string) => void;
 }
 
 export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
   item,
   onReview,
   onAccepted,
+  selectionMode = false,
+  isSelected = false,
+  onToggleSelect,
 }) => {
   const { deleteClothingItem, refreshData, showToast } = useApp();
   const { execute: runAction, isLocked } = useAsyncLock();
@@ -101,15 +107,42 @@ export const PendingReviewCard: React.FC<PendingReviewCardProps> = ({
 
   return (
     <div
-      onClick={() => isReady && onReview(item)}
+      onClick={() => {
+        if (selectionMode && onToggleSelect) {
+          onToggleSelect(item.id);
+        } else if (isReady) {
+          onReview(item);
+        }
+      }}
       className={`group relative bg-white dark:bg-[#1F2421] rounded-[3px] border overflow-hidden transition-all duration-300 flex flex-col ${
-        isReady
-          ? 'border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E] dark:hover:border-[#79A896] cursor-pointer shadow-xs'
-          : 'border-[#DDD8CC]/60 dark:border-[#343B36]/60 opacity-90'
+        selectionMode && isSelected
+          ? 'border-[#23483E] ring-2 ring-[#23483E] dark:border-[#79A896] dark:ring-[#79A896] cursor-pointer'
+          : isReady
+            ? 'border-[#DDD8CC] dark:border-[#343B36] hover:border-[#23483E] dark:hover:border-[#79A896] cursor-pointer shadow-xs'
+            : selectionMode
+              ? 'border-[#DDD8CC] dark:border-[#343B36] cursor-pointer'
+              : 'border-[#DDD8CC]/60 dark:border-[#343B36]/60 opacity-90'
       }`}
     >
       {/* Garment Image */}
       <div className="relative aspect-[3/4] bg-[#EFEAE0] dark:bg-[#262C28] overflow-hidden">
+        {selectionMode && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onToggleSelect?.(item.id);
+            }}
+            aria-label={isSelected ? `Deselect ${item.name}` : `Select ${item.name}`}
+            className={`absolute top-2.5 right-2.5 z-20 w-6 h-6 rounded-[3px] border flex items-center justify-center transition-colors shadow-sm cursor-pointer ${
+              isSelected
+                ? 'bg-[#23483E] border-[#23483E] text-white'
+                : 'bg-white/90 dark:bg-[#1F2421]/90 border-[#232923]/30 text-transparent hover:border-[#23483E]'
+            }`}
+          >
+            <Check className="w-3.5 h-3.5" />
+          </button>
+        )}
         <img
           src={imgUrl}
           alt={formatGarmentName(item.name, item.category)}

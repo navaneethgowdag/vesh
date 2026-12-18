@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Layers, Loader2, X, AlertCircle } from 'lucide-react';
 import { api } from '../../services/api';
 import { useApp } from '../../context/AppContext';
@@ -10,6 +10,7 @@ export const BATCH_CLEARED_EVENT = 'tailorbird:batch-cleared';
 
 export const BatchProgressDock: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { refreshWardrobe, showToast, isAuthenticated } = useApp();
 
   const [batchId, setBatchId] = useState<string | null>(() => {
@@ -133,7 +134,7 @@ export const BatchProgressDock: React.FC = () => {
     };
   }, [isAuthenticated, batchId, refreshWardrobe, showToast]);
 
-  if (!isAuthenticated || !batchId || dismissed || status === 'idle' || status === 'cancelled') {
+  if (!isAuthenticated || !batchId || dismissed || status === 'idle' || status === 'cancelled' || location.pathname === '/wardrobe') {
     return null;
   }
 

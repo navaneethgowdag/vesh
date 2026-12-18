@@ -218,10 +218,11 @@ export const BatchUploadModal: React.FC<BatchUploadModalProps> = ({
         } catch {}
         window.dispatchEvent(new CustomEvent(BATCH_STARTED_EVENT, { detail: { batchId: res.batchId } }));
 
-        setBatchStatus('queued');
-        setTotalItems(res.totalItems);
-        setProgressPercentage(0);
-        showToast(`Batch queued: ${res.totalItems} images submitted for processing.`, 'success');
+        showToast(`Batch queued: ${res.totalItems} images processing in background.`, 'success');
+        cleanupPreviews(selectedFiles);
+        setSelectedFiles([]);
+        setBatchStatus('idle');
+        onClose();
       } catch (err: any) {
         setBatchStatus('idle');
         showToast(err.message || 'Failed to submit batch upload.', 'info');

@@ -77,6 +77,38 @@ class WardrobeService:
         self.repo.delete(item)
         SuggestionCacheRepository(self.db).invalidate_user_caches(user_id)
 
+    def bulk_delete_items(self, item_ids: List[UUID], user_id: UUID) -> dict:
+        """Delete multiple owned garments safely, returning per-item results."""
+        deleted_ids: List[str] = []
+        failed_ids: List[str] = []
+        seen = set()
+
+        from app.services.clothing_image_service import ClothingImageService
+        img_service = ClothingImageService(self.db)
+
+        for raw_id in item_ids:
+            if raw_id in seen:
+                continue
+            seen.add(raw_id)
+            try:
+                item = self.get_item(raw_id, user_id)
+                if item.media_asset_id:
+                    img_service.delete_images_for_clothing(raw_id, user_id)
+                self.repo.delete(item)
+                deleted_ids.append(str(raw_id))
+            except Exception:
+                failed_ids.append(str(raw_id))
+
+        if deleted_ids:
+            SuggestionCacheRepository(self.db).invalidate_user_caches(user_id)
+
+        return {
+            "deleted_ids": deleted_ids,
+            "failed_ids": failed_ids,
+            "deleted_count": len(deleted_ids),
+            "failed_count": len(failed_ids),
+        }
+
     def search_items(self, user_id: UUID, query: str, limit: int = 50, offset: int = 0) -> List[Clothing]:
         return self.repo.search(user_id=user_id, query=query, limit=limit, offset=offset)
 

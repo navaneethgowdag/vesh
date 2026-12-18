@@ -885,6 +885,21 @@ export const api = {
       await request<void>(`/wardrobe/${id}`, { method: 'DELETE' });
     },
 
+    async bulkDelete(ids: string[]): Promise<{
+      deleted_ids: string[];
+      failed_ids: string[];
+      deleted_count: number;
+      failed_count: number;
+    }> {
+      apiCache.invalidate('wardrobe');
+      apiCache.invalidate('planner');
+      apiCache.invalidate('gap-analysis');
+      return request('/wardrobe/bulk-delete', {
+        method: 'POST',
+        body: JSON.stringify({ item_ids: ids }),
+      });
+    },
+
     async analyzeImage(file?: File, imageUrl?: string): Promise<any> {
       const apiBase = getApiBaseUrl();
       if (file) {

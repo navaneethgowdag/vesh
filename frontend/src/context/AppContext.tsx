@@ -1091,13 +1091,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const deleteMultipleClothingItems = async (ids: string[]) => {
     if (!ids.length) return { deletedCount: 0, failedCount: 0 };
-    const results = await Promise.allSettled(ids.map((itemId) => api.wardrobe.delete(itemId)));
-    const deletedIds = new Set<string>();
-    results.forEach((res, idx) => {
-      if (res.status === 'fulfilled') deletedIds.add(ids[idx]);
-    });
-    const deletedCount = deletedIds.size;
-    const failedCount = ids.length - deletedCount;
+    const res = await api.wardrobe.bulkDelete(ids);
+    const deletedIds = new Set<string>(res.deleted_ids || []);
+    const deletedCount = res.deleted_count ?? deletedIds.size;
+    const failedCount = res.failed_count ?? (ids.length - deletedCount);
 
     if (deletedCount > 0) {
       setWardrobe((prev) => prev.filter((i) => !deletedIds.has(i.id)));

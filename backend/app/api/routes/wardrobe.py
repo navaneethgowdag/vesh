@@ -2,6 +2,7 @@ import logging
 import time
 from typing import Optional, List
 from uuid import UUID
+from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
@@ -151,6 +152,30 @@ def update_clothing_item(
     service = WardrobeService(db)
     data = update_in.model_dump(exclude_unset=True)
     return service.update_item(item_id=item_id, user_id=current_user.id, **data)
+
+
+class BulkDeleteRequest(BaseModel):
+    item_ids: List[UUID] = Field(..., min_length=1, max_length=100)
+
+
+class BulkDeleteResponse(BaseModel):
+    deleted_ids: List[str]
+    failed_ids: List[str]
+    deleted_count: int
+    failed_count: int
+
+
+@router.post("/bulk-delete", response_model=BulkDeleteResponse)
+def bulk_delete_clothing_items(
+    payload: BulkDeleteRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    service = WardrobeService(db)
+    result = service.bulk_delete_items(item_ids=payload.item_ids, user_id=current_user.id)
+    if result["deleted_count"] > 0:
+        cache_service.invalidate_user_wardrobe(current_user.id)
+    return result
 
 
 @router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)

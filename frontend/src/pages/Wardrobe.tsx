@@ -22,6 +22,7 @@ import { EditorialPageHeader } from '../components/editorial/EditorialPageHeader
 import { GarmentSkeletonGrid } from '../components/ui/LuxuryPageLoader';
 import { ClothingCard } from '../components/wardrobe/ClothingCard';
 import { PendingReviewCard } from '../components/wardrobe/PendingReviewCard';
+import { InlineBatchActivity } from '../components/wardrobe/InlineBatchActivity';
 import { Button } from '../components/ui/Button';
 import { PullToRefresh } from '../components/ui/PullToRefresh';
 import { useApp } from '../context/AppContext';
@@ -465,7 +466,7 @@ export const Wardrobe: React.FC = () => {
           }`}
           actions={
             <div className="flex items-center gap-2 flex-wrap">
-              {wardrobeSection !== 'pending' && displayItems.length > 0 && (
+              {displayItems.length > 0 && (
                 <Button
                   variant={selectionMode ? 'primary' : 'outline'}
                   size="sm"
@@ -477,7 +478,7 @@ export const Wardrobe: React.FC = () => {
                   }`}
                   icon={<CheckSquare className="w-3.5 h-3.5" />}
                 >
-                  {selectionMode ? 'Done' : 'Select'}
+                  {selectionMode ? 'Done' : 'Select Items'}
                 </Button>
               )}
               <Button
@@ -510,6 +511,9 @@ export const Wardrobe: React.FC = () => {
             </div>
           }
         />
+
+        {/* Inline Background Batch Upload Activity */}
+        <InlineBatchActivity onOpenPendingReview={() => handleTabChange('pending')} />
 
         {/* Section Navigation Tabs + Subtle Occasion Vault Link */}
         <div className="flex flex-wrap items-center justify-between gap-3 mb-6 border-b border-[#DDD8CC] dark:border-[#343B36]">
@@ -854,6 +858,9 @@ export const Wardrobe: React.FC = () => {
                   item={item}
                   onReview={handleOpenReview}
                   onAccepted={() => refreshWardrobe()}
+                  selectionMode={selectionMode}
+                  isSelected={selectedIds.has(item.id)}
+                  onToggleSelect={toggleSelect}
                 />
               ))}
             </div>
@@ -933,9 +940,9 @@ export const Wardrobe: React.FC = () => {
         )}
       </PullToRefresh>
 
-      {/* Multi-Select Bulk Delete Bar */}
+      {/* Multi-Select Bulk Delete Bar (inline below toolbar on desktop, compact bottom bar on mobile) */}
       {selectionMode && (
-        <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-xl rounded-[4px] bg-[#232923] dark:bg-[#1F2421] text-[#F5F1E8] border border-[#3B423B] shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200">
+        <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl rounded-[4px] bg-[#232923] dark:bg-[#1F2421] text-[#F5F1E8] border border-[#3B423B] shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 animate-in fade-in slide-in-from-bottom-3 duration-200">
           <div className="flex items-center gap-3">
             <span className="text-xs font-sans font-semibold">
               {selectedIds.size} selected

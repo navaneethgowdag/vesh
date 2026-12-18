@@ -18,9 +18,11 @@ import {
   ArrowUpRight,
   Shirt,
   AlertCircle,
+  CheckSquare,
+  Trash2,
 } from 'lucide-react';
 import { AppShell } from '../components/layout/AppShell';
-import { WardrobeLoader } from '../components/ui/LuxuryPageLoader';
+import { GarmentSkeletonGrid } from '../components/ui/LuxuryPageLoader';
 import { Button } from '../components/ui/Button';
 import { Modal } from '../components/ui/Modal';
 import { OutfitComposition, OutfitPieceItem } from '../components/outfit/OutfitComposition';
@@ -56,6 +58,7 @@ export const OccasionVault: React.FC = () => {
     wardrobe,
     showToast,
     refreshData,
+    deleteMultipleClothingItems,
     weather,
     weatherStatus,
     isWeatherLoading,
@@ -79,6 +82,40 @@ export const OccasionVault: React.FC = () => {
 
   // Detail Drawer / Modal State
   const [detailItem, setDetailItem] = useState<ClothingItem | null>(null);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+
+  const toggleSelect = (itemId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+    setConfirmBulkDelete(false);
+  };
+
+  const exitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+    setConfirmBulkDelete(false);
+  };
+
+  const handleBulkDeleteVault = async () => {
+    if (selectedIds.size === 0 || isBulkDeleting) return;
+    setIsBulkDeleting(true);
+    try {
+      const res = await deleteMultipleClothingItems(Array.from(selectedIds));
+      if (res.deletedCount > 0) {
+        setVaultItems((prev) => prev.filter((it) => !selectedIds.has(it.id)));
+      }
+      exitSelectionMode();
+    } finally {
+      setIsBulkDeleting(false);
+    }
+  };
 
   // Add to Vault Modal State (from Daily Rotation)
   const [addModalOpen, setAddModalOpen] = useState<boolean>(false);
@@ -493,10 +530,7 @@ export const OccasionVault: React.FC = () => {
 
               {/* Gallery Grid */}
               {isLoading ? (
-                <WardrobeLoader
-                  title="Opening Occasion Vault"
-                  subtitle="Loading your protected collection."
-                />
+                <GarmentSkeletonGrid count={8} />
               ) : vaultItems.length === 0 ? (
                 <div className="text-center py-20 px-6 bg-[#F5F1E8] dark:bg-[#1F2421] rounded-[4px] border border-[#DDD8CC] dark:border-[#343B36] max-w-md mx-auto space-y-3">
                   <div className="w-12 h-12 rounded-[3px] bg-[#57343F]/15 text-[#57343F] dark:text-[#E3B29D] flex items-center justify-center mx-auto">
@@ -535,11 +569,31 @@ export const OccasionVault: React.FC = () => {
                   </button>
                 </div>
               ) : (
+                <>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <span className="text-xs text-[#656A63] dark:text-[#A3ABA5]">
+                    Showing {filteredItems.length} {filteredItems.length === 1 ? 'piece' : 'pieces'}
+                  </span>
+                  <Button
+                    variant={selectionMode ? 'primary' : 'outline'}
+                    size="sm"
+                    onClick={() => (selectionMode ? exitSelectionMode() : setSelectionMode(true))}
+                    className={`rounded-[2px] text-xs ${
+                      selectionMode
+                        ? 'bg-[#232923] text-white dark:bg-[#F5F1E8] dark:text-[#171A18]'
+                        : 'border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8]'
+                    }`}
+                    icon={<CheckSquare className="w-3.5 h-3.5" />}
+                  >
+                    {selectionMode ? 'Done' : 'Select Items'}
+                  </Button>
+                </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5">
                   {filteredItems.map((item, idx) => {
                     const catLabel = getGarmentCategoryLabel(item.category);
                     const isReserved = (item.reservedStatus || item.reserved_status) === 'reserved';
                     const surfaceClass = cardSurfaceTints[idx % cardSurfaceTints.length];
+                    const isSelected = selectedIds.has(item.id);
 
                     return (
                       <motion.article
@@ -550,20 +604,47 @@ export const OccasionVault: React.FC = () => {
                         className="group flex flex-col space-y-2.5"
                       >
                         <div
-                          onClick={() => setDetailItem(item)}
+                          onClick={() => {
+                            if (selectionMode) {
+                              toggleSelect(item.id);
+                            } else {
+                              setDetailItem(item);
+                            }
+                          }}
                           role="button"
                           tabIndex={0}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' || e.key === ' ') {
                               e.preventDefault();
-                              setDetailItem(item);
+                              if (selectionMode) toggleSelect(item.id);
+                              else setDetailItem(item);
                             }
                           }}
                           className={cn(
-                            'relative aspect-[3/4] rounded-[4px] overflow-hidden cursor-pointer transition-all duration-300 border border-[#DDD8CC]/70 dark:border-[#343B36] group-hover:shadow-md group-hover:border-[#57343F]/40',
+                            'relative aspect-[3/4] rounded-[4px] overflow-hidden cursor-pointer transition-all duration-300 border group-hover:shadow-md',
+                            selectionMode && isSelected
+                              ? 'border-[#23483E] ring-2 ring-[#23483E] dark:border-[#79A896] dark:ring-[#79A896]'
+                              : 'border-[#DDD8CC]/70 dark:border-[#343B36] group-hover:border-[#57343F]/40',
                             surfaceClass
                           )}
                         >
+                          {selectionMode && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                toggleSelect(item.id);
+                              }}
+                              aria-label={isSelected ? `Deselect ${catLabel}` : `Select ${catLabel}`}
+                              className={`absolute top-2.5 left-2.5 z-20 w-6 h-6 rounded-[3px] border flex items-center justify-center transition-colors shadow-sm cursor-pointer ${
+                                isSelected
+                                  ? 'bg-[#23483E] border-[#23483E] text-white'
+                                  : 'bg-white/90 dark:bg-[#1F2421]/90 border-[#232923]/30 text-transparent hover:border-[#23483E]'
+                              }`}
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                           <img
                             src={resolveImageUrl(item.image)}
                             alt={catLabel}
@@ -634,6 +715,79 @@ export const OccasionVault: React.FC = () => {
                     );
                   })}
                 </div>
+                {selectionMode && (
+                  <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl rounded-[4px] bg-[#232923] dark:bg-[#1F2421] text-[#F5F1E8] border border-[#3B423B] shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-sans font-semibold">{selectedIds.size} selected</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedIds(new Set(filteredItems.map((i) => i.id)));
+                          setConfirmBulkDelete(false);
+                        }}
+                        className="text-xs font-sans text-[#EBD386] hover:underline cursor-pointer"
+                      >
+                        Select all ({filteredItems.length})
+                      </button>
+                      {selectedIds.size > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedIds(new Set());
+                            setConfirmBulkDelete(false);
+                          }}
+                          className="text-xs font-sans text-[#C8BFB3] hover:underline cursor-pointer"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 ml-auto">
+                      {!confirmBulkDelete ? (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={selectedIds.size === 0 || isBulkDeleting}
+                          onClick={() => setConfirmBulkDelete(true)}
+                          className="rounded-[2px] bg-[#B44D4D] hover:bg-[#993B3B] text-white text-xs font-semibold"
+                          icon={<Trash2 className="w-3.5 h-3.5" />}
+                        >
+                          Delete ({selectedIds.size})
+                        </Button>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            isLoading={isBulkDeleting}
+                            loadingText="Deleting..."
+                            onClick={handleBulkDeleteVault}
+                            className="rounded-[2px] bg-[#B44D4D] hover:bg-[#993B3B] text-white text-xs font-semibold"
+                            icon={<Trash2 className="w-3.5 h-3.5" />}
+                          >
+                            Confirm Delete ({selectedIds.size})
+                          </Button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmBulkDelete(false)}
+                            className="px-2.5 py-1.5 text-xs text-[#F5F1E8] border border-white/25 rounded-[2px] hover:bg-white/10 cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={exitSelectionMode}
+                        className="p-1.5 text-[#C8BFB3] hover:text-white cursor-pointer"
+                        aria-label="Exit selection mode"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+                </>
               )}
             </motion.section>
           ) : (

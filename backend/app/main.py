@@ -74,7 +74,7 @@ _is_prod = settings.APP_ENV.lower() == "production"
 app = FastAPI(
     title="TailorBird API",
     description="Production-grade AI Wardrobe & Styling Platform API",
-    version="1.0.0",
+    version="4.1.0",
     lifespan=lifespan,
     docs_url=None if _is_prod else "/docs",
     redoc_url=None if _is_prod else "/redoc",
@@ -160,7 +160,7 @@ def root_endpoint():
     return {
         "service": "TailorBird API",
         "status": "running",
-        "version": "1.0.0",
+        "version": "4.1.0",
         "docs": "/docs",
         "health": "/health",
         "ready": "/ready",
@@ -188,7 +188,7 @@ def health_check():
     return {
         "status": "ok",
         "app": "TailorBird",
-        "version": "1.0.0",
+        "version": "4.1.0",
         "env": settings.APP_ENV,
     }
 
