@@ -410,6 +410,8 @@ class WeeklyPlannerService:
             user_city = None
 
         user_pref = self.rec_service.user_repo.get_preferences(user_id)
+        from app.services.routine import resolve_weather
+        _, user_city = resolve_weather(user_pref, user_city)
         learned_pref = self.rec_service.user_repo.get_or_create_learned_preferences(user_id)
 
         laundry_service = LaundryService(self.db)
@@ -484,6 +486,8 @@ class WeeklyPlannerService:
         calendar_week_map: Dict[date, Dict[str, Any]] = {}
 
         async def _fetch_weather() -> Dict[date, Dict[str, Any]]:
+            if not user_city:
+                return {}
             return await weather_service.get_weekly_forecast(city=user_city, start_date=start, days=7)
 
         async def _fetch_calendar() -> Dict[date, Dict[str, Any]]:

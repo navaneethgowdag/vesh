@@ -623,7 +623,7 @@ class RecommendationService:
         avoided_colors: Optional[List[str]] = None,
         specific_clothing_id: Optional[UUID] = None,
         limit: int = 1,
-        city: str = "New York",
+        city: Optional[str] = None,
         latitude: Optional[float] = None,
         longitude: Optional[float] = None,
         item_ids_worn_yesterday: Optional[Set[UUID]] = None,
@@ -735,7 +735,13 @@ class RecommendationService:
         # 4. Lifestyle & occupation / Default "Everyday"
         # -----------------------------------------------------------------
         user_pref = pre_ctx["user_pref"] if "user_pref" in pre_ctx else self.user_repo.get_preferences(user_id)
-        from app.services.routine import resolve_routine
+        from app.services.routine import resolve_routine, resolve_weather
+        weather_allowed, preferred_city = resolve_weather(user_pref)
+        if not weather_allowed:
+            weather_preference = "ignore"
+            city = latitude = longitude = None
+        elif latitude is None:
+            city = preferred_city or city
         routine = resolve_routine(user_pref, target_date or date.today())
         pre_ctx = {**pre_ctx, "user_pref": user_pref}
 
@@ -3004,7 +3010,7 @@ class RecommendationService:
     async def generate_daily_fit(
         self,
         user_id: UUID,
-        city: str = "New York",
+        city: Optional[str] = None,
         latitude: Optional[float] = None,
         longitude: Optional[float] = None,
         occasion: str = "Casual Daily",

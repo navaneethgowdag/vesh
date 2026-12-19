@@ -172,7 +172,12 @@ export function StylingProfileManager() {
     setError('');
     try {
       const result = await api.users.updateStylingProfile(
-        Object.fromEntries(changed.map((k) => [k, profile[k]])),
+        Object.fromEntries(changed.map((k) => {
+          if (k !== 'recommendation_settings') return [k, profile[k]];
+          // Weather can change in the sidebar while this form is open.
+          const { comfort_priority, familiar_vs_new, repeat_frequency, variety_preference } = profile[k];
+          return [k, { comfort_priority, familiar_vs_new, repeat_frequency, variety_preference }];
+        })),
       );
       setSaved(result);
       setProfile(result);

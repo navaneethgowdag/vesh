@@ -1,3 +1,4 @@
+import { activity } from './activity';
 // ===========================================================================
 // StyleSphere frontend API client — Neon PostgreSQL via FastAPI ONLY.
 // ---------------------------------------------------------------------------
@@ -384,12 +385,12 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
 
   if (isGet && options.deduplicate !== false) {
     inFlightRequests.set(dedupeKey, exec);
-    exec.finally(() => {
+    void exec.finally(() => {
       inFlightRequests.delete(dedupeKey);
-    });
+    }).catch(() => {});
   }
 
-  return exec;
+  return activity.track(exec);
 }
 
 function formatCalendarEvent(e: any): CalendarEvent {
@@ -589,6 +590,8 @@ export const api = {
         gender: raw.gender || '',
         avatarStyle: raw.avatar_style || 'neutral',
         onboarding_completed: raw.onboarding_completed ?? false,
+        weather_mode: raw.weather_mode,
+        weather_city: raw.weather_city,
         setup_stage: raw.setup_stage,
         has_password: raw.has_password ?? true,
         wardrobeCount: raw.wardrobe_count || 0,
@@ -1512,6 +1515,8 @@ export const api = {
         gender: raw.gender || '',
         avatarStyle: raw.avatar_style || 'neutral',
         onboarding_completed: raw.onboarding_completed ?? false,
+        weather_mode: raw.weather_mode,
+        weather_city: raw.weather_city,
         setup_stage: raw.setup_stage,
         has_password: raw.has_password ?? true,
         wardrobeCount: raw.wardrobe_count || 0,
@@ -1940,7 +1945,7 @@ export const api = {
     },
 
     async getDailyFit(
-      city: string = 'New York',
+      city?: string,
       occasion: string = 'Casual Daily',
       seed: number = 0,
       latitude?: number,
@@ -1950,7 +1955,7 @@ export const api = {
       wardrobeGroup?: string,
     ): Promise<Recommendation> {
       const params = new URLSearchParams({
-        city,
+        ...(city ? { city } : {}),
         occasion,
         variation_seed: String(seed),
       });

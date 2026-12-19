@@ -64,3 +64,17 @@ def test_style_corrections_update_tags_and_preserve_prediction():
     assert analysis.feature_vector["verified_attributes"]["style"] == "Classic"
     assert analysis.feature_vector["ai_predictions"]["predicted_attributes"]["style"] == "Casual"
     assert garment.attribute_provenance["style"] == "user_confirmed"
+
+
+def test_weather_off_overrides_saved_city_and_preserves_unrelated_settings():
+    from app.schemas.user import StylingProfileUpdate
+    from app.services.routine import resolve_weather
+
+    patch_data = StylingProfileUpdate(recommendation_settings={"weather_mode": "off"})
+    changes = patch_data.recommendation_settings.model_dump(exclude_unset=True)
+    assert changes == {"weather_mode": "off"}
+    pref = SimpleNamespace(recommendation_settings={"weather_city": "Mumbai", **changes})
+    assert resolve_weather(pref, "Delhi") == (False, None)
+    pref.recommendation_settings["weather_mode"] = "city"
+    assert resolve_weather(pref, "Delhi") == (True, "Mumbai")
+    assert resolve_weather(None, "Delhi") == (True, "Delhi")

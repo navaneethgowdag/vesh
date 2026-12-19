@@ -1,3 +1,4 @@
+import { ActivityBar } from '../components/ui/ActivityBar';
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import {
   ClothingItem,
@@ -60,6 +61,7 @@ interface AppContextType {
     options?: { includeLuxury?: boolean; wardrobeGroup?: string; customOccasion?: string }
   ) => Promise<Recommendation | null>;
   weather: Weather;
+  weatherDisabled: boolean;
   weatherStatus: WeatherStatus;
   isWeatherLoading: boolean;
   weatherError: string | null;
@@ -163,18 +165,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [dailyFitHistory, setDailyFitHistory] = useState<Recommendation[]>([]);
   const [dailyFitError, setDailyFitError] = useState<string | null>(null);
   const [userSettings, setUserSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
-  const [selectedCity, setSelectedCityState] = useState<string>(() => {
-    return localStorage.getItem('stylesphere_selected_city') || '';
-  });
+  const [selectedCity, setSelectedCityState] = useState('');
   const [selectedOccasion, setSelectedOccasionState] = useState<Occasion>('Casual Daily');
   const [weather, setWeather] = useState<Weather>({ ...INITIAL_WEATHER });
   const [weatherStatus, setWeatherStatus] = useState<WeatherStatus>('idle');
   const [isWeatherLoading, setIsWeatherLoading] = useState<boolean>(false);
   const [weatherError, setWeatherError] = useState<string | null>(null);
   const [isGeneratingDailyFit, setIsGeneratingDailyFit] = useState<boolean>(false);
-  const [isLiveLocation, setIsLiveLocation] = useState<boolean>(() => {
-    return localStorage.getItem('stylesphere_live_location') === 'true';
-  });
+  const [isLiveLocation, setIsLiveLocation] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [liveCoordinates, setLiveCoordinates] = useState<{ latitude: number; longitude: number } | null>(null);
   const [dailyFitVariation, setDailyFitVariation] = useState<number>(0);
   const [dailyFit, setDailyFit] = useState<Recommendation | null>(null);
@@ -245,8 +244,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
-  const activeWeatherPromiseRef = React.useRef<Promise<Weather | null> | null>(null);
-  const weatherCacheRef = React.useRef<{ weather: Weather; key: string; timestamp: number } | null>(null);
+  const weatherVersion = React.useRef(0);
+  const weatherSave = React.useRef(Promise.resolve());
+  const weatherOff = React.useRef(false);
   const activeDailyFitPromiseRef = React.useRef<{ key: string; promise: Promise<Recommendation | null> } | null>(null);
   const weatherAutoFetchedRef = React.useRef<string | null>(null);
 
@@ -259,250 +259,97 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const liveCoordinatesRef = React.useRef<{ latitude: number; longitude: number } | null>(liveCoordinates);
   liveCoordinatesRef.current = liveCoordinates;
 
-  const syncWeatherFromRecommendation = useCallback((rec: Recommendation | null) => {
-    const ws = rec?.weatherStatus;
-    if (!ws || ws.available !== true) return;
-    setWeather((prev) => ({
-      ...prev,
-      city: ws.city || prev.city,
-      temp: ws.temp ?? prev.temp,
-      feelsLike: ws.feels_like ?? prev.feelsLike,
-      humidity: ws.humidity ?? prev.humidity,
-      condition: (ws.condition as Weather['condition']) || prev.condition,
-      icon: (ws.icon as Weather['icon']) || prev.icon,
-      uvIndex: ws.uv_index ?? prev.uvIndex,
-      windSpeed: ws.wind_speed ?? prev.windSpeed,
-      highTemp: ws.high_temp ?? prev.highTemp,
-      lowTemp: ws.low_temp ?? prev.lowTemp,
-    }));
-    setWeatherStatus('available');
+  // Only the weather control owns the live forecast. Saved outfits may be days old.
+  const clearWeather = useCallback(() => {
+    weatherVersion.current++;
+    setWeather({ ...INITIAL_WEATHER });
+    setLiveCoordinates(null);
+    setIsLiveLocation(false);
+    setWeatherStatus('idle');
     setWeatherError(null);
+    setIsWeatherLoading(false);
   }, []);
 
-  // User-controlled on-demand weather request with caching and deduplication
-  const requestWeather = useCallback(
-    async (options?: { force?: boolean; city?: string; useGps?: boolean }): Promise<Weather | null> => {
-      let targetLat: number | undefined = undefined;
-      let targetLon: number | undefined = undefined;
+  const owner = currentUser?.id;
+  const saveWeather = useCallback((mode: 'gps' | 'city' | 'off', city = '') => {
+    const epoch = authEpochRef.current;
+    if (owner) recommendationCache.invalidateUser(owner);
+    weatherSave.current = weatherSave.current.then(async () => {
+      if (epoch !== authEpochRef.current) return;
+      await api.users.updateStylingProfile({ recommendation_settings: { weather_mode: mode, weather_city: city } });
+      setCurrentUserState(user => user?.id === owner && user
+        ? { ...user, weather_mode: mode, weather_city: city } : user);
+    }).catch(() => {
+      showToast('Weather changed locally only. Could not save your preference. Please retry.', 'error');
+    });
+    return weatherSave.current;
+  }, [owner, showToast]);
 
-      if (options?.useGps) {
-        if (!navigator.geolocation) {
-          setWeatherStatus('permission_denied');
-          setWeatherError('Geolocation is not supported by your browser.');
-          showToast('Geolocation is not supported by your browser.', 'info');
-          return null;
-        }
-
-        setIsWeatherLoading(true);
-        setWeatherStatus('loading');
+  const requestWeather = useCallback(async (options?: {
+    force?: boolean; city?: string; useGps?: boolean; restore?: boolean;
+  }): Promise<Weather | null> => {
+    const gps = options?.useGps ?? (!options?.city && isLiveLocationRef.current);
+    const city = gps ? '' : (options?.city || selectedCityRef.current || currentUser?.location || '').trim();
+    if (!owner || (!gps && !city)) {
+      setWeatherStatus('location_unavailable');
+      return null;
+    }
+    clearWeather();
+    const version = weatherVersion.current;
+    const stale = () => version !== weatherVersion.current;
+    setIsWeatherLoading(true);
+    setWeatherStatus('loading');
+    try {
+      let coords: GeolocationCoordinates | undefined;
+      if (gps) {
         try {
           const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
-            navigator.geolocation.getCurrentPosition(resolve, reject, {
-              timeout: 20000,
-              maximumAge: 600000,
-              enableHighAccuracy: false,
-            });
+            navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 12000, maximumAge: 600000 });
           });
-          targetLat = pos.coords.latitude;
-          targetLon = pos.coords.longitude;
-          setLiveCoordinates({ latitude: targetLat, longitude: targetLon });
+          if (stale()) return null;
+          coords = pos.coords;
+          setLiveCoordinates({ latitude: coords.latitude, longitude: coords.longitude });
           setIsLiveLocation(true);
-          try {
-            localStorage.setItem('stylesphere_live_location', 'true');
-          } catch {}
-        } catch (geoErr: any) {
-          setIsLiveLocation(false);
-          setLiveCoordinates(null);
-          try {
-            localStorage.setItem('stylesphere_live_location', 'false');
-          } catch {}
-          const isDenied = geoErr?.code === 1;
-          setWeatherStatus(isDenied ? 'permission_denied' : 'location_unavailable');
-          const deniedMsg = isDenied
-            ? 'Location permission is blocked in your browser. Click the lock/location icon in your address bar to allow location, or search a city manually.'
-            : geoErr?.code === 2
-              ? 'Device location is temporarily unavailable. Please try again or search a city manually.'
-              : 'Location request timed out. Please try again or search a city manually.';
-          setWeatherError(deniedMsg);
-          setIsWeatherLoading(false);
-          showToast(deniedMsg, 'info');
+        } catch {
+          if (stale()) return null;
+          setWeatherStatus('permission_denied');
+          setWeatherError('Location unavailable. Enter a city or allow browser location access.');
           return null;
         }
-      } else if (isLiveLocation && liveCoordinates) {
-        targetLat = liveCoordinates.latitude;
-        targetLon = liveCoordinates.longitude;
       }
-
-      const targetCity =
-        options?.city?.trim() ||
-        (targetLat === undefined
-          ? selectedCity.trim() || currentUser?.location?.trim() || userSettings?.account?.location?.trim()
-          : undefined);
-
-      if (targetLat === undefined && !targetCity) {
-        setWeatherStatus('location_unavailable');
-        setWeatherError('Location not set. Please select a city or enable GPS.');
-        return null;
+      weatherOff.current = false;
+      if (!gps) setSelectedCityState(city);
+      if (!options?.restore) await saveWeather(gps ? 'gps' : 'city', city);
+      if (stale()) return null;
+      const forecast = await api.weather.getCurrent(city || undefined, coords?.latitude, coords?.longitude);
+      if (stale()) return null;
+      if (!Number.isFinite(forecast.temp)) throw new Error('Missing weather data');
+      setWeather(forecast);
+      setWeatherStatus('available');
+      return forecast;
+    } catch {
+      if (!stale()) {
+        setWeatherStatus('provider_unavailable');
+        setWeatherError('Weather unavailable. Retry or choose another city.');
       }
+      return null;
+    } finally {
+      if (!stale()) setIsWeatherLoading(false);
+    }
+  }, [owner, currentUser?.location, clearWeather, saveWeather]);
 
-      const locationKey =
-        targetLat !== undefined
-          ? `geo_${targetLat.toFixed(3)}_${targetLon?.toFixed(3)}`
-          : `city_${targetCity?.toLowerCase()}`;
-      const now = Date.now();
-      const CACHE_TTL_MS = 15 * 60 * 1000;
+  const setSelectedCity = useCallback((city: string) => {
+    if (city.trim()) void requestWeather({ city });
+  }, [requestWeather]);
 
-      if (
-        !options?.force &&
-        weatherCacheRef.current &&
-        weatherCacheRef.current.key === locationKey &&
-        now - weatherCacheRef.current.timestamp < CACHE_TTL_MS
-      ) {
-        setWeather(weatherCacheRef.current.weather);
-        setWeatherStatus('available');
-        setWeatherError(null);
-        return weatherCacheRef.current.weather;
-      }
-
-      if (activeWeatherPromiseRef.current) {
-        return activeWeatherPromiseRef.current;
-      }
-
-      setIsWeatherLoading(true);
-      setWeatherStatus('loading');
-      setWeatherError(null);
-
-      const fetchPromise = (async () => {
-        try {
-          const w = await api.weather.getCurrent(targetCity, targetLat, targetLon);
-          setWeather(w);
-          setWeatherStatus('available');
-          setWeatherError(null);
-          weatherCacheRef.current = { weather: w, key: locationKey, timestamp: Date.now() };
-          if (w.city && w.city !== selectedCity) {
-            setSelectedCityState(w.city);
-          }
-          return w;
-        } catch (err: any) {
-          const errorMsg = err instanceof Error ? err.message : 'Live weather temporarily unavailable';
-          setWeatherStatus('provider_unavailable');
-          setWeatherError(errorMsg);
-          return null;
-        } finally {
-          setIsWeatherLoading(false);
-          activeWeatherPromiseRef.current = null;
-        }
-      })();
-
-      activeWeatherPromiseRef.current = fetchPromise;
-      return fetchPromise;
-    },
-    [isLiveLocation, liveCoordinates, selectedCity, currentUser?.location, userSettings?.account?.location, showToast]
-  );
-
-  const setSelectedCity = useCallback(
-    (city: string) => {
-      const clean = city.trim();
-      setSelectedCityState(clean);
-      try {
-        if (clean) {
-          localStorage.setItem('stylesphere_selected_city', clean);
-        } else {
-          localStorage.removeItem('stylesphere_selected_city');
-        }
-      } catch {}
-      if (isLiveLocation) {
-        setIsLiveLocation(false);
-        setLiveCoordinates(null);
-        try {
-          localStorage.setItem('stylesphere_live_location', 'false');
-        } catch {}
-      }
-      if (clean && weatherStatus !== 'idle') {
-        requestWeather({ force: true, city: clean });
-      }
-    },
-    [isLiveLocation, requestWeather, weatherStatus]
-  );
-
-  const toggleLiveLocation = useCallback(
-    async (enable?: boolean): Promise<boolean> => {
-      const shouldEnable = enable !== undefined ? enable : !isLiveLocation;
-      if (!shouldEnable) {
-        setIsLiveLocation(false);
-        setLiveCoordinates(null);
-        try {
-          localStorage.setItem('stylesphere_live_location', 'false');
-        } catch {}
-        showToast('Live GPS disabled. Using manual city selection.', 'info');
-        return false;
-      }
-
-      if (!navigator.geolocation) {
-        showToast('Geolocation is not supported by your browser.', 'info');
-        return false;
-      }
-
-      setIsWeatherLoading(true);
-      setWeatherStatus('loading');
-      setWeatherError(null);
-      return new Promise<boolean>((resolve) => {
-        navigator.geolocation.getCurrentPosition(
-          async (position) => {
-            const coords = {
-              latitude: position.coords.latitude,
-              longitude: position.coords.longitude,
-            };
-            setLiveCoordinates(coords);
-            setIsLiveLocation(true);
-            try {
-              localStorage.setItem('stylesphere_live_location', 'true');
-            } catch {}
-            try {
-              const w = await api.weather.getCurrent(undefined, coords.latitude, coords.longitude);
-              setWeather(w);
-              if (w.city) {
-                setSelectedCityState(w.city);
-              }
-              setWeatherStatus('available');
-              setWeatherError(null);
-              showToast(`Live GPS active: ${w.city} (${w.temp}°C)`, 'success');
-              resolve(true);
-            } catch (err) {
-              setWeatherStatus('provider_unavailable');
-              setWeatherError(err instanceof Error ? err.message : 'Could not fetch live GPS weather');
-              showToast('Failed to fetch live GPS weather', 'info');
-              resolve(false);
-            } finally {
-              setIsWeatherLoading(false);
-            }
-          },
-          (error) => {
-            setIsLiveLocation(false);
-            setLiveCoordinates(null);
-            try {
-              localStorage.setItem('stylesphere_live_location', 'false');
-            } catch {}
-            setIsWeatherLoading(false);
-            const isDenied = error.code === error.PERMISSION_DENIED;
-            setWeatherStatus(isDenied ? 'permission_denied' : 'location_unavailable');
-            let message =
-              'Location permission is blocked in your browser. Click the lock/location icon in the address bar to allow location, or search a city manually.';
-            if (error.code === error.POSITION_UNAVAILABLE) {
-              message = 'Device location is temporarily unavailable. Please try again or search a city manually.';
-            } else if (error.code === error.TIMEOUT) {
-              message = 'Location request timed out. Please try again or search a city manually.';
-            }
-            setWeatherError(message);
-            showToast(message, 'info');
-            resolve(false);
-          },
-          { timeout: 20000, maximumAge: 600000, enableHighAccuracy: false }
-        );
-      });
-    },
-    [isLiveLocation, showToast]
-  );
+  const toggleLiveLocation = useCallback(async (enable?: boolean) => {
+    if (enable ?? !isLiveLocationRef.current) return Boolean(await requestWeather({ useGps: true }));
+    weatherOff.current = true;
+    clearWeather();
+    setSelectedCityState(currentUser?.location || '');
+    await saveWeather('off');
+    return false;
+  }, [clearWeather, requestWeather, saveWeather, currentUser?.location]);
 
   const isAuthenticated = currentUser !== null;
 
@@ -526,10 +373,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         avoidRecentlyWornDays: (user.preferences as any).avoid_recently_worn_days || 7,
       },
     }));
-    // If user has a saved location in profile and GPS is not active, use it
-    if (user.location && !localStorage.getItem('stylesphere_selected_city') && localStorage.getItem('stylesphere_live_location') !== 'true') {
-      setSelectedCityState(user.location);
-    }
   }, []);
 
   // Public setter so pages (Signup, Onboarding) can push a freshly loaded user
@@ -656,44 +499,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     refreshData();
   }, [refreshData]);
 
-  // Auto-fetch live weather ONCE per authenticated user session when GPS is enabled/granted or city is saved
   useEffect(() => {
-    if (!currentUser?.id) {
+    if (!owner) {
       weatherAutoFetchedRef.current = null;
+      clearWeather();
+      setSelectedCityState('');
       return;
     }
-    if (weatherAutoFetchedRef.current === currentUser.id) return;
-    weatherAutoFetchedRef.current = currentUser.id;
-
-    if (isLiveLocationRef.current) {
-      requestWeather({ useGps: true });
-      return;
-    }
-
-    const hasCity = Boolean(selectedCityRef.current.trim() || currentUser.location?.trim());
-    if (hasCity) {
-      requestWeather();
-      return;
-    }
-
-    // If browser location permission is already granted, auto-fetch current location weather
-    if (typeof navigator !== 'undefined' && navigator.permissions?.query) {
-      navigator.permissions
-        .query({ name: 'geolocation' as PermissionName })
-        .then((perm) => {
-          if (perm.state === 'granted') {
-            requestWeather({ useGps: true });
-          } else {
-            setWeatherStatus('location_unavailable');
-          }
-        })
-        .catch(() => {
-          setWeatherStatus('location_unavailable');
-        });
-    } else {
-      setWeatherStatus('location_unavailable');
-    }
-  }, [currentUser?.id, currentUser?.location, requestWeather]);
+    if (weatherAutoFetchedRef.current === owner) return;
+    weatherAutoFetchedRef.current = owner;
+    clearWeather();
+    const mode = currentUser?.weather_mode;
+    weatherOff.current = mode === 'off';
+    const city = (mode === 'city' && currentUser.weather_city) || currentUser?.location || '';
+    setSelectedCityState(city);
+    if (mode === 'gps') void requestWeather({ useGps: true, restore: true });
+    else if (mode !== 'off' && city) void requestWeather({ city, restore: true });
+  }, [owner, currentUser?.weather_mode, currentUser?.weather_city, currentUser?.location, requestWeather, clearWeather]);
 
   // User-initiated daily fit recommendation generation (no automatic fetch on mount)
   const generateDailyFit = useCallback(
@@ -710,7 +532,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
       const lat = isLiveLocation && liveCoordinates ? liveCoordinates.latitude : undefined;
       const lon = isLiveLocation && liveCoordinates ? liveCoordinates.longitude : undefined;
-      const targetCity = selectedCity.trim() || currentUser?.location?.trim() || undefined;
+      const targetCity = weatherOff.current ? undefined : selectedCity.trim() || currentUser?.location?.trim() || undefined;
 
       try {
         const rec = await api.recommendations.getDailyFit(targetCity, occasionToUse, variationToUse, lat, lon);
@@ -776,7 +598,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (cached) {
           setDailyFit(cached);
           setActiveOccasionState(occ);
-          syncWeatherFromRecommendation(cached);
           return cached;
         }
       }
@@ -789,7 +610,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setIsGeneratingDailyFit(true);
       setDailyFitError(null);
 
-      const cityVal = selectedCityRef.current.trim() || currentUser?.location?.trim() || undefined;
+      const cityVal = weatherOff.current ? undefined : selectedCityRef.current.trim() || currentUser?.location?.trim() || undefined;
       const lat = isLiveLocationRef.current && liveCoordinatesRef.current ? liveCoordinatesRef.current.latitude : undefined;
       const lon = isLiveLocationRef.current && liveCoordinatesRef.current ? liveCoordinatesRef.current.longitude : undefined;
 
@@ -802,6 +623,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             occasion: occ,
             targetDate: todayStr,
             city: cityVal,
+            weatherPreference: weatherOff.current ? 'ignore' : 'automatic',
             latitude: lat,
             longitude: lon,
             includeLuxury: options?.includeLuxury,
@@ -813,7 +635,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
             }
             setDailyFit(recs[0]);
             setActiveOccasionState(occ);
-            syncWeatherFromRecommendation(recs[0]);
             return recs[0];
           }
           return null;
@@ -832,7 +653,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       activeDailyFitPromiseRef.current = { key: flightKey, promise: execPromise };
       return execPromise;
     },
-    [currentUser?.id, wardrobe.length, syncWeatherFromRecommendation]
+    [currentUser?.id, wardrobe.length]
   );
 
   const setActiveOccasion = useCallback(
@@ -853,7 +674,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const occ = targetOccasion || activeOccasionRef.current || 'Everyday';
       const todayStr = new Date().toISOString().split('T')[0];
 
-      const cityVal = selectedCityRef.current.trim() || currentUser?.location?.trim() || undefined;
+      const cityVal = weatherOff.current ? undefined : selectedCityRef.current.trim() || currentUser?.location?.trim() || undefined;
       const lat = isLiveLocationRef.current && liveCoordinatesRef.current ? liveCoordinatesRef.current.latitude : undefined;
       const lon = isLiveLocationRef.current && liveCoordinatesRef.current ? liveCoordinatesRef.current.longitude : undefined;
 
@@ -869,6 +690,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           forceRegenerate: true,
           excludedItemIds: excludedItemIds || [],
           city: cityVal,
+          weatherPreference: weatherOff.current ? 'ignore' : 'automatic',
           latitude: lat,
           longitude: lon,
           includeLuxury: options?.includeLuxury,
@@ -880,7 +702,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           }
           setDailyFit(recs[0]);
           setActiveOccasionState(occ);
-          syncWeatherFromRecommendation(recs[0]);
           if (recs[0].status === 'no_items' && options?.customOccasion) {
             showToast(recs[0].emptyReason?.message || `No eligible garments for "${options.customOccasion}".`, 'info');
           } else {
@@ -901,7 +722,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setIsGeneratingDailyFit(false);
       }
     },
-    [currentUser?.id, wardrobe.length, showToast, syncWeatherFromRecommendation]
+    [currentUser?.id, wardrobe.length, showToast]
   );
 
   // --- Auth ---------------------------------------------------------------
@@ -911,7 +732,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     refreshDataPromiseRef.current = null;
     activeDailyFitPromiseRef.current = null;
     weatherAutoFetchedRef.current = null;
-    weatherCacheRef.current = null;
+    clearWeather();
 
     setAuthError(null);
     setWardrobe([]);
@@ -968,11 +789,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const logout = async () => {
+    if (signingOut) return;
+    setSigningOut(true);
     authEpochRef.current += 1;
     refreshDataPromiseRef.current = null;
     activeDailyFitPromiseRef.current = null;
     weatherAutoFetchedRef.current = null;
-    weatherCacheRef.current = null;
+    clearWeather();
     try {
       await api.auth.logout();
     } catch {
@@ -994,6 +817,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setWardrobeAuthError(false);
     setDailyFit(null);
     setDailyFitHistory([]);
+    setSigningOut(false);
   };
 
   // Wardrobe actions (POST/PATCH/DELETE → Neon, no local fallback)
@@ -1243,6 +1067,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         loadActiveDailyFit,
         regenerateDailyFit,
         weather,
+        weatherDisabled: weatherOff.current,
         weatherStatus,
         isWeatherLoading,
         weatherError,
@@ -1273,6 +1098,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         refreshWardrobe,
       }}
     >
+      <ActivityBar signingOut={signingOut} busy={isBootstrapping || isWeatherLoading || isGeneratingDailyFit || wardrobeLoading} />
       {children}
     </AppContext.Provider>
   );

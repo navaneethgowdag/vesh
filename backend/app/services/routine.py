@@ -174,3 +174,13 @@ def active_events(events, connected):
         and getattr(event, "status", None)
         not in {"cancelled", "canceled", "deleted", "skipped"}
     ]
+
+
+def resolve_weather(user_pref, default_city=None):
+    """Return whether forecasts are allowed and the account's preferred city."""
+    settings = getattr(user_pref, "recommendation_settings", None) or {}
+    if settings.get("weather_mode") == "off":
+        return False, None
+    if settings.get("weather_mode") == "city":
+        return True, (settings.get("weather_city") or "").strip() or default_city
+    return True, default_city

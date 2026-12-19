@@ -353,7 +353,7 @@ def update_user_styling_profile(
         pref_updates["recommendation_settings"] = {
             **(pref.recommendation_settings if pref else {}), **r_data.model_dump(exclude_unset=True)
         }
-        if r_data.comfort_priority is not None:
+        if "comfort_priority" in r_data.model_fields_set:
             pref_updates["comfort_priority"] = r_data.comfort_priority
 
     if profile_data.onboarding_completed is not None:

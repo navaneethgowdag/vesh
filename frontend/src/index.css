@@ -499,3 +499,13 @@
     animation: none !important;
   }
 }
+
+@keyframes activity-slide {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+@keyframes activity-show { from { opacity: 0; } to { opacity: 1; } }
+.activity-delay { animation: activity-show 100ms 200ms backwards; }
+@media (prefers-reduced-motion: no-preference) {
+  .activity-stripe { width: 36%; animation: activity-slide 1.1s ease-in-out infinite; }
+}

@@ -41,6 +41,7 @@ const getWeatherEmoji = (icon: string) => {
 export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => {
   const {
     weather,
+    weatherDisabled,
     weatherStatus,
     selectedCity,
     setSelectedCity,
@@ -98,31 +99,24 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => 
       return;
     }
     if (searchCityInput.trim()) {
-      if (isLiveLocation) {
-        toggleLiveLocation(false);
-      }
       const city = searchCityInput.trim();
       setSelectedCity(city);
       setSearchCityInput('');
       setCityResults([]);
       setDropdownOpen(false);
-      requestWeather({ force: true, city });
     }
   };
 
   const handleSelectCitySuggestion = (suggestion: CitySuggestion) => {
-    if (isLiveLocation) {
-      toggleLiveLocation(false);
-    }
     setSelectedCity(suggestion.name);
     setSearchCityInput('');
     setCityResults([]);
     setDropdownOpen(false);
-    requestWeather({ force: true, city: suggestion.name });
   };
 
   const handleCheckWeather = () => {
-    requestWeather({ force: true });
+    if (!selectedCity && !isLiveLocation) setDropdownOpen(true);
+    else void requestWeather({ force: true });
   };
 
   const displayLocation = weather.city || selectedCity || 'Choose Location';
@@ -184,6 +178,11 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => 
   // Full Weather Card
   return (
     <div className="relative bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-md p-5 transition-colors">
+      {(isWeatherLoading || weatherStatus !== 'idle') && (
+        <button type="button" className="mb-2 text-xs underline" onClick={() => toggleLiveLocation(false)}>
+          Turn weather off
+        </button>
+      )}
       {/* City Switcher & GPS Controls Header */}
       <div className="flex items-center justify-between mb-4 gap-2">
         <div className="relative">
@@ -219,7 +218,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => 
                 }`}
               >
                 <Radio className={`w-3.5 h-3.5 ${isLiveLocation ? 'text-emerald-600' : 'text-zinc-500 dark:text-zinc-400'}`} />
-                <span>{isLiveLocation ? 'Disable Live GPS' : 'Use Live Location (Ask Permission)'}</span>
+                <span>{isLiveLocation ? 'Turn weather off' : 'Use Live Location (Ask Permission)'}</span>
               </button>
 
               {/* Custom City Search Input */}
@@ -275,7 +274,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => 
             type="button"
             onClick={() => handleToggleGps(isLiveLocation ? false : true)}
             disabled={isTogglingGps || isWeatherLoading}
-            title={isLiveLocation ? 'Click to disable live location' : 'Allow browser location permission'}
+            title={isLiveLocation ? 'Turn weather off' : 'Allow browser location permission'}
             className={`flex items-center gap-1.5 px-2.5 py-1 min-h-[36px] rounded text-xs font-semibold transition-all border ${
               isLiveLocation
                 ? 'bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800 hover:bg-emerald-500/20'
@@ -380,7 +379,7 @@ export const WeatherCard: React.FC<WeatherCardProps> = ({ compact = false }) => 
             Climate-Aware Styling
           </h4>
           <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-1 mb-4 max-w-[260px] mx-auto leading-relaxed">
-            Check current temperature and weather conditions to adapt your outfit recommendations.
+            {weatherDisabled ? 'Weather is off. Choose a city or enable GPS to use forecasts again.' : 'Check current conditions to adapt your outfit recommendations.'}
           </p>
           <div className="flex items-center justify-center gap-2">
             <button

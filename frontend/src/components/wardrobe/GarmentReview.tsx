@@ -1,3 +1,4 @@
+import { AttributeSelect } from './AttributeSelect';
 import { STYLE_AESTHETICS } from '../../constants/stylePreferences';
 import { useEffect, useState, useId } from 'react';
 import { api } from '../../services/api';
@@ -218,17 +219,13 @@ export function GarmentReview({ id, item, preview, onSaved, onBusy }: Props) {
         </label>
         <label className="block">
           Clothing type
-          <input
+          <AttributeSelect
+            label="article"
             className={style}
-            list={uid + 'article'}
+            options={articles}
             value={d.article}
-            onChange={(e) => change({ article: e.target.value, structure: '', included: [] })}
+            onChange={(value) => change({ article: value, structure: '', included: [] })}
           />
-          <datalist id={uid + 'article'}>
-            {articles.map((a) => (
-              <option key={a} value={a} />
-            ))}
-          </datalist>
         </label>
         {ambiguous && (
           <label className="block">
@@ -260,48 +257,34 @@ export function GarmentReview({ id, item, preview, onSaved, onBusy }: Props) {
         <div className="grid grid-cols-2 gap-3">
           <label>
             Color
-            <input
+            <AttributeSelect
+              label="color"
               className={style}
-              list={uid + 'color'}
+              options={options.base_colour}
               value={d.color}
-              onChange={(e) => change({ color: e.target.value })}
+              onChange={(value) => change({ color: value })}
             />
-            <datalist id={uid + 'color'}>
-              {options.base_colour.map((c) => (
-                <option key={c} value={c} />
-              ))}
-            </datalist>
           </label>
           <label>
             Pattern
-            <input
+            <AttributeSelect
+              label="pattern"
               className={style}
-              list={uid + 'pattern'}
+              options={options.pattern}
               value={d.pattern}
-              onChange={(e) => change({ pattern: e.target.value })}
+              onChange={(value) => change({ pattern: value })}
             />
-            <datalist id={uid + 'pattern'}>
-              {options.pattern.map((p) => (
-                <option key={p} value={p} />
-              ))}
-            </datalist>
           </label>
         </div>
         <label className="block">
           Style (optional)
-          <input
+          <AttributeSelect
+            label="style"
             className={style}
-            list={uid + 'style'}
+            options={STYLE_AESTHETICS.map((s) => s.id)}
             value={d.style}
-            maxLength={50}
-            placeholder="Choose a style or type your own"
-            onChange={(e) => change({ style: e.target.value })}
+            onChange={(value) => change({ style: value })}
           />
-          <datalist id={uid + 'style'}>
-            {STYLE_AESTHETICS.map((s) => (
-              <option key={s.id} value={s.id} />
-            ))}
-          </datalist>
         </label>
         <fieldset>
           <legend className="mb-2">Suitable seasons</legend>

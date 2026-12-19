@@ -98,6 +98,8 @@ export interface User {
   avatarStyle?: string;
   onboarding_completed?: boolean;
   has_password?: boolean;
+  weather_mode?: 'automatic' | 'off' | 'gps' | 'city';
+  weather_city?: string;
   setup_stage?: 'profile' | 'preferences' | null;
   preferences: StylePreference;
   joinedDate: string;

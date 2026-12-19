@@ -52,7 +52,7 @@ function PlannerImage({ src, alt, className }: { src?: string | null; alt: strin
 
 
 export const WeeklyPlanner: React.FC = () => {
-  const { wardrobe, showToast } = useApp();
+  const { wardrobe, showToast, weatherDisabled } = useApp();
 
   const [todayStr, setTodayStr] = useState(() => localDateKey());
   useEffect(() => {
@@ -398,7 +398,7 @@ export const WeeklyPlanner: React.FC = () => {
               Weekly <span className="text-[#23483E] dark:text-[#79A896]">Planner</span>
             </h1>
             <p className="text-xs sm:text-sm text-[#656A63] dark:text-[#A3ABA5] max-w-xl font-sans leading-relaxed">
-              Seven days planned together with calendar events, local weather, and fresh daily tops.
+              Seven days planned around your calendar{weatherDisabled ? '' : ', local weather'} and wardrobe.
             </p>
           </div>
 
@@ -492,7 +492,7 @@ export const WeeklyPlanner: React.FC = () => {
         {loading ? (
           <WardrobeLoader
             title="Planning Your 7-Day Outfits"
-            subtitle="Checking calendar events, weather, and unique shirt rotation."
+            subtitle="Checking calendar events and shirt rotation."
           />
         ) : !plan || plan.days.length === 0 ? (
           /* Empty Week Plan State */
@@ -509,7 +509,7 @@ export const WeeklyPlanner: React.FC = () => {
               <p className="text-xs sm:text-sm text-[#656A63] dark:text-[#A3ABA5] max-w-sm mx-auto leading-relaxed font-sans">
                 {planError
                   ? planError
-                  : 'Create a 7-day plan matched to your calendar events, weather forecast, and wardrobe.'}
+                  : 'Create a 7-day plan matched to your calendar and wardrobe.'}
               </p>
             </div>
             <Button
@@ -691,7 +691,7 @@ export const WeeklyPlanner: React.FC = () => {
                                   <h3 className="text-xl font-sans font-semibold text-[#232923] dark:text-[#F5F1E8] mt-0.5">
                                     {outfit?.name || 'Planned Outfit'}
                                   </h3>
-                                  {sWeather && (
+                                  {!weatherDisabled && sWeather && (
                                     <p className="text-xs text-[#656A63] dark:text-[#A3ABA5] mt-1">
                                       Forecast: {sWeather}
                                     </p>

@@ -148,6 +148,8 @@ class UserResponse(UserBase):
     avatar_style: Optional[str] = None
     onboarding_completed: Optional[bool] = False
     has_password: Optional[bool] = None
+    weather_mode: str = "automatic"
+    weather_city: str = ""
     setup_stage: Optional[str] = None
     created_at: datetime
 
@@ -242,6 +244,8 @@ class ShoppingPreferencesData(BaseModel):
 
 
 class RecommendationSettingsData(BaseModel):
+    weather_mode: str = Field(default="automatic", pattern="^(automatic|gps|city|off)$")
+    weather_city: str = Field(default="", max_length=120)
     comfort_priority: float = 0.5
     familiar_vs_new: str = "balanced"
     repeat_frequency: str = "moderate"

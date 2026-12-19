@@ -85,9 +85,11 @@ export const OccasionVault: React.FC = () => {
     refreshData,
     deleteMultipleClothingItems,
     weather,
+    weatherDisabled,
     weatherStatus,
     isWeatherLoading,
     requestWeather,
+    toggleLiveLocation,
     selectedCity,
     isLiveLocation,
     liveCoordinates,
@@ -376,7 +378,7 @@ export const OccasionVault: React.FC = () => {
     if (recLoading || vaultItems.length === 0) return;
     setRecLoading(true);
     setRecSaved(false);
-    const cityVal = selectedCity?.trim() || undefined;
+    const cityVal = weatherDisabled ? undefined : selectedCity?.trim() || undefined;
     const lat = isLiveLocation && liveCoordinates ? liveCoordinates.latitude : undefined;
     const lon = isLiveLocation && liveCoordinates ? liveCoordinates.longitude : undefined;
 
@@ -393,6 +395,7 @@ export const OccasionVault: React.FC = () => {
           city: cityVal,
           latitude: lat,
           longitude: lon,
+          weatherPreference: weatherDisabled ? 'ignore' : 'automatic',
           forceRegenerate: true,
         }),
         api.vault
@@ -994,6 +997,7 @@ export const OccasionVault: React.FC = () => {
                                 {Math.round(weather.temp)}°C
                                 {weather.condition ? ` · ${weather.condition}` : ''}
                                 {weather.city ? ` · ${weather.city}` : ''}
+                                <button type="button" className="underline" onClick={() => toggleLiveLocation(false)}>Turn off</button>
                               </span>
                             ) : (
                               <button

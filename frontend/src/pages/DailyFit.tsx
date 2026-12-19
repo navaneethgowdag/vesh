@@ -64,6 +64,7 @@ function formatReadableDate(dateStr: string): string {
 export const DailyFit: React.FC = () => {
   const {
     weather,
+    weatherDisabled,
     weatherStatus,
     isWeatherLoading,
     requestWeather,
@@ -72,7 +73,6 @@ export const DailyFit: React.FC = () => {
     showToast,
     refreshData,
     selectedCity,
-    setSelectedCity,
     isLiveLocation,
     liveCoordinates,
   } = useApp();
@@ -100,7 +100,7 @@ export const DailyFit: React.FC = () => {
     if (!weeklyPlan || !todayDay || todayDay.status === 'worn' || isAdjustingWeather) return;
     setIsAdjustingWeather(true);
     try {
-      const cityVal = selectedCity?.trim() || currentUser?.location?.trim() || undefined;
+      const cityVal = weatherDisabled ? undefined : selectedCity?.trim() || currentUser?.location?.trim() || undefined;
       const lat = isLiveLocation && liveCoordinates ? liveCoordinates.latitude : undefined;
       const lon = isLiveLocation && liveCoordinates ? liveCoordinates.longitude : undefined;
       const updatedDay = await api.planner.regenerateDay(weeklyPlan.id, todayDay.id, {
@@ -130,7 +130,6 @@ export const DailyFit: React.FC = () => {
     e.preventDefault();
     const trimmed = cityInput.trim();
     if (!trimmed) return;
-    setSelectedCity(trimmed);
     setShowCityInput(false);
     await requestWeather({ city: trimmed, force: true });
   };
@@ -353,7 +352,7 @@ export const DailyFit: React.FC = () => {
     setExploreSaved(false);
     setExploreWorn(false);
 
-    const cityVal = selectedCity?.trim() || currentUser?.location?.trim() || undefined;
+    const cityVal = weatherDisabled ? undefined : selectedCity?.trim() || currentUser?.location?.trim() || undefined;
     const lat = isLiveLocation && liveCoordinates ? liveCoordinates.latitude : undefined;
     const lon = isLiveLocation && liveCoordinates ? liveCoordinates.longitude : undefined;
     const currentPieceIds =
@@ -371,6 +370,7 @@ export const DailyFit: React.FC = () => {
         city: cityVal,
         latitude: lat,
         longitude: lon,
+        weatherPreference: weatherDisabled ? 'ignore' : 'automatic',
         forceRegenerate: true,
         wardrobeGroup: 'daily_rotation',
         excludedItemIds: excludedIds.length > 0 ? excludedIds : undefined,
@@ -389,6 +389,7 @@ export const DailyFit: React.FC = () => {
           city: cityVal,
           latitude: lat,
           longitude: lon,
+          weatherPreference: weatherDisabled ? 'ignore' : 'automatic',
           forceRegenerate: true,
           wardrobeGroup: 'daily_rotation',
           excludedItemIds: currentPieceIds.length > 0 ? currentPieceIds : undefined,
@@ -477,7 +478,8 @@ export const DailyFit: React.FC = () => {
           {isWeatherLoading ? (
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EDE7DA] dark:bg-[#262C28] text-xs font-medium text-[#656A63] dark:text-[#A3ABA5] self-start sm:self-auto">
               <SunMedium className="w-3.5 h-3.5 animate-pulse text-[#C96C4B]" />
-              <span>Checking weather...</span>
+              <span>Checking weather…</span>
+              <button type="button" className="underline" onClick={() => toggleLiveLocation(false)}>Cancel</button>
             </div>
           ) : weatherStatus === 'available' && typeof weather?.temp === 'number' ? (
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EDE7DA] dark:bg-[#262C28] text-xs font-medium text-[#232923] dark:text-[#F5F1E8] self-start sm:self-auto">
@@ -496,19 +498,20 @@ export const DailyFit: React.FC = () => {
                 Off
               </button>
             </div>
-          ) : weatherStatus === 'provider_unavailable' || weatherStatus === 'location_unavailable' ? (
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EDE7DA] dark:bg-[#262C28] text-xs font-medium text-[#656A63] dark:text-[#A3ABA5] self-start sm:self-auto">
-              <span>Weather unavailable</span>
-              <button
-                type="button"
-                onClick={() => requestWeather({ useGps: true, force: true })}
-                className="text-[#23483E] dark:text-[#EBD386] underline cursor-pointer"
-              >
-                Retry
-              </button>
-            </div>
           ) : (
             <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+              {weatherDisabled && weatherStatus === 'idle' && <span className="text-xs">Weather off</span>}
+              {weatherStatus !== 'idle' && (
+                <>
+                  <span className="text-xs">Weather unavailable</span>
+                  <button type="button" className="text-xs underline" onClick={() => toggleLiveLocation(false)}>Turn off</button>
+                </>
+              )}
+              {(selectedCity || currentUser?.location) && (
+                <button type="button" className="text-xs underline" onClick={() => requestWeather({ city: selectedCity || currentUser?.location })}>
+                  Use {selectedCity || currentUser?.location}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => requestWeather({ useGps: true, force: true })}
@@ -516,7 +519,7 @@ export const DailyFit: React.FC = () => {
                 className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EBD386]/70 hover:bg-[#EBD386] dark:bg-[#262C28] text-xs font-medium text-[#232923] dark:text-[#F5F1E8] border border-[#DFC36B] dark:border-[#343B36] transition-colors cursor-pointer"
               >
                 <MapPin className="w-3.5 h-3.5 text-[#23483E] dark:text-[#EBD386]" />
-                <span>Enable Location</span>
+                <span>Use GPS</span>
               </button>
               {showCityInput ? (
                 <form onSubmit={handleApplyManualCity} className="flex items-center gap-1.5">

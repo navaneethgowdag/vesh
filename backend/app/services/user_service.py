@@ -102,6 +102,8 @@ class UserService:
             "gender": user.gender,
             "avatar_style": user.avatar_style,
             "onboarding_completed": user.onboarding_completed,
+            "weather_mode": (pref.recommendation_settings or {}).get("weather_mode") or "automatic" if is_owner and pref else "automatic",
+            "weather_city": (pref.recommendation_settings or {}).get("weather_city") or "" if is_owner and pref else "",
             "setup_stage": (pref.preferred_fits.get("setup_stage")
                             if is_owner and pref and isinstance(pref.preferred_fits, dict)
                             and not pref.onboarding_completed else None),
