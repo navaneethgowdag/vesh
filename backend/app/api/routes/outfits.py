@@ -1,3 +1,4 @@
+from datetime import date
 from typing import List
 from uuid import UUID
 from fastapi import APIRouter, Depends, Query, status
@@ -93,6 +94,7 @@ def delete_outfit(
 @router.post("/{outfit_id}/wear", response_model=OutfitWearResponse)
 def mark_outfit_as_worn(
     outfit_id: UUID,
+    target_date: date | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -102,16 +104,17 @@ def mark_outfit_as_worn(
     and updates continuous learning preferences.
     """
     service = RecommendationService(db)
-    return service.mark_outfit_as_worn(user_id=current_user.id, outfit_id=outfit_id)
+    return service.mark_outfit_as_worn(user_id=current_user.id, outfit_id=outfit_id, target_date=target_date)
 
 
 @router.post("/{outfit_id}/wear/undo", response_model=OutfitWearResponse)
 def undo_outfit_as_worn(
     outfit_id: UUID,
+    target_date: date | None = None,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     """Undo marking an outfit as worn today."""
     service = RecommendationService(db)
-    return service.undo_mark_outfit_as_worn(user_id=current_user.id, outfit_id=outfit_id)
+    return service.undo_mark_outfit_as_worn(user_id=current_user.id, outfit_id=outfit_id, target_date=target_date)
 

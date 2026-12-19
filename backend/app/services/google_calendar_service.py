@@ -15,6 +15,7 @@ from sqlalchemy import inspect
 
 from app.core.config import settings
 from app.core.encryption import encrypt_token, decrypt_token
+from app.models.user import User
 from app.models.google_calendar_connection import GoogleCalendarConnection
 from app.models.calendar_event import CalendarEvent
 from app.models.learned_preference import LearnedPreference
@@ -98,6 +99,7 @@ class GoogleCalendarService:
             "redirect_uri": resolved_redirect,
             "response_type": "code",
             "scope": CALENDAR_OAUTH_SCOPES,
+            "login_hint": self._account_email(user_id),
             "state": signed_state,
             "access_type": "offline",
             "prompt": "consent",  # Ensures Google returns a refresh_token
@@ -187,7 +189,17 @@ class GoogleCalendarService:
         token_data = resp.json()
         return token_data["access_token"]
 
+    def _account_email(self, user_id: UUID) -> str:
+        user = self.db.get(User, user_id)
+        return (user.email or "").strip().casefold() if user else ""
+
     def _get_connection_record(self, user_id: UUID) -> Optional[GoogleCalendarConnection]:
+        conn = self._stored_connection(user_id)
+        if not conn or not conn.google_email or conn.google_email.strip().casefold() != self._account_email(user_id):
+            return None
+        return conn
+
+    def _stored_connection(self, user_id: UUID) -> Optional[GoogleCalendarConnection]:
         """Retrieves connection record from relational table or JSONB fallback."""
         if self._has_conn_table:
             return self.db.query(GoogleCalendarConnection).filter(
@@ -271,32 +283,40 @@ class GoogleCalendarService:
         access_token = token_data.get("access_token")
         new_refresh_token = token_data.get("refresh_token")
 
-        existing_conn = self._get_connection_record(user_id)
-
-        # Do not overwrite existing valid refresh token with empty value
+        if not access_token:
+            raise HTTPException(400, "Google did not provide Calendar access. Please reconnect.")
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(
+                "https://openidconnect.googleapis.com/v1/userinfo",
+                headers={"Authorization": f"Bearer {access_token}"},
+            )
+        identity = response.json() if response.status_code == 200 else {}
+        google_email = str(identity.get("email") or "").strip().casefold()
+        if not google_email or identity.get("email_verified") is not True or google_email != self._account_email(user_id):
+            raise HTTPException(403, "Choose the Google account you used to register with TailorBird.")
+        existing_conn = self._stored_connection(user_id)
+        encrypted_rt = None
         if new_refresh_token:
             encrypted_rt = encrypt_token(new_refresh_token)
-        elif existing_conn and existing_conn.encrypted_refresh_token:
+        elif existing_conn and (existing_conn.google_email or "").strip().casefold() == google_email:
             encrypted_rt = existing_conn.encrypted_refresh_token
-        else:
-            encrypted_rt = None
-
-        # Fetch primary calendar info to discover Google user email
-        google_email: Optional[str] = None
-        if access_token:
-            try:
-                async with httpx.AsyncClient(timeout=10.0) as client:
-                    resp = await client.get(
-                        f"{GOOGLE_CALENDAR_API_BASE}/users/me/calendarList/primary",
-                        headers={"Authorization": f"Bearer {access_token}"},
-                    )
-                    if resp.status_code == 200:
-                        primary_cal = resp.json()
-                        google_email = primary_cal.get("id") or primary_cal.get("summary")
-            except Exception as e:
-                logger.warning(f"[GoogleCalendar] Could not fetch primary calendar metadata: {e}")
+        if not encrypted_rt:
+            raise HTTPException(400, "Grant offline Calendar access and try again.")
 
         if existing_conn:
+            if (existing_conn.google_email or "").strip().casefold() != google_email:
+                # An old account's sync cursors and imported events cannot be reused.
+                existing_conn.sync_tokens = {}
+                existing_conn.selected_calendars = ["primary"]
+                existing_conn.last_sync_time = None
+                if self.calendar_repo._has_table:
+                    self.db.query(CalendarEvent).filter(
+                        CalendarEvent.user_id == user_id, CalendarEvent.event_source == "google"
+                    ).delete(synchronize_session=False)
+                else:
+                    lp = self.db.query(LearnedPreference).filter(LearnedPreference.user_id == user_id).first()
+                    if lp and isinstance(lp.weather_scores, dict):
+                        lp.weather_scores = {**lp.weather_scores, "_google_calendar_events": {}}
             existing_conn.encrypted_refresh_token = encrypted_rt
             if google_email:
                 existing_conn.google_email = google_email
@@ -325,7 +345,7 @@ class GoogleCalendarService:
         Disconnects Google Calendar: revokes Google token if possible,
         purges stored refresh token, and marks connection as inactive.
         """
-        conn = self._get_connection_record(user_id)
+        conn = self._stored_connection(user_id)
         if not conn or not conn.is_connected:
             return False
 

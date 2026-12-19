@@ -535,6 +535,7 @@ export interface CalendarEvent {
   start_time?: string;
   endTime?: string;
   end_time?: string;
+  wornItemId?: string;
   eventType?: 'planned_outfit' | 'outfit_worn' | 'special_event' | string;
   event_type?: 'planned_outfit' | 'outfit_worn' | 'special_event' | string;
   outfitId?: string;

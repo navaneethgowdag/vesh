@@ -1,3 +1,4 @@
+import { localDateKey } from '../utils/localDates';
 import { activity } from './activity';
 // ===========================================================================
 // StyleSphere frontend API client — Neon PostgreSQL via FastAPI ONLY.
@@ -374,6 +375,9 @@ async function request<T>(endpoint: string, options: RequestOptions = {}): Promi
     }
 
     const data = await response.json();
+    if (!isGet && /\/(wear|days)(\/|\?|$)/.test(endpoint)) {
+      for (const key of ['calendar', 'planner', 'wardrobe', 'recommendation', 'daily_fit']) apiCache.invalidate(key);
+    }
 
     // Cache successful GET payload only if session epoch has not rotated
     if (isGet && effectiveTTL && effectiveTTL > 0 && reqEpoch === sessionEpoch) {
@@ -405,6 +409,7 @@ function formatCalendarEvent(e: any): CalendarEvent {
     start_time: e.start_time || e.startTime || undefined,
     endTime: e.end_time || e.endTime || undefined,
     end_time: e.end_time || e.endTime || undefined,
+    wornItemId: e.worn_item_id,
     eventType: e.event_type || e.eventType || 'planned_outfit',
     event_type: e.event_type || e.eventType || 'planned_outfit',
     outfitId: e.outfit_id || e.outfitId ? String(e.outfit_id || e.outfitId) : undefined,
@@ -1622,8 +1627,8 @@ export const api = {
       apiCache.invalidate('outfits');
       apiCache.invalidate('saved');
     },
-    async markAsWorn(outfitId: string): Promise<any> {
-      const res = await request<any>(`/outfits/${outfitId}/wear`, { method: 'POST' });
+    async markAsWorn(outfitId: string, day = localDateKey(), undo = false): Promise<any> {
+      const res = await request<any>(`/outfits/${outfitId}/wear${undo ? '/undo' : ''}?target_date=${day}`, { method: 'POST' });
       apiCache.invalidate('wardrobe');
       apiCache.invalidate('recommendations');
       apiCache.invalidate('calendar');
@@ -1988,7 +1993,7 @@ export const api = {
       apiCache.invalidate('planner');
       apiCache.invalidate('wardrobe');
       apiCache.invalidate('calendar');
-      return request<any>(`/recommendations/${recommendationId}/wear`, {
+      return request<any>(`/recommendations/${recommendationId}/wear?target_date=${localDateKey()}`, {
         method: 'POST',
       });
     },
@@ -1999,7 +2004,7 @@ export const api = {
       apiCache.invalidate('planner');
       apiCache.invalidate('wardrobe');
       apiCache.invalidate('calendar');
-      return request<any>(`/recommendations/${recommendationId}/wear/undo`, {
+      return request<any>(`/recommendations/${recommendationId}/wear/undo?target_date=${localDateKey()}`, {
         method: 'POST',
       });
     },
@@ -2037,7 +2042,7 @@ export const api = {
       apiCache.invalidate('planner');
       return request<any>('/wear', {
         method: 'POST',
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, date: data.date || localDateKey() }),
       });
     },
 
@@ -2056,7 +2061,7 @@ export const api = {
       apiCache.invalidate('planner');
       return request<any>('/wear/undo', {
         method: 'POST',
-        body: JSON.stringify(data),
+        body: JSON.stringify({ ...data, date: data.date || localDateKey() }),
       });
     },
 
@@ -2143,7 +2148,8 @@ export const api = {
       if (endDate) params.set('end_date', endDate);
       if (status) params.set('status', status);
       if (source) params.set('source', source);
-      const items = await request<any[]>(`/calendar/events?${params.toString()}`);
+      params.set('limit', '500');
+      const items = await request<any[]>(`/calendar/events?${params.toString()}`, { cacheTTL: 0, deduplicate: false });
       return (items || []).map(formatCalendarEvent);
     },
 
@@ -2258,7 +2264,7 @@ export const api = {
     },
 
     async getDayAgenda(dateStr: string): Promise<DayAgendaSummary> {
-      const res = await request<any>(`/calendar/day-agenda?date=${dateStr}`);
+      const res = await request<any>(`/calendar/day-agenda?date=${dateStr}`, { cacheTTL: 0, deduplicate: false });
       return {
         ...res,
         events: (res.events || []).map(formatCalendarEvent),

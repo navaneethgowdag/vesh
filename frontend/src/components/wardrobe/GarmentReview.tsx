@@ -199,7 +199,7 @@ export function GarmentReview({ id, item, preview, onSaved, onBusy }: Props) {
       </aside>
       <fieldset
         disabled={busy}
-        className="space-y-4 min-w-0 p-4 md:p-5 rounded-lg border border-[#DDD8CC] dark:border-[#343B36] bg-white dark:bg-[#1F2421]"
+        className="garment-fields font-sans space-y-4 min-w-0 p-4 md:p-5 rounded-lg border border-[#DDD8CC] dark:border-[#343B36] bg-white dark:bg-[#1F2421]"
       >
         <div>
           <h3 className="font-serif text-xl">Garment features</h3>

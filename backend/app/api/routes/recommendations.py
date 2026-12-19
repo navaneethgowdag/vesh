@@ -405,6 +405,7 @@ def list_feedback_history(
 @router.post("/{recommendation_id}/wear", response_model=OutfitWearResponse)
 def mark_recommendation_as_worn(
     recommendation_id: UUID,
+    target_date: Optional[date] = Query(None),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -424,6 +425,7 @@ def mark_recommendation_as_worn(
         user_id=current_user.id,
         outfit_id=rec.outfit_id,
         recommendation_id=recommendation_id,
+        target_date=target_date,
         temperature=rec.temperature,
         feels_like=rec.feels_like_temperature,
         humidity=rec.humidity,

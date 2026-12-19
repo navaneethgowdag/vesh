@@ -32,15 +32,55 @@ class CalendarService:
         limit: int = 100,
         offset: int = 0,
     ) -> List[CalendarEvent]:
-        return self.repo.list_for_user(
-            user_id=user_id,
-            start_date=start_date,
-            end_date=end_date,
-            status=status_filter,
-            source=source_filter,
-            limit=limit,
-            offset=offset,
+        events = self.repo.list_for_user(
+            user_id=user_id, start_date=start_date, end_date=end_date,
+            status=status_filter, source=source_filter, limit=offset + limit, offset=0,
         )
+        if source_filter != "google" and status_filter in (None, "completed"):
+            from app.models.clothing import Clothing
+            from app.repositories.laundry_repository import LaundryRepository
+            from app.models.wear_history import WearHistory
+            from datetime import datetime, timedelta, timezone
+            from sqlalchemy.orm import joinedload
+
+            # Project confirmed wears without creating additional planned events.
+            seen = {(e.event_date, e.outfit_id) for e in events if e.status == "completed"}
+            if self.repo._has_table:
+                history = self.db.query(WearHistory).options(
+                    joinedload(WearHistory.outfit).joinedload(Outfit.clothing_items)
+                ).filter(WearHistory.user_id == user_id, WearHistory.outfit_id.isnot(None))
+                if start_date:
+                    history = history.filter(WearHistory.worn_at >= datetime.combine(start_date, datetime.min.time(), timezone.utc))
+                if end_date:
+                    history = history.filter(WearHistory.worn_at < datetime.combine(end_date + timedelta(days=1), datetime.min.time(), timezone.utc))
+                for entry in history.order_by(WearHistory.worn_at).limit(offset + limit).all():
+                    key = (entry.worn_date, entry.outfit_id)
+                    if key in seen or not entry.outfit or entry.outfit.user_id != user_id:
+                        continue
+                    seen.add(key)
+                    label = entry.occasion or entry.outfit.occasion or "Everyday"
+                    event = CalendarEvent(id=entry.id, user_id=user_id, event_date=entry.worn_date,
+                        event_type="outfit_worn", event_source="tailorbird", status="completed",
+                        title=f"Worn: {label}", occasion=label, outfit_id=entry.outfit_id,
+                        created_at=entry.created_at, updated_at=entry.created_at, is_all_day=True)
+                    event.__dict__["outfit"] = entry.outfit
+                    events.append(event)
+            logs = LaundryRepository(self.db).get_wear_logs(user_id, start_date=start_date, end_date=end_date)
+            solo = [log for log in logs if not log.outfit_id and not log.undone_at]
+            if solo:
+                names = dict(self.db.query(Clothing.id, Clothing.name).filter(
+                    Clothing.user_id == user_id, Clothing.id.in_([log.item_id for log in solo])).all())
+                for log in solo:
+                    if log.item_id not in names:
+                        continue
+                    event = CalendarEvent(id=log.id, user_id=user_id, event_date=log.worn_on,
+                        event_type="garment_worn", event_source="tailorbird", status="completed",
+                        title=f"Worn: {names[log.item_id] or 'Garment'}", is_all_day=True,
+                        created_at=log.created_at, updated_at=log.created_at)
+                    event.worn_item_id = log.item_id
+                    events.append(event)
+            events.sort(key=lambda e: (e.event_date, str(e.start_time or "24"), str(e.id)))
+        return events[offset:offset + limit]
 
     def get_event(self, event_id: UUID, user_id: UUID) -> CalendarEvent:
         event = self.repo.get_by_id(event_id, user_id=user_id)
@@ -135,7 +175,7 @@ class CalendarService:
         Retrieves all events scheduled on target_date and performs multi-event context analysis.
         Identifies whether a unified outfit transitions well or an outfit change is recommended.
         """
-        day_events = self.repo.list_for_user(
+        day_events = self.list_events(
             user_id=user_id,
             start_date=target_date,
             end_date=target_date,

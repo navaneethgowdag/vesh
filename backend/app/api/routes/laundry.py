@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date as calendar_date
 from typing import Optional, List, Dict, Any
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -15,19 +15,19 @@ router = APIRouter(prefix="", tags=["laundry_and_wear"])
 class WearRequest(BaseModel):
     item_ids: Optional[List[UUID]] = None
     outfit_id: Optional[UUID] = None
-    date: Optional[date] = None
+    date: Optional[calendar_date] = None
     source: Optional[str] = "daily_fit"
 
 
 class WearUndoRequest(BaseModel):
     item_ids: Optional[List[UUID]] = None
     outfit_id: Optional[UUID] = None
-    date: Optional[date] = None
+    date: Optional[calendar_date] = None
 
 
 class ItemLaundryActionRequest(BaseModel):
     action: str = Field(..., description="wash_now | send_to_laundry | mark_unavailable | restore")
-    return_date: Optional[date] = None
+    return_date: Optional[calendar_date] = None
 
 
 class LaundrySettingsUpdate(BaseModel):
@@ -44,6 +44,11 @@ def record_wear(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if payload.outfit_id and not payload.item_ids:
+        from app.services.recommendation_service import RecommendationService
+        return RecommendationService(db).mark_outfit_as_worn(
+            user_id=current_user.id, outfit_id=payload.outfit_id, target_date=payload.date,
+        )["laundry"]
     service = LaundryService(db)
     result = service.record_wear(
         user_id=current_user.id,
@@ -61,6 +66,11 @@ def undo_wear(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if payload.outfit_id and not payload.item_ids:
+        from app.services.recommendation_service import RecommendationService
+        return RecommendationService(db).undo_mark_outfit_as_worn(
+            user_id=current_user.id, outfit_id=payload.outfit_id, target_date=payload.date,
+        )["laundry"]
     service = LaundryService(db)
     result = service.undo_wear(
         user_id=current_user.id,

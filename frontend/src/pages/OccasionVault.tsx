@@ -1,3 +1,4 @@
+import { WeatherCard } from '../components/ui/WeatherCard';
 import { localDateKey, shiftDate } from '../utils/localDates';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -11,8 +12,6 @@ import {
   Heart,
   Search,
   ChevronDown,
-  MapPin,
-  SunMedium,
   Bookmark,
   Check,
   X,
@@ -84,12 +83,7 @@ export const OccasionVault: React.FC = () => {
     showToast,
     refreshData,
     deleteMultipleClothingItems,
-    weather,
     weatherDisabled,
-    weatherStatus,
-    isWeatherLoading,
-    requestWeather,
-    toggleLiveLocation,
     selectedCity,
     isLiveLocation,
     liveCoordinates,
@@ -987,29 +981,7 @@ export const OccasionVault: React.FC = () => {
                             </div>
                           </div>
 
-                          {/* Contextual Weather Control */}
-                          <div className="flex items-center justify-between pt-1 text-xs">
-                            {isWeatherLoading ? (
-                              <span className="text-[#656A63] dark:text-[#A3ABA5]">Checking weather...</span>
-                            ) : weatherStatus === 'available' && typeof weather?.temp === 'number' ? (
-                              <span className="inline-flex items-center gap-1.5 text-[#232923] dark:text-[#F5F1E8]">
-                                <SunMedium className="w-3.5 h-3.5 text-[#C96C4B]" />
-                                {Math.round(weather.temp)}°C
-                                {weather.condition ? ` · ${weather.condition}` : ''}
-                                {weather.city ? ` · ${weather.city}` : ''}
-                                <button type="button" className="underline" onClick={() => toggleLiveLocation(false)}>Turn off</button>
-                              </span>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() => requestWeather({ useGps: true, force: true })}
-                                className="inline-flex items-center gap-1.5 text-[#23483E] dark:text-[#EBD386] font-medium hover:underline cursor-pointer"
-                              >
-                                <MapPin className="w-3.5 h-3.5" />
-                                Enable Location for weather
-                              </button>
-                            )}
-                          </div>
+                          <WeatherCard compact />
                         </div>
                       )}
                     </div>

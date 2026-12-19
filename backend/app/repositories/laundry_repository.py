@@ -148,6 +148,8 @@ class LaundryRepository:
         item_id: Optional[UUID] = None,
         worn_on: Optional[date] = None,
         active_only: bool = True,
+        start_date: Optional[date] = None,
+        end_date: Optional[date] = None,
     ) -> List[WearLog]:
         if self._check_tables():
             try:
@@ -156,6 +158,10 @@ class LaundryRepository:
                     q = q.filter(WearLog.item_id == item_id)
                 if worn_on:
                     q = q.filter(WearLog.worn_on == worn_on)
+                if start_date:
+                    q = q.filter(WearLog.worn_on >= start_date)
+                if end_date:
+                    q = q.filter(WearLog.worn_on <= end_date)
                 if active_only:
                     q = q.filter(WearLog.undone_at.is_(None))
                 return q.order_by(WearLog.worn_on.desc()).all()
@@ -163,7 +169,9 @@ class LaundryRepository:
                 pass
 
         # Fallback via LearnedPreference
-        pref = self._get_learned_pref(user_id)
+        pref = self.db.query(LearnedPreference).filter(LearnedPreference.user_id == user_id).first()
+        if not pref:
+            return []
         scores = dict(pref.weather_scores or {})
         raw_logs = scores.get("_wear_logs", [])
         results = []
@@ -173,6 +181,10 @@ class LaundryRepository:
             if item_id and d.get("item_id") != str(item_id):
                 continue
             if worn_on and d.get("worn_on") != worn_on.isoformat():
+                continue
+            if start_date and str(d.get("worn_on")) < start_date.isoformat():
+                continue
+            if end_date and str(d.get("worn_on")) > end_date.isoformat():
                 continue
             id_raw = d.get("id")
             log_id = UUID(id_raw) if id_raw and id_raw != "None" else uuid.uuid4()
@@ -189,6 +201,26 @@ class LaundryRepository:
                 )
             )
         return results
+
+    def attach_shared_logs(self, user_id: UUID, day: date, outfits: Dict[UUID, UUID]) -> None:
+        """Remove standalone calendar markers while retaining the day's single wear count."""
+        if self._check_tables():
+            logs = self.db.query(WearLog).filter(
+                WearLog.user_id == user_id, WearLog.worn_on == day, WearLog.undone_at.is_(None),
+                WearLog.outfit_id.is_(None), WearLog.item_id.in_(list(outfits)),
+            ).all()
+            for log in logs:
+                log.outfit_id = outfits[log.item_id]
+        else:
+            pref = self._get_learned_pref(user_id)
+            scores = dict(pref.weather_scores or {})
+            lookup = {str(key): str(value) for key, value in outfits.items()}
+            for log in scores.get("_wear_logs", []):
+                if (log.get("worn_on") == day.isoformat() and not log.get("outfit_id")
+                        and not log.get("undone_at") and log.get("item_id") in lookup):
+                    log["outfit_id"] = lookup[log["item_id"]]
+            pref.weather_scores = scores
+            flag_modified(pref, "weather_scores")
 
     def undo_wear_logs(self, user_id: UUID, item_ids: List[UUID], worn_on: date) -> List[UUID]:
         undone_ids = []

@@ -52,8 +52,8 @@ def _wh_to_calendar_event(wh: WearHistory) -> CalendarEvent:
         start_time=ev_time,
         end_time=None,
         is_all_day=is_all_day,
-        status=wh.weather_condition or "scheduled",
-        event_type=event_type,
+        status="completed" if wh.outfit_id and wh.weather_condition not in ("scheduled", "cancelled") else wh.weather_condition or "scheduled",
+        event_type="outfit_worn" if wh.outfit_id and wh.weather_condition not in ("scheduled", "cancelled") else event_type,
         event_source="tailorbird",
         outfit_id=wh.outfit_id,
         recommendation_id=rec_id,
@@ -129,6 +129,11 @@ class CalendarRepository:
                 ev.__dict__["outfit"] = outfit
         return ev
 
+    def _google_connected(self, user_id):
+        from app.services.google_calendar_service import GoogleCalendarService
+        conn = GoogleCalendarService(self.db)._get_connection_record(user_id)
+        return bool(conn and conn.is_connected and conn.encrypted_refresh_token)
+
     def get_by_id(self, event_id: UUID, user_id: Optional[UUID] = None) -> Optional[CalendarEvent]:
         if not self._has_table:
             # 1. Check fallback Google events in LearnedPreference
@@ -137,7 +142,7 @@ class CalendarRepository:
                 if lp and isinstance(lp.weather_scores, dict):
                     g_events = lp.weather_scores.get("_google_calendar_events", {})
                     for ev_data in g_events.values():
-                        if ev_data.get("id") == str(event_id):
+                        if ev_data.get("id") == str(event_id) and self._google_connected(user_id):
                             return self._dict_to_calendar_event(ev_data)
 
             # 2. Check WearHistory fallback for native events
@@ -158,7 +163,10 @@ class CalendarRepository:
         )
         if user_id:
             q = q.filter(CalendarEvent.user_id == user_id)
-        return q.first()
+        event = q.first()
+        if event and event.event_source == "google" and not self._google_connected(event.user_id):
+            return None
+        return event
 
     def get_by_google_event(
         self, user_id: UUID, calendar_id: str, google_event_id: str
@@ -237,6 +245,10 @@ class CalendarRepository:
         limit: int = 100,
         offset: int = 0,
     ) -> List[CalendarEvent]:
+        if source != "tailorbird" and not self._google_connected(user_id):
+            if source == "google":
+                return []
+            source = "tailorbird"
         if not self._has_table:
             all_events: List[CalendarEvent] = []
 
@@ -289,7 +301,9 @@ class CalendarRepository:
             q = q.filter(CalendarEvent.event_date <= end_date)
         if status:
             q = q.filter(CalendarEvent.status == status)
-        if source:
+        if source == "tailorbird":
+            q = q.filter(CalendarEvent.event_source.in_(["tailorbird", "manual"]))
+        elif source:
             q = q.filter(CalendarEvent.event_source == source)
 
         return (

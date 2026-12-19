@@ -56,7 +56,8 @@ const DRESS_CODES = [
 ];
 
 export const Calendar: React.FC = () => {
-  const { showToast, googleCalendarStatus, refreshGoogleCalendarStatus } = useApp();
+  const [wearBusy, setWearBusy] = useState(false);
+  const { showToast, refreshData, googleCalendarStatus, refreshGoogleCalendarStatus } = useApp();
   const navigate = useNavigate();
 
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
@@ -139,13 +140,16 @@ export const Calendar: React.FC = () => {
   }, [refreshGoogleCalendarStatus]);
 
   // Load Day Agenda for selected date
+  const agendaRequest = useRef(0);
   const loadDayAgenda = useCallback(async (dateStr: string) => {
+    const requestId = ++agendaRequest.current;
     // If events have loaded and there are no events on this date, synthesize immediately
     if (hasLoadedEventsRef.current) {
       const matching = (eventsRef.current || []).filter(
         (e) => (e.eventDate || (e as any).event_date) === dateStr
       );
       if (matching.length === 0) {
+        setIsLoadingAgenda(false);
         setDayAgenda({
           date: dateStr,
           event_count: 0,
@@ -163,16 +167,18 @@ export const Calendar: React.FC = () => {
     setIsLoadingAgenda(true);
     try {
       const summary = await api.calendar.getDayAgenda(dateStr);
-      setDayAgenda(summary);
+      if (requestId === agendaRequest.current) setDayAgenda(summary);
     } catch {
-      setDayAgenda(null);
+      if (requestId === agendaRequest.current) setDayAgenda(null);
     } finally {
-      setIsLoadingAgenda(false);
+      if (requestId === agendaRequest.current) setIsLoadingAgenda(false);
     }
   }, []);
 
   // Load events for the current month range
+  const monthRequest = useRef(0);
   const loadEvents = useCallback(async () => {
+    const requestId = ++monthRequest.current;
     setIsLoading(true);
     setError(null);
     try {
@@ -180,6 +186,7 @@ export const Calendar: React.FC = () => {
       const endStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(totalDays).padStart(2, '0')}`;
       const srcParam = sourceFilter === 'all' ? undefined : sourceFilter;
       const rawData = await api.calendar.listEvents(startStr, endStr, undefined, srcParam);
+      if (requestId !== monthRequest.current) return;
       // Deduplicate events cleanly by google_event_id or stable composite key
       const seen = new Set<string>();
       const data = (Array.isArray(rawData) ? rawData : []).filter((ev) => {
@@ -188,7 +195,7 @@ export const Calendar: React.FC = () => {
         const dStr = ev.eventDate || ev.event_date || '';
         const key = gId
           ? `g:${gId}:${dStr}`
-          : `${src}:${dStr}:${ev.outfitId || ev.outfit_id || ''}:${ev.title || ev.occasion || ''}:${ev.status || ''}`;
+          : ev.id || `${src}:${dStr}:${ev.outfitId || ev.outfit_id || ''}:${ev.title || ev.occasion || ''}:${ev.status || ''}`;
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
@@ -197,9 +204,9 @@ export const Calendar: React.FC = () => {
       eventsRef.current = data;
       hasLoadedEventsRef.current = true;
     } catch (err: any) {
-      setError(err?.message || 'Could not load calendar events');
+      if (requestId === monthRequest.current) setError(err?.message || 'Could not load calendar events');
     } finally {
-      setIsLoading(false);
+      if (requestId === monthRequest.current) setIsLoading(false);
     }
   }, [year, month, totalDays, sourceFilter]);
 
@@ -272,6 +279,7 @@ export const Calendar: React.FC = () => {
       await api.calendar.disconnectGoogleCalendar();
       showToast('Google Calendar disconnected.', 'info');
       await Promise.all([loadCalendarStatus(), loadEvents()]);
+      await loadDayAgenda(selectedDate);
     } catch (err: any) {
       showToast(err?.message || 'Failed to disconnect Google Calendar', 'info');
     } finally {
@@ -395,15 +403,25 @@ export const Calendar: React.FC = () => {
   };
 
   const handleMarkAsWorn = async (event: CalendarEvent) => {
+    if (wearBusy) return;
+    const undo = event.status === 'completed';
+    const date = event.eventDate || event.event_date || selectedDate;
+    const outfit = event.outfitId || event.outfit_id || event.outfit?.id;
+    setWearBusy(true);
     try {
-      const updated = await api.calendar.updateEvent(event.id, { status: 'completed' });
-      setEvents((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
-      if (selectedEvent?.id === event.id) {
-        setSelectedEvent(updated);
-      }
-      showToast('Outfit marked as worn!', 'success');
+      if (event.wornItemId && undo) {
+        await api.laundry.undoWear({ item_ids: [event.wornItemId], date });
+      } else if (outfit) {
+        await api.outfits.markAsWorn(outfit, date, undo);
+      } else return;
+      setSelectedEvent(null);
+      await loadEvents();
+      await Promise.all([loadDayAgenda(date), refreshData(true)]);
+      showToast(undo ? 'Wear removed from this day.' : 'Outfit marked as worn.', 'success');
     } catch (err: any) {
-      showToast(err?.message || 'Failed to update event', 'info');
+      showToast(err?.message || 'Could not update wear history.', 'info');
+    } finally {
+      setWearBusy(false);
     }
   };
 
@@ -605,7 +623,7 @@ export const Calendar: React.FC = () => {
                     Connect Your Google Calendar
                   </h3>
                   <p className="text-xs text-[#656A63] dark:text-[#DDD8CC] mt-0.5 max-w-xl font-sans">
-                    Import meetings, flights, and dinners into TailorBird. Get personalized outfit recommendations automatically tuned to each event&apos;s dress code, formality, and local weather.
+                    Choose the Google account you registered with. Calendar stays disconnected until you grant read access.
                   </p>
                 </div>
               </div>
@@ -894,7 +912,8 @@ export const Calendar: React.FC = () => {
                   {dayEvents.map((event) => {
                     const isGoogleEvent =
                       event.eventSource === 'google' || event.event_source === 'google';
-                    const hasOutfit = !!event.outfit;
+                    const hasOutfit = !!(event.outfit || event.outfitId || event.outfit_id);
+                    const canUndo = event.status === 'completed' && (hasOutfit || event.wornItemId) && !isGoogleEvent;
                     const eventTitle =
                       event.title ||
                       event.outfit?.title ||
@@ -1058,6 +1077,10 @@ export const Calendar: React.FC = () => {
 
                         {/* Action Bar */}
                         <div className="flex flex-wrap items-center justify-end gap-1.5 mt-3 pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                          {canUndo ? (
+                            <Button variant="outline" size="sm" disabled={wearBusy} isLoading={wearBusy}
+                              onClick={() => handleMarkAsWorn(event)}>Undo wear</Button>
+                          ) : <>
                           {/* If no outfit attached, show prominent Curate Outfit button */}
                           {!hasOutfit && (
                             <Button
@@ -1081,10 +1104,11 @@ export const Calendar: React.FC = () => {
                             Edit Context
                           </Button>
 
-                          {hasOutfit && event.status !== 'completed' && event.status !== 'cancelled' && (
+                          {hasOutfit && !isGoogleEvent && event.status !== 'completed' && event.status !== 'cancelled' && (
                             <Button
                               variant="outline"
                               size="sm"
+                              disabled={wearBusy} isLoading={wearBusy}
                               onClick={() => handleMarkAsWorn(event)}
                               className="text-xs h-7 px-2 !text-emerald-700 dark:!text-emerald-400 !border-emerald-500/30"
                               icon={<CheckCircle className="w-3 h-3" />}
@@ -1111,6 +1135,7 @@ export const Calendar: React.FC = () => {
                           >
                             Remove
                           </Button>
+                          </>}
                         </div>
                       </div>
                     );

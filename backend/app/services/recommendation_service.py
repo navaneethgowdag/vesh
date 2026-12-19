@@ -3142,62 +3142,13 @@ class RecommendationService:
         except Exception:
             pass
 
-        # 4. Synchronize actual worn outfit to CalendarEvent (idempotent, never overwrites planned outfit with a different outfit)
-        try:
-            from app.models.calendar_event import CalendarEvent
-            cal_occ = occasion or outfit.occasion or "Everyday"
-            existing_cal = (
-                self.db.query(CalendarEvent)
-                .filter(
-                    CalendarEvent.user_id == user_id,
-                    CalendarEvent.event_date == worn_date,
-                    CalendarEvent.outfit_id == outfit.id,
-                )
-                .first()
-            )
-            if existing_cal:
-                existing_cal.status = "completed"
-                if not existing_cal.occasion:
-                    existing_cal.occasion = cal_occ
-                if recommendation_id and not existing_cal.recommendation_id:
-                    existing_cal.recommendation_id = recommendation_id
-            else:
-                planned_match = None
-                if recommendation_id:
-                    planned_match = (
-                        self.db.query(CalendarEvent)
-                        .filter(
-                            CalendarEvent.user_id == user_id,
-                            CalendarEvent.event_date == worn_date,
-                            CalendarEvent.recommendation_id == recommendation_id,
-                        )
-                        .first()
-                    )
-                if planned_match and (planned_match.outfit_id is None or planned_match.outfit_id == outfit.id):
-                    planned_match.outfit_id = outfit.id
-                    planned_match.status = "completed"
-                else:
-                    self.db.add(
-                        CalendarEvent(
-                            user_id=user_id,
-                            event_date=worn_date,
-                            outfit_id=outfit.id,
-                            recommendation_id=recommendation_id,
-                            occasion=cal_occ,
-                            status="completed",
-                            event_source="manual",
-                            title=f"Worn: {cal_occ}",
-                        )
-                    )
-            self.db.commit()
-        except Exception:
-            self.db.rollback()
-            raise
+        self._sync_wear_calendar(user_id, outfit, worn_date, True, occasion, recommendation_id)
 
         item_ids = [item.id for item in (outfit.clothing_items or [])]
         return {
             "success": True,
             "outfit_id": outfit.id,
+            "laundry": laundry_res,
             "user_id": user_id,
             "worn_at": wear_entry.worn_at if wear_entry else datetime.now(timezone.utc),
             "wear_count_updated": is_new,
@@ -3205,6 +3156,51 @@ class RecommendationService:
             "laundry_notifications": laundry_res.get("laundry_notifications", []),
             "message": "Outfit marked as worn. Wear history and personalization updated." if is_new else "Outfit was already marked as worn today.",
         }
+
+    def _sync_wear_calendar(self, user_id, outfit, day, worn, occasion=None, recommendation_id=None):
+        from app.models.calendar_event import CalendarEvent
+        from app.models.weekly_plan import WeeklyPlan, WeeklyPlanDay
+        from app.repositories.suggestion_cache_repository import get_known_tables
+
+        tables = get_known_tables(self.db)
+        if "calendar_events" in tables:
+            # Serialize duplicate submissions after wear history has committed.
+            self.db.query(Outfit.id).filter(Outfit.user_id == user_id, Outfit.id == outfit.id).with_for_update().one()
+            events = self.db.query(CalendarEvent).filter(
+                CalendarEvent.user_id == user_id, CalendarEvent.event_date == day,
+                CalendarEvent.event_source.in_(["tailorbird", "manual"]),
+                CalendarEvent.status != "cancelled", CalendarEvent.outfit_id == outfit.id,
+            ).all()
+            if worn:
+                if events:
+                    for event in events:
+                        event.status = "completed"
+                else:
+                    label = occasion or outfit.occasion or "Everyday"
+                    self.db.add(CalendarEvent(
+                        user_id=user_id, event_date=day, outfit_id=outfit.id,
+                        recommendation_id=recommendation_id, occasion=label, status="completed",
+                        event_source="tailorbird", event_type="outfit_worn", title=f"Worn: {label}",
+                    ))
+            else:
+                for event in events:
+                    if event.status != "completed":
+                        continue
+                    legacy = event.event_source == "manual" and event.title == f"Worn: {event.occasion}"
+                    if event.event_type == "outfit_worn" or legacy:
+                        self.db.delete(event)
+                    else:
+                        event.status = "scheduled"
+        if {"weekly_plans", "weekly_plan_days"}.issubset(tables):
+            days = self.db.query(WeeklyPlanDay).join(WeeklyPlan, WeeklyPlan.id == WeeklyPlanDay.weekly_plan_id).filter(
+                WeeklyPlan.user_id == user_id, WeeklyPlanDay.plan_date == day, WeeklyPlanDay.outfit_id == outfit.id,
+            ).all()
+            for planned in days:
+                if worn and planned.status in ("planned", "accepted"):
+                    planned.status = "worn"
+                elif not worn and planned.status == "worn":
+                    planned.status = "planned"
+        self.db.commit()
 
     def undo_mark_outfit_as_worn(
         self,
@@ -3240,33 +3236,13 @@ class RecommendationService:
         except Exception:
             pass
 
-        # Revert CalendarEvent sync for this worn outfit on undo_date
-        try:
-            from app.models.calendar_event import CalendarEvent
-            worn_events = (
-                self.db.query(CalendarEvent)
-                .filter(
-                    CalendarEvent.user_id == user_id,
-                    CalendarEvent.event_date == undo_date,
-                    CalendarEvent.outfit_id == outfit.id,
-                    CalendarEvent.status == "completed",
-                )
-                .all()
-            )
-            for ev in worn_events:
-                if (ev.title or "").startswith("Worn:"):
-                    self.db.delete(ev)
-                else:
-                    ev.status = "scheduled"
-            if worn_events:
-                self.db.commit()
-        except Exception:
-            self.db.rollback()
+        self._sync_wear_calendar(user_id, outfit, undo_date, False)
 
         undone_items = [UUID(item["id"]) for item in laundry_res.get("items", []) if item.get("id")]
         return {
             "success": True,
             "outfit_id": outfit.id,
+            "laundry": laundry_res,
             "user_id": user_id,
             "worn_at": datetime.now(timezone.utc),
             "wear_count_updated": bool(undone_items or history_removed),

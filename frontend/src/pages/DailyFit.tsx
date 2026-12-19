@@ -1,3 +1,4 @@
+import { WeatherCard } from '../components/ui/WeatherCard';
 import { localDateKey as getLocalDateStr, mondayKey as getMondayOfWeekStr } from '../utils/localDates';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -12,7 +13,6 @@ import {
   Sparkles,
   ArrowRight,
   RotateCcw,
-  MapPin,
   Plus,
   Umbrella,
   CloudRain,
@@ -66,9 +66,6 @@ export const DailyFit: React.FC = () => {
     weather,
     weatherDisabled,
     weatherStatus,
-    isWeatherLoading,
-    requestWeather,
-    toggleLiveLocation,
     wardrobe,
     showToast,
     refreshData,
@@ -92,8 +89,6 @@ export const DailyFit: React.FC = () => {
   const [todayError, setTodayError] = useState<string | null>(null);
   const [isRecordingWear, setIsRecordingWear] = useState<boolean>(false);
   const [isAdjustingWeather, setIsAdjustingWeather] = useState<boolean>(false);
-  const [showCityInput, setShowCityInput] = useState<boolean>(false);
-  const [cityInput, setCityInput] = useState<string>('');
   const isRecordingWearRef = useRef<boolean>(false);
 
   const handleAdjustForWeather = async () => {
@@ -124,14 +119,6 @@ export const DailyFit: React.FC = () => {
     } finally {
       setIsAdjustingWeather(false);
     }
-  };
-
-  const handleApplyManualCity = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = cityInput.trim();
-    if (!trimmed) return;
-    setShowCityInput(false);
-    await requestWeather({ city: trimmed, force: true });
   };
 
   const loadTodayFromPlanner = useCallback(async () => {
@@ -409,9 +396,21 @@ export const DailyFit: React.FC = () => {
   };
 
   const handleWearExploreOutfit = async () => {
-    if (!exploreRec || exploreWorn || isWearingExplore) return;
+    if (!exploreRec || isWearingExplore) return;
     setIsWearingExplore(true);
     try {
+      if (exploreWorn) {
+        await api.recommendations.undoWear(exploreRec.id);
+        setExploreWorn(false);
+        const pieces = new Set(exploreRec.outfit?.pieces.map(p => String(p.id)));
+        try {
+          localStorage.setItem(`tailorbird:explore_worn:${currentUser?.id}:${exploreOccasion}`,
+            JSON.stringify(getExploreTrackedIds().filter(id => !pieces.has(id))));
+        } catch {}
+        await refreshData(true);
+        showToast('Wear removed from today’s calendar.', 'info');
+        return;
+      }
       await api.recommendations.markWorn(exploreRec.id);
       setExploreWorn(true);
       const pieceIds = (exploreRec.outfit?.pieces || []).map((p) => String(p.id));
@@ -474,80 +473,7 @@ export const DailyFit: React.FC = () => {
               What you are wearing today, plus a space to explore outfits for any occasion.
             </p>
           </div>
-          {/* Weather Status / Enable Location (never defaults to 0°C) */}
-          {isWeatherLoading ? (
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EDE7DA] dark:bg-[#262C28] text-xs font-medium text-[#656A63] dark:text-[#A3ABA5] self-start sm:self-auto">
-              <SunMedium className="w-3.5 h-3.5 animate-pulse text-[#C96C4B]" />
-              <span>Checking weather…</span>
-              <button type="button" className="underline" onClick={() => toggleLiveLocation(false)}>Cancel</button>
-            </div>
-          ) : weatherStatus === 'available' && typeof weather?.temp === 'number' ? (
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EDE7DA] dark:bg-[#262C28] text-xs font-medium text-[#232923] dark:text-[#F5F1E8] self-start sm:self-auto">
-              <SunMedium className="w-3.5 h-3.5 text-[#C96C4B]" />
-              <span>
-                {Math.round(weather.temp)}°C
-                {weather.condition ? ` · ${weather.condition}` : ''}
-                {weather.city ? ` · ${weather.city}` : ''}
-              </span>
-              <button
-                type="button"
-                onClick={() => toggleLiveLocation(false)}
-                title="Disable location weather"
-                className="text-[11px] text-[#656A63] hover:text-[#232923] dark:hover:text-[#F5F1E8] ml-1 cursor-pointer"
-              >
-                Off
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-              {weatherDisabled && weatherStatus === 'idle' && <span className="text-xs">Weather off</span>}
-              {weatherStatus !== 'idle' && (
-                <>
-                  <span className="text-xs">Weather unavailable</span>
-                  <button type="button" className="text-xs underline" onClick={() => toggleLiveLocation(false)}>Turn off</button>
-                </>
-              )}
-              {(selectedCity || currentUser?.location) && (
-                <button type="button" className="text-xs underline" onClick={() => requestWeather({ city: selectedCity || currentUser?.location })}>
-                  Use {selectedCity || currentUser?.location}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => requestWeather({ useGps: true, force: true })}
-                title="Use local weather to recommend suitable outfits."
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[3px] bg-[#EBD386]/70 hover:bg-[#EBD386] dark:bg-[#262C28] text-xs font-medium text-[#232923] dark:text-[#F5F1E8] border border-[#DFC36B] dark:border-[#343B36] transition-colors cursor-pointer"
-              >
-                <MapPin className="w-3.5 h-3.5 text-[#23483E] dark:text-[#EBD386]" />
-                <span>Use GPS</span>
-              </button>
-              {showCityInput ? (
-                <form onSubmit={handleApplyManualCity} className="flex items-center gap-1.5">
-                  <input
-                    type="text"
-                    value={cityInput}
-                    onChange={(e) => setCityInput(e.target.value)}
-                    placeholder="Enter city..."
-                    className="px-2.5 py-1 text-xs rounded-[3px] bg-white dark:bg-[#171A18] border border-[#DDD8CC] dark:border-[#343B36] text-[#232923] dark:text-[#F5F1E8] w-32 focus:outline-none focus:border-[#23483E]"
-                  />
-                  <button
-                    type="submit"
-                    className="px-2.5 py-1 text-xs font-medium rounded-[3px] bg-[#23483E] text-[#F5F1E8] cursor-pointer"
-                  >
-                    Set
-                  </button>
-                </form>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowCityInput(true)}
-                  className="text-xs text-[#656A63] dark:text-[#A3ABA5] hover:text-[#232923] dark:hover:text-[#F5F1E8] underline cursor-pointer"
-                >
-                  Enter city
-                </button>
-              )}
-            </div>
-          )}
+          <WeatherCard compact />
         </div>
 
         {/* Empty Wardrobe State */}
@@ -931,12 +857,12 @@ export const DailyFit: React.FC = () => {
                       <Button
                         variant="primary"
                         size="sm"
-                        disabled={exploreWorn || isWearingExplore}
+                        disabled={isWearingExplore}
                         onClick={handleWearExploreOutfit}
                         className="flex-1 bg-[#23483E] hover:bg-[#1A362E] text-[#F5F1E8]"
                         icon={<Check className="w-3.5 h-3.5" />}
                       >
-                        {exploreWorn ? 'Worn Today' : isWearingExplore ? 'Saving...' : 'Wear This Outfit'}
+                        {isWearingExplore ? 'Saving…' : exploreWorn ? 'Undo wear' : 'Wear This Outfit'}
                       </Button>
                       <Button
                         variant={exploreSaved ? 'outline' : 'primary'}

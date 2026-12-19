@@ -141,7 +141,7 @@ async def google_calendar_oauth_callback(
         )
     except Exception as e:
         logger.error(f"[GoogleCalendar] Failed to complete calendar connection: {e}")
-        err_msg = quote(str(e) or "Failed to connect Google Calendar.")
+        err_msg = quote(str(e.detail) if isinstance(e, HTTPException) else "Could not verify Google Calendar. Please reconnect.")
         return RedirectResponse(
             url=f"{frontend_base}/calendar?error=connection_failed&message={err_msg}",
             status_code=status.HTTP_302_FOUND,

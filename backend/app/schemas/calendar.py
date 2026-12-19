@@ -78,6 +78,7 @@ class CalendarEventUpdate(BaseModel):
 
 
 class CalendarEventResponse(CalendarEventBase):
+    worn_item_id: Optional[UUID] = None
     id: UUID
     user_id: UUID
     created_at: dt_datetime

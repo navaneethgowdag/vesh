@@ -1,3 +1,4 @@
+import { localDateKey } from '../utils/localDates';
 import { ActivityBar } from '../components/ui/ActivityBar';
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import {
@@ -588,7 +589,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         return null;
       }
       const occ = targetOccasion || activeOccasionRef.current || 'Everyday';
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = localDateKey();
       const hasCustomOpts = Boolean(options?.includeLuxury || options?.wardrobeGroup);
       const flightKey = `${currentUser.id}_${todayStr}_${occ}_${options?.includeLuxury ? 'lux' : 'std'}_${options?.wardrobeGroup || ''}`;
 
@@ -672,7 +673,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     ): Promise<Recommendation | null> => {
       if (!currentUser || wardrobe.length === 0) return null;
       const occ = targetOccasion || activeOccasionRef.current || 'Everyday';
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = localDateKey();
 
       const cityVal = weatherOff.current ? undefined : selectedCityRef.current.trim() || currentUser?.location?.trim() || undefined;
       const lat = isLiveLocationRef.current && liveCoordinatesRef.current ? liveCoordinatesRef.current.latitude : undefined;
@@ -906,22 +907,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     } catch {
       try {
-        const wearRes = await api.laundry.recordWear({
-          outfit_id: dailyFit.outfit?.id,
-          date: new Date().toISOString().split('T')[0],
-          source: 'daily_fit',
-        });
-        if (wearRes?.laundry_notifications?.length) {
-          wearRes.laundry_notifications.forEach((note: string) => showToast(note, 'info'));
-        }
+        if (!dailyFit.outfit?.id) throw new Error();
+        await api.outfits.markAsWorn(dailyFit.outfit.id);
       } catch {
-        // quiet fallback
+        showToast('Could not record this wear. Please retry.', 'error');
+        return;
       }
     }
     const updated: Recommendation = { ...dailyFit, wornStatus: 'worn' as const };
     setDailyFit(updated);
     if (currentUser) {
-      const todayStr = new Date().toISOString().split('T')[0];
+      const todayStr = localDateKey();
       recommendationCache.set(currentUser.id, todayStr, activeOccasion, updated);
     }
     setDailyFitHistory((prev) => [
@@ -949,17 +945,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const undoWearDailyFit = async () => {
     if (!dailyFit) return;
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localDateKey();
     try {
       await api.recommendations.undoWear(dailyFit.id);
     } catch {
       try {
-        await api.laundry.undoWear({
-          outfit_id: dailyFit.outfit?.id,
-          date: todayStr,
-        });
+        if (!dailyFit.outfit?.id) throw new Error();
+        await api.outfits.markAsWorn(dailyFit.outfit.id, todayStr, true);
       } catch {
-        // Fallback revert if local-only recommendation
+        showToast('Could not undo this wear. Please retry.', 'error');
+        return;
       }
     }
     const updated: Recommendation = { ...dailyFit, wornStatus: 'suggested' as const };

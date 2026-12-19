@@ -204,7 +204,7 @@ class LaundryService:
             already_worn = self.repo.has_worn_on_date(user_id=user_id, item_id=item.id, worn_on=target_date)
             if not already_worn:
                 item.wear_count_since_wash = item.wear_count_since_wash + 1
-                item.last_worn_on = target_date
+                item.last_worn_on = max(item.last_worn_on or target_date, target_date)
                 item.wear_count = (item.wear_count or 0) + 1
 
                 # Write wear log
@@ -291,7 +291,31 @@ class LaundryService:
         if not resolved_item_ids:
             return {"success": False, "message": "No items to undo"}
 
-        undone_ids = self.repo.undo_wear_logs(user_id, resolved_item_ids, target_date)
+        # Wear counts are per garment/day. Keep a shared item until the final
+        # outfit using it on that day has also been undone.
+        from app.models.wear_history import WearHistory
+        from app.models.outfit import outfit_clothing
+        start = datetime.combine(target_date, datetime.min.time(), timezone.utc)
+        other = self.db.query(outfit_clothing.c.clothing_id, WearHistory.outfit_id).join(
+            WearHistory, WearHistory.outfit_id == outfit_clothing.c.outfit_id
+        ).filter(
+            WearHistory.user_id == user_id,
+            WearHistory.worn_at >= start,
+            WearHistory.worn_at < start + timedelta(days=1),
+            outfit_clothing.c.clothing_id.in_(resolved_item_ids),
+        )
+        if outfit_id:
+            other = other.filter(WearHistory.outfit_id != outfit_id)
+        remaining_outfits = dict(other.all())
+        shared = set(remaining_outfits)
+        if not outfit_id and remaining_outfits:
+            # A standalone log may predate an outfit worn later on the same day.
+            self.repo.attach_shared_logs(user_id, target_date, remaining_outfits)
+        if outfit_id:
+            shared.update(log.item_id for log in self.repo.get_wear_logs(user_id, worn_on=target_date)
+                          if log.outfit_id is None)
+        removable = [item for item in resolved_item_ids if item not in shared]
+        undone_ids = self.repo.undo_wear_logs(user_id, removable, target_date) if removable else []
         items = (
             self.db.query(Clothing)
             .filter(Clothing.user_id == user_id, Clothing.id.in_(undone_ids))
@@ -299,6 +323,9 @@ class LaundryService:
         )
 
         for item in items:
+            if item.last_worn_on == target_date:
+                remaining = self.repo.get_wear_logs(user_id, item_id=item.id)
+                item.last_worn_on = max((log.worn_on for log in remaining), default=None)
             item.wear_count_since_wash = max(0, item.wear_count_since_wash - 1)
             item.wear_count = max(0, (item.wear_count or 1) - 1)
             # Revert laundry status if it went to laundry on that date

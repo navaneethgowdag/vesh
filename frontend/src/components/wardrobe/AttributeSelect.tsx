@@ -19,7 +19,7 @@ export function AttributeSelect({
     <>
       <select
         className={className}
-        style={{ appearance: 'auto' }}
+        aria-label={label === 'article' ? 'Clothing type' : label}
         value={custom ? '__custom__' : value}
         onChange={(event) => {
           const next = event.target.value;
@@ -27,7 +27,7 @@ export function AttributeSelect({
           if (next !== '__custom__') onChange(next);
         }}
       >
-        <option value="">Choose {label}</option>
+        <option value="">Choose {label === 'article' ? 'clothing type' : label}</option>
         {choices.map((choice) => (
           <option key={choice} value={choice}>
             {choice}

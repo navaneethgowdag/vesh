@@ -7,6 +7,7 @@ import { Button } from '../components/ui/Button';
 import { PullToRefresh } from '../components/ui/PullToRefresh';
 import { OutfitComposition, OutfitPieceItem } from '../components/outfit/OutfitComposition';
 import { useApp } from '../context/AppContext';
+import { localDateKey } from '../utils/localDates';
 import { api } from '../services/api';
 
 interface SavedOutfitRecord {
@@ -27,13 +28,19 @@ export const SavedCollection: React.FC = () => {
   const [outfits, setOutfits] = useState<SavedOutfitRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [wornToday, setWornToday] = useState<Set<string>>(new Set());
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadSaved = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     setError(null);
     try {
-      const data = await api.outfits.listSaved();
+      const today = localDateKey();
+      const [data, events] = await Promise.all([
+        api.outfits.listSaved(),
+        api.calendar.listEvents(today, today, 'completed', 'tailorbird').catch(() => null),
+      ]);
+      if (events) setWornToday(new Set(events.map(e => e.outfitId || e.outfit_id || '')));
       setOutfits(Array.isArray(data) ? data : []);
     } catch (err: any) {
       setError(err?.message || 'Could not load your saved outfits.');
@@ -52,8 +59,15 @@ export const SavedCollection: React.FC = () => {
   const handleWearLook = async (outfit: SavedOutfitRecord) => {
     setBusyId(outfit.id);
     try {
-      await api.outfits.markAsWorn(outfit.id);
-      showToast('Outfit logged as worn today.', 'success');
+      const undo = wornToday.has(outfit.id);
+      await api.outfits.markAsWorn(outfit.id, localDateKey(), undo);
+      setWornToday(previous => {
+        const updated = new Set(previous);
+        if (undo) updated.delete(outfit.id);
+        else updated.add(outfit.id);
+        return updated;
+      });
+      showToast(undo ? 'Wear removed from today’s calendar.' : 'Outfit logged as worn today.', 'success');
       await refreshData();
     } catch (err: any) {
       showToast(err?.message || 'Could not mark outfit as worn.', 'info');
@@ -179,11 +193,11 @@ export const SavedCollection: React.FC = () => {
                         <Button
                           variant="primary"
                           size="sm"
-                          disabled={isBusy || items.length === 0}
+                          disabled={!!busyId || (!wornToday.has(outfit.id) && items.length === 0)}
                           onClick={() => handleWearLook(outfit)}
                           icon={<Check className="w-4 h-4" />}
                         >
-                          Wear This Look
+                          {wornToday.has(outfit.id) ? 'Undo wear' : 'Wear This Look'}
                         </Button>
                         <Button
                           variant="outline"
