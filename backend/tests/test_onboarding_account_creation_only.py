@@ -86,7 +86,9 @@ def test_frontend_guards_scope_onboarding_to_account_creation():
 
     assert "tailorbird_onboarding_session" in protected
     assert "!onboardingActive && location.pathname === '/onboarding'" in protected
-    assert "sessionStorage.setItem('tailorbird_onboarding_session', 'true')" in app_ctx
+    assert "sessionStorage.setItem('tailorbird_onboarding_session', 'true')" in oauth_cb
+    assert "auth.register(" not in app_ctx
+    assert "<InitialProfile" in onboarding
     assert "sessionStorage.removeItem('tailorbird_onboarding_session')" in app_ctx
     assert "sessionStorage.removeItem('tailorbird_onboarding_session')" in onboarding
     assert "navigate('/daily-fit', { replace: true })" in onboarding

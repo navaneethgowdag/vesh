@@ -16,7 +16,6 @@ from app.core.security import AUTH_COOKIE_NAME, create_access_token
 from app.core.rate_limiter import RateLimit
 from app.schemas.auth import (
     LoginRequest,
-    RegisterRequest,
     Token,
     GoogleAuthUrlResponse,
     GoogleExchangeRequest,
@@ -75,36 +74,9 @@ def _clear_session_cookie(response: Response) -> None:
     )
 
 
-@router.post(
-    "/register",
-    response_model=Token,
-    status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(RateLimit(requests=10, window=3600, scope="register"))],
-)
-def register(request: RegisterRequest, response: Response, db: Session = Depends(get_db)):
-    try:
-        service = AuthService(db)
-        user, token = service.register(
-            username=request.username,
-            email=request.email,
-            password=request.password,
-            display_name=request.display_name,
-            profile_image_url=request.profile_image_url,
-            location=request.location,
-        )
-        _set_session_cookie(response, token)
-        return {
-            "access_token": token,
-            "token_type": "bearer",
-            "user_id": str(user.id),
-            "username": user.username,
-        }
-    except (OperationalError, SQLAlchemyError) as oe:
-        logger.error(f"[Auth] Database connection or quota error during registration: {oe}")
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Service temporarily unavailable. Please try again in a moment.",
-        )
+@router.post("/register", include_in_schema=False)
+def register():
+    raise HTTPException(status_code=403, detail="Create your account using Google.")
 
 
 @router.post(

@@ -557,15 +557,8 @@ function mapApiRecommendation(rec: any): Recommendation {
 export const api = {
   // --- AUTH ---
   auth: {
-    async register(data: { username: string; email: string; password: string; display_name?: string }): Promise<{ access_token: string; user_id: string; username: string }> {
-      const res = await request<{ access_token: string; user_id: string; username: string }>('/auth/register', {
-        method: 'POST',
-        body: JSON.stringify(data),
-      });
-      if (res?.access_token) {
-        tokenStorage.set(res.access_token);
-      }
-      return res;
+    async saveInitialProfile(data: { full_name: string; username: string; gender: string }) {
+      return request('/users/me/initial-profile', { method: 'POST', body: JSON.stringify(data) });
     },
 
     async login(data: { username_or_email: string; password: string }): Promise<{ access_token: string; user_id: string; username: string }> {
@@ -596,6 +589,7 @@ export const api = {
         gender: raw.gender || '',
         avatarStyle: raw.avatar_style || 'neutral',
         onboarding_completed: raw.onboarding_completed ?? false,
+        setup_stage: raw.setup_stage,
         has_password: raw.has_password ?? true,
         wardrobeCount: raw.wardrobe_count || 0,
         isVerified: raw.is_verified,
@@ -1518,6 +1512,7 @@ export const api = {
         gender: raw.gender || '',
         avatarStyle: raw.avatar_style || 'neutral',
         onboarding_completed: raw.onboarding_completed ?? false,
+        setup_stage: raw.setup_stage,
         has_password: raw.has_password ?? true,
         wardrobeCount: raw.wardrobe_count || 0,
         isVerified: raw.is_verified,
@@ -1599,10 +1594,12 @@ export const api = {
     },
 
     async updateStylingProfile(data: any): Promise<any> {
-      return request<any>('/users/me/styling-profile', {
+      const result = await request<any>('/users/me/styling-profile', {
         method: 'PATCH',
         body: JSON.stringify(data),
       });
+      for (const key of ['styling-profile', '/auth/me', 'recommendations', 'planner']) apiCache.invalidate(key);
+      return result;
     },
   },
 

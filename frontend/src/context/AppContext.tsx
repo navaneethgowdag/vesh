@@ -32,7 +32,7 @@ interface AppContextType {
   isBootstrapping: boolean;
   authError: string | null;
   login: (emailOrUsername: string, password: string) => Promise<void>;
-  register: (data: { name: string; username: string; email: string; password: string; gender?: string }) => Promise<void>;
+
   logout: () => Promise<void>;
   setCurrentUser: (u: User | null) => void;
   googleCalendarStatus: GoogleCalendarStatus | null;
@@ -967,68 +967,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
-  const register = async (data: { name: string; username: string; email: string; password: string; gender?: string }) => {
-    authEpochRef.current += 1;
-    const regEpoch = authEpochRef.current;
-    refreshDataPromiseRef.current = null;
-    activeDailyFitPromiseRef.current = null;
-    weatherAutoFetchedRef.current = null;
-    weatherCacheRef.current = null;
-
-    setAuthError(null);
-    setWardrobe([]);
-    setWardrobeLoaded(false);
-    setWardrobeError(null);
-    setWardrobeAuthError(false);
-    setDailyFit(null);
-    setDailyFitHistory([]);
-    apiCache.clear();
-    recommendationCache.clearAll();
-    clearSignedUrlCache();
-
-    try {
-      await api.auth.register({
-        username: data.username.trim(),
-        email: data.email.trim().toLowerCase(),
-        password: data.password,
-        display_name: data.name.trim(),
-      });
-      if (data.gender) {
-        await api.users.updateProfile({ gender: data.gender }).catch(() => {});
-      }
-      try {
-        sessionStorage.setItem('tailorbird_onboarding_session', 'true');
-        localStorage.removeItem('tailorbird:tutorial_completed');
-      } catch {}
-      const user = await api.auth.getMe();
-      if (authEpochRef.current !== regEpoch) return;
-      setCurrentUserState(user);
-      syncSettingsFromUser(user);
-
-      setWardrobeLoading(true);
-      const wardrobeRes = await api.wardrobe
-        .list(undefined, { bypassCache: true })
-        .then((items) => ({ ok: true as const, items }))
-        .catch((err) => ({ ok: false as const, err }));
-
-      if (authEpochRef.current !== regEpoch) return;
-      if (wardrobeRes.ok) {
-        setWardrobe(wardrobeRes.items);
-        setWardrobeError(null);
-      } else {
-        setWardrobeError(wardrobeRes.err?.message || 'Failed to load wardrobe.');
-      }
-      setWardrobeLoaded(true);
-      setWardrobeLoading(false);
-      setIsBootstrapping(false);
-    } catch (err) {
-      setWardrobeLoading(false);
-      const message = err instanceof Error ? err.message : 'Signup failed';
-      setAuthError(message);
-      throw err;
-    }
-  };
-
   const logout = async () => {
     authEpochRef.current += 1;
     refreshDataPromiseRef.current = null;
@@ -1286,7 +1224,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isBootstrapping,
         authError,
         login,
-        register,
         logout,
         googleCalendarStatus,
         refreshGoogleCalendarStatus,

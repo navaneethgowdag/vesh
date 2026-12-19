@@ -1,3 +1,4 @@
+import { localDateKey as getLocalDateStr, mondayKey as getMondayOfWeekStr } from '../utils/localDates';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -49,21 +50,6 @@ const EXPLORE_OCCASIONS: { label: string; value: string }[] = [
   { label: 'Travel', value: 'Travel & Airport' },
   { label: 'Formal', value: 'Formal Event' },
 ];
-
-function getLocalDateStr(d: Date = new Date()): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function getMondayOfWeekStr(d: Date = new Date()): string {
-  const copy = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const dayOfWeek = copy.getDay(); // 0 = Sun, 1 = Mon...
-  const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-  copy.setDate(copy.getDate() + diffToMon);
-  return getLocalDateStr(copy);
-}
 
 function formatReadableDate(dateStr: string): string {
   const [y, m, d] = dateStr.split('-').map(Number);

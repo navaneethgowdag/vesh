@@ -28,6 +28,8 @@ from app.services.recommendation_service import get_garment_formality
 
 logger = logging.getLogger(__name__)
 
+from app.repositories.vault_repository import list_owned_vault
+
 router = APIRouter(prefix="/vault", tags=["occasion_vault"])
 
 
@@ -47,14 +49,7 @@ def list_vault_items(
     Lists all garments reserved in user's Occasion Vault.
     Strictly isolated to current authenticated user.
     """
-    items = (
-        db.query(Clothing)
-        .filter(Clothing.user_id == current_user.id)
-        .order_by(Clothing.created_at.desc())
-        .all()
-    )
-
-    vault_items = [i for i in items if _is_vault_item(i)]
+    vault_items = list_owned_vault(db, current_user.id)
 
     if wear_tier and wear_tier.lower() != "all":
         vault_items = [i for i in vault_items if getattr(i, "wear_tier", "daily").lower() == wear_tier.lower()]
@@ -176,13 +171,7 @@ def prepare_event_outfit(
     elif req.attendee_role == "close_family":
         target_formality = min(1.0, target_formality + 0.04)
 
-    # Fetch user clothes
-    all_clothes = (
-        db.query(Clothing)
-        .filter(Clothing.user_id == current_user.id)
-        .order_by(Clothing.created_at.desc())
-        .all()
-    )
+    all_clothes = list_owned_vault(db, current_user.id)
 
     from app.services import garment_rules as rules
     from app.services.laundry_service import LaundryService
@@ -243,13 +232,7 @@ def get_vault_analytics(
     Occasion Vault Longevity & Usage Analytics (Part 7.3):
     Cost per wear, wear frequency, care breakdown, and un-worn inventory insights.
     """
-    items = (
-        db.query(Clothing)
-        .filter(Clothing.user_id == current_user.id)
-        .all()
-    )
-
-    vault_items = [i for i in items if _is_vault_item(i)]
+    vault_items = list_owned_vault(db, current_user.id)
 
     luxury_count = sum(1 for i in vault_items if getattr(i, "wear_tier", "daily") == "luxury_special" or getattr(i, "is_luxury", False))
     elevated_count = sum(1 for i in vault_items if getattr(i, "wear_tier", "daily") == "elevated")

@@ -119,6 +119,9 @@ class ClothingPredictionService:
         analysis.style_tags = [predicted_attrs.get("style")] if predicted_attrs.get("style") else (
             [predicted_attrs["usage"]] if predicted_attrs.get("usage") else []
         )
+        previous = (analysis.feature_vector or {}).get("verified_attributes", {}) if isinstance(analysis.feature_vector, dict) else {}
+        if "style" in previous:
+            analysis.style_tags = [previous["style"]] if previous["style"] else []
         analysis.season_tags = [predicted_attrs.get("season")] if predicted_attrs.get("season") else []
         # Canonical occasion tags (empty when suitability unknown)
         analysis.occasion_tags = suitable_occasions
@@ -473,7 +476,7 @@ class ClothingPredictionService:
             "primary_hex": verified.get("primary_hex") or pred_attrs.get("primary_hex"),
             "secondary_color": verified.get("secondary_color") or clothing.secondary_color or pred_attrs.get("secondary_color"),
             "secondary_hex": verified.get("secondary_hex") or pred_attrs.get("secondary_hex"),
-            "style": verified.get("style") or pred_attrs.get("style"),
+            "style": verified.get("style", pred_attrs.get("style") or next(iter(getattr(clothing.analysis, "style_tags", None) or []), None)),
             "occasion": verified.get("occasion") or clothing.occasion or vault_suit.get("primary_occasion") or pred_attrs.get("occasion"),
             "suitable_occasions": active_suitable,
             "possibly_suitable_occasions": vault_suit.get("possibly_suitable_occasions") or [],
@@ -600,6 +603,10 @@ class ClothingPredictionService:
                 clothing.category = str(new_val)
             elif attr == "secondary_color":
                 clothing.secondary_color = str(new_val)
+            elif attr == "style":
+                style = str(new_val).strip()
+                verified_attrs["style"] = style
+                analysis.style_tags = [style] if style else []
             elif attr == "pattern":
                 from app.core.clothing_taxonomy import normalize_pattern
                 norm_pat = normalize_pattern(str(new_val)) or str(new_val)

@@ -185,7 +185,7 @@ class ShoppingRecommendationService:
             "recommendations": [p.model_dump() for p in ranked],
             "total_count": len(ranked),
             "provider_status": provider_status.model_dump(),
-            "product_ranker_status": prod_slot.to_status_dict(),
+            "product_ranker_status": None,
         }
 
     def get_trending_in_your_style(self, user_id: UUID, limit: int = 6) -> Dict[str, Any]:

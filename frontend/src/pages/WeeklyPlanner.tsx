@@ -1,3 +1,4 @@
+import { localDateKey, mondayKey, shiftDate, weekRange } from '../utils/localDates';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Calendar as CalendarIcon,
@@ -53,17 +54,17 @@ function PlannerImage({ src, alt, className }: { src?: string | null; alt: strin
 export const WeeklyPlanner: React.FC = () => {
   const { wardrobe, showToast } = useApp();
 
-  // Calculate current week Monday
-  const getMonday = (d: Date): string => {
-    const date = new Date(d);
-    const day = date.getDay();
-    const diff = date.getDate() - day + (day === 0 ? -6 : 1);
-    const monday = new Date(date.setDate(diff));
-    return monday.toISOString().split('T')[0];
-  };
-
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
-  const [currentWeekStart, setCurrentWeekStart] = useState<string>(() => getMonday(new Date()));
+  const [todayStr, setTodayStr] = useState(() => localDateKey());
+  useEffect(() => {
+    const sync = () => setTodayStr(localDateKey());
+    const timer = window.setInterval(sync, 60000);
+    window.addEventListener('focus', sync);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', sync);
+    };
+  }, []);
+  const [currentWeekStart, setCurrentWeekStart] = useState<string>(() => mondayKey());
 
   const [plan, setPlan] = useState<WeeklyPlan | null>(null);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
@@ -131,14 +132,15 @@ export const WeeklyPlanner: React.FC = () => {
     pollAbortRef.current = controller;
 
     setLoading(true);
+    setPlan(prev => prev?.week_start_date === weekStart ? prev : null);
+    setLockedDayDate(null);
+    setHoveredDayDate(null);
     setPlanError(null);
     try {
-      const endD = new Date(weekStart);
-      endD.setDate(endD.getDate() + 6);
-      const weekEnd = endD.toISOString().split('T')[0];
+      const weekEnd = shiftDate(weekStart, 6);
 
       const [existingPlanData, eventsData] = await Promise.all([
-        api.planner.getWeeklyPlan(weekStart, false).catch(() => null),
+        api.planner.getWeeklyPlan(weekStart, false),
         api.calendar.listEvents(weekStart, weekEnd).catch(() => []),
       ]);
       if (controller.signal.aborted) return;
@@ -204,6 +206,7 @@ export const WeeklyPlanner: React.FC = () => {
 
       if (controller.signal.aborted) return;
       if (planData && planData.days && planData.days.length > 0) {
+        if (planData.week_start_date !== weekStart) throw new Error('Received a different week. Please retry.');
         setPlan(planData);
         setPlanError(null);
       } else if (!savedJob?.jobId) {
@@ -232,27 +235,13 @@ export const WeeklyPlanner: React.FC = () => {
 
   // Navigate weeks
   const shiftWeek = (offsetWeeks: number) => {
-    const current = new Date(currentWeekStart + 'T00:00:00');
-    current.setDate(current.getDate() + offsetWeeks * 7);
-    setCurrentWeekStart(current.toISOString().split('T')[0]);
+    setCurrentWeekStart(start => shiftDate(start, offsetWeeks * 7));
   };
 
   const jumpToToday = () => {
-    const currentMon = getMonday(new Date());
+    const currentMon = mondayKey();
     setCurrentWeekStart(currentMon);
     setSelectedDayDate(todayStr);
-  };
-
-  const formatWeekRange = (startStr: string) => {
-    try {
-      const start = new Date(startStr + 'T00:00:00');
-      const end = new Date(start);
-      end.setDate(end.getDate() + 6);
-      const opt: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric' };
-      return `${start.toLocaleDateString(undefined, opt)} – ${end.toLocaleDateString(undefined, { ...opt, year: 'numeric' })}`;
-    } catch {
-      return startStr;
-    }
   };
 
   // Generate / Regenerate Week (deduplicated against duplicate submissions, preserves prior plan on failure)
@@ -268,6 +257,7 @@ export const WeeklyPlanner: React.FC = () => {
     try {
       const data = await api.planner.generateWeeklyPlanAsync(currentWeekStart, force, { signal: controller.signal });
       if (controller.signal.aborted) return;
+      if (data.week_start_date !== currentWeekStart) throw new Error('The returned plan is for a different week. Please retry.');
       setPlan(data);
       setPlanError(null);
       showToast(force ? 'Weekly schedule regenerated!' : '7-day ensemble plan ready!', 'success');
@@ -426,7 +416,7 @@ export const WeeklyPlanner: React.FC = () => {
               </button>
 
               <span className="px-3.5 text-xs font-sans font-semibold text-[#232923] dark:text-[#F5F1E8] min-w-[140px] text-center">
-                {formatWeekRange(currentWeekStart)}
+                {weekRange(currentWeekStart)}
               </span>
 
               <button
@@ -514,7 +504,7 @@ export const WeeklyPlanner: React.FC = () => {
               <h3 className="text-2xl font-sans font-bold text-[#232923] dark:text-[#F5F1E8]">
                 {planError
                   ? 'Could Not Build Week Plan'
-                  : `No Outfits Planned for ${formatWeekRange(currentWeekStart)}`}
+                  : `No Outfits Planned for ${weekRange(currentWeekStart)}`}
               </h3>
               <p className="text-xs sm:text-sm text-[#656A63] dark:text-[#A3ABA5] max-w-sm mx-auto leading-relaxed font-sans">
                 {planError

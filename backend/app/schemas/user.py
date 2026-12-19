@@ -148,9 +148,23 @@ class UserResponse(UserBase):
     avatar_style: Optional[str] = None
     onboarding_completed: Optional[bool] = False
     has_password: Optional[bool] = None
+    setup_stage: Optional[str] = None
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class InitialProfile(BaseModel):
+    full_name: str = Field(min_length=1, max_length=100)
+    username: str = Field(min_length=3, max_length=50, pattern=r"^[a-z0-9_]+$")
+    gender: str = Field(pattern=r"^(male|female|non-binary|prefer-not-to-say)$")
+
+    @field_validator("full_name", "username", mode="before")
+    @classmethod
+    def clean_identity(cls, value, info):
+        if not isinstance(value, str):
+            raise ValueError("Enter text")
+        return value.strip().lower() if info.field_name == "username" else " ".join(value.split())
 
 
 class OnboardingRequest(BaseModel):

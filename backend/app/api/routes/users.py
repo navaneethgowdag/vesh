@@ -1,4 +1,4 @@
-from typing import Optional, Any
+from typing import Optional, Any, Dict
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Response, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
@@ -11,6 +11,7 @@ from app.schemas.user import (
     LearnedPreferenceResponse,
     PersonalizationResetResponse,
     OnboardingRequest,
+    InitialProfile,
     StylingProfileResponse,
     StylingProfileUpdate,
 )
@@ -124,6 +125,33 @@ def get_my_avatar(
     )
 
 
+@router.post("/me/initial-profile")
+def initial_profile(data: InitialProfile, db: Session = Depends(get_db),
+                    current_user: User = Depends(get_current_user)):
+    from sqlalchemy.exc import IntegrityError
+    from app.services.auth_service import _is_reserved_admin_identity
+    from app.repositories.user_repository import UserRepository
+    from app.models.user_preference import UserPreference
+
+    pref = db.query(UserPreference).filter_by(user_id=current_user.id).with_for_update().first()
+    fields = pref.preferred_fits if pref and isinstance(pref.preferred_fits, dict) else {}
+    if (fields.get("setup_stage") != "profile" or pref.onboarding_completed
+            or str(current_user.password_hash or "").startswith("!oauth_google_")):
+        raise HTTPException(403, "Profile setup is unavailable for this account.")
+    owner = UserRepository(db).get_by_username(data.username)
+    if _is_reserved_admin_identity(data.username, current_user.email) or (owner and owner.id != current_user.id):
+        raise HTTPException(409, "Choose a different username.")
+    current_user.username = data.username
+    current_user.display_name = data.full_name
+    pref.preferred_fits = {**fields, "gender": data.gender, "setup_stage": "preferences"}
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, "Choose a different username.")
+    return {"setup_stage": "preferences"}
+
+
 @router.post("/me/onboarding", response_model=UserResponse)
 def complete_onboarding(
     data: OnboardingRequest,
@@ -135,6 +163,9 @@ def complete_onboarding(
     """
     service = UserService(db)
 
+    pref = current_user.preference
+    if pref and isinstance(pref.preferred_fits, dict) and pref.preferred_fits.get("setup_stage") == "profile":
+        raise HTTPException(409, "Complete your profile before choosing preferences.")
     # 1. Update display name if provided
     if data.display_name and data.display_name.strip():
         service.update_profile(current_user, display_name=data.display_name.strip())
@@ -313,15 +344,21 @@ def update_user_styling_profile(
             pref_updates["occasion_notes"] = o_data.occasion_notes
 
     if profile_data.shopping_preferences is not None:
-        pref_updates["shopping_preferences"] = profile_data.shopping_preferences.model_dump()
+        pref_updates["shopping_preferences"] = {
+            **(pref.shopping_preferences if pref else {}), **profile_data.shopping_preferences.model_dump(exclude_unset=True)
+        }
 
     if profile_data.recommendation_settings is not None:
         r_data = profile_data.recommendation_settings
-        pref_updates["recommendation_settings"] = r_data.model_dump()
+        pref_updates["recommendation_settings"] = {
+            **(pref.recommendation_settings if pref else {}), **r_data.model_dump(exclude_unset=True)
+        }
         if r_data.comfort_priority is not None:
             pref_updates["comfort_priority"] = r_data.comfort_priority
 
     if profile_data.onboarding_completed is not None:
+        if pref and isinstance(pref.preferred_fits, dict) and pref.preferred_fits.get("setup_stage") == "profile":
+            raise HTTPException(409, "Complete your profile first.")
         pref_updates["onboarding_completed"] = profile_data.onboarding_completed
 
     if pref_updates:

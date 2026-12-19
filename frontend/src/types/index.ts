@@ -98,6 +98,7 @@ export interface User {
   avatarStyle?: string;
   onboarding_completed?: boolean;
   has_password?: boolean;
+  setup_stage?: 'profile' | 'preferences' | null;
   preferences: StylePreference;
   joinedDate: string;
 }

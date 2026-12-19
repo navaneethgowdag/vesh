@@ -3482,7 +3482,8 @@ class RecommendationService:
         garments and existing occasion eligibility rules (no expensive generation calls).
         """
         is_vault_scope = (scope or "").lower().strip() == "luxury_vault"
-        all_items = self.wardrobe_repo.list_for_user(user_id, limit=500)
+        from app.repositories.vault_repository import list_owned_vault
+        all_items = list_owned_vault(self.db, user_id) if is_vault_scope else self.wardrobe_repo.list_for_user(user_id, limit=500)
         laundry_service = LaundryService(self.db)
         laundry_settings = laundry_service.get_settings(user_id)
         today_dt = date.today()

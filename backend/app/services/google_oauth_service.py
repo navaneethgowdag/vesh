@@ -398,6 +398,9 @@ class GoogleOAuthService:
             base = clean_prefix[:20] if len(clean_prefix) >= 3 else f"user_{secrets.token_hex(4)}"
 
         # Check availability
+        from app.services.auth_service import _is_reserved_admin_identity
+        if _is_reserved_admin_identity(base, email):
+            base = f"user_{secrets.token_hex(6)}"
         candidate = base
         counter = 1
         while self.user_repo.get_by_username(candidate) is not None:
@@ -458,7 +461,7 @@ class GoogleOAuthService:
                 password=unusable_pw,
                 display_name=name or username,
                 avatar_url=picture,
-                bio="Fashion enthusiast on TailorBird",
+                google_signup=True,
             )
             # Set explicit OAuth sentinel hash to identify OAuth-only accounts
             new_user.password_hash = unusable_pw

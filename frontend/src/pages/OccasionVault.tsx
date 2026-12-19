@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { localDateKey, shiftDate } from '../utils/localDates';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
@@ -158,7 +159,7 @@ export const OccasionVault: React.FC = () => {
   >([]);
   const [selectedOccasion, setSelectedOccasion] = useState<string>('Wedding');
   const [eventDate, setEventDate] = useState<string>(
-    new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0]
+    shiftDate(localDateKey(), 7)
   );
   const [attendeeRole, setAttendeeRole] = useState<string>('guest');
   const [prepExpanded, setPrepExpanded] = useState<boolean>(false);
@@ -171,44 +172,59 @@ export const OccasionVault: React.FC = () => {
   const [recSaved, setRecSaved] = useState<boolean>(false);
   const [isSavingRec, setIsSavingRec] = useState<boolean>(false);
 
-  // Fetch Vault Data + Occasion Availability
+  const requestId = useRef(0);
+  const [vaultError, setVaultError] = useState(false);
   const fetchVaultData = useCallback(async () => {
+    const id = ++requestId.current;
+    setVaultError(false);
     try {
-      const [items, avail] = await Promise.all([
-        api.vault.getItems(),
-        api.recommendations.getOccasionAvailability('luxury_vault').catch(() => null),
-      ]);
+      const items = await api.vault.getItems();
+      if (id !== requestId.current) return;
       setVaultItems(items);
-      if (avail?.occasions?.length) {
-        setOccasionOptions(avail.occasions);
-        const firstReady = avail.occasions.find((o) => o.status !== 'insufficient');
-        if (firstReady) setSelectedOccasion(firstReady.occasion);
-      }
-    } catch (err: any) {
-      showToast(err?.message || 'Could not load Occasion Vault', 'info');
-    } finally {
       setIsLoading(false);
+    } catch {
+      if (id === requestId.current) {
+        setVaultError(true);
+        setIsLoading(false);
+      }
     }
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
-    fetchVaultData();
-  }, [fetchVaultData, wardrobe.length]);
+    void fetchVaultData();
+    return () => { requestId.current += 1; };
+  }, [fetchVaultData]);
+
+  // Do not start a second wardrobe query or load the calendar for collection browsing.
+  useEffect(() => {
+    if (activeView !== 'style' || !vaultItems.length) return;
+    let active = true;
+    void api.recommendations.getOccasionAvailability('luxury_vault').then(avail => {
+      if (!active || !avail?.occasions) return;
+      setOccasionOptions(avail.occasions);
+      const ready = avail.occasions.find(o => o.status !== 'insufficient');
+      if (ready) setSelectedOccasion(prev => avail.occasions.some(o => o.occasion === prev && o.status !== 'insufficient') ? prev : ready.occasion);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [activeView, vaultItems]);
 
   // Load upcoming special events from Calendar (excluding wear-history logs)
   useEffect(() => {
-    const todayStr = new Date().toISOString().split('T')[0];
-    const endStr = new Date(Date.now() + 45 * 86400000).toISOString().split('T')[0];
+    if (activeView !== 'style') return;
+    let active = true;
+    const todayStr = localDateKey();
+    const endStr = shiftDate(todayStr, 45);
     api.calendar
       .listEvents(todayStr, endStr)
       .then((events) => {
         const upcoming = (events || []).filter(
           (ev) => ev.status !== 'completed' && ev.status !== 'cancelled' && (ev as any).source !== 'wear_log'
         );
-        setUpcomingEvents(upcoming);
+        if (active) setUpcomingEvents(upcoming);
       })
       .catch(() => {});
-  }, []);
+    return () => { active = false; };
+  }, [activeView]);
 
   // Dynamic Categories derived from actual vault items
   const availableCategories = useMemo(() => {
@@ -317,7 +333,7 @@ export const OccasionVault: React.FC = () => {
     try {
       await api.vault.toggleReserve(item.id, {
         reserved: nextReserved,
-        reserved_date: nextReserved ? new Date().toISOString().split('T')[0] : undefined,
+        reserved_date: nextReserved ? localDateKey() : undefined,
       });
       setVaultItems((prev) =>
         prev.map((i) =>
@@ -558,7 +574,9 @@ export const OccasionVault: React.FC = () => {
               )}
 
               {/* Gallery Grid */}
-              {isLoading ? (
+              {vaultError ? (
+                <div role="alert" className="p-6">Could not load your Vault. <button className="underline" onClick={() => void fetchVaultData()}>Retry</button></div>
+              ) : isLoading ? (
                 <GarmentSkeletonGrid count={8} />
               ) : vaultItems.length === 0 ? (
                 <div className="text-center py-20 px-6 bg-[#F5F1E8] dark:bg-[#1F2421] rounded-[4px] border border-[#DDD8CC] dark:border-[#343B36] max-w-md mx-auto space-y-3">

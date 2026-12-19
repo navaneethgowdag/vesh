@@ -102,6 +102,9 @@ class UserService:
             "gender": user.gender,
             "avatar_style": user.avatar_style,
             "onboarding_completed": user.onboarding_completed,
+            "setup_stage": (pref.preferred_fits.get("setup_stage")
+                            if is_owner and pref and isinstance(pref.preferred_fits, dict)
+                            and not pref.onboarding_completed else None),
             "has_password": (not str(user.password_hash or "").startswith("!oauth_google_")) if is_owner else None,
             "is_active": user.is_active,
             "is_verified": user.is_verified,

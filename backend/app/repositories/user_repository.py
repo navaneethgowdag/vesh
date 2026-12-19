@@ -26,10 +26,10 @@ class UserRepository:
         return self.db.query(User).filter(User.id == user_id).first()
 
     def get_by_username(self, username: str) -> Optional[User]:
-        return self.db.query(User).filter(User.username.ilike(username.strip())).first()
+        return self.db.query(User).filter(func.lower(User.username) == username.strip().lower()).first()
 
     def get_by_email(self, email: str) -> Optional[User]:
-        return self.db.query(User).filter(User.email.ilike(email.strip())).first()
+        return self.db.query(User).filter(func.lower(User.email) == email.strip().lower()).first()
 
     def create(
         self,
@@ -39,6 +39,7 @@ class UserRepository:
         display_name: Optional[str] = None,
         profile_image_url: Optional[str] = None,
         avatar_url: Optional[str] = None,
+        google_signup: bool = False,
         **extra_fields,
     ) -> User:
         first_name, last_name = _split_display_name(display_name, username.strip())
@@ -64,7 +65,7 @@ class UserRepository:
                 preferred_styles=["Minimal", "Casual"],
                 preferred_colors=["Black", "White", "Beige"],
                 preferred_categories=["Tops", "Bottoms", "Outerwear", "Shoes"],
-                preferred_fits=["Relaxed / Oversized"],
+                preferred_fits={"setup_stage": "profile", "fits": []} if google_signup else ["Relaxed / Oversized"],
                 preferred_patterns=["Solid"],
                 preferred_materials=["Cotton"],
                 preferred_occasions=["Casual Daily"],
@@ -170,6 +171,7 @@ class UserRepository:
             "lifestyle_occupation",
             "occupation_details",
             "weekly_routine",
+            "occasion_notes",
             "shopping_preferences",
             "recommendation_settings",
             "saved_products",
@@ -180,6 +182,8 @@ class UserRepository:
             if fld in kwargs and kwargs[fld] is not None:
                 fits_data[fld] = kwargs[fld]
 
+        if kwargs.get("onboarding_completed") is True:
+            fits_data.pop("setup_stage", None)
         pref.preferred_fits = fits_data
 
         self.db.commit()

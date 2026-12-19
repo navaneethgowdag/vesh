@@ -1,3 +1,4 @@
+import { localDateKey } from '../utils/localDates';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -59,7 +60,7 @@ export const Calendar: React.FC = () => {
   const navigate = useNavigate();
 
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
-  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState<string>(localDateKey());
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -376,7 +377,7 @@ export const Calendar: React.FC = () => {
   const handleToday = () => {
     const today = new Date();
     setCurrentDate(today);
-    setSelectedDate(today.toISOString().split('T')[0]);
+    setSelectedDate(localDateKey(today));
   };
 
   const handleDeleteEvent = async (id: string) => {
@@ -699,7 +700,7 @@ export const Calendar: React.FC = () => {
                 const dayNum = i + 1;
                 const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
                 const isSelected = selectedDate === dateStr;
-                const isToday = new Date().toISOString().split('T')[0] === dateStr;
+                const isToday = localDateKey() === dateStr;
                 const dayEvts = eventDateMap[dateStr] || [];
 
                 const hasGoogle = dayEvts.some((e) => e.eventSource === 'google' || e.event_source === 'google');

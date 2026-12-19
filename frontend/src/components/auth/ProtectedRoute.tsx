@@ -35,7 +35,8 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
     return <Navigate to="/create-password" replace />;
   }
 
-  const onboardingActive = isNewAccountOnboardingActive(currentUser?.onboarding_completed);
+  const onboardingActive =
+    !!currentUser?.setup_stage || isNewAccountOnboardingActive(currentUser?.onboarding_completed);
 
   if (!needsPasswordSetup && location.pathname === '/create-password') {
     return <Navigate to={onboardingActive ? '/onboarding' : '/daily-fit'} replace />;
@@ -64,9 +65,10 @@ export const PublicOnlyRoute: React.FC<ProtectedRouteProps> = ({ children }) => 
     if (currentUser?.has_password === false) {
       return <Navigate to="/create-password" replace />;
     }
-    const dest = isNewAccountOnboardingActive(currentUser?.onboarding_completed)
-      ? '/onboarding'
-      : '/daily-fit';
+    const dest =
+      !!currentUser?.setup_stage || isNewAccountOnboardingActive(currentUser?.onboarding_completed)
+        ? '/onboarding'
+        : '/daily-fit';
     return <Navigate to={dest} replace />;
   }
 

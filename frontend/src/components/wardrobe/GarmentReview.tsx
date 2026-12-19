@@ -1,3 +1,4 @@
+import { STYLE_AESTHETICS } from '../../constants/stylePreferences';
 import { useEffect, useState, useId } from 'react';
 import { api } from '../../services/api';
 import { useApp } from '../../context/AppContext';
@@ -55,6 +56,9 @@ interface Draft {
   article: string;
   color: string;
   pattern: string;
+  style: string;
+  source: string;
+  score?: number;
   seasons: string[];
   occasions: string[];
   luxury: boolean;
@@ -99,6 +103,9 @@ export function GarmentReview({ id, item, preview, onSaved, onBusy }: Props) {
           article: c.article_type || c.sub_category || c.category || '',
           color: c.base_colour || c.color || '',
           pattern: c.pattern || '',
+          style: c.style || '',
+          source: c.attribute_source?.article_type || '',
+          score: c.confidence?.article_type,
           seasons: c.seasons?.length ? c.seasons : c.season ? c.season.split(/,\s*/) : [],
           occasions: [...new Set<string>(selected.map(toCanonicalOccasionId).filter(Boolean))],
           luxury: c.is_vault_item ?? c.is_luxury ?? false,
@@ -140,6 +147,7 @@ export function GarmentReview({ id, item, preview, onSaved, onBusy }: Props) {
         name: d.name.trim() || [d.color, d.article].filter(Boolean).join(' '),
         article_type: d.article.trim(),
         base_colour: d.color.trim() || undefined,
+        style: d.style.trim(),
         pattern: d.pattern.trim() || undefined,
         seasons: d.seasons,
         suitable_occasions: d.occasions,
@@ -167,16 +175,47 @@ export function GarmentReview({ id, item, preview, onSaved, onBusy }: Props) {
     }
   };
   const style =
-    'mt-1 block w-full border rounded p-2 bg-white dark:bg-[#171A18] border-[#DDD8CC] dark:border-[#343B36]';
+    'mt-1 block w-full border rounded-md px-3 py-2.5 font-normal bg-white dark:bg-[#171A18] border-[#DDD8CC] dark:border-[#454B48] focus:ring-2 focus:ring-[#C4A75A]';
   return (
-    <div className="grid gap-6 md:grid-cols-[1fr_2fr] text-sm">
-      <img
-        src={preview || src}
-        onError={handleImageError}
-        alt="Garment"
-        className="w-full max-h-80 object-contain rounded"
-      />
-      <fieldset disabled={busy} className="space-y-4 min-w-0">
+    <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] text-sm text-[#232923] dark:text-[#F5F1E8]">
+      <aside className="self-start rounded-lg overflow-hidden border border-[#DDD8CC] dark:border-[#343B36] bg-[#F5F1E8] dark:bg-[#171A18] md:sticky md:top-4">
+        <img
+          src={preview || src}
+          onError={handleImageError}
+          alt={d.name || d.article || 'Uploaded garment'}
+          className="w-full h-44 md:h-64 object-contain p-3"
+        />
+        <div className="p-4 border-t border-stone-300 dark:border-stone-700">
+          <p className="text-xs uppercase tracking-widest">
+            {d.finalized ? 'Wardrobe item' : 'Review details'}
+          </p>
+          <h3 className="font-serif text-xl break-words">{d.article || 'Choose a clothing type'}</h3>
+          <p>{[d.color, d.pattern].filter(Boolean).join(' · ')}</p>
+          {d.source === 'ai_predicted' && typeof d.score === 'number' && d.score >= 0 && d.score <= 1 && (
+            <p className="text-xs mt-2">Type confidence {Math.round(d.score * 100)}%</p>
+          )}
+        </div>
+      </aside>
+      <fieldset
+        disabled={busy}
+        className="space-y-4 min-w-0 p-4 md:p-5 rounded-lg border border-[#DDD8CC] dark:border-[#343B36] bg-white dark:bg-[#1F2421]"
+      >
+        <div>
+          <h3 className="font-serif text-xl">Garment features</h3>
+          <p className="text-xs opacity-75">
+            Check the suggested details and change anything that looks wrong.
+          </p>
+        </div>
+        <label className="block">
+          Item name
+          <input
+            className={style}
+            value={d.name}
+            maxLength={100}
+            placeholder={[d.color, d.article].join(' ')}
+            onChange={(e) => change({ name: e.target.value })}
+          />
+        </label>
         <label className="block">
           Clothing type
           <input
@@ -248,10 +287,29 @@ export function GarmentReview({ id, item, preview, onSaved, onBusy }: Props) {
             </datalist>
           </label>
         </div>
+        <label className="block">
+          Style (optional)
+          <input
+            className={style}
+            list={uid + 'style'}
+            value={d.style}
+            maxLength={50}
+            placeholder="Choose a style or type your own"
+            onChange={(e) => change({ style: e.target.value })}
+          />
+          <datalist id={uid + 'style'}>
+            {STYLE_AESTHETICS.map((s) => (
+              <option key={s.id} value={s.id} />
+            ))}
+          </datalist>
+        </label>
         <fieldset>
           <legend className="mb-2">Suitable seasons</legend>
           {[...new Set([...options.season, 'All Seasons', ...d.seasons])].map((s) => (
-            <label key={s} className="inline-block mr-3">
+            <label
+              key={s}
+              className="inline-flex items-center gap-1.5 border rounded-full px-3 py-2 mr-2 mb-2 has-[:checked]:bg-[#23483E] has-[:checked]:text-white"
+            >
               <input
                 type="checkbox"
                 checked={d.seasons.includes(s)}
@@ -316,7 +374,13 @@ export function GarmentReview({ id, item, preview, onSaved, onBusy }: Props) {
           ))}
           {d.luxury && <p className="mt-1">Available in Occasion Vault only.</p>}
         </fieldset>
-        <Button type="button" onClick={save} disabled={!d.article.trim() || busy} isLoading={busy}>
+        <Button
+          className="w-full"
+          type="button"
+          onClick={save}
+          disabled={!d.article.trim() || busy}
+          isLoading={busy}
+        >
           {d.finalized ? 'Save changes' : 'Add to wardrobe'}
         </Button>
       </fieldset>

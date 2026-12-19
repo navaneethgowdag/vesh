@@ -9,6 +9,7 @@ Manages candidate and production versions for the personal clothing classifier:
 """
 
 import os
+import uuid
 import json
 import logging
 from datetime import datetime, timezone

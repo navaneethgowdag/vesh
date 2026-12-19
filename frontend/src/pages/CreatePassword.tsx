@@ -45,7 +45,7 @@ export const CreatePassword: React.FC = () => {
           currentUser.onboarding_completed !== true;
       } catch {}
 
-      navigate(onboardingActive ? '/onboarding' : '/daily-fit', { replace: true });
+      navigate(currentUser.setup_stage || onboardingActive ? '/onboarding' : '/daily-fit', { replace: true });
     } catch (err: any) {
       setError(err?.message || 'Could not save password. Please try again.');
     } finally {

@@ -12,6 +12,7 @@ of the application owner's reviewed garments for fine-tuning the MultiTask Effic
 """
 
 import os
+import base64
 import json
 import uuid
 import hashlib
